@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "cards": [
+    {
+      "id": "thorn_guard",
+      "name": "Thorn Guard",
+      "style": "melee",
+      "attack": 2,
+      "health": 4,
+      "tint": "#53c78a",
+      "description": "Holds its lane.",
+      "art_key": "cards/thorn_guard"
+    },
+    {
+      "id": "reed_duelist",
+      "name": "Reed Duelist",
+      "style": "melee",
+      "attack": 3,
+      "health": 2,
+      "tint": "#77dca2",
+      "description": "A sharp, fragile fighter.",
+      "art_key": "cards/reed_duelist"
+    },
+    {
+      "id": "sky_slinger",
+      "name": "Sky Slinger",
+      "style": "ranged",
+      "attack": 2,
+      "health": 3,
+      "tint": "#69b9ff",
+      "description": "Shoots past lane blockers.",
+      "art_key": "cards/sky_slinger"
+    },
+    {
+      "id": "wind_archer",
+      "name": "Wind Archer",
+      "style": "ranged",
+      "attack": 3,
+      "health": 2,
+      "tint": "#8bd0ff",
+      "description": "Light body, hard shot.",
+      "art_key": "cards/wind_archer"
+    },
+    {
+      "id": "spark_mage",
+      "name": "Spark Mage",
+      "style": "magic",
+      "attack": 2,
+      "health": 2,
+      "tint": "#bd91ff",
+      "description": "Strikes the weakest foe.",
+      "art_key": "cards/spark_mage"
+    },
+    {
+      "id": "tide_oracle",
+      "name": "Tide Oracle",
+      "style": "magic",
+      "attack": 1,
+      "health": 4,
+      "tint": "#d0aaff",
+      "description": "A durable spellcaster.",
+      "art_key": "cards/tide_oracle"
+    },
+    {
+      "id": "stone_breaker",
+      "name": "Stone Breaker",
+      "style": "melee",
+      "attack": 4,
+      "health": 5,
+      "tint": "#53c78a",
+      "description": "Slow to replace, hard to stop.",
+      "art_key": "cards/stone_breaker"
+    },
+    {
+      "id": "ember_scout",
+      "name": "Ember Scout",
+      "style": "ranged",
+      "attack": 1,
+      "health": 4,
+      "tint": "#69b9ff",
+      "description": "A steady long-range threat.",
+      "art_key": "cards/ember_scout"
+    },
+    {
+      "id": "moon_hexer",
+      "name": "Moon Hexer",
+      "style": "magic",
+      "attack": 3,
+      "health": 3,
+      "tint": "#bd91ff",
+      "description": "Finds vulnerable targets.",
+      "art_key": "cards/moon_hexer"
+    }
+  ]
+}

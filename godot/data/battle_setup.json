@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "battle_id": "training_glade",
+  "title": "Training Glade",
+  "subtitle": "Three lanes. Three attack styles. One clean battle loop.",
+  "commander_health": 20,
+  "starting_hand": 3,
+  "max_hand": 5,
+  "max_turns": 12,
+  "player_deck": ["thorn_guard", "sky_slinger", "spark_mage", "reed_duelist", "wind_archer", "tide_oracle", "stone_breaker", "ember_scout", "moon_hexer"],
+  "enemy_deck": ["reed_duelist", "thorn_guard", "wind_archer", "spark_mage", "ember_scout", "tide_oracle", "stone_breaker", "sky_slinger", "moon_hexer"]
+}

@@ -1,0 +1,7 @@
+.godot/
+.export/
+coverage.lcov
+coverage.xml
+*.apk
+*.aab
+*.pck

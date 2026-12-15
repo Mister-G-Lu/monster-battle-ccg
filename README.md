@@ -2,6 +2,12 @@
 
 A fully offline, single-player version of the English Card Battle game — originally an online-only Cocos2d-x Android title. This build runs entirely on-device with no Internet connection required, and the home bar's **Adventure** button opens **The Shadow Road** — a handcrafted 4-act campaign fought on the native battle engine. It is the only fight in the build: the hidden Battle compatibility door routes to the same campaign, and the stock PvE mode (Gerbip Tide) is [archived](archive/gerbip_tide/README.md).
 
+## Godot rules sandbox (new standalone prototype)
+
+A separate, minimal Godot 4 project now lives in [`godot/`](godot/README.md). It is not connected to the decompiled APK. It contains a small health/attack lane battle with configurable card JSON and melee/ranged/magic rules, plus headless rules tests. Open `godot/project.godot` in Godot 4.7.2+; run its tests with `make godot-test` (or `godot --headless --path godot --script res://tests/test_battle_rules.gd`).
+
+This sandbox is intentionally independent of the legacy Android build below. It is a starting point for iterating on a new design, not yet a replacement release.
+
 ## What This Does
 
 - **Decrypts** the game's XXTEA-encrypted Lua source code

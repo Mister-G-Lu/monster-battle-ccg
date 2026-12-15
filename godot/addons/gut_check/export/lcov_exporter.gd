@@ -1,0 +1,132 @@
+class_name GUTCheckLcovExporter
+## Generates LCOV tracefiles from coverage data collected by GUTCheckCollector.
+##
+## LCOV format reference: https://ltp.sourceforge.net/coverage/lcov/geninfo.1.php
+##
+## Records emitted:
+##   TN:<test name>
+##   SF:<absolute source path>
+##   FN:<line>,<function name>
+##   FNDA:<hit count>,<function name>
+##   FNF:<functions found>
+##   FNH:<functions hit>
+##   BRDA:<line>,<block>,<branch>,<hits>
+##   BRF:<branches found>
+##   BRH:<branches hit>
+##   DA:<line>,<hit count>
+##   LF:<lines found>
+##   LH:<lines hit>
+##   end_of_record
+
+
+## Export coverage data to an LCOV tracefile. Returns OK on success.
+func export_lcov(output_path: String, test_name: String = "") -> int:
+	var content := _generate_lcov(test_name)
+	return GUTCheckPathUtil.write_file(output_path, content)
+
+
+## Generate the LCOV content string without writing to disk.
+func generate_lcov(test_name: String = "") -> String:
+	return _generate_lcov(test_name)
+
+
+func _generate_lcov(test_name: String) -> String:
+	var lines: PackedStringArray = []
+	var script_paths := GUTCheckCollector.get_script_paths()
+	var all_hits := GUTCheckCollector.get_hits()
+	var all_maps := GUTCheckCollector.get_script_maps()
+
+	for sid: int in script_paths:
+		var path: String = script_paths[sid]
+		var hits: PackedInt32Array = all_hits.get(sid, PackedInt32Array())
+		var script_map = all_maps.get(sid)
+		if script_map == null:
+			continue
+		var context := GUTCheckCoverageComputer.build_script_context(script_map, hits)
+
+		lines.append("TN:%s" % test_name)
+		lines.append("SF:%s" % _to_absolute_path(path))
+
+		# Function records
+		_emit_function_records(lines, script_map, hits, context)
+
+		# Branch records
+		_emit_branch_records(lines, script_map, hits)
+
+		# Line records
+		_emit_line_records(lines, hits, context)
+
+		lines.append("end_of_record")
+
+	return "\n".join(lines) + "\n" if lines.size() > 0 else ""
+
+
+func _emit_function_records(lines: PackedStringArray, script_map, hits: PackedInt32Array, context: Dictionary) -> void:
+	var functions_found := 0
+	var functions_hit := 0
+
+	for func_info in script_map.functions:
+		# Emit FN record
+		lines.append("FN:%d,%s" % [func_info.start_line, GUTCheckCoverageComputer.qualified_func_name(func_info)])
+
+		# Calculate function hit count: a function is "hit" if any
+		# executable line within it was executed
+		var func_hit_count := _get_function_hit_count(func_info, hits, context)
+		lines.append("FNDA:%d,%s" % [func_hit_count, GUTCheckCoverageComputer.qualified_func_name(func_info)])
+
+		functions_found += 1
+		if func_hit_count > 0:
+			functions_hit += 1
+
+	lines.append("FNF:%d" % functions_found)
+	lines.append("FNH:%d" % functions_hit)
+
+
+func _emit_branch_records(lines: PackedStringArray, script_map, hits: PackedInt32Array) -> void:
+	if script_map.branches.size() == 0:
+		# No branch data — omit BRF/BRH entirely for backward compatibility
+		return
+
+	var branches_found := 0
+	var branches_hit := 0
+	for branch_info in GUTCheckCoverageComputer.measurable_branches(script_map, hits):
+		var hit_count := GUTCheckCoverageComputer.get_branch_hit_count(branch_info, hits)
+
+		lines.append("BRDA:%d,%d,%d,%d" % [
+			branch_info.line_number, branch_info.block_id,
+			branch_info.branch_id, hit_count])
+		branches_found += 1
+		if hit_count > 0:
+			branches_hit += 1
+
+	lines.append("BRF:%d" % branches_found)
+	lines.append("BRH:%d" % branches_hit)
+
+
+func _emit_line_records(lines: PackedStringArray, hits: PackedInt32Array, context: Dictionary) -> void:
+	var lines_found := 0
+	var lines_hit := 0
+
+	# Executable lines + branch-only lines (else:, match arms). LCOV requires a
+	# DA record for every line that has a BRDA record. See collect_da_lines.
+	for line_num in context.da_lines:
+		var hit_count := GUTCheckCoverageComputer.context_line_hit_count(
+			line_num, context, hits)
+		lines.append("DA:%d,%d" % [line_num, hit_count])
+		lines_found += 1
+		if hit_count > 0:
+			lines_hit += 1
+
+	lines.append("LF:%d" % lines_found)
+	lines.append("LH:%d" % lines_hit)
+
+
+func _get_function_hit_count(func_info, hits: PackedInt32Array, context: Dictionary) -> int:
+	# A function's hit count is the hit count of its first executable line.
+	return GUTCheckCoverageComputer.function_hit_count(func_info, context, hits)
+
+
+func _to_absolute_path(res_path: String) -> String:
+	if Engine.is_editor_hint() or not res_path.begins_with("res://"):
+		return res_path
+	return ProjectSettings.globalize_path(res_path)

@@ -1,4 +1,4 @@
-.PHONY: verify static campaign-data lua-campaign web-ui
+.PHONY: verify static campaign-data lua-campaign web-ui godot-test
 
 verify: static lua-campaign web-ui
 
@@ -24,3 +24,6 @@ web-ui:
 		node --test web/tests/lua_list.test.mjs web/tests/ui.test.mjs && \
 		(cd web && node tests/bridge_recruit.mjs && node tests/dist_boot.mjs); \
 	else echo "SKIP web UI tests (no node)"; fi
+
+godot-test:
+	godot --headless --path godot -s res://addons/gut/gut_cmdln.gd -gexit
