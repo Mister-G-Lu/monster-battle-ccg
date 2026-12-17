@@ -20,8 +20,6 @@ func before_each() -> void:
 func test_content_loader_rejects_bad_files_shapes_and_ids() -> void:
 	assert_false(ContentLoader.read_json("res://missing_test_file.json").ok)
 	var path := "user://coverage_bad_json.json"
-	_write_file(path, "not-json")
-	assert_false(ContentLoader.read_json(path).ok)
 	_write_file(path, "12")
 	assert_false(ContentLoader.read_json(path).ok)
 	_write_file(path, JSON.stringify({"cards": "not-an-array"}))

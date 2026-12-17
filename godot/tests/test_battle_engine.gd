@@ -157,8 +157,8 @@ func _mini_setup(power: Dictionary = {}) -> Dictionary:
 	return setup_dict
 
 
-func _engine(power: Dictionary = {}, seed_value: int = 7):
-	var engine = BattleEngine.new(_mini_cards(), _mini_setup(power), seed_value)
+func _engine(power: Dictionary = {}, seed_value: int = 7) -> BattleEngine:
+	var engine := BattleEngine.new(_mini_cards(), _mini_setup(power), seed_value)
 	engine.start()
 	engine.take_commands()
 	return engine
@@ -236,7 +236,7 @@ func test_validation_rejects_wrong_pile_types() -> void:
 # -------------------------------------------------------------------- start
 
 func test_start_emits_init_round_prep_and_deals_hands() -> void:
-	var engine = BattleEngine.new(cards, setup, 42)
+	var engine := BattleEngine.new(cards, setup, 42)
 	engine.start()
 	var names: Array = []
 	for command in engine.take_commands():
@@ -268,7 +268,7 @@ func test_start_is_deterministic_for_a_seed() -> void:
 # -------------------------------------------------------------------- moves
 
 func test_deploy_pays_crystal_draws_replacement_and_occupies_slot() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.own.cur_crystal = 5
 	_give(engine, "player", "brute", 0)
 	var error_code: String = engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0})
@@ -286,7 +286,7 @@ func test_deploy_pays_crystal_draws_replacement_and_occupies_slot() -> void:
 
 
 func test_deploy_rejects_bad_targets_and_costs() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.own.cur_crystal = 0
 	_give(engine, "player", "brute", 0)
 	assert_eq(
@@ -322,7 +322,7 @@ func test_deploy_rejects_bad_targets_and_costs() -> void:
 
 
 func test_full_board_rejects_deploy() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.own.cur_crystal = 9
 	_place(engine, "player", "brute", 0)
 	_place(engine, "player", "archer", 1)
@@ -336,7 +336,7 @@ func test_full_board_rejects_deploy() -> void:
 
 
 func test_place_slots_highlights_legal_targets() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.own.cur_crystal = 9
 	_give(engine, "player", "brute", 0)
 	var targets: Dictionary = engine.get_place_slots(0)
@@ -355,7 +355,7 @@ func test_place_slots_highlights_legal_targets() -> void:
 # ---------------------------------------------------------------- sacrifice
 
 func test_hand_sacrifice_grants_crystal_and_is_once_per_prep() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.own.cur_crystal = 1
 	_give(engine, "player", "brute", 0)
 	var error_code: String = engine.handle_sacrifice({"is_hand": true, "pos": 0})
@@ -366,7 +366,7 @@ func test_hand_sacrifice_grants_crystal_and_is_once_per_prep() -> void:
 
 
 func test_board_sacrifice_compacts_and_lowers_wipeout_meter() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	_place(engine, "player", "brute", 0)
 	_place(engine, "player", "archer", 1)
 	var before_total := engine.own.get_monster_total()
@@ -378,7 +378,7 @@ func test_board_sacrifice_compacts_and_lowers_wipeout_meter() -> void:
 
 
 func test_sacrificing_the_last_monster_loses_the_battle() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.own.monster_card = []
 	engine.own.item_card = []
 	for index in range(4):
@@ -396,7 +396,7 @@ func test_sacrificing_the_last_monster_loses_the_battle() -> void:
 # -------------------------------------------------------------------- equips
 
 func test_equip_requires_kind_match_and_adds_attack() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.own.cur_crystal = 9
 	_give(engine, "player", "sword", 0)
 	_place(engine, "player", "brute", 0)  # kind war (2), all-flag not set
@@ -417,7 +417,7 @@ func test_equip_requires_kind_match_and_adds_attack() -> void:
 
 
 func test_armor_equip_sets_durability() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.own.cur_crystal = 9
 	_give(engine, "player", "coat", 0)  # kind all -> fits anyone
 	_place(engine, "player", "brute", 0)
@@ -426,7 +426,7 @@ func test_armor_equip_sets_durability() -> void:
 
 
 func test_equip_without_target_fails() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.own.cur_crystal = 9
 	_give(engine, "player", "sword", 0)
 	assert_eq(
@@ -438,7 +438,7 @@ func test_equip_without_target_fails() -> void:
 # ----------------------------------------------------------------- consumes
 
 func test_damage_consume_hits_enemy_and_can_kill() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.own.cur_crystal = 9
 	_give(engine, "player", "bolt", 0)
 	_place(engine, "enemy", "brute2", 0)
@@ -454,7 +454,7 @@ func test_damage_consume_hits_enemy_and_can_kill() -> void:
 
 
 func test_consume_requires_matching_side() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.own.cur_crystal = 9
 	_give(engine, "player", "bolt", 0)
 	_place(engine, "player", "brute", 0)
@@ -465,7 +465,7 @@ func test_consume_requires_matching_side() -> void:
 
 
 func test_crystal_only_consume_is_sacrifice_fuel_not_a_spell() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.own.cur_crystal = 9
 	_give(engine, "player", "tear", 0)
 	_place(engine, "enemy", "brute2", 0)
@@ -481,7 +481,7 @@ func test_crystal_only_consume_is_sacrifice_fuel_not_a_spell() -> void:
 
 
 func test_heal_consume_restores_own_unit() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.own.cur_crystal = 9
 	_give(engine, "player", "potion", 0)
 	_place(engine, "player", "brute", 0)
@@ -491,7 +491,7 @@ func test_heal_consume_restores_own_unit() -> void:
 
 
 func test_immunity_blocks_consume() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.own.cur_crystal = 9
 	_give(engine, "player", "bolt", 0)
 	_place(engine, "enemy", "guarded", 0)
@@ -502,7 +502,7 @@ func test_immunity_blocks_consume() -> void:
 
 
 func test_all_target_consume_hits_the_whole_enemy_board() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.own.cur_crystal = 9
 	_give(engine, "player", "storm", 0)
 	_place(engine, "enemy", "brute2", 0)
@@ -514,7 +514,7 @@ func test_all_target_consume_hits_the_whole_enemy_board() -> void:
 
 
 func test_swap_consume_rearranges_enemy_slots() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.own.cur_crystal = 9
 	_give(engine, "player", "swap_rod", 0)
 	_place(engine, "enemy", "brute2", 0)
@@ -525,7 +525,7 @@ func test_swap_consume_rearranges_enemy_slots() -> void:
 
 
 func test_unsummon_returns_enemy_monster_to_deck() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.own.cur_crystal = 9
 	_give(engine, "player", "recall", 0)
 	_place(engine, "enemy", "brute2", 0)
@@ -538,7 +538,7 @@ func test_unsummon_returns_enemy_monster_to_deck() -> void:
 
 
 func test_destroy_consume_removes_armor() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.own.cur_crystal = 9
 	_give(engine, "player", "shatter", 0)
 	_place(engine, "enemy", "brute2", 0)
@@ -552,7 +552,7 @@ func test_destroy_consume_removes_armor() -> void:
 # ------------------------------------------------------------------- combat
 
 func test_combat_player_front_melee_trades_with_enemy_front() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "brute", 0)  # melee 2
 	_place(engine, "enemy", "tank2", 0)  # melee 1, hp 5
@@ -568,7 +568,7 @@ func test_combat_player_front_melee_trades_with_enemy_front() -> void:
 
 
 func test_ranged_back_row_hits_the_diagonal_slot() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "brute", 0)
 	_place(engine, "player", "archer", 1)  # ranged, back row
@@ -586,7 +586,7 @@ func test_ranged_back_row_hits_the_diagonal_slot() -> void:
 
 
 func test_magic_prefers_the_opposite_slot_then_front() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "wizard", 1)  # magic from the back row
 	_place(engine, "enemy", "brute2", 0)  # nothing opposite slot 1
@@ -598,7 +598,7 @@ func test_magic_prefers_the_opposite_slot_then_front() -> void:
 
 
 func test_attack_with_no_blocker_whiffs_in_deck_wipeout_mode() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "brute", 0)
 	engine.enemy.monster_card = [
@@ -611,7 +611,7 @@ func test_attack_with_no_blocker_whiffs_in_deck_wipeout_mode() -> void:
 
 
 func test_thorns_react_to_melee() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "brute", 0)  # melee 2, hp 4
 	_place(engine, "enemy", "spiker", 0)  # thorns 2
@@ -623,7 +623,7 @@ func test_thorns_react_to_melee() -> void:
 
 
 func test_counter_strikes_back_on_half_the_melee_hits() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "brute", 0)  # melee 2, hp 4
 	_place(engine, "enemy", "brawler", 0)  # counter 2
@@ -647,7 +647,7 @@ func test_counter_strikes_back_on_half_the_melee_hits() -> void:
 
 
 func test_shield_reduces_incoming_melee() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "brute", 0)  # melee 2
 	_place(engine, "enemy", "warden", 0)  # shield 1, hp 4
@@ -659,7 +659,7 @@ func test_shield_reduces_incoming_melee() -> void:
 
 
 func test_reach_lets_back_row_melee_strike_and_thrash_follows_up() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "lancer", 1)  # melee 2 + reach + thrash, back row
 	_place(engine, "enemy", "tank2", 0)  # front blocker, hp 5
@@ -676,7 +676,7 @@ func test_reach_lets_back_row_melee_strike_and_thrash_follows_up() -> void:
 
 
 func test_aggro_redirects_ranged_fire() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "archer", 1)  # ranged 2, diagonal = enemy slot 2
 	_place(engine, "enemy", "bulwark", 0)  # aggro taunt in front
@@ -693,7 +693,7 @@ func test_aggro_redirects_ranged_fire() -> void:
 
 
 func test_regenerate_survives_one_lethal_blow() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "brute", 0)  # melee 2
 	_place(engine, "enemy", "phoenix", 0)  # hp 2, regenerate
@@ -708,7 +708,7 @@ func test_regenerate_survives_one_lethal_blow() -> void:
 
 
 func test_drain_crystal_pays_the_killer() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "leech", 0)  # melee 2 + drain_crystal
 	_place(engine, "enemy", "brute2", 0)
@@ -720,7 +720,7 @@ func test_drain_crystal_pays_the_killer() -> void:
 
 
 func test_disease_lands_on_physical_hits() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "plaguebearer", 0)
 	_place(engine, "enemy", "tank2", 0)
@@ -732,7 +732,7 @@ func test_disease_lands_on_physical_hits() -> void:
 
 
 func test_rally_and_demoralize_auras_apply_at_combat_start() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "brute", 0)
 	_place(engine, "player", "banner", 1)  # rally 1 aura
@@ -746,7 +746,7 @@ func test_rally_and_demoralize_auras_apply_at_combat_start() -> void:
 
 
 func test_wipeout_victory_and_defeat() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	_place(engine, "player", "brute", 0)
 	engine.enemy.monster_card = []
 	engine.enemy.item_card = []
@@ -765,7 +765,7 @@ func test_wipeout_victory_and_defeat() -> void:
 
 
 func test_max_rounds_tiebreak_prefers_the_larger_forces() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	_place(engine, "player", "brute", 0)
 	_place(engine, "player", "archer", 1)
 	_place(engine, "enemy", "brute2", 0)
@@ -776,7 +776,7 @@ func test_max_rounds_tiebreak_prefers_the_larger_forces() -> void:
 
 
 func test_surrender_loses() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	assert_eq(engine.handle_surrender(), "")
 	assert_true(engine.is_over)
 	assert_eq(engine.win_user_id, "enemy")
@@ -785,7 +785,7 @@ func test_surrender_loses() -> void:
 # ----------------------------------------------------------------------- AI
 
 func test_enemy_ai_deploys_and_heals_on_its_turn() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.enemy.cur_crystal = 9
 	engine.enemy.hand_card = [null, null, null, null]
 	engine.enemy.monster_card = []
@@ -808,7 +808,7 @@ func test_enemy_ai_deploys_and_heals_on_its_turn() -> void:
 
 
 func test_ai_sacrifices_unaffordable_cards_for_crystal() -> void:
-	var engine = _engine()
+	var engine := _engine()
 	engine.enemy.cur_crystal = 0
 	engine.enemy.hand_card = [null, null, null, null]
 	engine.enemy.monster_card = []
@@ -825,7 +825,7 @@ func test_ai_sacrifices_unaffordable_cards_for_crystal() -> void:
 # ------------------------------------------------------- scripted encounter
 
 func test_muster_power_summons_a_whelp_on_round_three() -> void:
-	var engine = _engine({"id": "muster", "name": "Muster"})
+	var engine := _engine({"id": "muster", "name": "Muster"})
 	_place(engine, "player", "tank", 0)
 	_place(engine, "enemy", "brute2", 0)
 	engine.round = 3
@@ -845,7 +845,7 @@ func test_muster_power_summons_a_whelp_on_round_three() -> void:
 
 
 func test_flamewave_scorches_the_player_board_on_round_three() -> void:
-	var engine = _engine({"id": "flamewave"})
+	var engine := _engine({"id": "flamewave"})
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "tank", 0)  # hp 6
 	_place(engine, "player", "brute", 1)  # hp 4
@@ -859,7 +859,7 @@ func test_flamewave_scorches_the_player_board_on_round_three() -> void:
 
 
 func test_plunder_steals_a_crystal_each_enemy_turn() -> void:
-	var engine = _engine({"id": "plunder"})
+	var engine := _engine({"id": "plunder"})
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "tank", 0)
 	_place(engine, "enemy", "brute2", 0)
@@ -874,7 +874,7 @@ func test_plunder_steals_a_crystal_each_enemy_turn() -> void:
 func test_overgrowth_summons_saplings_from_round_five() -> void:
 	# Needs the enemy still "fed" (deck or hand cards), so the enemy keeps
 	# its reserves here — only the player's side is prepared.
-	var engine = _engine({"id": "overgrowth"})
+	var engine := _engine({"id": "overgrowth"})
 	_place(engine, "player", "tank", 0)
 	_place(engine, "enemy", "brute2", 0)
 	engine.round = 5
@@ -888,7 +888,7 @@ func test_overgrowth_summons_saplings_from_round_five() -> void:
 
 
 func test_hunger_devours_the_player_board_from_round_four() -> void:
-	var engine = _engine({"id": "hunger"})
+	var engine := _engine({"id": "hunger"})
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "brute", 0)  # hp 4
 	_place(engine, "enemy", "brute2", 0)
@@ -901,7 +901,7 @@ func test_hunger_devours_the_player_board_from_round_four() -> void:
 
 
 func test_bloodlust_buffs_the_enemy_board_once() -> void:
-	var engine = _engine({"id": "bloodlust"})
+	var engine := _engine({"id": "bloodlust"})
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "tank", 0)
 	_place(engine, "enemy", "brute2", 0)  # melee 3

@@ -242,8 +242,10 @@ func _apply_init(data: Dictionary) -> void:
 				total += 1
 		totals[side] = total
 		crystals[side] = 1
-	_render_piles(side)
-	_render_forces(side)
+	_render_piles("player")
+	_render_piles("enemy")
+	_render_forces("player")
+	_render_forces("enemy")
 	_render_crystals()
 	render_hand(-1, {"own": [], "enemy": []}, not busy)
 
