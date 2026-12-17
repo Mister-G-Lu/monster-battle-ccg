@@ -52,7 +52,22 @@ jobs:
 
       - name: Run GUT test suite
         run: |
-          set -euo pipefail
-          "${{ steps.bin.outputs.bin }}" --headless --path godot \
+          set -uo pipefail
+          BIN="${{ steps.bin.outputs.bin }}"
+          "$BIN" --headless --path godot \
             -s res://addons/gut/gut_cmdln.gd -gexit 2>&1 | tee /tmp/gut.log
-          grep -qE "All Tests Passing" /tmp/gut.log
+          EXIT="${PIPESTATUS[0]}"
+          # Surface failures as annotations: Actions log download is not
+          # reachable from every environment, annotations are fetchable via API.
+          grep -E "SCRIPT ERROR|Parse Error|GUTCheck|Failing Tests|^\s+\* |Totals|Errors|Failed|failed" /tmp/gut.log \
+            | head -n 100 | sed 's/^/::error::/' || true
+          {
+            echo '### GUT output (tail)'
+            echo '```'
+            tail -n 150 /tmp/gut.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$EXIT" -ne 0 ]; then
+            echo "::error::GUT run exited with code $EXIT"
+          fi
+          exit "$EXIT"
