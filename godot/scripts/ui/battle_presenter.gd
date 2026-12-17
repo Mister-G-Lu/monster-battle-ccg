@@ -139,7 +139,7 @@ func render_hand(
 	var affordable_mask: Array = []
 	var playable_mask: Array = []
 	for index in range(4):
-		var card: Dictionary = hand_cards["player"][index]
+		var card = hand_cards["player"][index]  # may be null when the slot is empty
 		var playable := false
 		var affordable := false
 		if card is Dictionary and not card.is_empty():
@@ -193,9 +193,9 @@ func _log(line: String) -> void:
 # ------------------------------------------------------------- cmd handlers
 
 func _play_command(cmd: Dictionary) -> void:
-	var name := str(cmd.get("cmd", ""))
+	var cmd_name := str(cmd.get("cmd", ""))
 	var data: Dictionary = cmd.get("data", {}) if cmd.get("data", {}) is Dictionary else {}
-	match name:
+	match cmd_name:
 		"cmd_battle_start":
 			set_status(str(data.get("subtitle", "")) if data.has("subtitle") else "Battle joined.")
 		"cmd_battle_init":
@@ -502,11 +502,11 @@ func _apply_status(event: Dictionary) -> void:
 	var pos := int(event.get("tar_pos", -1))
 	var unit = units[side][pos]
 	if unit != null:
-		var name := str(event.get("power_name", ""))
+		var sname := str(event.get("power_name", ""))
 		var statuses: Dictionary = unit.statuses.duplicate()
-		statuses[name] = int(event.get("round", 1))
+		statuses[sname] = int(event.get("round", 1))
 		unit.set_statuses(statuses)
-		_spawn_number(_event_position(event), name.to_upper(), C_PURPLE)
+		_spawn_number(_event_position(event), sname.to_upper(), C_PURPLE)
 
 
 func _apply_crystal(event: Dictionary) -> void:
@@ -751,7 +751,7 @@ func _projectile(attacker, target, color: Color) -> void:
 	await tw.finished
 
 
-func _pulse(unit, color: Color, base: float) -> void:
+func _pulse(unit: Control, color: Color, base: float) -> void:
 	var original := unit.modulate
 	var flash := original.lerp(color, 0.55)
 	var tw := create_tween()
@@ -760,7 +760,7 @@ func _pulse(unit, color: Color, base: float) -> void:
 	await tw.finished
 
 
-func _flash(unit, color: Color, base: float) -> void:
+func _flash(unit: Control, color: Color, base: float) -> void:
 	if unit == null:
 		return
 	var original := unit.modulate

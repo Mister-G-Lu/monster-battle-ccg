@@ -781,23 +781,23 @@ func _apply_auras(actor: Model.Actor, foes: Model.Actor) -> void:
 		if slot == null or slot.monster == null:
 			continue
 		if slot.has_power("rally"):
-			var v := slot.get_power_value("rally")
+			var v: int = slot.get_power_value("rally")
 			for ally in actor.battle_slot:
 				if ally != null and ally.monster != null:
 					ally.set_status(Model.ST_RALLIED, 1, maxi(ally.get_status_value(Model.ST_RALLIED), v))
 		if slot.has_power("demoralize"):
-			var v := slot.get_power_value("demoralize")
+			var v: int = slot.get_power_value("demoralize")
 			for foe in foes.battle_slot:
 				if foe != null and foe.monster != null and not foe.has_power("immunity"):
 					foe.set_status(Model.ST_DEMORALIZED, 1, maxi(foe.get_status_value(Model.ST_DEMORALIZED), v))
 		if slot.has_power("antimagic"):
-			var v := slot.get_power_value("antimagic")
+			var v: int = slot.get_power_value("antimagic")
 			for foe in foes.battle_slot:
 				if foe != null and foe.monster != null and not foe.has_power("immunity"):
 					foe.set_status(Model.ST_ANTIMAGICD, 1, maxi(foe.get_status_value(Model.ST_ANTIMAGICD), v))
 		if slot.has_power("charge") and not slot.used_charge:
 			slot.used_charge = true
-			var v := slot.get_power_value("charge")
+			var v: int = slot.get_power_value("charge")
 			slot.set_status(Model.ST_CHARGED, 1, maxi(slot.get_status_value(Model.ST_CHARGED), v))
 		if slot.has_power("cautious"):
 			slot.set_status(Model.ST_CAUTIOUS, 1, 1)
@@ -1079,7 +1079,7 @@ func _ai_do_prep() -> void:
 
 # ============================================================ deck loading ===
 
-func _load_actor(actor: Model.Actor, deck: Array, side: String) -> void:
+func _load_actor(actor: Model.Actor, deck: Dictionary, side: String) -> void:
 	if deck is not Dictionary:
 		deck = {}
 	var monster_ids: Array = deck.get("monsters", [])
