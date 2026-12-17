@@ -723,8 +723,9 @@ func test_drain_crystal_pays_the_killer() -> void:
 	engine.enemy.get_battle_card(0).cur_hp = 2  # dies to melee 2
 	var crystal_before := engine.own.cur_crystal
 	assert_eq(engine.handle_attack(), "")
-	# +1 kill spoil (DamageSlot) +1 drain_crystal +1 round income.
-	assert_eq(engine.own.cur_crystal, crystal_before + 3)
+	# +1 kill spoil (DamageSlot) +1 drain_crystal. The kill wipes out the
+	# neutralized enemy, so the battle ends before round income pays out.
+	assert_eq(engine.own.cur_crystal, crystal_before + 2)
 
 
 func test_disease_lands_on_physical_hits() -> void:

@@ -61,8 +61,8 @@ jobs:
           set -e
           # Surface failures as annotations: Actions log download is not
           # reachable from every environment, annotations are fetchable via API.
-          grep -E "SCRIPT ERROR|Parse Error|GUTCheck|Failing Tests|^\s+\* |Totals|Errors|Failed|failed" /tmp/gut.log \
-            | head -n 100 | sed 's/^/::error::/' || true
+          grep -aE "SCRIPT ERROR|Parse Error|Failing Tests|- test_|\[Failed\]|Unexpected Errors|^Errors " /tmp/gut.log \
+            | head -n 100 | sed 's/\x1b\[[0-9;]*m//g; s/^/::error::/' || true
           {
             echo '### GUT output (tail)'
             echo '```'
