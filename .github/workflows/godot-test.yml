@@ -1,0 +1,58 @@
+name: godot-test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  gut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache Godot binary
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot-bin
+          key: godot-4.7.2-stable-linux-x86_64
+
+      - name: Download Godot 4.7.2 headless-capable binary
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p ~/godot-bin
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot-bin
+          find ~/godot-bin -maxdepth 1 -type f -name 'Godot*' -exec chmod +x {} \;
+
+      - name: Resolve Godot binary
+        id: bin
+        run: |
+          BIN="$(find "$HOME/godot-bin" -maxdepth 1 -type f -name 'Godot*' | head -n1)"
+          echo "bin=$BIN" >> "$GITHUB_OUTPUT"
+          "$BIN" --version
+
+      - name: Static syntax check (gdparse)
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user --quiet gdtoolkit
+          export PATH="$HOME/.local/bin:$PATH"
+          gdparse godot/scripts/core/*.gd godot/scripts/ui/*.gd godot/scripts/main.gd godot/tests/*.gd
+
+      - name: Import project
+        run: |
+          set -euo pipefail
+          "${{ steps.bin.outputs.bin }}" --headless --path godot --import > /tmp/import.log 2>&1 || {
+            echo "::error::Godot import failed"; tail -n 100 /tmp/import.log; exit 1; }
+
+      - name: Run GUT test suite
+        run: |
+          set -euo pipefail
+          "${{ steps.bin.outputs.bin }}" --headless --path godot \
+            -s res://addons/gut/gut_cmdln.gd -gexit 2>&1 | tee /tmp/gut.log
+          grep -qE "All Tests Passing" /tmp/gut.log

@@ -1,10 +1,11 @@
 extends GutTest
 
-const BattleRules = preload("res://scripts/core/battle_rules.gd")
+## Content loader + encounter validation coverage.
+
+const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const ContentLoader = preload("res://scripts/core/content_loader.gd")
 const Fixture = preload("res://tests/support.gd")
 
-var rules = BattleRules.new()
 var cards: Dictionary
 var setup: Dictionary
 
@@ -14,7 +15,6 @@ func before_each() -> void:
 	assert_true(loaded.ok)
 	cards = loaded.cards
 	setup = loaded.setup
-	rules = BattleRules.new()
 
 
 func test_content_loader_rejects_bad_files_shapes_and_ids() -> void:
@@ -30,7 +30,9 @@ func test_content_loader_rejects_bad_files_shapes_and_ids() -> void:
 	assert_false(ContentLoader.load_game_content(path, "res://data/battle_setup.json").ok)
 	_write_file(path, JSON.stringify({"cards": [{"id": ""}]}))
 	assert_false(ContentLoader.load_game_content(path, "res://data/battle_setup.json").ok)
-	_write_file(path, JSON.stringify({"cards": [{"id": "duplicate"}, {"id": "duplicate"}]}))
+	_write_file(
+		path, JSON.stringify({"cards": [{"id": "duplicate"}, {"id": "duplicate"}]})
+	)
 	assert_false(ContentLoader.load_game_content(path, "res://data/battle_setup.json").ok)
 	assert_false(
 		ContentLoader.load_game_content("res://data/cards.json", "res://missing_setup.json").ok
@@ -41,34 +43,35 @@ func test_content_loader_rejects_bad_files_shapes_and_ids() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
-func test_content_validation_reports_independent_card_and_encounter_errors() -> void:
-	assert_eq(rules.validate_content(cards, setup).size(), 0)
-	assert_true(rules.validate_content({}, setup).size() > 0)
-	var bad_cards: Dictionary = cards.duplicate(true)
-	bad_cards.thorn_guard.id = "wrong_key"
-	bad_cards.thorn_guard.style = "laser"
-	bad_cards.thorn_guard.attack = -1
-	bad_cards.thorn_guard.health = 0
-	var bad_setup: Dictionary = setup.duplicate(true)
-	bad_setup.erase("player_deck")
-	bad_setup.enemy_deck = []
-	bad_setup["commander_health"] = 0
-	bad_setup["max_turns"] = 0
-	var errors: Array[String] = rules.validate_content(bad_cards, bad_setup)
-	assert_true(errors.size() >= 7)
+func test_deck_wipeout_encounter_wiring() -> void:
+	# The committed encounter must be deck-wipeout shaped: both decks filled
+	# with the right card types and a positive round cap.
+	assert_eq(str(setup.get("win_condition", "")), "deck_wipeout")
+	assert_true(int(setup.get("max_rounds", 0)) > 0)
+	for side in ["player_deck", "enemy_deck"]:
+		var deck: Dictionary = setup[side]
+		assert_true((deck["monsters"] as Array).size() >= 4, "%s needs monsters" % side)
+		for card_id in deck["monsters"]:
+			assert_eq(str(cards[str(card_id)].type), "monster")
+		for card_id in deck["items"]:
+			assert_true(str(cards[str(card_id)].type) != "monster")
 
 
-func test_content_validation_reports_unknown_card_and_invalid_deck_shape() -> void:
-	var bad_setup: Dictionary = setup.duplicate(true)
-	bad_setup.player_deck = ["not_a_card"]
-	bad_setup.enemy_deck = "not-an-array"
-	var errors: Array[String] = rules.validate_content(cards, bad_setup)
-	assert_true(errors.size() >= 2)
+func test_scripted_encounter_power_is_declared() -> void:
+	var power: Dictionary = setup.get("enemy_power", {})
+	assert_false(power.is_empty())
+	assert_eq(str(power.get("id", "")), "muster")
 
 
-func _write_file(path: String, contents: String) -> void:
+func test_card_pool_contains_tokens_and_real_csv_cards() -> void:
+	assert_true(cards.has("110011"))  # Triglodite from the CSV export
+	assert_true(cards.has("tok_whelp"))
+	var triglodite: Dictionary = cards["110011"]
+	assert_eq(str(triglodite.type), "monster")
+	assert_true((triglodite.power_list as Array).size() >= 1)
+
+
+func _write_file(path: String, content: String) -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
-	assert_not_null(file)
-	if file != null:
-		file.store_string(contents)
-		file.close()
+	file.store_string(content)
+	file.close()

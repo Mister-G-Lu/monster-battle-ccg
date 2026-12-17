@@ -1,70 +1,72 @@
 extends Button
 
-signal deploy_requested(lane: int)
-signal card_dropped(hand_index: int, lane: int, card_uid: String)
+## A battle-slot frame: the fixed drop/click target behind a deployed unit.
+## Units themselves are drawn by battle_presenter as overlay nodes so they
+## can tween between frames (deploys, shifts, lunges).
+
+signal slot_clicked(side: String, pos: int)
+signal card_dropped(hand_index: int, side: String, pos: int, card_uid: String)
 
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
+
 const TEXT := Color("#edf3ff")
 const MUTED := Color("#9aabc6")
 const GREEN := Color("#64daa2")
 const BORDER := Color("#2b3a56")
-const PANEL := Color("#1c2840")
-const LANE_NAMES := ["LEFT", "CENTER", "RIGHT"]
+const PANEL := Color("#141c2e")
+const SLOT_NAMES := ["FRONT", "BACK · LEFT", "BACK · RIGHT"]
 
-var _lane := -1
-var _is_player := false
-var _is_empty := false
-var _can_deploy := false
+var side := "player"
+var pos := 0
+var targetable := false
 
 
-func configure(unit, lane: int, is_player: bool, selected: bool, can_deploy: bool) -> void:
-	_lane = lane
-	_is_player = is_player
-	_is_empty = unit == null
-	_can_deploy = can_deploy
-	custom_minimum_size = Vector2(0, 126)
+func configure(new_side: String, new_pos: int) -> void:
+	side = new_side
+	pos = new_pos
+	custom_minimum_size = Vector2(0, 132)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	disabled = not is_player or not _is_empty or not can_deploy
+	focus_mode = Control.FOCUS_NONE
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	add_theme_font_size_override("font_size", 11)
-	add_theme_stylebox_override(
-		"normal", UIFactory.flat_style(PANEL, GREEN if selected else BORDER, 12, 1, 0, 0)
-	)
-	add_theme_stylebox_override("hover", UIFactory.flat_style(Color("#263550"), GREEN, 12, 1, 0, 0))
-	add_theme_stylebox_override(
-		"pressed", UIFactory.flat_style(Color("#303f5c"), GREEN, 12, 1, 0, 0)
-	)
-	add_theme_stylebox_override("disabled", UIFactory.flat_style(PANEL, BORDER, 12, 1, 0, 0))
+	_refresh_style()
 	var stack := VBoxContainer.new()
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.alignment = BoxContainer.ALIGNMENT_CENTER
-	stack.add_theme_constant_override("separation", 5)
-	stack.add_child(_label("LANE  %s" % LANE_NAMES[lane], 10, MUTED, true))
-	if unit == null:
-		if is_player:
-			var hint := "DROP OR DEPLOY HERE" if can_deploy else "LANE LOCKED"
-			stack.add_child(_label(hint, 12, GREEN if selected and can_deploy else MUTED, true))
-		else:
-			stack.add_child(_label("CLEAR", 15, Color("#64728a"), true))
-	else:
-		var tint := Color(str(unit.get("tint", "#75839a")))
-		var name_label := _label(str(unit.get("name", "Unit")), 15, TEXT, true)
-		stack.add_child(name_label)
-		stack.add_child(
-			_label("⚔ %d     ♥ %d" % [int(unit.attack), int(unit.health)], 14, tint, true)
-		)
-		stack.add_child(_label(str(unit.style).to_upper(), 10, tint, true))
-		if is_player and not bool(unit.get("can_attack", false)):
-			stack.add_child(_label("NEW · READIES NEXT ROUND", 9, MUTED))
+	stack.add_theme_constant_override("separation", 4)
+	stack.add_child(_label("SLOT %s" % SLOT_NAMES[pos], 10, MUTED, true))
+	stack.add_child(_label("—", 16, Color("#4b5a75"), true))
 	add_child(stack)
-	if selected and can_deploy:
-		pressed.connect(func(): deploy_requested.emit(lane))
+	if not pressed.is_connected(_on_pressed):
+		pressed.connect(_on_pressed)
+
+
+func set_targetable(value: bool) -> void:
+	if targetable == value:
+		return
+	targetable = value
+	_refresh_style()
+	queue_redraw()
+
+
+func _refresh_style() -> void:
+	var border := GREEN if targetable else BORDER
+	add_theme_stylebox_override("normal", UIFactory.flat_style(PANEL, border, 12, 2 if targetable else 1, 6, 4))
+	add_theme_stylebox_override(
+		"hover", UIFactory.flat_style(Color("#1b2740"), GREEN, 12, 2, 6, 4)
+	)
+	add_theme_stylebox_override(
+		"pressed", UIFactory.flat_style(Color("#223152"), GREEN, 12, 3, 6, 4)
+	)
+
+
+func _on_pressed() -> void:
+	slot_clicked.emit(side, pos)
 
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 	return (
-		_is_player
-		and _is_empty
-		and _can_deploy
+		targetable
 		and data is Dictionary
 		and str(data.get("kind", "")) == "battle_card"
 		and int(data.get("hand_index", -1)) >= 0
@@ -73,7 +75,7 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
 	if _can_drop_data(_at_position, data):
-		card_dropped.emit(int(data.hand_index), _lane, str(data.get("card_uid", "")))
+		card_dropped.emit(int(data.hand_index), side, pos, str(data.get("card_uid", "")))
 
 
 func _label(text_value: String, size: int, color: Color, bold := false) -> Label:

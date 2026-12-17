@@ -1,16 +1,16 @@
-; Minimal, data-driven lane-battler prototype.
-; Open this directory in Godot 4.7.2+ and press F6/F5.
+; Monster Battle CCG — standalone Godot client for the Lua engine port.
+; Open this directory in Godot 4.7+ and press F6/F5.
 config_version=5
 config/features=PackedStringArray("4.7")
 
 [application]
-config/name="Lane Battle — Rules Sandbox"
+config/name="Monster Battle CCG"
 run/main_scene="res://scenes/main.tscn"
 
 [display]
-window/size/viewport_width=1100
+window/size/viewport_width=1600
 window/size/viewport_height=900
-window/size/window_width_override=1100
+window/size/window_width_override=1600
 window/size/window_height_override=900
 window/stretch/mode="canvas_items"
 

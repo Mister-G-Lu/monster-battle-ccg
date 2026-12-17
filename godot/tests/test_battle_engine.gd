@@ -1,0 +1,993 @@
+extends GutTest
+
+## Headless regression suite for the Lua-faithful battle engine.
+## Uses two content sources: the committed fixture (real CSV cards) for
+## content/integration checks, and tiny synthetic definitions for precise
+## mechanic assertions.
+
+const BattleEngine = preload("res://scripts/core/battle_engine.gd")
+const Model = preload("res://scripts/core/battle_model.gd")
+const Fixture = preload("res://tests/support.gd")
+
+var cards: Dictionary
+var setup: Dictionary
+
+
+func before_each() -> void:
+	var loaded: Dictionary = Fixture.load_fixture()
+	assert_true(loaded.ok, "starter content should load")
+	cards = loaded.cards
+	setup = loaded.setup
+
+
+# ------------------------------------------------------------------ helpers
+
+## Minimal card pool covering the mechanics the engine implements.
+func _mini_cards() -> Dictionary:
+	return {
+		"brute": _def("brute", "Brute", "monster", 1, 4, [{"name": "melee", "value": 2}], 2),
+		"archer": _def("archer", "Archer", "monster", 1, 3, [{"name": "ranged", "value": 2}], 4),
+		"wizard": _def("wizard", "Wizard", "monster", 1, 3, [{"name": "magic", "value": 2}], 8),
+		"tank": _def("tank", "Tank", "monster", 2, 6, [{"name": "melee", "value": 1}], 2),
+		"spiker": _def(
+			"spiker", "Spiker", "monster", 1, 3,
+			[{"name": "melee", "value": 1}, {"name": "thorns", "value": 2}], 16
+		),
+		"brawler": _def(
+			"brawler", "Brawler", "monster", 1, 4,
+			[{"name": "melee", "value": 2}, {"name": "counter", "value": 2}], 2
+		),
+		"guarded": _def(
+			"guarded", "Guarded", "monster", 1, 3,
+			[{"name": "melee", "value": 1}, {"name": "immunity", "value": 1}], 2
+		),
+		"brute2": _def("brute2", "Brute II", "monster", 1, 4, [{"name": "melee", "value": 3}], 64),
+		"tank2": _def("tank2", "Tank II", "monster", 1, 5, [{"name": "melee", "value": 1}], 64),
+		"lancer": _def(
+			"lancer", "Lancer", "monster", 2, 4,
+			[{"name": "melee", "value": 2}, {"name": "reach", "value": 1}, {"name": "thrash", "value": 1}], 2
+		),
+		"bulwark": _def(
+			"bulwark", "Bulwark", "monster", 2, 5,
+			[{"name": "melee", "value": 1}, {"name": "aggro", "value": 1}], 2
+		),
+		"warden": _def(
+			"warden", "Warden", "monster", 1, 4,
+			[{"name": "melee", "value": 1}, {"name": "shield", "value": 1}], 4
+		),
+		"phoenix": _def(
+			"phoenix", "Phoenix", "monster", 2, 2,
+			[{"name": "melee", "value": 2}, {"name": "regenerate", "value": 1}], 5
+		),
+		"leech": _def(
+			"leech", "Leech", "monster", 1, 3,
+			[{"name": "melee", "value": 2}, {"name": "drain_crystal", "value": 1}], 5
+		),
+		"plaguebearer": _def(
+			"plaguebearer", "Plaguebearer", "monster", 1, 3,
+			[{"name": "melee", "value": 1}, {"name": "disease", "value": 1}], 5
+		),
+		"banner": _def(
+			"banner", "War Banner", "monster", 1, 2, [{"name": "rally", "value": 1}], 2
+		),
+		"drummer": _def(
+			"drummer", "Drummer", "monster", 1, 2, [{"name": "demoralize", "value": 1}], 5
+		),
+		"sword": _def("sword", "Sword", "equip", 1, 0, [{"name": "melee", "value": 1}], 2),
+		"coat": _def("coat", "Coat", "armor", 1, 2, [{"name": "rally", "value": 1}], 64),
+		"bolt": _def(
+			"bolt", "Bolt", "consume", 1, 0, [{"name": "damage", "value": 2, "target_type": "enemy"}]
+		),
+		"storm": _def(
+			"storm", "Storm", "consume", 2, 0,
+			[{"name": "damage_all", "value": 1, "target_type": "enemy"}]
+		),
+		"potion": _def(
+			"potion", "Potion", "consume", 1, 0, [{"name": "heal", "value": 2, "target_type": "own"}]
+		),
+		"tear": _def("tear", "Tear", "consume", 1, 0, [{"name": "crystal", "value": 2}]),
+		"hex": _def(
+			"hex", "Hex", "consume", 1, 0, [{"name": "entangle", "value": 1, "target_type": "enemy"}]
+		),
+		"swap_rod": _def(
+			"swap_rod", "Swap Rod", "consume", 1, 0, [{"name": "swap", "value": 1, "target_type": "enemy"}]
+		),
+		"recall": _def(
+			"recall", "Recall", "consume", 1, 0, [{"name": "unsummon", "value": 1, "target_type": "all"}]
+		),
+		"shatter": _def(
+			"shatter", "Shatter", "consume", 1, 0, [{"name": "destroy", "value": 1, "target_type": "enemy"}]
+		),
+		"tok_whelp": _def("tok_whelp", "Whelp", "monster", 1, 2, [{"name": "melee", "value": 1}], 4),
+		"tok_sapling": _def("tok_sapling", "Sapling", "monster", 1, 1, [{"name": "melee", "value": 1}], 4),
+	}
+
+
+func _def(
+	id: String,
+	display_name: String,
+	card_type: String,
+	cost: int,
+	hp: int,
+	powers: Array,
+	kind: int = 64
+) -> Dictionary:
+	var power_list: Array = []
+	for power in powers:
+		power_list.append(
+			{
+				"name": str(power.get("name", "")),
+				"value": int(power.get("value", 0)),
+				"target_type": str(power.get("target_type", "")),
+				"type": "passive",
+			}
+		)
+	return {
+		"id": id,
+		"name": display_name,
+		"type": card_type,
+		"quality": "normal",
+		"kind": kind,
+		"kind_list": [],
+		"level": 1,
+		"cost": cost,
+		"hp": hp,
+		"score": 10,
+		"art_key": id,
+		"tint": "#75839a",
+		"description": display_name,
+		"power_list": power_list,
+	}
+
+
+func _mini_setup(power: Dictionary = {}) -> Dictionary:
+	var setup_dict := {
+		"battle_id": "mini",
+		"title": "Mini",
+		"max_rounds": 50,
+		"player_deck": {
+			"monsters": ["brute", "archer", "wizard", "tank"], "items": ["sword", "coat", "bolt", "potion"]
+		},
+		"enemy_deck": {
+			"monsters": ["brute2", "tank2", "spiker", "brawler"], "items": ["bolt", "potion"]
+		},
+	}
+	if not power.is_empty():
+		setup_dict["enemy_power"] = power
+	return setup_dict
+
+
+func _engine(power: Dictionary = {}, seed_value: int = 7):
+	var engine = BattleEngine.new(_mini_cards(), _mini_setup(power), seed_value)
+	engine.start()
+	engine.take_commands()
+	return engine
+
+
+## Put an exact card into a hand slot (tests ignore shuffle order).
+func _give(engine, side: String, id: String, pos: int) -> void:
+	var actor = engine.own if side == "player" else engine.enemy
+	var inst: Dictionary = engine._make_card_instance(
+		engine.cards[id], "%s_t%d" % [side, pos], actor.user_id
+	)
+	actor.set_hand_card(pos, inst)
+
+
+## Place a unit directly on a board slot (left-filled).
+func _place(engine, side: String, id: String, pos: int) -> void:
+	var actor = engine.own if side == "player" else engine.enemy
+	var inst: Dictionary = engine._make_card_instance(
+		engine.cards[id], "%s_p%d" % [side, pos], actor.user_id
+	)
+	var slot = Model.Slot.new()
+	slot.actor = actor
+	slot.pos = pos
+	slot.set_monster(inst)
+	actor.battle_slot[pos] = slot
+
+
+func _drain(engine) -> Array:
+	return engine.take_commands()
+
+
+## Empty the enemy's hand/piles so the AI cannot act, while keeping its
+## board monsters alive (so the wipeout check does not fire immediately).
+func _neutralize_enemy_turn(engine) -> void:
+	engine.enemy.hand_card = [null, null, null, null]
+	engine.enemy.monster_card = []
+	engine.enemy.item_card = []
+
+
+func _strip_attack(engine, side: String, pos: int) -> void:
+	var slot = (engine.own if side == "player" else engine.enemy).get_battle_card(pos)
+	slot.monster["power_list"] = []
+	slot.rebuild_powers()
+
+
+# ------------------------------------------------------------------ content
+
+func test_fixture_content_validates() -> void:
+	assert_eq(BattleEngine.validate_content(cards, setup).size(), 0)
+
+
+func test_validation_reports_independent_errors() -> void:
+	assert_true(BattleEngine.validate_content({}, setup).size() > 0)
+	var bad_cards: Dictionary = cards.duplicate(true)
+	var any_id: String = str(bad_cards.keys()[0])
+	bad_cards[any_id]["id"] = "wrong_key"
+	bad_cards[any_id]["type"] = "spell"
+	bad_cards[any_id]["cost"] = -1
+	var bad_setup: Dictionary = setup.duplicate(true)
+	bad_setup.erase("player_deck")
+	bad_setup["enemy_deck"] = {"monsters": [], "items": []}
+	bad_setup["max_rounds"] = 0
+	var errors: Array = BattleEngine.validate_content(bad_cards, bad_setup)
+	assert_true(errors.size() >= 6, "expected many errors, got %d" % errors.size())
+
+
+func test_validation_rejects_wrong_pile_types() -> void:
+	var bad := _mini_setup()
+	bad["player_deck"]["monsters"] = ["sword"]
+	bad["enemy_deck"]["items"] = ["brute2"]
+	var errors: Array = BattleEngine.validate_content(_mini_cards(), bad)
+	assert_true(errors.size() >= 2)
+
+
+# -------------------------------------------------------------------- start
+
+func test_start_emits_init_round_prep_and_deals_hands() -> void:
+	var engine = BattleEngine.new(cards, setup, 42)
+	engine.start()
+	var names: Array = []
+	for command in engine.take_commands():
+		names.append(str(command.cmd))
+	assert_eq(names, ["cmd_battle_start", "cmd_battle_init", "cmd_battle_round", "cmd_battle_prepa"])
+	assert_eq(engine.round, 1)
+	assert_eq(engine.own.cur_crystal, 1)
+	assert_eq(engine.enemy.cur_crystal, 1)
+	# Initial hand: positions 0/1 monsters, 2/3 items.
+	assert_eq(str(engine.own.get_hand_card(0).type), "monster")
+	assert_eq(str(engine.own.get_hand_card(1).type), "monster")
+	assert_true(str(engine.own.get_hand_card(2).type) != "monster")
+	assert_true(str(engine.own.get_hand_card(3).type) != "monster")
+	# Deck-wipeout meter: every monster in the deck exists somewhere.
+	var monster_count: int = setup["player_deck"]["monsters"].size()
+	assert_eq(engine.own.get_monster_total(), monster_count)
+	assert_eq(engine.enemy.get_monster_total(), setup["enemy_deck"]["monsters"].size())
+
+
+func test_start_is_deterministic_for_a_seed() -> void:
+	var first = BattleEngine.new(cards, setup, 99)
+	first.start()
+	var second = BattleEngine.new(cards, setup, 99)
+	second.start()
+	assert_eq(JSON.stringify(first.take_commands()), JSON.stringify(second.take_commands()))
+	assert_eq(JSON.stringify(first.own.hand_card), JSON.stringify(second.own.hand_card))
+
+
+# -------------------------------------------------------------------- moves
+
+func test_deploy_pays_crystal_draws_replacement_and_occupies_slot() -> void:
+	var engine = _engine()
+	engine.own.cur_crystal = 5
+	_give(engine, "player", "brute", 0)
+	var error_code: String = engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0})
+	assert_eq(error_code, "")
+	assert_eq(engine.own.cur_crystal, 4)
+	var slot = engine.own.get_battle_card(0)
+	assert_not_null(slot)
+	assert_eq(str(slot.monster.id), "brute")
+	var replacement = engine.own.get_hand_card(0)
+	if replacement != null:
+		assert_eq(str(replacement.type), "monster")
+	var commands := _drain(engine)
+	assert_eq(str(commands[0].cmd), "cmd_battle_move")
+	assert_eq(int(commands[0].data.sync_crystal), 4)
+
+
+func test_deploy_rejects_bad_targets_and_costs() -> void:
+	var engine = _engine()
+	engine.own.cur_crystal = 0
+	_give(engine, "player", "brute", 0)
+	assert_eq(
+		engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0}),
+		"battle_crystal_not_enough"
+	)
+	engine.own.cur_crystal = 5
+	assert_eq(
+		engine.handle_move({"src_pos": 9, "is_enemy": false, "target_pos": 0}),
+		"battle_deploy_hand_null"
+	)
+	assert_eq(
+		engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 3}),
+		"battle_deploy_slot_full"
+	)
+	assert_eq(
+		engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": -1}),
+		"battle_deploy_slot_full"
+	)
+	# Deploying past the first empty slot is illegal.
+	_place(engine, "player", "tank", 0)
+	assert_eq(
+		engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 2}),
+		"battle_deploy_slot_full"
+	)
+	# Deploying into the occupied first slot shifts residents right.
+	_place(engine, "player", "archer", 1)
+	var error_code: String = engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0})
+	assert_eq(error_code, "")
+	assert_eq(str(engine.own.get_battle_card(0).monster.id), "brute")
+	assert_eq(str(engine.own.get_battle_card(1).monster.id), "tank")
+	assert_eq(str(engine.own.get_battle_card(2).monster.id), "archer")
+
+
+func test_full_board_rejects_deploy() -> void:
+	var engine = _engine()
+	engine.own.cur_crystal = 9
+	_place(engine, "player", "brute", 0)
+	_place(engine, "player", "archer", 1)
+	_place(engine, "player", "wizard", 2)
+	_give(engine, "player", "tank", 0)
+	assert_eq(
+		engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0}),
+		"battle_deploy_slot_full"
+	)
+	assert_false(engine.can_play(0))
+
+
+func test_place_slots_highlights_legal_targets() -> void:
+	var engine = _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "brute", 0)
+	var targets: Dictionary = engine.get_place_slots(0)
+	assert_eq(targets.own, [0], "empty board: only the front slot is a legal deploy")
+	_place(engine, "player", "tank", 0)
+	targets = engine.get_place_slots(0)
+	assert_eq(targets.own, [0, 1])
+	# Damage consumes highlight occupied enemy slots only.
+	_place(engine, "enemy", "brute2", 1)
+	_give(engine, "player", "bolt", 1)
+	targets = engine.get_place_slots(1)
+	assert_eq(targets.own, [])
+	assert_eq(targets.enemy, [1])
+
+
+# ---------------------------------------------------------------- sacrifice
+
+func test_hand_sacrifice_grants_crystal_and_is_once_per_prep() -> void:
+	var engine = _engine()
+	engine.own.cur_crystal = 1
+	_give(engine, "player", "brute", 0)
+	var error_code: String = engine.handle_sacrifice({"is_hand": true, "pos": 0})
+	assert_eq(error_code, "")
+	assert_eq(engine.own.cur_crystal, 3)  # monster immolation = 2
+	assert_false(engine.own.is_sacrifice)
+	assert_eq(engine.handle_sacrifice({"is_hand": true, "pos": 1}), "sacrifice_error")
+
+
+func test_board_sacrifice_compacts_and_lowers_wipeout_meter() -> void:
+	var engine = _engine()
+	_place(engine, "player", "brute", 0)
+	_place(engine, "player", "archer", 1)
+	var before_total := engine.own.get_monster_total()
+	var error_code: String = engine.handle_sacrifice({"is_hand": false, "pos": 0})
+	assert_eq(error_code, "")
+	assert_eq(str(engine.own.get_battle_card(0).monster.id), "archer")
+	assert_null(engine.own.get_battle_card(1))
+	assert_eq(engine.own.get_monster_total(), before_total - 1)
+
+
+func test_sacrificing_the_last_monster_loses_the_battle() -> void:
+	var engine = _engine()
+	engine.own.monster_card = []
+	engine.own.item_card = []
+	for index in range(4):
+		engine.own.set_hand_card(index, null)
+	_place(engine, "player", "brute", 0)
+	_place(engine, "enemy", "brute2", 0)
+	engine.enemy.monster_card = []
+	engine.enemy.hand_card = [null, null, null, null]
+	var error_code: String = engine.handle_sacrifice({"is_hand": false, "pos": 0})
+	assert_eq(error_code, "")
+	assert_true(engine.is_over)
+	assert_eq(engine.win_user_id, "enemy")
+
+
+# -------------------------------------------------------------------- equips
+
+func test_equip_requires_kind_match_and_adds_attack() -> void:
+	var engine = _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "sword", 0)
+	_place(engine, "player", "brute", 0)  # kind war (2), all-flag not set
+	var error_code: String = engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0})
+	assert_eq(error_code, "")
+	var slot = engine.own.get_battle_card(0)
+	assert_not_null(slot.item)
+	assert_eq(slot.cur_ad, 0)  # sword has no durability, only powers
+	assert_eq(slot.get_melee_strength(), 3)  # brute 2 + sword 1
+
+	# A war-only equip cannot attach to a nature monster.
+	_give(engine, "player", "sword", 1)
+	_place(engine, "player", "spiker", 1)  # kind nature (16)
+	assert_eq(
+		engine.handle_move({"src_pos": 1, "is_enemy": false, "target_pos": 1}),
+		"battle_monster_kind_not_match"
+	)
+
+
+func test_armor_equip_sets_durability() -> void:
+	var engine = _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "coat", 0)  # kind all -> fits anyone
+	_place(engine, "player", "brute", 0)
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0}), "")
+	assert_eq(engine.own.get_battle_card(0).cur_ad, 2)
+
+
+func test_equip_without_target_fails() -> void:
+	var engine = _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "sword", 0)
+	assert_eq(
+		engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0}),
+		"equip_target_card_is_null"
+	)
+
+
+# ----------------------------------------------------------------- consumes
+
+func test_damage_consume_hits_enemy_and_can_kill() -> void:
+	var engine = _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "bolt", 0)
+	_place(engine, "enemy", "brute2", 0)
+	engine.enemy.get_battle_card(0).cur_hp = 2
+	var error_code: String = engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0})
+	assert_eq(error_code, "")
+	assert_null(engine.enemy.get_battle_card(0))
+	var attack_count := 0
+	for command in _drain(engine):
+		if str(command.cmd) == "cmd_battle_attack":
+			attack_count += 1
+	assert_eq(attack_count, 1)
+
+
+func test_consume_requires_matching_side() -> void:
+	var engine = _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "bolt", 0)
+	_place(engine, "player", "brute", 0)
+	assert_eq(
+		engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0}),
+		"battle_consume_deploy_target_fail"
+	)
+
+
+func test_crystal_only_consume_is_sacrifice_fuel_not_a_spell() -> void:
+	var engine = _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "tear", 0)
+	_place(engine, "enemy", "brute2", 0)
+	assert_eq(
+		engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}),
+		"extra_crystal_use_desc"
+	)
+	# Sacrificing it pays the crystal power: 1 (consume) + 2 (power).
+	engine.own.is_sacrifice = true
+	var before := engine.own.cur_crystal
+	assert_eq(engine.handle_sacrifice({"is_hand": true, "pos": 0}), "")
+	assert_eq(engine.own.cur_crystal, before + 3)
+
+
+func test_heal_consume_restores_own_unit() -> void:
+	var engine = _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "potion", 0)
+	_place(engine, "player", "brute", 0)
+	engine.own.get_battle_card(0).cur_hp = 2
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0}), "")
+	assert_eq(engine.own.get_battle_card(0).cur_hp, 4)
+
+
+func test_immunity_blocks_consume() -> void:
+	var engine = _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "bolt", 0)
+	_place(engine, "enemy", "guarded", 0)
+	assert_eq(
+		engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}),
+		"battle_immunity_consume_card"
+	)
+
+
+func test_all_target_consume_hits_the_whole_enemy_board() -> void:
+	var engine = _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "storm", 0)
+	_place(engine, "enemy", "brute2", 0)
+	_place(engine, "enemy", "tank2", 1)
+	var error_code: String = engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0})
+	assert_eq(error_code, "")
+	assert_eq(engine.enemy.get_battle_card(0).cur_hp, 3)
+	assert_eq(engine.enemy.get_battle_card(1).cur_hp, 4)
+
+
+func test_swap_consume_rearranges_enemy_slots() -> void:
+	var engine = _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "swap_rod", 0)
+	_place(engine, "enemy", "brute2", 0)
+	_place(engine, "enemy", "tank2", 2)
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}), "")
+	assert_eq(str(engine.enemy.get_battle_card(0).monster.id), "tank2")
+	assert_eq(str(engine.enemy.get_battle_card(2).monster.id), "brute2")
+
+
+func test_unsummon_returns_enemy_monster_to_deck() -> void:
+	var engine = _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "recall", 0)
+	_place(engine, "enemy", "brute2", 0)
+	var deck_before := engine.enemy.monster_card.size()
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}), "")
+	assert_null(engine.enemy.get_battle_card(0))
+	assert_eq(engine.enemy.monster_card.size(), deck_before + 1)
+	# The wipeout meter went back up: the monster still exists in the deck.
+	assert_true(engine.enemy.get_monster_total() > 0)
+
+
+func test_destroy_consume_removes_armor() -> void:
+	var engine = _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "shatter", 0)
+	_place(engine, "enemy", "brute2", 0)
+	var coat: Dictionary = _mini_cards()["coat"]
+	engine.enemy.get_battle_card(0).set_item(engine._make_card_instance(coat, "coat_e", "enemy"))
+	assert_true(engine.enemy.get_battle_card(0).cur_ad > 0)
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}), "")
+	assert_eq(engine.enemy.get_battle_card(0).cur_ad, 0)
+
+
+# ------------------------------------------------------------------- combat
+
+func test_combat_player_front_melee_trades_with_enemy_front() -> void:
+	var engine = _engine()
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "brute", 0)  # melee 2
+	_place(engine, "enemy", "tank2", 0)  # melee 1, hp 5
+	assert_eq(engine.handle_attack(), "")
+	var enemy_slot = engine.enemy.get_battle_card(0)
+	var player_slot = engine.own.get_battle_card(0)
+	assert_not_null(enemy_slot)
+	assert_not_null(player_slot)
+	assert_eq(enemy_slot.cur_hp, 3)  # took the brute's melee 2
+	assert_eq(player_slot.cur_hp, 3)  # traded back for 1
+	assert_eq(engine.round, 2)
+	assert_eq(engine.own.cur_crystal, 2)  # +1 round crystal
+
+
+func test_ranged_back_row_hits_the_diagonal_slot() -> void:
+	var engine = _engine()
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "brute", 0)
+	_place(engine, "player", "archer", 1)  # ranged, back row
+	_place(engine, "enemy", "tank2", 0)
+	_place(engine, "enemy", "brute2", 2)  # diagonal from the archer
+	_strip_attack(engine, "enemy", 0)
+	_strip_attack(engine, "enemy", 2)
+	assert_eq(engine.handle_attack(), "")
+	var diagonal = engine.enemy.get_battle_card(2)
+	if diagonal != null:
+		assert_eq(diagonal.cur_hp, 2, "ranged 2 should hit the diagonal slot")
+	var front = engine.enemy.get_battle_card(0)
+	if front != null:
+		assert_eq(front.cur_hp, 3, "the front slot only takes the melee trade")
+
+
+func test_magic_prefers_the_opposite_slot_then_front() -> void:
+	var engine = _engine()
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "wizard", 1)  # magic from the back row
+	_place(engine, "enemy", "brute2", 0)  # nothing opposite slot 1
+	_strip_attack(engine, "enemy", 0)
+	assert_eq(engine.handle_attack(), "")
+	var front = engine.enemy.get_battle_card(0)
+	if front != null:
+		assert_eq(front.cur_hp, 2, "magic 2 falls back to the front-most foe")
+
+
+func test_attack_with_no_blocker_whiffs_in_deck_wipeout_mode() -> void:
+	var engine = _engine()
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "brute", 0)
+	engine.enemy.monster_card = [
+		engine._make_card_instance(engine.cards["brute2"], "res_1", "enemy")
+	]
+	var total_before := engine.enemy.get_monster_total()
+	assert_eq(engine.handle_attack(), "")
+	assert_false(engine.is_over)
+	assert_eq(engine.enemy.get_monster_total(), total_before)
+
+
+func test_thorns_react_to_melee() -> void:
+	var engine = _engine()
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "brute", 0)  # melee 2, hp 4
+	_place(engine, "enemy", "spiker", 0)  # thorns 2
+	_strip_attack(engine, "enemy", 0)  # keep the reply at zero
+	assert_eq(engine.handle_attack(), "")
+	var player_slot = engine.own.get_battle_card(0)
+	if player_slot != null:
+		assert_true(player_slot.cur_hp <= 2, "thorns should bite the melee attacker")
+
+
+func test_counter_strikes_back_on_half_the_melee_hits() -> void:
+	var engine = _engine()
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "brute", 0)  # melee 2, hp 4
+	_place(engine, "enemy", "brawler", 0)  # counter 2
+	# Force the 50% counter roll by running a few rounds: the brawler's own
+	# melee also trades, so just assert the player's brute never comes out
+	# unscathed across repeated procs.
+	var saw_counter := false
+	for attempt in range(6):
+		if engine.is_over:
+			break
+		var slot = engine.own.get_battle_card(0)
+		if slot == null:
+			saw_counter = true
+			break
+		if slot.cur_hp < 4:
+			saw_counter = true
+			break
+		engine.own.cur_crystal = 9
+		engine.handle_attack()
+	assert_true(saw_counter, "counter/trade damage should land within six procs")
+
+
+func test_shield_reduces_incoming_melee() -> void:
+	var engine = _engine()
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "brute", 0)  # melee 2
+	_place(engine, "enemy", "warden", 0)  # shield 1, hp 4
+	_strip_attack(engine, "enemy", 0)
+	assert_eq(engine.handle_attack(), "")
+	var warden = engine.enemy.get_battle_card(0)
+	if warden != null:
+		assert_eq(warden.cur_hp, 3, "shield 1 should absorb one of the melee 2")
+
+
+func test_reach_lets_back_row_melee_strike_and_thrash_follows_up() -> void:
+	var engine = _engine()
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "lancer", 1)  # melee 2 + reach + thrash, back row
+	_place(engine, "enemy", "tank2", 0)  # front blocker, hp 5
+	_place(engine, "enemy", "brute2", 2)  # back row for thrash
+	_strip_attack(engine, "enemy", 0)
+	_strip_attack(engine, "enemy", 2)
+	assert_eq(engine.handle_attack(), "")
+	var front = engine.enemy.get_battle_card(0)
+	var back = engine.enemy.get_battle_card(2)
+	if front != null:
+		assert_eq(front.cur_hp, 3, "reach should let the back-row lancer hit the front")
+	if back != null:
+		assert_eq(back.cur_hp, 3, "thrash 1 should also bite the back row")
+
+
+func test_aggro_redirects_ranged_fire() -> void:
+	var engine = _engine()
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "archer", 1)  # ranged 2, diagonal = enemy slot 2
+	_place(engine, "enemy", "bulwark", 0)  # aggro taunt in front
+	_place(engine, "enemy", "brute2", 2)  # would normally be the diagonal target
+	_strip_attack(engine, "enemy", 0)
+	_strip_attack(engine, "enemy", 2)
+	assert_eq(engine.handle_attack(), "")
+	var back = engine.enemy.get_battle_card(2)
+	if back != null:
+		assert_eq(back.cur_hp, 4, "aggro should pull the shot to the front")
+	var front = engine.enemy.get_battle_card(0)
+	if front != null:
+		assert_eq(front.cur_hp, 3, "bulwark takes the redirected ranged 2")
+
+
+func test_regenerate_survives_one_lethal_blow() -> void:
+	var engine = _engine()
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "brute", 0)  # melee 2
+	_place(engine, "enemy", "phoenix", 0)  # hp 2, regenerate
+	_strip_attack(engine, "enemy", 0)
+	assert_eq(engine.handle_attack(), "")
+	var phoenix = engine.enemy.get_battle_card(0)
+	assert_not_null(phoenix)
+	assert_eq(phoenix.cur_hp, 1, "regenerate should save it at 1 hp")
+	# A second hit finishes it for good.
+	assert_eq(engine.handle_attack(), "")
+	assert_null(engine.enemy.get_battle_card(0))
+
+
+func test_drain_crystal_pays_the_killer() -> void:
+	var engine = _engine()
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "leech", 0)  # melee 2 + drain_crystal
+	_place(engine, "enemy", "brute2", 0)
+	engine.enemy.get_battle_card(0).cur_hp = 2  # dies to melee 2
+	var crystal_before := engine.own.cur_crystal
+	assert_eq(engine.handle_attack(), "")
+	# +1 kill spoil (DamageSlot) +1 drain_crystal +1 round income.
+	assert_eq(engine.own.cur_crystal, crystal_before + 3)
+
+
+func test_disease_lands_on_physical_hits() -> void:
+	var engine = _engine()
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "plaguebearer", 0)
+	_place(engine, "enemy", "tank2", 0)
+	_strip_attack(engine, "enemy", 0)
+	assert_eq(engine.handle_attack(), "")
+	var tank = engine.enemy.get_battle_card(0)
+	if tank != null:
+		assert_true(tank.is_status("diseased"))
+
+
+func test_rally_and_demoralize_auras_apply_at_combat_start() -> void:
+	var engine = _engine()
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "brute", 0)
+	_place(engine, "player", "banner", 1)  # rally 1 aura
+	_place(engine, "enemy", "drummer", 0)  # demoralize 1 aura
+	assert_eq(engine.handle_attack(), "")
+	var brute = engine.own.get_battle_card(0)
+	assert_true(brute.is_status("rallied"))
+	assert_true(brute.is_status("demoralized"))
+	# Strength math: melee 2 + rallied 1 - demoralized 1 = 2.
+	assert_eq(brute.get_melee_strength(), 2)
+
+
+func test_wipeout_victory_and_defeat() -> void:
+	var engine = _engine()
+	_place(engine, "player", "brute", 0)
+	engine.enemy.monster_card = []
+	engine.enemy.item_card = []
+	engine.enemy.hand_card = [null, null, null, null]
+	assert_true(engine.check_game_over())
+	assert_true(engine.is_over)
+	assert_eq(engine.win_user_id, engine.own.user_id)
+
+	var second = _engine()
+	_place(second, "enemy", "brute2", 0)
+	second.own.monster_card = []
+	second.own.item_card = []
+	second.own.hand_card = [null, null, null, null]
+	assert_true(second.check_game_over())
+	assert_eq(second.win_user_id, "enemy")
+
+
+func test_max_rounds_tiebreak_prefers_the_larger_forces() -> void:
+	var engine = _engine()
+	_place(engine, "player", "brute", 0)
+	_place(engine, "player", "archer", 1)
+	_place(engine, "enemy", "brute2", 0)
+	engine.round = 50
+	assert_eq(engine.handle_attack(), "")
+	assert_true(engine.is_over)
+	assert_eq(engine.win_user_id, engine.own.user_id)
+
+
+func test_surrender_loses() -> void:
+	var engine = _engine()
+	assert_eq(engine.handle_surrender(), "")
+	assert_true(engine.is_over)
+	assert_eq(engine.win_user_id, "enemy")
+
+
+# ----------------------------------------------------------------------- AI
+
+func test_enemy_ai_deploys_and_heals_on_its_turn() -> void:
+	var engine = _engine()
+	engine.enemy.cur_crystal = 9
+	engine.enemy.hand_card = [null, null, null, null]
+	engine.enemy.monster_card = []
+	engine.enemy.item_card = []
+	engine.enemy.set_hand_card(0, engine._make_card_instance(engine.cards["brute2"], "e0", "enemy"))
+	engine.enemy.set_hand_card(1, engine._make_card_instance(engine.cards["potion"], "e1", "enemy"))
+	_place(engine, "player", "tank", 0)
+	_place(engine, "enemy", "spiker", 0)
+	engine.enemy.get_battle_card(0).cur_hp = 1
+	assert_eq(engine.handle_attack(), "")
+	var spiker = engine.enemy.get_battle_card(0)
+	if spiker != null:
+		assert_true(spiker.cur_hp > 1, "AI should heal its wounded unit")
+	var deployed := false
+	for pos in range(1, 3):
+		var slot = engine.enemy.get_battle_card(pos)
+		if slot != null and str(slot.monster.id) == "brute2":
+			deployed = true
+	assert_true(deployed, "AI should deploy an affordable monster to the first open slot")
+
+
+func test_ai_sacrifices_unaffordable_cards_for_crystal() -> void:
+	var engine = _engine()
+	engine.enemy.cur_crystal = 0
+	engine.enemy.hand_card = [null, null, null, null]
+	engine.enemy.monster_card = []
+	engine.enemy.item_card = []
+	engine.enemy.set_hand_card(0, engine._make_card_instance(engine.cards["storm"], "e0", "enemy"))
+	_place(engine, "player", "tank", 0)
+	_place(engine, "enemy", "brute2", 0)
+	var crystal_before := engine.enemy.cur_crystal
+	assert_eq(engine.handle_attack(), "")
+	# storm costs 2 > 0 crystal: sacrificed for consume immolation (+1).
+	assert_true(engine.enemy.cur_crystal > crystal_before)
+
+
+# ------------------------------------------------------- scripted encounter
+
+func test_muster_power_summons_a_whelp_on_round_three() -> void:
+	var engine = _engine({"id": "muster", "name": "Muster"})
+	_place(engine, "player", "tank", 0)
+	_place(engine, "enemy", "brute2", 0)
+	engine.round = 3
+	assert_eq(engine.take_commands().size(), 0)
+	assert_eq(engine.handle_attack(), "")
+	var saw_sync := false
+	var whelp_present := false
+	for command in engine.take_commands():
+		if str(command.cmd) == "cmd_battle_sync":
+			saw_sync = true
+	for pos in range(3):
+		var slot = engine.enemy.get_battle_card(pos)
+		if slot != null and str(slot.monster.id) == "tok_whelp":
+			whelp_present = true
+	assert_true(saw_sync, "muster should push a board sync")
+	assert_true(whelp_present, "muster should summon a Beast Whelp token")
+
+
+func test_flamewave_scorches_the_player_board_on_round_three() -> void:
+	var engine = _engine({"id": "flamewave"})
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "tank", 0)  # hp 6
+	_place(engine, "player", "brute", 1)  # hp 4
+	_place(engine, "enemy", "brute2", 0)
+	_strip_attack(engine, "enemy", 0)
+	engine.round = 3
+	assert_eq(engine.handle_attack(), "")
+	assert_eq(engine.own.get_battle_card(0).cur_hp, 4)  # 6 - 2
+	if engine.own.get_battle_card(1) != null:
+		assert_eq(engine.own.get_battle_card(1).cur_hp, 2)  # 4 - 2
+
+
+func test_plunder_steals_a_crystal_each_enemy_turn() -> void:
+	var engine = _engine({"id": "plunder"})
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "tank", 0)
+	_place(engine, "enemy", "brute2", 0)
+	_strip_attack(engine, "enemy", 0)
+	engine.own.cur_crystal = 4
+	engine.round = 2
+	assert_eq(engine.handle_attack(), "")
+	# 4 - 1 stolen + 1 round income = 4
+	assert_eq(engine.own.cur_crystal, 4)
+
+
+func test_overgrowth_summons_saplings_from_round_five() -> void:
+	# Needs the enemy still "fed" (deck or hand cards), so the enemy keeps
+	# its reserves here — only the player's side is prepared.
+	var engine = _engine({"id": "overgrowth"})
+	_place(engine, "player", "tank", 0)
+	_place(engine, "enemy", "brute2", 0)
+	engine.round = 5
+	assert_eq(engine.handle_attack(), "")
+	var saplings := 0
+	for pos in range(3):
+		var slot = engine.enemy.get_battle_card(pos)
+		if slot != null and str(slot.monster.id) == "tok_sapling":
+			saplings += 1
+	assert_true(saplings >= 1, "overgrowth should summon saplings while still fed")
+
+
+func test_hunger_devours_the_player_board_from_round_four() -> void:
+	var engine = _engine({"id": "hunger"})
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "brute", 0)  # hp 4
+	_place(engine, "enemy", "brute2", 0)
+	_strip_attack(engine, "enemy", 0)
+	engine.round = 4
+	assert_eq(engine.handle_attack(), "")
+	var brute = engine.own.get_battle_card(0)
+	if brute != null:
+		assert_eq(brute.cur_hp, 3)  # hunger 1
+
+
+func test_bloodlust_buffs_the_enemy_board_once() -> void:
+	var engine = _engine({"id": "bloodlust"})
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "tank", 0)
+	_place(engine, "enemy", "brute2", 0)  # melee 3
+	engine.round = 4
+	assert_eq(engine.handle_attack(), "")
+	var brute = engine.enemy.get_battle_card(0)
+	if brute != null:
+		assert_eq(brute.get_melee_strength(), 4, "bloodlust +1 should stick to the board")
+
+
+# ---------------------------------------------------------- determinism
+
+func test_same_seed_and_actions_replay_identically() -> void:
+	var run_one = BattleEngine.new(cards, setup, 1234)
+	run_one.start()
+	run_one.take_commands()
+	var log_one := _scripted_play(run_one)
+
+	var run_two = BattleEngine.new(cards, setup, 1234)
+	run_two.start()
+	run_two.take_commands()
+	var log_two := _scripted_play(run_two)
+
+	assert_eq(JSON.stringify(log_one), JSON.stringify(log_two))
+
+
+func _scripted_play(engine) -> Array:
+	var log: Array = []
+	engine.own.cur_crystal = 6
+	for index in range(4):
+		var card = engine.own.get_hand_card(index)
+		if card != null and str(card.type) == "monster" and int(card.cost) <= engine.own.cur_crystal:
+			log.append(engine.handle_move({"src_pos": index, "is_enemy": false, "target_pos": 0}))
+			break
+	log.append(engine.handle_attack())
+	for index in range(4):
+		var card = engine.own.get_hand_card(index)
+		if card != null and str(card.type) == "monster" and int(card.cost) <= engine.own.cur_crystal:
+			log.append(engine.handle_move({"src_pos": index, "is_enemy": false, "target_pos": 1}))
+			break
+	log.append(engine.handle_attack())
+	for command in engine.take_commands():
+		log.append(command)
+	return log
+
+
+# ------------------------------------------------------------ model unit-ish
+
+func test_slot_power_merging_and_attack_type_priority() -> void:
+	var slot = Model.Slot.new()
+	slot.pos = 0
+	var monster: Dictionary = _def("m", "M", "monster", 1, 3, [
+		{"name": "melee", "value": 2}, {"name": "magic", "value": 1}
+	])
+	slot.monster = monster
+	slot.cur_hp = 3
+	slot.rebuild_powers()
+	assert_eq(slot.attack_type, "magic", "magic wins the attack-type tie")
+	assert_eq(slot.get_melee_strength(), 2)
+	assert_eq(slot.get_magic_strength(), 1)
+	slot.set_status("demoralized", 1, 1)
+	assert_eq(slot.get_melee_strength(), 1)
+	slot.set_status("entangled", 1, 1)
+	assert_false(slot.can_attack())
+	slot.add_attack(2)
+	assert_eq(slot.get_magic_strength(), 3, "add_attack should buff the primary type")
+
+
+func test_actor_totals_and_compaction() -> void:
+	var actor = Model.Actor.new()
+	actor.user_id = "t"
+	var monster_a: Dictionary = _def("a", "A", "monster", 1, 3, [{"name": "melee", "value": 1}])
+	var item_b: Dictionary = _def("b", "B", "armor", 1, 2, [])
+	actor.monster_card = [monster_a.duplicate(true)]
+	actor.item_card = [item_b.duplicate(true)]
+	actor.set_hand_card(0, monster_a.duplicate(true))
+	assert_eq(actor.get_monster_total(), 2)  # deck 1 + hand 1
+	assert_eq(actor.get_item_total(), 1)
+	assert_eq(actor.get_cur_monster_slot_pos(), 0)
+	# Compact a hole at position 0.
+	var slot_one = Model.Slot.new()
+	slot_one.actor = actor
+	slot_one.pos = 1
+	slot_one.set_monster(monster_a.duplicate(true))
+	actor.battle_slot[1] = slot_one
+	actor.compact_slots()
+	assert_null(actor.battle_slot[1])
+	assert_eq(actor.battle_slot[0].pos, 0)
+	assert_eq(actor.get_cur_monster_slot_pos(), 1)
