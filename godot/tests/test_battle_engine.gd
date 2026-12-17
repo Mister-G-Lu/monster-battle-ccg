@@ -200,7 +200,15 @@ func _neutralize_enemy_turn(engine) -> void:
 
 func _strip_attack(engine, side: String, pos: int) -> void:
 	var slot = (engine.own if side == "player" else engine.enemy).get_battle_card(pos)
-	slot.monster["power_list"] = []
+	# Strip only attack powers: reactive/defensive powers (thorns, shield,
+	# aggro, regenerate, …) must survive for the tests that rely on them.
+	var kept: Array = []
+	for power in slot.monster.get("power_list", []):
+		if power is Dictionary:
+			var pname := str(power.get("name", ""))
+			if pname != "melee" and pname != "ranged" and pname != "magic":
+				kept.append(power)
+	slot.monster["power_list"] = kept
 	slot.rebuild_powers()
 
 

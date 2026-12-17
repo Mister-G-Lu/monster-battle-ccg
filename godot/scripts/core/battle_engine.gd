@@ -139,7 +139,7 @@ func handle_move(req: Dictionary) -> String:
 	var is_enemy := bool(req.get("is_enemy", false))
 	var target_pos := int(req.get("target_pos", -1))
 	var actor := own
-	var card: Dictionary = actor.get_hand_card(src_pos)
+	var card = actor.get_hand_card(src_pos)
 	if card == null:
 		return "battle_deploy_hand_null"
 	if actor.cur_crystal < int(card.get("cost", 0)):
@@ -154,7 +154,7 @@ func handle_move(req: Dictionary) -> String:
 			return "battle_deploy_slot_full"
 		_deploy_monster(actor, card, target_pos)
 		actor.cur_crystal -= int(card.get("cost", 0))
-		var new_card: Dictionary = actor.draw_card("monster")
+		var new_card = actor.draw_card("monster")
 		actor.set_hand_card(src_pos, new_card)
 		_push("cmd_battle_move", {
 			"src_user_id": actor.user_id,
@@ -177,7 +177,7 @@ func handle_move(req: Dictionary) -> String:
 				return "battle_monster_kind_not_match"
 		_equip_item(target_slot, card)
 		actor.cur_crystal -= int(card.get("cost", 0))
-		var new_item: Dictionary = actor.draw_card("item")
+		var new_item = actor.draw_card("item")
 		actor.set_hand_card(src_pos, new_item)
 		_push("cmd_battle_move", {
 			"src_user_id": actor.user_id,
@@ -219,7 +219,7 @@ func handle_move(req: Dictionary) -> String:
 			return "battle_immunity_consume_card"
 		var effects := _apply_card_powers(card, target_slot, actor, target_slot.actor.user_id)
 		actor.cur_crystal -= int(card.get("cost", 0))
-		var new_spell: Dictionary = actor.draw_card("item")
+		var new_spell = actor.draw_card("item")
 		actor.set_hand_card(src_pos, new_spell)
 		_push("cmd_battle_move", {
 			"src_user_id": actor.user_id,
@@ -250,14 +250,14 @@ func handle_sacrifice(req: Dictionary) -> String:
 	var crystal_gain := 0
 
 	if is_hand:
-		var card: Dictionary = actor.get_hand_card(pos)
+		var card = actor.get_hand_card(pos)
 		if card == null:
 			return "battle_deploy_hand_null"
 		crystal_gain = int(IMMOLATION.get(str(card.get("type", "")), 1))
 		for power in card.get("power_list", []):
 			if power is Dictionary and str(power.get("name", "")) == "crystal":
 				crystal_gain += int(power.get("value", 0))
-		var new_card: Dictionary = actor.draw_card(str(card.get("type", "")))
+		var new_card = actor.draw_card(str(card.get("type", "")))
 		actor.set_hand_card(pos, new_card)
 		discard_info_list.append({"is_hand": true, "pos": pos, "new_card": new_card})
 	else:
@@ -329,7 +329,7 @@ func handle_surrender() -> String:
 ## Whether the hand card can be played at all (crystal + a legal target
 ## exists). Mirrors Lua IsOperation.
 func can_play(hand_pos: int) -> bool:
-	var card: Dictionary = own.get_hand_card(hand_pos)
+	var card = own.get_hand_card(hand_pos)
 	if card == null:
 		return false
 	if own.cur_crystal < int(card.get("cost", 0)):
@@ -360,7 +360,7 @@ func get_place_slots(hand_pos: int) -> Dictionary:
 	var result := {"own": [], "enemy": []}
 	if not can_play(hand_pos):
 		return result
-	var card: Dictionary = own.get_hand_card(hand_pos)
+	var card = own.get_hand_card(hand_pos)
 	if card == null:
 		return result
 	var card_type := str(card.get("type", ""))
@@ -943,12 +943,12 @@ func _ai_do_prep() -> void:
 					sacrifice_cost = int(c.get("cost", 0))
 		if sacrifice_idx < 0:
 			break
-		var card: Dictionary = actor.get_hand_card(sacrifice_idx)
+		var card = actor.get_hand_card(sacrifice_idx)
 		var gain := int(IMMOLATION.get(str(card.get("type", "")), 1))
 		for power in card.get("power_list", []):
 			if power is Dictionary and str(power.get("name", "")) == "crystal":
 				gain += int(power.get("value", 0))
-		var new_card: Dictionary = actor.draw_card(str(card.get("type", "")))
+		var new_card = actor.draw_card(str(card.get("type", "")))
 		actor.set_hand_card(sacrifice_idx, new_card)
 		actor.cur_crystal += gain
 		_push("cmd_battle_discard", {
@@ -979,10 +979,10 @@ func _ai_do_prep() -> void:
 				best_cost = int(c.get("cost", 0))
 		if best_idx < 0:
 			break
-		var card: Dictionary = actor.get_hand_card(best_idx)
+		var card = actor.get_hand_card(best_idx)
 		_deploy_monster(actor, card, slot_pos)
 		actor.cur_crystal = maxi(0, actor.cur_crystal - int(card.get("cost", 0)))
-		var new_card: Dictionary = actor.draw_card("monster")
+		var new_card = actor.draw_card("monster")
 		actor.set_hand_card(best_idx, new_card)
 		_push("cmd_battle_move", {
 			"src_user_id": actor.user_id,
@@ -1017,10 +1017,10 @@ func _ai_do_prep() -> void:
 				break
 		if best_idx < 0:
 			break
-		var card: Dictionary = actor.get_hand_card(best_idx)
+		var card = actor.get_hand_card(best_idx)
 		_equip_item(best_slot, card)
 		actor.cur_crystal = maxi(0, actor.cur_crystal - int(card.get("cost", 0)))
-		var new_card: Dictionary = actor.draw_card("item")
+		var new_card = actor.draw_card("item")
 		actor.set_hand_card(best_idx, new_card)
 		_push("cmd_battle_move", {
 			"src_user_id": actor.user_id,
@@ -1058,10 +1058,10 @@ func _ai_do_prep() -> void:
 				break
 		if use_idx < 0:
 			break
-		var card: Dictionary = actor.get_hand_card(use_idx)
+		var card = actor.get_hand_card(use_idx)
 		var effects := _apply_card_powers(card, use_slot, actor, actor.user_id)
 		actor.cur_crystal = maxi(0, actor.cur_crystal - int(card.get("cost", 0)))
-		var new_card: Dictionary = actor.draw_card("item")
+		var new_card = actor.draw_card("item")
 		actor.set_hand_card(use_idx, new_card)
 		_push("cmd_battle_move", {
 			"src_user_id": actor.user_id,
