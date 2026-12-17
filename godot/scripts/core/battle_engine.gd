@@ -399,7 +399,7 @@ func get_place_slots(hand_pos: int) -> Dictionary:
 ## Deploy a monster, shifting an occupied target's residents right (Lua
 ## DeployMonster). Slots stay left-filled: the caller guarantees
 ## target_pos <= first empty slot.
-func _deploy_monster(actor, card: Dictionary, target_pos: int) -> void:
+func _deploy_monster(actor: Model.Actor, card: Dictionary, target_pos: int) -> void:
 	var existing = actor.battle_slot[target_pos]
 	if existing != null and existing.monster != null:
 		for i in range(SLOT_COUNT - 2, target_pos - 1, -1):
@@ -414,7 +414,7 @@ func _deploy_monster(actor, card: Dictionary, target_pos: int) -> void:
 	actor.battle_slot[target_pos] = slot
 
 
-func _equip_item(slot, card: Dictionary) -> void:
+func _equip_item(slot: Model.Slot, card: Dictionary) -> void:
 	slot.set_item(card)
 
 
@@ -422,7 +422,7 @@ func _equip_item(slot, card: Dictionary) -> void:
 
 ## Apply a consume card's powers to a target slot; returns the event list
 ## (Lua ApplyCardPowers).
-func _apply_card_powers(card: Dictionary, target_slot, caster_actor, _target_user_id: String) -> Array:
+func _apply_card_powers(card: Dictionary, target_slot: Model.Slot, caster_actor: Model.Actor, _target_user_id: String) -> Array:
 	var events: Array = []
 	var power_list: Array = card.get("power_list", [])
 	for power in power_list:
@@ -516,7 +516,7 @@ func _apply_card_powers(card: Dictionary, target_slot, caster_actor, _target_use
 	return events
 
 
-func _all_slots(actor) -> Array:
+func _all_slots(actor: Model.Actor) -> Array:
 	var list: Array = []
 	for slot in actor.battle_slot:
 		if slot != null:
@@ -524,7 +524,7 @@ func _all_slots(actor) -> Array:
 	return list
 
 
-func _heal_slot(slot, value: int, events: Array) -> void:
+func _heal_slot(slot: Model.Slot, value: int, events: Array) -> void:
 	if slot == null or slot.monster == null:
 		return
 	var healed := mini(value, int(slot.monster.get("hp", 1)) - slot.cur_hp)
@@ -535,7 +535,7 @@ func _heal_slot(slot, value: int, events: Array) -> void:
 
 ## Deal damage to a slot: shield/mshield/armor layers, death, overkill-free
 ## (deck-wipeout has no hero to spill into), killer gains +1 crystal.
-func _damage_slot(slot, damage: int, events: Array, src_slot = null, damage_type: String = "others") -> int:
+func _damage_slot(slot: Model.Slot, damage: int, events: Array, src_slot: Model.Slot = null, damage_type: String = "others") -> int:
 	if slot == null or slot.monster == null or slot.is_dead():
 		return 0
 	var tid: String = slot.actor.user_id
@@ -621,7 +621,7 @@ func _run_combat() -> void:
 		_push("cmd_battle_attack", {"event_list": events, "is_fight_stage": true})
 
 
-func _collect_attackers(actor) -> Array:
+func _collect_attackers(actor: Model.Actor) -> Array:
 	var list: Array = []
 	for slot in actor.battle_slot:
 		if slot != null and slot.monster != null and not slot.is_dead():
@@ -633,7 +633,7 @@ func _collect_attackers(actor) -> Array:
 ## slot, else front-most), then front melee (or reach), then back-row ranged
 ## (diagonal, with aggro/stealth/armor-block rules). In deck-wipeout mode an
 ## attack with no blocker simply whiffs (no face damage).
-func _slot_attack(attacker, events: Array) -> void:
+func _slot_attack(attacker: Model.Slot, events: Array) -> void:
 	if attacker.monster == null or attacker.is_dead():
 		return
 	if not attacker.can_attack():
@@ -718,7 +718,7 @@ func _slot_attack(attacker, events: Array) -> void:
 		return
 
 
-func _get_front_slot(actor):
+func _get_front_slot(actor: Model.Actor) -> Model.Slot:
 	for slot in actor.battle_slot:
 		if slot != null and slot.monster != null:
 			return slot
@@ -726,7 +726,7 @@ func _get_front_slot(actor):
 
 
 ## Reactive on-hit powers: thorns, counter, disease, disarm, drain crystal.
-func _after_hit(attacker, target, events: Array, attack_type: String, dmg: int) -> void:
+func _after_hit(attacker: Model.Slot, target: Model.Slot, events: Array, attack_type: String, dmg: int) -> void:
 	if target.monster == null or target.is_dead():
 		# Drain crystal on kill.
 		if target.monster != null and target.is_dead() and attacker.has_power("drain_crystal"):
@@ -776,7 +776,7 @@ func _apply_round_start_powers() -> void:
 	_apply_auras(enemy, own)
 
 
-func _apply_auras(actor, foes) -> void:
+func _apply_auras(actor: Model.Actor, foes: Model.Actor) -> void:
 	for slot in actor.battle_slot:
 		if slot == null or slot.monster == null:
 			continue
@@ -868,7 +868,7 @@ func _fire_enemy_power() -> void:
 
 ## Summon a scripted token (Sapling / Beast Whelp / Wraithguard) into the
 ## first empty slot. Returns false when the board is full.
-func _summon_token(actor, token_key: String) -> bool:
+func _summon_token(actor: Model.Actor, token_key: String) -> bool:
 	var token_def: Dictionary = cards.get("tok_" + token_key, {})
 	if token_def.is_empty():
 		return false
@@ -898,7 +898,7 @@ func _push_board_sync() -> void:
 	})
 
 
-func _actor_info(actor) -> Dictionary:
+func _actor_info(actor: Model.Actor) -> Dictionary:
 	var slots: Array = []
 	for i in range(SLOT_COUNT):
 		var slot = actor.battle_slot[i]
@@ -1079,7 +1079,7 @@ func _ai_do_prep() -> void:
 
 # ============================================================ deck loading ===
 
-func _load_actor(actor, deck, side: String) -> void:
+func _load_actor(actor: Model.Actor, deck: Array, side: String) -> void:
 	if deck is not Dictionary:
 		deck = {}
 	var monster_ids: Array = deck.get("monsters", [])
@@ -1133,7 +1133,7 @@ func _make_card_instance(definition: Dictionary, uid: String, user_id: String) -
 	}
 
 
-func _calc_strength(actor) -> int:
+func _calc_strength(actor: Model.Actor) -> int:
 	var s := 0
 	for c in actor.monster_card + actor.item_card:
 		if c is Dictionary:

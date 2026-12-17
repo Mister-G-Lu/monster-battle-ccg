@@ -18,6 +18,7 @@ signal playback_finished()
 signal battle_over(winner: String)
 
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
+const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const CardView = preload("res://scripts/ui/card_view.gd")
 const UnitView = preload("res://scripts/ui/unit_view.gd")
 
@@ -29,7 +30,7 @@ const C_GOLD := Color("#f1c66d")
 const C_GREEN := Color("#64daa2")
 const C_PURPLE := Color("#c79bff")
 
-var engine: RefCounted = null
+var engine: BattleEngine = null
 
 # Layout references assigned by main.gd before setup().
 var hand_buttons: Array = []
@@ -60,7 +61,7 @@ var _seen_max := {"player": 0, "enemy": 0}
 
 # ---------------------------------------------------------------- lifecycle
 
-func setup(new_engine: RefCounted) -> void:
+func setup(new_engine: BattleEngine) -> void:
 	engine = new_engine
 	hand_cards = {"player": [null, null, null, null], "enemy": [null, null, null, null]}
 	units = {"player": [null, null, null], "enemy": [null, null, null]}

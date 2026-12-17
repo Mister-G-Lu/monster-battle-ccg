@@ -27,7 +27,7 @@ const C_GREEN := Color("#64daa2")
 
 var cards: Dictionary = {}
 var setup: Dictionary = {}
-var engine: RefCounted = null
+var engine: BattleEngine = null
 var load_error := ""
 
 var presenter := Presenter.new()

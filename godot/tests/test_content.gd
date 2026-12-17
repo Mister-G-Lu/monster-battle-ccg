@@ -71,6 +71,36 @@ func test_card_pool_contains_tokens_and_real_csv_cards() -> void:
 	assert_true((triglodite.power_list as Array).size() >= 1)
 
 
+## Every script in the project must parse and load: the headless CI run does
+## not instantiate the main scene, so this test is what keeps the UI and boot
+## scripts honest (Godot parse/type errors fail here).
+func test_all_project_scripts_load() -> void:
+	var scripts: Array[String] = []
+	_collect_scripts("res://scripts", scripts)
+	assert_true(scripts.size() >= 10, "expected the full script tree")
+	for path in scripts:
+		var script = load(path)
+		assert_not_null(script, path)
+		if script is GDScript:
+			assert_true(script.can_instantiate(), path)
+
+
+func _collect_scripts(dir_path: String, out: Array[String]) -> void:
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var entry := dir.get_next()
+	while entry != "":
+		var full := dir_path.path_join(entry)
+		if dir.current_is_dir():
+			_collect_scripts(full, out)
+		elif entry.ends_with(".gd"):
+			out.append(full)
+		entry = dir.get_next()
+	dir.list_dir_end()
+
+
 func _write_file(path: String, content: String) -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(content)

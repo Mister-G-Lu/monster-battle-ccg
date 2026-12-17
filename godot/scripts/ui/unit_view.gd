@@ -114,11 +114,11 @@ func _merged_power_summary() -> String:
 		for power in source.get("power_list", []):
 			if power is not Dictionary:
 				continue
-			var name := str(power.get("name", ""))
+			var pname := str(power.get("name", ""))
 			var value := int(power.get("value", 0))
-			if name.is_empty():
+			if pname.is_empty():
 				continue
-			var label := name.replace("_", " ").to_upper()
+			var label := pname.replace("_", " ").to_upper()
 			parts.append("%s %d" % [label, value] if value > 0 else label)
 			if parts.size() >= 5:
 				break
