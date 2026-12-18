@@ -98,6 +98,7 @@ func _mini_cards() -> Dictionary:
 		"shatter": _def(
 			"shatter", "Shatter", "consume", 1, 0, [{"name": "destroy", "value": 1, "target_type": "enemy"}]
 		),
+		"fragile": _def("fragile", "Fragile", "monster", 1, 1, [], 64),
 		"tok_whelp": _def("tok_whelp", "Whelp", "monster", 1, 2, [{"name": "melee", "value": 1}], 4),
 		"tok_sapling": _def("tok_sapling", "Sapling", "monster", 1, 1, [{"name": "melee", "value": 1}], 4),
 	}
@@ -1222,3 +1223,64 @@ func test_actor_totals_and_compaction() -> void:
 	assert_null(actor.battle_slot[1])
 	assert_eq(actor.battle_slot[0].pos, 0)
 	assert_eq(actor.get_cur_monster_slot_pos(), 1)
+
+
+# ------------------------------------------------- death shifting on the board
+
+func test_consume_deaths_keep_survivors_left_filled_and_events_aligned() -> void:
+	var engine := _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "storm", 0)
+	_place(engine, "enemy", "fragile", 0)
+	_place(engine, "enemy", "fragile", 1)
+	_place(engine, "enemy", "tank", 2)
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}), "")
+	var survivor = engine.enemy.get_battle_card(0)
+	assert_not_null(survivor)
+	assert_eq(str(survivor.monster.id), "tank")
+	assert_eq(survivor.pos, 0)
+	assert_eq(survivor.cur_hp, 5)
+	assert_null(engine.enemy.get_battle_card(1))
+	assert_null(engine.enemy.get_battle_card(2))
+	var dead_positions: Array = []
+	var stray_targets: Array = []
+	for command in _drain(engine):
+		if str(command.cmd) != "cmd_battle_attack":
+			continue
+		for event in command.data.event_list:
+			if str(event.type) == "dead":
+				dead_positions.append(int(event.tar_pos))
+			elif str(event.type) == "damage" and int(event.tar_pos) != 0:
+				stray_targets.append(int(event.tar_pos))
+	assert_eq(dead_positions, [0, 0], "dead events target the compacted front slot")
+	assert_eq(stray_targets, [], "every later event targets the shifted front slot")
+
+
+func test_flamewave_kills_every_weak_unit_when_the_front_dies() -> void:
+	var engine := _engine({"id": "flamewave"})
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "fragile", 0)
+	_place(engine, "player", "fragile", 1)
+	_place(engine, "player", "fragile", 2)
+	_place(engine, "enemy", "brute2", 0)
+	_strip_attack(engine, "enemy", 0)
+	engine.round = 3
+	assert_eq(engine.handle_attack(), "")
+	for pos in range(3):
+		assert_null(engine.own.get_battle_card(pos), "flamewave must hit slot %d" % pos)
+	assert_eq(engine.own.dead_num, 3)
+
+
+func test_hunger_devours_every_weak_unit_when_the_front_dies() -> void:
+	var engine := _engine({"id": "hunger"})
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "fragile", 0)
+	_place(engine, "player", "fragile", 1)
+	_place(engine, "player", "fragile", 2)
+	_place(engine, "enemy", "brute2", 0)
+	_strip_attack(engine, "enemy", 0)
+	engine.round = 4
+	assert_eq(engine.handle_attack(), "")
+	for pos in range(3):
+		assert_null(engine.own.get_battle_card(pos), "hunger must hit slot %d" % pos)
+	assert_eq(engine.own.dead_num, 3)

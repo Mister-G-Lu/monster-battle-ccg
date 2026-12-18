@@ -95,6 +95,7 @@ godot/
       ui_factory.gd         # Theme + widget builders (styleboxes, labels, buttons)
   tests/
     test_battle_engine.gd   # rules regression: economy, combat, statuses, powers
+    test_battle_presenter.gd # playback: dead units vanish, survivors shift, deploy inserts
     test_content.gd         # loader validation + setup/deck integrity
     test_drag_drop.gd       # UI: configure, drag payload, click-to-move
     test_campaign_session.gd # opening draft, route, save/reload, retry

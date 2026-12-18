@@ -329,6 +329,9 @@ func _animate_deploy(
 	src_side: String, desc_side: String, src_pos: int, target_pos: int, played: Dictionary
 ) -> void:
 	Sfx.play(self, "deploy", -4.0, randf_range(0.95, 1.05))
+	# The engine shifts residents right when deploying into an occupied slot
+	# (DeployMonster); mirror it so no unit view is overwritten or orphaned.
+	var shifted := _shift_residents_right(desc_side, target_pos)
 	var unit := _spawn_unit(desc_side, target_pos, played, int(played.get("hp", 1)), 0, null)
 	var target := _unit_origin(desc_side, target_pos)
 	if src_side == "player" and src_pos >= 0 and src_pos < 4:
@@ -343,6 +346,8 @@ func _animate_deploy(
 		unit.scale = Vector2(0.86, 0.86)
 	var tw := create_tween()
 	tw.set_parallel(true)
+	for resident in shifted:
+		tw.tween_property(resident, "position", _unit_origin(desc_side, resident.pos), _dur(0.18)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(unit, "position", target, _dur(0.18)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(unit, "scale", Vector2.ONE, _dur(0.20)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(unit, "modulate:a", 1.0, _dur(0.10))
@@ -704,6 +709,10 @@ func _apply_sync(data: Dictionary) -> void:
 			else:
 				unit.set_hp(hp)
 				unit.set_armor(armor)
+				if unit.pos != pos:
+					unit.pos = pos
+					unit.position = _unit_origin(side, pos)
+					_returning.erase(unit)
 				var item = slot_info.get("item", null)
 				if item is Dictionary:
 					unit.attach_item(item)
@@ -744,6 +753,10 @@ func _apply_over(data: Dictionary) -> void:
 func _spawn_unit(side: String, pos: int, card: Dictionary, hp: int, armor: int, item) -> Control:
 	var unit = UnitView.new()
 	board_layer.add_child(unit)
+	# Never leave an untracked view behind if a slot is overwritten.
+	var stale = units[side][pos]
+	if stale != null and is_instance_valid(stale) and stale != unit:
+		stale.queue_free()
 	unit.configure(card, side, pos, hp, armor)
 	if item is Dictionary:
 		unit.attach_item(item)
@@ -760,6 +773,7 @@ func _kill_unit(side: String, pos: int) -> void:
 	if unit == null:
 		return
 	units[side][pos] = null
+	_returning.erase(unit)
 	var tw := create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(unit, "modulate:a", 0.0, _dur(0.12))
@@ -769,22 +783,20 @@ func _kill_unit(side: String, pos: int) -> void:
 	unit.queue_free()
 
 
-## Slide every unit left of a hole into place (engine CompactSlots).
+## Stable left-fill of every surviving unit (engine CompactSlots): the slot
+## list and each view's pos always match the engine, whatever gaps exist.
 func _compact(side: String) -> void:
-	var hole := -1
+	var order: Array = []
 	for pos in range(3):
-		if units[side][pos] == null:
-			hole = pos
-			break
-	if hole < 0 or hole >= 2:
-		return
+		if units[side][pos] != null:
+			order.append(units[side][pos])
 	var moved: Array = []
-	for pos in range(hole + 1, 3):
-		var unit = units[side][pos]
-		if unit != null:
-			units[side][pos] = null
-			units[side][pos - 1] = unit
-			unit.pos = pos - 1
+	for pos in range(3):
+		var unit = order[pos] if pos < order.size() else null
+		units[side][pos] = unit
+		if unit != null and unit.pos != pos:
+			unit.pos = pos
+			_note_shift(side, unit)
 			moved.append(unit)
 	if moved.is_empty():
 		return
@@ -793,6 +805,31 @@ func _compact(side: String) -> void:
 	for unit in moved:
 		tw.tween_property(unit, "position", _unit_origin(side, unit.pos), _dur(0.13)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await tw.finished
+
+
+## Move residents one slot right when deploying on top of them, matching
+## engine _deploy_monster. Returns the moved views for the slide tween.
+func _shift_residents_right(side: String, target_pos: int) -> Array:
+	var moved: Array = []
+	if target_pos < 0 or target_pos >= 2 or units[side][target_pos] == null:
+		return moved
+	for pos in range(1, target_pos - 1, -1):
+		var resident = units[side][pos]
+		if resident == null:
+			continue
+		units[side][pos + 1] = resident
+		units[side][pos] = null
+		resident.pos = pos + 1
+		_note_shift(side, resident)
+		moved.append(resident)
+	units[side][target_pos] = null
+	return moved
+
+
+## If a shifted unit still owes a lunge return, send it to the new slot.
+func _note_shift(side: String, unit: Control) -> void:
+	if _returning.has(unit):
+		_returning[unit]["from"] = _unit_origin(side, unit.pos)
 
 
 ## Dash into the target and stay there for the following damage event; the
@@ -1054,6 +1091,20 @@ func _render_crystals() -> void:
 	tw.tween_property(crystal_host, "scale", Vector2.ONE, _dur(0.16)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## Free any unit view on the board that is no longer tracked by units[].
+func _prune_orphan_units() -> void:
+	if board_layer == null:
+		return
+	var tracked: Array = []
+	for side in ["player", "enemy"]:
+		for unit in units[side]:
+			if unit != null:
+				tracked.append(unit)
+	for child in board_layer.get_children():
+		if child.get_script() == UnitView and not (child in tracked):
+			child.queue_free()
+
+
 ## Authoritative catch-up once the queue drains.
 func _sync_from_engine() -> void:
 	if engine == null:
@@ -1088,12 +1139,17 @@ func _sync_from_engine() -> void:
 					else:
 						unit.detach_item()
 					unit.set_statuses(slot.status_map.duplicate())
+					if unit.pos != pos or unit.position != _unit_origin(side, pos):
+						unit.pos = pos
+						unit.position = _unit_origin(side, pos)
+						_returning.erase(unit)
 			elif unit != null:
 				unit.queue_free()
 				units[side][pos] = null
 		_render_piles(side)
 		_render_forces(side)
 	_render_crystals()
+	_prune_orphan_units()
 	if round_label != null:
 		round_label.text = "ROUND %02d / %02d" % [engine.round, int(engine.opts.get("max_rounds", 50))]
 
