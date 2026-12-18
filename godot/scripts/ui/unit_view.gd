@@ -7,6 +7,9 @@ extends Control
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 const CardIllustration = preload("res://scripts/ui/card_illustration.gd")
 const CardView = preload("res://scripts/ui/card_view.gd")
+const KeywordStrip = preload("res://scripts/ui/keyword_strip.gd")
+const KeywordSymbols = preload("res://scripts/ui/keyword_symbols.gd")
+const CardDetailPopup = preload("res://scripts/ui/card_detail_popup.gd")
 
 const TEXT := Color("#f1ecd9")
 const MUTED := Color("#aaa994")
@@ -26,13 +29,15 @@ var statuses: Dictionary = {}
 
 var _name_label: Label
 var _stats_label: Label
-var _powers_label: Label
-var _status_label: Label
+var _powers_label: Control
+var _status_label: Control
 var _hp_bar: ProgressBar
 var _style: StyleBoxFlat
 var _faction_color := Color("#9aa7bd")
 var _equipment_tab: Button
 var _equipment_popup: PopupPanel
+var _info_button: Button
+var _detail_popup: PopupPanel
 
 
 func _draw() -> void:
@@ -69,8 +74,26 @@ func configure(
 	_equipment_tab.add_theme_color_override("font_hover_color", Color("#fff3d6"))
 	_equipment_tab.pressed.connect(_show_equipment)
 	add_child(_equipment_tab)
+	_info_button = Button.new()
+	_info_button.text = "?"
+	_info_button.tooltip_text = "Keyword details"
+	_info_button.focus_mode = Control.FOCUS_NONE
+	_info_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_info_button.custom_minimum_size = Vector2(18, 18)
+	_info_button.add_theme_font_size_override("font_size", 11)
+	_info_button.add_theme_color_override("font_color", MUTED)
+	_info_button.add_theme_color_override("font_hover_color", Color("#fff3d6"))
+	_info_button.add_theme_color_override("font_pressed_color", TEXT)
+	_info_button.add_theme_stylebox_override("normal", UIFactory.flat_style(Color(0, 0, 0, 0), Color(_faction_color.r, _faction_color.g, _faction_color.b, 0.55), 9, 1, 0, 0))
+	_info_button.add_theme_stylebox_override("hover", UIFactory.flat_style(_faction_color.darkened(0.45), Color("#e4d39b"), 9, 1, 0, 0))
+	_info_button.add_theme_stylebox_override("pressed", UIFactory.flat_style(_faction_color.darkened(0.65), Color("#e4d39b"), 9, 1, 0, 0))
+	_info_button.pressed.connect(_show_unit_detail)
+	_info_button.z_index = 5
+	add_child(_info_button)
 	resized.connect(_place_equipment_tab)
+	resized.connect(_place_info_button)
 	_place_equipment_tab()
+	_place_info_button()
 	var tint := _faction_color
 	# Full faction-coloured border so every unit reads at a glance.
 	_style = UIFactory.flat_style(Color("#172621", 0.94), tint, 10, 3, 8, 5)
@@ -101,9 +124,13 @@ func configure(
 		display_name = "Card %s" % str(new_card.get("id", "?"))
 	_name_label = UIFactory.label(display_name, 19, TEXT, true, HORIZONTAL_ALIGNMENT_CENTER)
 	_stats_label = UIFactory.label("", 12, TEXT, true, HORIZONTAL_ALIGNMENT_CENTER)
-	_powers_label = UIFactory.label("", 10, tint, false, HORIZONTAL_ALIGNMENT_CENTER)
-	_status_label = UIFactory.label("", 10, MUTED, true, HORIZONTAL_ALIGNMENT_CENTER)
-	for label in [_name_label, _stats_label, _powers_label, _status_label]:
+	_powers_label = KeywordStrip.new()
+	_powers_label.custom_minimum_size.y = 16
+	_powers_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status_label = KeywordStrip.new()
+	_status_label.custom_minimum_size.y = 14
+	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for label in [_name_label, _stats_label]:
 		label.autowrap_mode = TextServer.AUTOWRAP_OFF
 		label.clip_text = true
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -127,6 +154,13 @@ func _place_equipment_tab() -> void:
 		return
 	_equipment_tab.position = Vector2(size.x * 0.10, size.y - 10)
 	_equipment_tab.size = Vector2(size.x * 0.80, 34)
+
+
+func _place_info_button() -> void:
+	if _info_button == null:
+		return
+	_info_button.position = Vector2(size.x - 24, 6)
+	_info_button.size = Vector2(18, 18)
 
 
 ## Show the attached card beneath the unit.
@@ -169,14 +203,12 @@ func _refresh_labels() -> void:
 		_hp_bar.max_value = maxi(1, max_hp)
 		_hp_bar.value = clampi(hp, 0, max_hp)
 		_hp_bar.add_theme_stylebox_override("fill", UIFactory.flat_style(hp_color, hp_color, 4, 1, 0, 0))
-	var summary := _merged_power_summary()
+	var powers := _merged_powers()
 	var faction_tag := UIFactory.faction_name(card).to_upper()
-	_powers_label.text = faction_tag if summary == "NO POWERS" else "%s  ·  %s" % [faction_tag, summary]
-	_powers_label.add_theme_color_override("font_color", _faction_color.lightened(0.14))
-	var status_parts: Array[String] = []
-	for name in statuses:
-		status_parts.append(str(name).to_upper())
-	_status_label.text = "  ".join(status_parts)
+	_powers_label.set_keywords(powers, _faction_color.lightened(0.14), faction_tag, 15.0, 10, "unit", not item.is_empty())
+	_status_label.set_statuses(statuses, MUTED, 13.0, 10)
+	if _info_button != null:
+		_info_button.visible = not powers.is_empty() or not statuses.is_empty()
 	_equipment_tab.visible = not item.is_empty()
 	if not item.is_empty():
 		# Faction first so it stays readable even when a long item name clips.
@@ -217,6 +249,9 @@ func _show_equipment() -> void:
 	contents.add_child(preview)
 	preview.configure(item, -1, false, true)
 	preview.tooltip_text = ""
+	preview.card_selected.connect(func(_index: int): _show_card_detail(item))
+	preview.inspect_requested.connect(func(_card: Dictionary): _show_card_detail(item))
+	contents.add_child(UIFactory.label("Click the card for keyword details.", 11, MUTED, false, HORIZONTAL_ALIGNMENT_CENTER))
 	var close := Button.new()
 	close.text = "Close"
 	close.focus_mode = Control.FOCUS_NONE
@@ -225,23 +260,28 @@ func _show_equipment() -> void:
 	_equipment_popup.popup_centered()
 
 
-func _merged_power_summary() -> String:
-	var sources: Array = [card]
-	if not item.is_empty():
-		sources.append(item)
-	var parts: Array[String] = []
-	for source in sources:
-		for power in source.get("power_list", []):
-			if power is not Dictionary:
-				continue
-			var pname := str(power.get("name", ""))
-			var value := int(power.get("value", 0))
-			if pname.is_empty():
-				continue
-			var label := pname.replace("_", " ").to_upper()
-			parts.append("%s %d" % [label, value] if value > 0 else label)
-			if parts.size() >= 5:
-				break
-	if parts.is_empty():
-		return "NO POWERS"
-	return " · ".join(parts)
+func _merged_powers() -> Array:
+	return KeywordSymbols.merge_powers(card, item)
+
+
+func _show_card_detail(card_data: Dictionary) -> void:
+	_show_details(card_data, {}, {})
+
+
+func _show_unit_detail() -> void:
+	if card.is_empty():
+		return
+	_show_details(card, item, statuses, {"hp": hp, "max_hp": max_hp, "armor": armor})
+
+
+func _show_details(
+	card_data: Dictionary,
+	item_data: Dictionary,
+	status_data: Dictionary,
+	unit_state: Dictionary = {}
+) -> void:
+	if card_data.is_empty():
+		return
+	if _detail_popup != null and is_instance_valid(_detail_popup):
+		_detail_popup.queue_free()
+	_detail_popup = CardDetailPopup.open(self, card_data, item_data, status_data, unit_state)

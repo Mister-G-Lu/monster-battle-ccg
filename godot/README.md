@@ -44,6 +44,12 @@ and rematches from the result screen. After a campaign win, **Continue
 campaign** opens the recruit draft; after a campaign loss it opens the RUN
 ENDED screen, where **Retry encounter** returns to the route map.
 
+Keyword symbols: card faces and unit panels show a compact symbol (and value)
+for each keyword instead of spelling its name. Right-click a hand or draft
+card, click a card in the equipment popup, or click the **?** button on a unit
+panel to open the full keyword explanation. Card symbols are code-drawn, so no
+external icon library or licence is needed.
+
 ## Commands
 
 ```sh
@@ -86,8 +92,12 @@ godot/
       battle_model.gd       # Actor/Slot/side data + power/status constants
       content_loader.gd     # JSON config loading + deck-id validation
     ui/
-      card_view.gd          # draggable card button (HTML-ish text, drag payload)
+      card_view.gd          # draggable card button (symbols, drag payload, inspect)
       card_illustration.gd  # procedural card portrait drawn in the card frame
+      keyword_symbols.gd    # keyword names, explanations and code-drawn icons
+      keyword_icon.gd       # one drawn keyword symbol control
+      keyword_strip.gd      # compact symbol row for cards and unit panels
+      card_detail_popup.gd  # full keyword explanation popup
       battle_table.gd       # battle backdrop + animated light shafts/fireflies
       title_backdrop.gd     # title landscape parallax and drifting motes
       lane_slot.gd          # lane cell + click/drop signals, target glow

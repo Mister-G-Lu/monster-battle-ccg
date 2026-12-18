@@ -10,6 +10,7 @@ const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const ContentLoader = preload("res://scripts/core/content_loader.gd")
 const Presenter = preload("res://scripts/ui/battle_presenter.gd")
 const CardView = preload("res://scripts/ui/card_view.gd")
+const CardDetailPopup = preload("res://scripts/ui/card_detail_popup.gd")
 const CrystalGem = preload("res://scripts/ui/crystal_gem.gd")
 const LaneSlot = preload("res://scripts/ui/lane_slot.gd")
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
@@ -68,6 +69,7 @@ var show_action_errors := OS.is_debug_build()
 var _hover_tweens: Dictionary = {}
 var _result_overlay: Control = null
 var _result_title := ""
+var _detail_popup: PopupPanel = null
 
 
 func _ready() -> void:
@@ -136,6 +138,9 @@ func _start_battle() -> void:
 	if _result_overlay != null and is_instance_valid(_result_overlay):
 		_result_overlay.queue_free()
 	_result_overlay = null
+	if _detail_popup != null and is_instance_valid(_detail_popup):
+		_detail_popup.queue_free()
+	_detail_popup = null
 	sacrifice_button.disabled = false
 	end_turn_button.disabled = false
 	surrender_button.disabled = false
@@ -296,6 +301,14 @@ func _open_settings() -> void:
 	dialog.rate_changed.connect(_set_playback_rate)
 	add_child(dialog)
 	dialog.popup_centered(Vector2i(460, 260))
+
+
+func _show_card_detail(card: Dictionary) -> void:
+	if card.is_empty():
+		return
+	if _detail_popup != null and is_instance_valid(_detail_popup):
+		_detail_popup.queue_free()
+	_detail_popup = CardDetailPopup.open(self, card)
 
 
 func _playback_finished() -> void:
@@ -604,6 +617,7 @@ func _build_hand_row() -> Control:
 		hand_buttons.append(view)
 		view.mouse_entered.connect(_on_card_hover.bind(index, true))
 		view.mouse_exited.connect(_on_card_hover.bind(index, false))
+		view.inspect_requested.connect(_show_card_detail)
 	return hand_host
 
 

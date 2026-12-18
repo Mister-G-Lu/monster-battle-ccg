@@ -1,0 +1,314 @@
+extends GutTest
+
+## Keyword symbols: every keyword in the card data has a symbol and a full
+## explanation; card faces and unit panels show symbols; clicking the card or
+## the unit "?" button opens the full explanation popup.
+
+const UIFactory = preload("res://scripts/ui/ui_factory.gd")
+const KeywordSymbols = preload("res://scripts/ui/keyword_symbols.gd")
+const KeywordIcon = preload("res://scripts/ui/keyword_icon.gd")
+const KeywordStrip = preload("res://scripts/ui/keyword_strip.gd")
+const CardView = preload("res://scripts/ui/card_view.gd")
+const CardDetailPopup = preload("res://scripts/ui/card_detail_popup.gd")
+const UnitView = preload("res://scripts/ui/unit_view.gd")
+const BattleModel = preload("res://scripts/core/battle_model.gd")
+
+
+func _war_card() -> Dictionary:
+	return {
+		"uid": "c1",
+		"id": "1",
+		"name": "Ash Guard",
+		"type": "monster",
+		"cost": 2,
+		"hp": 4,
+		"tint": "#e06c60",
+		"kind_list": ["war"],
+		"quality": "normal",
+		"description": "Melee 2 · Trample 1",
+		"power_list": [
+			{"name": "melee", "value": 2},
+			{"name": "trample", "value": 1},
+		],
+	}
+
+
+func _load_power_names(path: String) -> Array:
+	var names: Array = []
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if parsed is Dictionary:
+		for card in parsed.get("cards", []):
+			if not card is Dictionary:
+				continue
+			for power in card.get("power_list", []):
+				if power is Dictionary:
+					var pname := str(power.get("name", ""))
+					if not pname.is_empty() and pname not in names:
+						names.append(pname)
+	return names
+
+
+func test_every_card_keyword_and_status_has_symbol_and_explanation() -> void:
+	var names: Array = []
+	for path in ["res://data/cards_player.json", "res://data/cards_enemy.json"]:
+		for pname in _load_power_names(path):
+			if pname not in names:
+				names.append(pname)
+	assert_gt(names.size(), 30, "card data should contain the full keyword set")
+	for pname in names:
+		assert_true(KeywordSymbols.has_keyword(pname), "missing keyword metadata: %s" % pname)
+		assert_false(KeywordSymbols.display_name(pname).is_empty(), "missing name: %s" % pname)
+		assert_false(KeywordSymbols.explanation(pname).is_empty(), "missing explanation: %s" % pname)
+		assert_ne(KeywordSymbols.explanation(pname), "No description available.", "missing explanation: %s" % pname)
+	for status in [
+		BattleModel.ST_ENTANGLED,
+		BattleModel.ST_SILENCED,
+		BattleModel.ST_DISEASED,
+		BattleModel.ST_DEMORALIZED,
+		BattleModel.ST_ANTIMAGICD,
+		BattleModel.ST_RALLIED,
+		BattleModel.ST_CHARGED,
+		BattleModel.ST_CAUTIOUS,
+		BattleModel.ST_PAINTED,
+	]:
+		assert_true(KeywordSymbols.has_keyword(status), "missing status metadata: %s" % status)
+		assert_ne(KeywordSymbols.explanation(status), "No description available.")
+
+
+func test_explanations_and_values_match_card_type() -> void:
+	assert_true(KeywordSymbols.explanation("crystal", "consume", false, true).contains("Sacrificing"))
+	assert_true(KeywordSymbols.explanation("crystal", "armor").contains("sacrificed from hand"))
+	assert_true(KeywordSymbols.explanation("crystal", "unit").contains("No effect while equipped"))
+	assert_true(KeywordSymbols.explanation("draft", "armor").contains("Not active"))
+	assert_true(KeywordSymbols.explanation("heal", "armor").contains("Not active"))
+	assert_true(KeywordSymbols.explanation("heal", "consume").contains("Heals"))
+	assert_true(KeywordSymbols.explanation("disease", "consume").contains("Not active"))
+	assert_true(KeywordSymbols.explanation("boost", "monster").contains("equipped"))
+	assert_true(KeywordSymbols.explanation("boost", "unit", true).contains("equipped unit"))
+	assert_true(KeywordSymbols.explanation("cleave", "monster").contains("No extra effect"))
+	assert_false(KeywordSymbols.uses_value("counter", "monster"))
+	assert_false(KeywordSymbols.uses_value("disease", "monster"))
+	assert_false(KeywordSymbols.uses_value("draft", "armor"))
+	assert_false(KeywordSymbols.uses_value("heal", "armor"))
+	assert_false(KeywordSymbols.uses_value("chance", "armor"))
+	assert_true(KeywordSymbols.uses_value("melee", "monster"))
+	assert_true(KeywordSymbols.uses_value("crystal", "consume"))
+	assert_true(KeywordSymbols.uses_value("heal", "consume"))
+	assert_false(KeywordSymbols.uses_value("boost", "unit", false))
+	assert_true(KeywordSymbols.uses_value("boost", "unit", true))
+	assert_false(KeywordSymbols.uses_value("crystal", "unit"))
+	# A strip with inactive/non-scaling keywords shows symbols but no numbers.
+	var strip = KeywordStrip.new()
+	add_child(strip)
+	strip.set_keywords(
+		[
+			{"name": "chance", "value": 1},
+			{"name": "heal", "value": 2},
+			{"name": "counter", "value": 3},
+		],
+		Color.WHITE,
+		"",
+		16.0,
+		11,
+		"armor"
+	)
+	var labels: Array = []
+	for child in strip.get_children():
+		if child is Label:
+			labels.append((child as Label).text)
+	assert_eq(labels.size(), 0)
+	remove_child(strip)
+	strip.free()
+	# The popup uses the same context-aware text and hides ignored values.
+	var popup = CardDetailPopup.new()
+	add_child(popup)
+	popup.build_details(
+		{
+			"name": "Thief Cloak",
+			"type": "armor",
+			"cost": 1,
+			"hp": 2,
+			"tint": "#9aa7bd",
+			"kind_list": ["all"],
+			"power_list": [
+				{"name": "chance", "value": 1},
+				{"name": "heal", "value": 2},
+				{"name": "counter", "value": 3},
+			],
+		}
+	)
+	assert_eq(popup._keyword_rows.size(), 3)
+	assert_eq(popup._keyword_rows[0].name, "Chance")
+	assert_true(popup._keyword_rows[0].desc.contains("Not active"))
+	assert_eq(popup._keyword_rows[1].name, "Heal")
+	assert_true(popup._keyword_rows[1].desc.contains("Not active"))
+	assert_eq(popup._keyword_rows[2].name, "Counter")
+	assert_false(popup._keyword_rows[2].desc.contains("Not active"))
+	remove_child(popup)
+	popup.free()
+
+
+func test_keyword_strip_builds_symbols_and_values() -> void:
+	var strip = KeywordStrip.new()
+	add_child(strip)
+	strip.set_keywords(
+		[{"name": "melee", "value": 2}, {"name": "trample", "value": 1}],
+		Color.WHITE,
+		"WAR",
+		16.0,
+		11
+	)
+	assert_eq(strip.text, "WAR")
+	var icons: Array = []
+	var labels: Array = []
+	for child in strip.get_children():
+		if child.get_script() == KeywordIcon:
+			icons.append(child)
+		elif child is Label:
+			labels.append((child as Label).text)
+	assert_eq(icons.size(), 2)
+	assert_true("WAR" in labels)
+	assert_true("2" in labels)
+	assert_true("1" in labels)
+	strip.set_statuses({"entangled": {"round": 1, "value": 1}}, Color.WHITE)
+	assert_eq(strip.text, "")
+	var status_icons := 0
+	for child in strip.get_children():
+		if child.get_script() == KeywordIcon:
+			status_icons += 1
+	assert_eq(status_icons, 1)
+	remove_child(strip)
+	strip.free()
+
+
+func test_card_face_uses_symbols_and_keeps_full_text_for_inspect() -> void:
+	var card = CardView.new()
+	add_child(card)
+	card.configure(_war_card(), 0, false, true)
+	assert_true(card._keyword_strip.visible)
+	assert_false(card._description_label.visible)
+	assert_eq(card._footer_label.text, "♥  4")
+	assert_false(card._footer_label.text.contains("MELEE"))
+	assert_false(card._footer_label.text.contains("TRAMPLE"))
+	assert_true(card.tooltip_text.contains("Right-click"))
+	var inspected: Array = []
+	card.inspect_requested.connect(func(data: Dictionary): inspected.append(data))
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_RIGHT
+	event.pressed = true
+	card._gui_input(event)
+	assert_eq(inspected.size(), 1)
+	assert_eq(str(inspected[0].get("name", "")), "Ash Guard")
+	# A card without keywords keeps its short flavor line and hides the strip.
+	card.configure(
+		{
+			"uid": "plain",
+			"id": "9",
+			"name": "Plain Clothes",
+			"type": "armor",
+			"cost": 0,
+			"hp": 2,
+			"tint": "#9aa7bd",
+			"kind_list": ["all"],
+			"power_list": [],
+		},
+		1,
+		false,
+		true
+	)
+	assert_true(card._description_label.visible)
+	assert_false(card._keyword_strip.visible)
+	assert_eq(card._description_label.text, "A curious little relic.")
+	assert_eq(card._footer_label.text, "♥  2")
+	remove_child(card)
+	card.free()
+
+
+func test_detail_popup_lists_full_keyword_names_and_explanations() -> void:
+	var popup = CardDetailPopup.new()
+	add_child(popup)
+	popup.build_details(_war_card())
+	assert_eq(popup._keyword_rows.size(), 2)
+	assert_eq(popup._keyword_rows[0].name, "Melee 2")
+	assert_eq(popup._keyword_rows[0].desc, KeywordSymbols.explanation("melee"))
+	assert_eq(popup._keyword_rows[1].name, "Trample 1")
+	assert_eq(popup._keyword_rows[1].desc, KeywordSymbols.explanation("trample"))
+	# Unit details merge monster + item powers and list statuses too.
+	var item := {
+		"name": "Moss Cloak",
+		"type": "armor",
+		"hp": 2,
+		"tint": "#58c78a",
+		"kind_list": ["nature"],
+		"power_list": [
+			{"name": "melee", "value": 1},
+			{"name": "thorns", "value": 1},
+		],
+	}
+	popup.build_details(_war_card(), item, {"entangled": {"round": 1, "value": 1}})
+	assert_eq(popup._keyword_rows.size(), 3)
+	assert_eq(popup._keyword_rows[0].name, "Melee 3")
+	assert_eq(popup._keyword_rows[1].name, "Trample 1")
+	assert_eq(popup._keyword_rows[2].name, "Thorns 1")
+	assert_eq(popup._status_rows.size(), 1)
+	assert_eq(popup._status_rows[0].name, "Entangled")
+	assert_eq(popup._status_rows[0].desc, KeywordSymbols.explanation("entangled"))
+	remove_child(popup)
+	popup.free()
+
+
+func test_unit_panel_uses_symbols_and_info_button_opens_detail() -> void:
+	var unit = UnitView.new()
+	add_child(unit)
+	unit.size = Vector2(280, 106)
+	unit.configure(_war_card(), "player", 0, 4, 0)
+	assert_true(unit._powers_label.text.contains("WAR"))
+	var icons := 0
+	for child in unit._powers_label.get_children():
+		if child.get_script() == KeywordIcon:
+			icons += 1
+	assert_eq(icons, 2)
+	assert_true(unit._info_button.visible)
+	unit.attach_item(
+		{
+			"name": "Moss Cloak",
+			"type": "armor",
+			"hp": 2,
+			"tint": "#58c78a",
+			"kind_list": ["nature"],
+			"power_list": [
+				{"name": "melee", "value": 1},
+				{"name": "thorns", "value": 1},
+			],
+		}
+	)
+	var merged: Array = unit._merged_powers()
+	assert_eq(merged.size(), 3)
+	assert_eq(merged[0].name, "melee")
+	assert_eq(merged[0].value, 3)
+	assert_eq(merged[2].name, "thorns")
+	unit.set_statuses({"entangled": {"round": 1, "value": 1}})
+	unit._info_button.pressed.emit()
+	assert_not_null(unit._detail_popup)
+	assert_true(unit._detail_popup.visible)
+	assert_eq(unit._detail_popup._keyword_rows.size(), 3)
+	assert_eq(unit._detail_popup._status_rows.size(), 1)
+	# Clicking the card preview in the equipment popup opens the item's details.
+	unit._show_equipment()
+	assert_not_null(unit._equipment_popup)
+	assert_true(unit._equipment_popup.visible)
+	var preview: CardView = null
+	for child in unit._equipment_popup.get_children():
+		for nested in child.get_children():
+			if nested is CardView:
+				preview = nested
+	assert_not_null(preview)
+	preview.card_selected.emit(-1)
+	assert_not_null(unit._detail_popup)
+	assert_true(unit._detail_popup.visible)
+	assert_eq(unit._detail_popup._keyword_rows.size(), 2)
+	assert_eq(unit._detail_popup._keyword_rows[0].name, "Melee 1")
+	assert_eq(unit._detail_popup._keyword_rows[1].name, "Thorns 1")
+	remove_child(unit)
+	unit.free()
+	UIFactory._dark_theme = null
