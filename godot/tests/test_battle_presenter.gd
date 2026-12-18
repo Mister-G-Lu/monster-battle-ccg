@@ -323,6 +323,65 @@ func test_death_after_insert_deploy_removes_the_right_view_and_shifts_survivors(
 	assert_true(back in views)
 
 
+func test_unsummon_removes_the_view_and_compacts_survivors() -> void:
+	var engine := _make_engine()
+	_build_presenter(engine)
+	var front = _spawn("enemy", 0, _unit_card("e0", "Recalled"))
+	var middle = _spawn("enemy", 1, _unit_card("e1", "Middle"))
+	var back = _spawn("enemy", 2, _unit_card("e2", "Back"))
+	await _presenter._apply_unsummon({"tar_user_id": engine.enemy.user_id, "tar_pos": 0})
+	await get_tree().process_frame
+	assert_false(is_instance_valid(front), "returned unit view must leave the screen")
+	assert_eq(_presenter.units["enemy"], [middle, back, null])
+	assert_eq(middle.pos, 0)
+	assert_eq(back.pos, 1)
+	assert_almost_eq(middle.position, _presenter._unit_origin("enemy", 0), Vector2(0.05, 0.05))
+	assert_almost_eq(back.position, _presenter._unit_origin("enemy", 1), Vector2(0.05, 0.05))
+	var views := _board_unit_views()
+	assert_eq(views.size(), 2)
+	assert_true(middle in views)
+	assert_true(back in views)
+
+
+func test_swap_moves_views_onto_slot_origins() -> void:
+	var engine := _make_engine()
+	_build_presenter(engine)
+	var front = _spawn("enemy", 0, _unit_card("e0", "Front"))
+	var middle = _spawn("enemy", 1, _unit_card("e1", "Middle"))
+	var back = _spawn("enemy", 2, _unit_card("e2", "Back"))
+	await _presenter._apply_swap({"tar_user_id": engine.enemy.user_id, "src_pos": 0, "tar_pos": 2})
+	assert_eq(_presenter.units["enemy"], [back, middle, front])
+	assert_eq(back.pos, 0)
+	assert_eq(front.pos, 2)
+	assert_almost_eq(back.position, _presenter._unit_origin("enemy", 0), Vector2(0.05, 0.05))
+	assert_almost_eq(front.position, _presenter._unit_origin("enemy", 2), Vector2(0.05, 0.05))
+	assert_eq(middle.pos, 1)
+	assert_almost_eq(middle.position, _presenter._unit_origin("enemy", 1), Vector2(0.05, 0.05))
+
+
+func test_sync_repairs_drifted_view_and_prunes_orphans() -> void:
+	var engine := _make_engine()
+	_deploy_enemy(engine, "tank", "e_tank", 0)
+	engine._push_board_sync()
+	_build_presenter(engine)
+	await _play(engine)
+	var tank_view = _presenter.units["enemy"][0]
+	assert_not_null(tank_view)
+	# Simulate drift: wrong recorded pos, off-slot pixels, and a stray view.
+	tank_view.pos = 2
+	tank_view.position = Vector2(-500, -500)
+	var stray = UnitView.new()
+	_board.add_child(stray)
+	stray.configure(_unit_card("ghost", "Ghost"), "enemy", 2, 3, 0)
+	_presenter._sync_from_engine()
+	await get_tree().process_frame
+	assert_eq(tank_view.pos, 0)
+	assert_eq(tank_view.position, _presenter._unit_origin("enemy", 0))
+	assert_false(is_instance_valid(stray), "untracked view must be pruned")
+	assert_eq(_presenter.units["enemy"], [tank_view, null, null])
+	_assert_units_match_engine(engine)
+
+
 # -------------------------------------------- real engine command playback
 
 func test_playback_deploy_into_occupied_slot_shifts_views_right() -> void:
