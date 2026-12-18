@@ -571,3 +571,25 @@ func test_playback_empty_board_skip_falls_back_to_item_deck_then_hand() -> void:
 	assert_true(_log_contains(str(hand_card.name)), "log names the sacrificed hand creature")
 	assert_true(_log_contains("from your hand"), "log states the card came from hand")
 	_assert_units_match_engine(engine)
+
+
+func test_playback_round_start_grants_three_crystals() -> void:
+	var engine := _make_engine()
+	_deploy_enemy(engine, "tank", "e_tank", 0)
+	engine.enemy.hand_card = [null, null, null, null]
+	engine.enemy.monster_card = []
+	engine.enemy.item_card = []
+	engine._push_board_sync()
+	_build_presenter(engine)
+	await _play(engine)
+	_give(engine, "player", "tank", 0)
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0}), "")
+	await _play(engine)
+	assert_eq(engine.own.cur_crystal, 1, "tank cost 2 of the starting 3 crystals")
+	assert_eq(engine.handle_attack(), "")
+	await _play(engine)
+	assert_eq(engine.round, 2)
+	assert_eq(engine.own.cur_crystal, 4, "1 left + 3 round crystals")
+	assert_eq(engine.enemy.cur_crystal, 6, "3 saved + 3 round crystals")
+	assert_eq(int(_presenter.crystals["player"]), 4, "crystal display shows the new total")
+	_assert_units_match_engine(engine)

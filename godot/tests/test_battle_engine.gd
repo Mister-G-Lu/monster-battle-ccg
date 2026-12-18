@@ -713,7 +713,25 @@ func test_combat_player_front_melee_trades_with_enemy_front() -> void:
 	assert_eq(enemy_slot.cur_hp, 3)  # took the brute's melee 2
 	assert_eq(player_slot.cur_hp, 3)  # traded back for 1
 	assert_eq(engine.round, 3)
-	assert_eq(engine.own.cur_crystal, 4)  # +1 round crystal
+	assert_eq(engine.own.cur_crystal, 6)  # starting 3 + 3 round crystals
+
+
+func test_round_income_is_three_crystals_for_both_sides() -> void:
+	var engine := _engine()
+	engine.round = 2
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "brute", 0)
+	_place(engine, "enemy", "tank2", 0)
+	_strip_attack(engine, "enemy", 0)
+	engine.own.cur_crystal = 0
+	engine.enemy.cur_crystal = 0
+	assert_eq(engine.handle_attack(), "")
+	assert_eq(engine.round, 3)
+	assert_eq(engine.own.cur_crystal, 3, "player gains 3 crystals per round")
+	assert_eq(engine.enemy.cur_crystal, 3, "enemy gains 3 crystals per round")
+	assert_eq(engine.handle_attack(), "")
+	assert_eq(engine.own.cur_crystal, 6, "player keeps gaining 3 each round")
+	assert_eq(engine.enemy.cur_crystal, 6, "enemy keeps gaining 3 each round")
 
 
 func test_ranged_back_row_hits_the_diagonal_slot() -> void:
@@ -1099,8 +1117,8 @@ func test_plunder_steals_a_crystal_each_enemy_turn() -> void:
 	engine.own.cur_crystal = 4
 	engine.round = 2
 	assert_eq(engine.handle_attack(), "")
-	# 4 - 1 stolen + 1 round income = 4
-	assert_eq(engine.own.cur_crystal, 4)
+	# 4 - 1 stolen + 3 round income = 6
+	assert_eq(engine.own.cur_crystal, 6)
 
 
 func test_overgrowth_summons_saplings_from_round_five() -> void:
@@ -1308,7 +1326,7 @@ func test_skipping_with_empty_board_sacrifices_top_monster_from_deck() -> void:
 	for card in engine.own.monster_card:
 		assert_ne(str(card.uid), str(top.uid), "the sacrificed card leaves the deck")
 	assert_eq(engine.own.get_monster_total(), total_before - 1)
-	assert_eq(engine.own.cur_crystal, 1, "no sacrifice crystal: only the +1 round income")
+	assert_eq(engine.own.cur_crystal, 3, "no sacrifice crystal: only the +3 round income")
 
 
 func test_skip_penalty_falls_back_to_item_deck_then_hand() -> void:
@@ -1347,7 +1365,7 @@ func test_skip_penalty_falls_back_to_item_deck_then_hand() -> void:
 	assert_eq(int(punish.card.get("hand_pos", -1)), monster_slot)
 	assert_null(engine.own.get_hand_card(monster_slot))
 	assert_eq(engine.own.get_monster_total(), monster_total_before - 1)
-	assert_eq(engine.own.cur_crystal, crystal_before + 1, "only round income, no sacrifice crystal")
+	assert_eq(engine.own.cur_crystal, crystal_before + 3, "only round income, no sacrifice crystal")
 
 
 func test_skip_penalty_taking_the_last_monster_loses_the_battle() -> void:

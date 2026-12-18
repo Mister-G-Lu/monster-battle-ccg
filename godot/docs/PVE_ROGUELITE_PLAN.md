@@ -80,7 +80,7 @@ ACT IV Shadowspire        (balance pool)  5 nodes: elite → boss → FINAL
 
 | Beat | Mechanic | Where |
 |---|---|---|
-| Early tension | 2 monsters + 2 items opening hand, crystal = round, first deploy on turn 1 | `battle_engine.start()` |
+| Early tension | 2 monsters + 2 items opening hand, 3 starting crystals, +3 crystals each new round, first deploy on turn 1 | `battle_engine.start()` |
 | Constant choices | deploy vs equip vs consume vs **sacrifice** (once per turn) | `handle_move` / `handle_sacrifice` |
 | Comeback feel | kill gives the killer +1 crystal; kill-target spells refill the board | `_damage_slot` |
 | Escalation | scripted enemy powers fire at the start of the enemy turn | `_fire_enemy_power` |
