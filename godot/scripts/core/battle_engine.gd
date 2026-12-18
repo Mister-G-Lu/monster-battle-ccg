@@ -843,16 +843,19 @@ func _fire_enemy_power() -> void:
 		"hunger":
 			if round >= 4:
 				var events: Array = []
-				for slot in own.battle_slot:
-					if slot != null and slot.monster != null:
+				# Snapshot the board: a death compacts own.battle_slot mid-loop,
+				# which would skip the next resident.
+				for slot in _all_slots(own):
+					if slot.monster != null:
 						_damage_slot(slot, 1, events)
 				if not events.is_empty():
 					_push("cmd_battle_attack", {"event_list": events, "is_fight_stage": false})
 		"flamewave":
 			if round >= 3 and round % 3 == 0:
 				var events: Array = []
-				for slot in own.battle_slot:
-					if slot != null and slot.monster != null:
+				# Snapshot the board: a death compacts own.battle_slot mid-loop.
+				for slot in _all_slots(own):
+					if slot.monster != null:
 						_damage_slot(slot, 2, events)
 				if not events.is_empty():
 					_push("cmd_battle_attack", {"event_list": events, "is_fight_stage": false})
