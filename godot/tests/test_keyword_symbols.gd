@@ -12,6 +12,7 @@ const CardView = preload("res://scripts/ui/card_view.gd")
 const CardDetailPopup = preload("res://scripts/ui/card_detail_popup.gd")
 const UnitView = preload("res://scripts/ui/unit_view.gd")
 const BattleModel = preload("res://scripts/core/battle_model.gd")
+const DrawProbe = preload("res://tests/support_draw_probe.gd")
 
 
 func _war_card() -> Dictionary:
@@ -148,6 +149,65 @@ func test_explanations_and_values_match_card_type() -> void:
 	popup.free()
 
 
+func test_metadata_helpers_cover_fallbacks_and_contexts() -> void:
+	assert_eq(KeywordSymbols.display_name("some_thing"), "Some Thing")
+	assert_false(KeywordSymbols.is_active("cleave"))
+	assert_false(KeywordSymbols.is_active("crystal", "unit"))
+	assert_false(KeywordSymbols.is_active("heal", "unit"))
+	assert_true(KeywordSymbols.is_active("crystal", "armor"))
+	assert_false(KeywordSymbols.is_active("boost", "consume"))
+	assert_true(KeywordSymbols.is_active("unknown_kw", "monster"))
+	assert_true(KeywordSymbols.uses_value("rallied"))
+	assert_false(KeywordSymbols.uses_value("entangled"))
+	assert_true(KeywordSymbols.uses_value("unknown_kw"))
+	assert_eq(KeywordSymbols.explanation("unknown_kw"), "No description available.")
+	assert_true(KeywordSymbols.explanation("crystal", "consume", false, false).contains("when cast"))
+	assert_true(KeywordSymbols.explanation("boost", "consume").contains("Not active"))
+	assert_true(KeywordSymbols.explanation("disarm", "consume").contains("Destroys"))
+	assert_true(KeywordSymbols.explanation("flying", "armor").contains("Not active in battles"))
+	var merged := KeywordSymbols.merge_powers(
+		{},
+		{
+			"power_list": [
+				"bad",
+				{"name": ""},
+				{"name": "melee", "value": 2},
+				{"name": "melee", "value": 1},
+			]
+		}
+	)
+	assert_eq(merged.size(), 1)
+	assert_eq(merged[0].name, "melee")
+	assert_eq(merged[0].value, 3)
+
+
+func test_draw_icon_covers_every_keyword_and_status() -> void:
+	var probe = DrawProbe.new()
+	add_child(probe)
+	probe.size = Vector2(40, 40)
+	probe.keys = KeywordSymbols.KEYWORDS.keys() + KeywordSymbols.STATUS_INFO.keys() + ["unknown_keyword"]
+	probe.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_gt(probe.draw_count, 0, "draw probe should execute _draw")
+	# Zero radius returns before drawing anything.
+	probe.keys = ["melee"]
+	probe.radius = 0.0
+	probe.queue_redraw()
+	await get_tree().process_frame
+	assert_gt(probe.draw_count, 1)
+	remove_child(probe)
+	probe.free()
+
+
+func test_icon_zero_size_uses_icon_size() -> void:
+	var icon = KeywordIcon.new("melee", Color.WHITE, 0.0)
+	icon.size = Vector2.ZERO
+	icon._draw()
+	assert_eq(icon.icon_size, 0.0)
+	icon.free()
+
+
 func test_keyword_strip_builds_symbols_and_values() -> void:
 	var strip = KeywordStrip.new()
 	add_child(strip)
@@ -255,6 +315,95 @@ func test_detail_popup_lists_full_keyword_names_and_explanations() -> void:
 	assert_eq(popup._status_rows[0].desc, KeywordSymbols.explanation("entangled"))
 	remove_child(popup)
 	popup.free()
+
+
+func test_popup_covers_empty_cards_armor_and_unknown_types() -> void:
+	var popup = CardDetailPopup.new()
+	add_child(popup)
+	popup.build_details({"id": "42", "type": "relic", "description": "Old text"})
+	assert_eq(popup._keyword_rows.size(), 0)
+	assert_eq(popup._type_name("relic"), "Relic")
+	assert_eq(popup._type_name("equip"), "Weapon")
+	assert_eq(popup._type_name("consume"), "Spell")
+	popup.build_details(
+		{"name": "Plain", "type": "monster", "power_list": []},
+		{"name": "Rock", "type": "armor", "power_list": []}
+	)
+	assert_eq(popup._keyword_rows.size(), 0)
+	popup.build_details(
+		_war_card(),
+		{},
+		{"rallied": {"value": 2}},
+		{"hp": 3, "max_hp": 4, "armor": 2}
+	)
+	assert_eq(popup._status_rows.size(), 1)
+	assert_eq(popup._status_rows[0].name, "Rallied 2")
+	popup._add_keyword_row({"name": ""}, popup._keyword_rows)
+	assert_eq(popup._keyword_rows.size(), 2)
+	remove_child(popup)
+	popup.free()
+
+
+func test_card_view_and_strip_cover_edge_cases() -> void:
+	var card = CardView.new()
+	add_child(card)
+	card.configure(
+		{
+			"uid": "nohp",
+			"id": "7",
+			"name": "No HP",
+			"type": "monster",
+			"cost": 1,
+			"tint": "#9aa7bd",
+			"kind_list": ["all"],
+			"power_list": [],
+		},
+		0,
+		false,
+		true
+	)
+	assert_eq(card._footer_label.text, "")
+	remove_child(card)
+	card.free()
+	var strip = KeywordStrip.new()
+	add_child(strip)
+	strip.set_keywords(
+		["bad", {"name": ""}, {"name": "melee", "value": 2}],
+		Color.WHITE,
+		"",
+		16.0,
+		11,
+		"monster"
+	)
+	var icons := 0
+	for child in strip.get_children():
+		if child.get_script() == KeywordIcon:
+			icons += 1
+	assert_eq(icons, 1)
+	strip.set_statuses({"rallied": {"value": 2}, "entangled": {"round": 1}}, Color.WHITE)
+	var labels: Array = []
+	for child in strip.get_children():
+		if child is Label:
+			labels.append((child as Label).text)
+	assert_true("2" in labels)
+	remove_child(strip)
+	strip.free()
+
+
+func test_unit_view_edge_cases() -> void:
+	var unit = UnitView.new()
+	unit._place_info_button()
+	unit._show_unit_detail()
+	unit._show_details({}, {}, {})
+	add_child(unit)
+	unit.configure(_war_card(), "player", 0, 4, 0)
+	unit._show_details({}, {}, {})
+	unit._show_unit_detail()
+	assert_not_null(unit._detail_popup)
+	assert_true(unit._detail_popup.visible)
+	remove_child(unit)
+	unit.free()
+	UIFactory._dark_theme = null
 
 
 func test_unit_panel_uses_symbols_and_info_button_opens_detail() -> void:

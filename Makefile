@@ -1,4 +1,4 @@
-.PHONY: verify static campaign-data lua-campaign web-ui godot-test
+.PHONY: verify static campaign-data lua-campaign web-ui godot-test godot-coverage
 
 verify: static lua-campaign web-ui
 
@@ -27,3 +27,7 @@ web-ui:
 
 godot-test:
 	godot --headless --path godot -s res://addons/gut/gut_cmdln.gd -gexit
+
+godot-coverage:
+	godot --headless --path godot -s res://addons/gut/gut_cmdln.gd -gexit
+	python3 godot/tools/check_changed_coverage.py

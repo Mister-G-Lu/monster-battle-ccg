@@ -66,6 +66,9 @@ godot --headless --import . >/dev/null 2>&1
 godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gexit
 # or: make godot-test   (from the repo root)
 
+# run GUT tests + check 80% line coverage on changed GDScript lines
+make godot-coverage
+
 # static syntax check (no engine required)
 gdparse godot/scripts/**/*.gd godot/tests/*.gd
 ```
@@ -120,7 +123,18 @@ godot/
     test_crystal_gem.gd     # blue crystal hexagon: value, font fit, bounds
     test_sfx.gd             # synthesized sounds + persisted toggle
     test_faction_borders.gd # faction border colours, labels, arena backdrop
+    test_keyword_symbols.gd # keyword symbols, explanations, popup, unit panel
+    test_keyword_ui_wiring.gd # hand/draft right-click popup wiring
+    support_draw_probe.gd   # test helper that draws every keyword symbol
+  tools/check_changed_coverage.py # 80% changed-line coverage check from coverage.lcov
 ```
+
+Coverage: `.gutcheck.json` instruments `scripts/core/` plus the keyword UI
+files (`keyword_symbols.gd`, `keyword_icon.gd`, `keyword_strip.gd`,
+`card_detail_popup.gd`, `card_view.gd`, `unit_view.gd`, `campaign_menu.gd`,
+`main.gd`) and enforces an 80% line gate. `make godot-coverage` also runs
+`tools/check_changed_coverage.py` to check that at least 80% of changed
+executable lines are covered.
 
 ## Design boundaries
 
