@@ -7,13 +7,18 @@ magic), consume spells, statuses, shifting slots, scripted enemy powers, and a
 **deck-wipeout win condition** (first side with zero monsters anywhere —
 draw pile, hand, or board — loses).
 
-For the campaign/roguelite structure on top of this, see
-[`PVE_ROGUELITE_PLAN.md`](PVE_ROGUELITE_PLAN.md).
+The campaign uses authored regions and bosses with a seeded card draft after
+each victory. See [`PVE_ROGUELITE_PLAN.md`](docs/PVE_ROGUELITE_PLAN.md).
 
 ## Run
 
-Open this directory in Godot **4.7+** and press F5 (main scene
-`scenes/main.tscn`). No external assets required: all card text is generated
+Open this directory in Godot **4.7+** and press F5 to open the main menu.
+Choose New campaign to enter The Shadow Road, or Training battle to open the
+standalone encounter. Campaign progress and recruit choices are saved locally.
+The opening draft lets you choose two creatures and two items from three offers
+per pick. Those cards become your first battle hand and remain in your deck.
+The remaining starter cards are supplied automatically.
+The final boss's hero health phase remains planned. No external assets required: all card text is generated
 from `data/cards_player.json` + `data/cards_enemy.json`, all visuals are
 code-built.
 
