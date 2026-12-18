@@ -10,6 +10,7 @@ const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const ContentLoader = preload("res://scripts/core/content_loader.gd")
 const Presenter = preload("res://scripts/ui/battle_presenter.gd")
 const CardView = preload("res://scripts/ui/card_view.gd")
+const CrystalGem = preload("res://scripts/ui/crystal_gem.gd")
 const LaneSlot = preload("res://scripts/ui/lane_slot.gd")
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 const BattleTable = preload("res://scripts/ui/battle_table.gd")
@@ -18,6 +19,10 @@ const Sfx = preload("res://scripts/ui/sfx.gd")
 
 const HAND_ANCHOR := Vector2(0.08, 0.635)
 const HAND_SPAN := Vector2(0.84, 0.345)
+const CRYSTAL_ANCHOR := Vector2(0.865, 0.70)
+const CRYSTAL_SPAN := Vector2(0.115, 0.21)
+const END_TURN_ANCHOR := Vector2(0.87, 0.925)
+const END_TURN_SPAN := Vector2(0.105, 0.06)
 const HOVER_SCALE := 1.08
 const HOVER_LIFT := 18.0
 
@@ -43,7 +48,7 @@ var sacrifice_armed := false
 
 var round_label: Label
 var status_label: Label
-var crystal_host: HBoxContainer
+var crystal_host: CrystalGem
 var log_box: VBoxContainer
 var sacrifice_button: Button
 var end_turn_button: Button
@@ -465,11 +470,10 @@ func _build_layout() -> void:
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place(status_label, Vector2(0.28, 0.075), Vector2(0.44, 0.03))
 
-	crystal_host = HBoxContainer.new()
-	crystal_host.add_theme_constant_override("separation", 5)
-	crystal_host.alignment = BoxContainer.ALIGNMENT_CENTER
-	crystal_host.custom_minimum_size.x = 180
-	_place(crystal_host, Vector2(0.73, 0.035), Vector2(0.24, 0.045))
+	# Big blue mana-style crystal beside the hand and END TURN, easy to read.
+	crystal_host = CrystalGem.new()
+	crystal_host.name = "CrystalGem"
+	_place(crystal_host, CRYSTAL_ANCHOR, CRYSTAL_SPAN)
 	log_box = null
 
 	# Keep the two essential action controls tucked beside the floating hand.
@@ -481,7 +485,7 @@ func _build_layout() -> void:
 	end_turn_button.custom_minimum_size = Vector2(150, 46)
 	end_turn_button.add_theme_color_override("font_color", Color("#1a1d24"))
 	end_turn_button.pressed.connect(_end_turn)
-	_place(end_turn_button, Vector2(0.87, 0.925), Vector2(0.105, 0.06))
+	_place(end_turn_button, END_TURN_ANCHOR, END_TURN_SPAN)
 	# Keyboard shortcuts remain available without a row of toolbar buttons.
 	fast_button = Button.new()
 	fast_button.text = "FAST  ×1.0"

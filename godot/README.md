@@ -92,6 +92,7 @@ godot/
       lane_slot.gd          # lane cell + click/drop signals, target glow
       unit_view.gd          # board monster view: hp, statuses, attached items
       forces_bar.gd         # wipeout meter (forces remaining) per side
+      crystal_gem.gd        # big blue hexagon crystal counter beside the hand
       battle_presenter.gd   # command playback -> animations, screen state
       campaign_menu.gd      # title, opening draft, route map, recruit screens
       route_map.gd          # animated act route with the ENTER prompt
@@ -105,6 +106,7 @@ godot/
     test_drag_drop.gd       # UI: configure, drag payload, click-to-move
     test_campaign_session.gd # opening draft, route, save/reload, retry
     test_battle_layout.gd   # hand fan fit, hover clearance, route map prompt
+    test_crystal_gem.gd     # blue crystal hexagon: value, font fit, bounds
     test_sfx.gd             # synthesized sounds + persisted toggle
     test_faction_borders.gd # faction border colours, labels, arena backdrop
 ```
