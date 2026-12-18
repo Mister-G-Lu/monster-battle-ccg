@@ -33,6 +33,28 @@ func test_hand_stays_on_screen_and_hover_clears_player_units() -> void:
 			assert_almost_eq(layout[0].rotation, -layout[count - 1].rotation, 0.0001)
 
 
+func test_crystal_gem_clears_end_turn_and_hand_fan() -> void:
+	var viewport := Vector2(1600.0, 900.0)
+	var gem_rect := Rect2(Main.CRYSTAL_ANCHOR * viewport, Main.CRYSTAL_SPAN * viewport)
+	var end_rect := Rect2(Main.END_TURN_ANCHOR * viewport, Main.END_TURN_SPAN * viewport)
+	assert_false(gem_rect.intersects(end_rect), "crystal gem sits above END TURN")
+	assert_lte(gem_rect.end.y, end_rect.position.y)
+	assert_lte(gem_rect.end.x, viewport.x)
+	assert_gte(gem_rect.position.y, 0.64 * viewport.y, "gem clears the player row")
+	var host_size := viewport * Main.HAND_SPAN
+	var host_origin := viewport * Main.HAND_ANCHOR
+	var layout: Array = Main.hand_layout(host_size, 4)
+	var rightmost := 0.0
+	for spec in layout:
+		var pos: Vector2 = spec.position
+		var size: Vector2 = spec.size
+		var pivot: Vector2 = spec.pivot
+		# Hovered card scales around its pivot, so its right edge grows.
+		var hover_right: float = pos.x + pivot.x + (size.x - pivot.x) * Main.HOVER_SCALE
+		rightmost = maxf(rightmost, hover_right)
+	assert_lte(host_origin.x + rightmost, gem_rect.position.x, "gem clears the hovered hand fan")
+
+
 func test_hand_layout_rejects_empty_input() -> void:
 	assert_true(Main.hand_layout(Vector2.ZERO, 4).is_empty())
 	assert_true(Main.hand_layout(Vector2(800, 300), 0).is_empty())

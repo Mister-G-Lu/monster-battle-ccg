@@ -21,6 +21,7 @@ signal battle_over(winner: String)
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const CardView = preload("res://scripts/ui/card_view.gd")
+const CrystalGem = preload("res://scripts/ui/crystal_gem.gd")
 const UnitView = preload("res://scripts/ui/unit_view.gd")
 const Sfx = preload("res://scripts/ui/sfx.gd")
 
@@ -38,7 +39,7 @@ var engine: BattleEngine = null
 var hand_buttons: Array = []
 var frames := {"player": [], "enemy": []}
 var board_layer: Control = null
-var crystal_host: HBoxContainer = null
+var crystal_host: CrystalGem = null
 var forces := {"player": null, "enemy": null}
 var piles_label := {"player": null, "enemy": null}
 var round_label: Label = null
@@ -63,6 +64,7 @@ var _seen_max := {"player": 0, "enemy": 0}
 var _returning: Dictionary = {}
 var _banner_tween: Tween = null
 var _shake_tween: Tween = null
+var _crystal_tween: Tween = null
 
 
 # ---------------------------------------------------------------- lifecycle
@@ -82,6 +84,11 @@ func setup(new_engine: BattleEngine) -> void:
 	_returning.clear()
 	if _banner_tween != null and _banner_tween.is_valid():
 		_banner_tween.kill()
+	if _crystal_tween != null and _crystal_tween.is_valid():
+		_crystal_tween.kill()
+	if crystal_host != null:
+		crystal_host.set_value(0)
+		crystal_host.scale = Vector2.ONE
 	if banner_host != null:
 		var panel = banner_host.get_node_or_null("Panel")
 		if panel != null:
@@ -417,7 +424,7 @@ func _apply_punish(data: Dictionary) -> void:
 	_render_piles(side)
 	_render_forces(side)
 	set_status(notice)
-	_spawn_number(_crystal_anchor() + Vector2(0, 30), "-1 CARD", C_RED, true)
+	_spawn_number(_crystal_float_anchor(), "-1 CARD", C_RED, true)
 	Sfx.play(self, "error", -4.0)
 	await _show_banner("HAND PENALTY" if place == "hand" else "DECK PENALTY", C_RED, 0.45)
 
@@ -620,7 +627,7 @@ func _apply_crystal(event: Dictionary) -> void:
 	crystals[side] = maxi(0, crystals[side] + delta)
 	_render_crystals()
 	if side == "player":
-		_spawn_number(_crystal_anchor(), "%+d" % delta, Color("#7ee0ff"))
+		_spawn_number(_crystal_float_anchor(), "%+d" % delta, Color("#7ee0ff"))
 		Sfx.play(self, "crystal" if delta >= 0 else "status", -5.0)
 
 
@@ -1115,19 +1122,17 @@ func _initial_total(side: String) -> int:
 func _render_crystals() -> void:
 	if crystal_host == null:
 		return
-	for child in crystal_host.get_children():
-		crystal_host.remove_child(child)
-		child.queue_free()
 	var value := int(crystals["player"])
-	var count := UIFactory.label("CRYSTALS   %d" % value, 12, Color("#a7e8df"), true, HORIZONTAL_ALIGNMENT_RIGHT)
-	count.custom_minimum_size.x = 150
-	count.autowrap_mode = TextServer.AUTOWRAP_OFF
-	count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	crystal_host.add_child(count)
-	crystal_host.scale = Vector2(1.14, 1.14)
+	var changed := value != int(crystal_host.value)
+	crystal_host.set_value(value)
+	if not changed or not is_inside_tree():
+		return
+	if _crystal_tween != null and _crystal_tween.is_valid():
+		_crystal_tween.kill()
+	crystal_host.scale = Vector2(1.16, 1.16)
 	crystal_host.pivot_offset = crystal_host.size * 0.5
-	var tw := create_tween()
-	tw.tween_property(crystal_host, "scale", Vector2.ONE, _dur(0.16)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_crystal_tween = create_tween()
+	_crystal_tween.tween_property(crystal_host, "scale", Vector2.ONE, _dur(0.16)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## Free any unit view on the board that is no longer tracked by units[].
@@ -1287,8 +1292,9 @@ func _hand_center(pos: int) -> Vector2:
 	return board_layer.get_global_transform().affine_inverse() * center
 
 
-func _crystal_anchor() -> Vector2:
+func _crystal_float_anchor() -> Vector2:
 	if crystal_host == null:
 		return Vector2.ZERO
-	var center := crystal_host.get_global_rect().get_center()
-	return board_layer.get_global_transform().affine_inverse() * center
+	var local := crystal_host.gem_top_center() - Vector2(0, 34)
+	var world := crystal_host.get_global_transform() * local
+	return board_layer.get_global_transform().affine_inverse() * world

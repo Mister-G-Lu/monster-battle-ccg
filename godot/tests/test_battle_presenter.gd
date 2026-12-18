@@ -7,6 +7,7 @@ extends GutTest
 const Presenter = preload("res://scripts/ui/battle_presenter.gd")
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const CardView = preload("res://scripts/ui/card_view.gd")
+const CrystalGem = preload("res://scripts/ui/crystal_gem.gd")
 const LaneSlot = preload("res://scripts/ui/lane_slot.gd")
 const UnitView = preload("res://scripts/ui/unit_view.gd")
 
@@ -16,6 +17,7 @@ var _frames: Dictionary
 var _hand_buttons: Array = []
 var _status_label: Label
 var _log_box: VBoxContainer
+var _crystal_host: CrystalGem
 var _presenter
 
 
@@ -26,6 +28,7 @@ func after_each() -> void:
 	_board = null
 	_status_label = null
 	_log_box = null
+	_crystal_host = null
 	_presenter = null
 	_hand_buttons = []
 	_frames = {}
@@ -138,6 +141,10 @@ func _build_presenter(engine) -> void:
 	_root.add_child(_status_label)
 	_log_box = VBoxContainer.new()
 	_root.add_child(_log_box)
+	_crystal_host = CrystalGem.new()
+	_crystal_host.position = Vector2(1384, 630)
+	_crystal_host.size = Vector2(184, 189)
+	_root.add_child(_crystal_host)
 	_presenter = Presenter.new()
 	_root.add_child(_presenter)
 	_presenter.board_layer = _board
@@ -145,6 +152,7 @@ func _build_presenter(engine) -> void:
 	_presenter.hand_buttons = _hand_buttons
 	_presenter.status_label = _status_label
 	_presenter.log_box = _log_box
+	_presenter.crystal_host = _crystal_host
 	_presenter.speed = 0.02
 	_presenter.setup(engine)
 
@@ -573,6 +581,15 @@ func test_playback_empty_board_skip_falls_back_to_item_deck_then_hand() -> void:
 	_assert_units_match_engine(engine)
 
 
+func test_crystal_float_anchor_sits_above_the_gem() -> void:
+	var engine := _make_engine()
+	_build_presenter(engine)
+	var anchor: Vector2 = _presenter._crystal_float_anchor()
+	assert_lt(anchor.y, _crystal_host.position.y, "floats spawn above the crystal hexagon")
+	assert_gt(anchor.x, _crystal_host.position.x)
+	assert_lt(anchor.x, _crystal_host.position.x + _crystal_host.size.x)
+
+
 func test_playback_round_start_grants_three_crystals() -> void:
 	var engine := _make_engine()
 	_deploy_enemy(engine, "tank", "e_tank", 0)
@@ -592,4 +609,6 @@ func test_playback_round_start_grants_three_crystals() -> void:
 	assert_eq(engine.own.cur_crystal, 4, "1 left + 3 round crystals")
 	assert_eq(engine.enemy.cur_crystal, 6, "3 saved + 3 round crystals")
 	assert_eq(int(_presenter.crystals["player"]), 4, "crystal display shows the new total")
+	assert_eq(_crystal_host.value, 4, "crystal hexagon shows the new total")
+	assert_eq(_crystal_host._value_label.text, "4")
 	_assert_units_match_engine(engine)
