@@ -69,3 +69,20 @@ func test_enemy_slot_is_a_valid_drop_target_when_highlighted() -> void:
 	assert_eq(dropped, [[0, "enemy", 2, "spell"]])
 	view.queue_free()
 	slot.queue_free()
+
+
+func test_drag_preview_preserves_card_face_size_and_grab_point() -> void:
+	var view = CardView.new()
+	view.size = Vector2(260, 306)
+	add_child(view)
+	view.configure(_card("120021", "drag_me"), 0, false, true)
+	view.scale = Vector2(1.2, 1.2)
+	var grab := Vector2(70, 90)
+	var preview: Control = view._make_drag_preview(grab)
+	var face: TextureRect = preview.get_child(0)
+	assert_eq(face.size, view.size)
+	assert_eq(face.scale, view.scale)
+	assert_not_null(face.texture)
+	assert_eq(face.position, -(grab * view.scale))
+	preview.free()
+	view.free()
