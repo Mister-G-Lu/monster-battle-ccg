@@ -34,6 +34,14 @@ func _war_card() -> Dictionary:
 	}
 
 
+func _label_texts(node: Node) -> Array:
+	var texts: Array = []
+	for child in node.get_children():
+		if child is Label:
+			texts.append((child as Label).text)
+	return texts
+
+
 func _load_power_names(path: String) -> Array:
 	var names: Array = []
 	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -189,13 +197,17 @@ func test_draw_icon_covers_every_keyword_and_status() -> void:
 	probe.queue_redraw()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_gt(probe.draw_count, 0, "draw probe should execute _draw")
+	assert_gte(probe.draw_count, 1, "draw probe should execute _draw")
+	var first_draws: int = probe.draw_count
 	# Zero radius returns before drawing anything.
 	probe.keys = ["melee"]
 	probe.radius = 0.0
 	probe.queue_redraw()
 	await get_tree().process_frame
-	assert_gt(probe.draw_count, 1)
+	await get_tree().process_frame
+	assert_gt(probe.draw_count, first_draws, "redraw should execute _draw again")
+	assert_eq(KeywordSymbols.icon_key("entangled"), "entangle")
+	assert_eq(KeywordSymbols.icon_key("melee"), "melee")
 	remove_child(probe)
 	probe.free()
 
@@ -322,6 +334,9 @@ func test_popup_covers_empty_cards_armor_and_unknown_types() -> void:
 	add_child(popup)
 	popup.build_details({"id": "42", "type": "relic", "description": "Old text"})
 	assert_eq(popup._keyword_rows.size(), 0)
+	var texts := _label_texts(popup._content)
+	assert_true("Card 42" in texts)
+	assert_true("Old text" in texts)
 	assert_eq(popup._type_name("relic"), "Relic")
 	assert_eq(popup._type_name("equip"), "Weapon")
 	assert_eq(popup._type_name("consume"), "Spell")
@@ -330,6 +345,7 @@ func test_popup_covers_empty_cards_armor_and_unknown_types() -> void:
 		{"name": "Rock", "type": "armor", "power_list": []}
 	)
 	assert_eq(popup._keyword_rows.size(), 0)
+	assert_true("No keyword effects." in _label_texts(popup._content))
 	popup.build_details(
 		_war_card(),
 		{},
@@ -338,6 +354,7 @@ func test_popup_covers_empty_cards_armor_and_unknown_types() -> void:
 	)
 	assert_eq(popup._status_rows.size(), 1)
 	assert_eq(popup._status_rows[0].name, "Rallied 2")
+	assert_true("HP 3 / 4  ·  Armor 2" in _label_texts(popup._content))
 	popup._add_keyword_row({"name": ""}, popup._keyword_rows)
 	assert_eq(popup._keyword_rows.size(), 2)
 	remove_child(popup)
