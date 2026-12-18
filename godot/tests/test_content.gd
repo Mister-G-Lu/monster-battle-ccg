@@ -1,0 +1,394 @@
+extends GutTest
+
+## Content loader + encounter validation coverage.
+
+const BattleEngine = preload("res://scripts/core/battle_engine.gd")
+const ContentLoader = preload("res://scripts/core/content_loader.gd")
+const Fixture = preload("res://tests/support.gd")
+
+var cards: Dictionary
+var setup: Dictionary
+
+
+func before_each() -> void:
+	var loaded: Dictionary = Fixture.load_fixture()
+	assert_true(loaded.ok)
+	cards = loaded.cards
+	setup = loaded.setup
+
+
+func test_content_loader_rejects_bad_files_shapes_and_ids() -> void:
+	assert_false(ContentLoader.read_json("res://missing_test_file.json").ok)
+	var path := "user://coverage_bad_json.json"
+	_write_file(path, "12")
+	assert_false(ContentLoader.read_json(path).ok)
+	_write_file(path, JSON.stringify({"cards": "not-an-array"}))
+	assert_false(
+		ContentLoader.load_game_content(
+			path, "res://data/cards_enemy.json", "res://data/battle_setup.json"
+		).ok
+	)
+	_write_file(path, JSON.stringify({"cards": [false]}))
+	assert_false(
+		ContentLoader.load_game_content(
+			path, "res://data/cards_enemy.json", "res://data/battle_setup.json"
+		).ok
+	)
+	_write_file(path, JSON.stringify({"cards": [{"id": ""}]}))
+	assert_false(
+		ContentLoader.load_game_content(
+			path, "res://data/cards_enemy.json", "res://data/battle_setup.json"
+		).ok
+	)
+	_write_file(
+		path, JSON.stringify({"cards": [{"id": "duplicate"}, {"id": "duplicate"}]})
+	)
+	assert_false(
+		ContentLoader.load_game_content(
+			path, "res://data/cards_enemy.json", "res://data/battle_setup.json"
+		).ok
+	)
+	assert_false(
+		ContentLoader.load_game_content(
+			"res://data/cards_player.json",
+			"res://data/cards_enemy.json",
+			"res://missing_setup.json"
+		).ok
+	)
+	assert_false(
+		ContentLoader.load_game_content(
+			"res://data/cards_player.json",
+			"res://missing_enemy.json",
+			"res://data/battle_setup.json"
+		).ok
+	)
+	assert_true(
+		ContentLoader.load_game_content(
+			"res://data/cards_player.json",
+			"res://data/cards_enemy.json",
+			"res://data/battle_setup.json"
+		).ok
+	)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func test_deck_wipeout_encounter_wiring() -> void:
+	# The committed encounter must be deck-wipeout shaped: both decks filled
+	# with the right card types and a positive round cap.
+	assert_eq(str(setup.get("win_condition", "")), "deck_wipeout")
+	assert_true(int(setup.get("max_rounds", 0)) > 0)
+	for side in ["player_deck", "enemy_deck"]:
+		var deck: Dictionary = setup[side]
+		assert_true((deck["monsters"] as Array).size() >= 4, "%s needs monsters" % side)
+		for card_id in deck["monsters"]:
+			assert_eq(str(cards[str(card_id)].type), "monster")
+		for card_id in deck["items"]:
+			assert_true(str(cards[str(card_id)].type) != "monster")
+
+
+func test_player_deck_must_use_player_pool() -> void:
+	# An enemy-pool card (level > 1 or flags=0) may never fill a player deck.
+	var bad_setup = setup.duplicate(true)
+	var bad_deck = setup["player_deck"].duplicate(true)
+	bad_deck["monsters"] = ["140013"]  # level-3 enemy card
+	bad_setup["player_deck"] = bad_deck
+	var errors: Array = BattleEngine.validate_content(cards, bad_setup)
+	assert_true(
+		errors.size() >= 1,
+		"enemy-pool card in a player deck must fail validation"
+	)
+
+
+func test_scripted_encounter_power_is_declared() -> void:
+	var power: Dictionary = setup.get("enemy_power", {})
+	assert_false(power.is_empty())
+	assert_eq(str(power.get("id", "")), "muster")
+
+
+func test_card_pool_contains_tokens_and_real_csv_cards() -> void:
+	assert_true(cards.has("110011"))  # Triglodite from the CSV export
+	assert_true(cards.has("tok_whelp"))
+	var triglodite: Dictionary = cards["110011"]
+	assert_eq(str(triglodite.type), "monster")
+	assert_true((triglodite.power_list as Array).size() >= 1)
+
+
+## The committed player pool must obey the design rules documented in
+## godot/docs/CARD_DESIGN.md (mirrors godot/tools/export_cards.py):
+## no strict dominance on enforced pairs (same faction, or either side
+## neutral), no clones, rarity = complexity (floor of 2 effects), and
+## chassis bands inside each cost.
+func test_player_pool_design_rules() -> void:
+	var player: Dictionary = {}
+	for id in cards:
+		var card: Dictionary = cards[id]
+		if str(card.get("pool", "player")) == "player":
+			player[id] = card
+	assert_true(player.size() >= 400, "expected the full level-1 player pool")
+	# flags=0 tutorial/boss cards (docs/BALANCE_AUDIT.md) stay enemy-side.
+	assert_false(player.has("119001"), "Triglodite Brute is a boss card")
+	assert_false(player.has("149018"), "Gerbip king is a boss card")
+	assert_false(player.has("21901"), "Vibranium Armor is a boss card")
+	for group in ["monsters", "items"]:
+		for card_id in setup.player_deck[group]:
+			assert_true(
+				player.has(str(card_id)),
+				"starter card %s must live in the player pool" % str(card_id)
+			)
+
+	var ids: Array = player.keys()
+	ids.sort()
+	var eff_cache: Dictionary = {}
+	var stat_cache: Dictionary = {}
+	for id in ids:
+		eff_cache[id] = _effect_map(player[id])
+		stat_cache[id] = _stats(player[id])
+
+	var dominance_violations: Array = []
+	for i in range(ids.size()):
+		var a_id := str(ids[i])
+		var a: Dictionary = player[a_id]
+		for j in range(i + 1, ids.size()):
+			var b_id := str(ids[j])
+			var b: Dictionary = player[b_id]
+			if str(a["type"]) != str(b["type"]) or not _pair_enforced(a, b):
+				continue
+			var a_stats: Array = stat_cache[a_id]
+			var b_stats: Array = stat_cache[b_id]
+			var a_eff: Dictionary = eff_cache[a_id]
+			var b_eff: Dictionary = eff_cache[b_id]
+			if _dominates_sig(
+				a_stats, a_eff, int(a["cost"]), b_stats, b_eff, int(b["cost"])
+			):
+				dominance_violations.append("%s > %s" % [a_id, b_id])
+			elif _dominates_sig(
+				b_stats, b_eff, int(b["cost"]), a_stats, a_eff, int(a["cost"])
+			):
+				dominance_violations.append("%s > %s" % [b_id, a_id])
+	assert_true(
+		dominance_violations.is_empty(),
+		"strict dominance found: %s" % str(dominance_violations)
+	)
+
+	var clone_violations: Array = []
+	var seen: Dictionary = {}
+	for id in ids:
+		var card: Dictionary = player[id]
+		var key := _clone_key(
+			card, eff_cache[str(id)], stat_cache[str(id)]
+		)
+		if seen.has(key):
+			clone_violations.append("%s == %s" % [str(seen[key]), str(id)])
+		else:
+			seen[key] = id
+	assert_true(
+		clone_violations.is_empty(), "clones found: %s" % str(clone_violations)
+	)
+
+	var floor_violations: Array = []
+	for id in ids:
+		var card: Dictionary = player[id]
+		var card_type := str(card["type"])
+		if card_type == "consume":
+			continue
+		var quality := str(card["quality"])
+		if quality != "rarity" and quality != "epic":
+			continue
+		var count := 0
+		for power in card["power_list"]:
+			var pname := str(power["name"])
+			if pname != "melee" and pname != "ranged" and pname != "magic":
+				count += 1
+		if count < 2:
+			floor_violations.append(str(id))
+	assert_true(
+		floor_violations.is_empty(),
+		"rarity/epic cards need >= 2 effects: %s" % str(floor_violations)
+	)
+
+	# every player non-consume card only carries keywords the engine reads
+	# for units/items (REAL_PASSIVES in tools/export_cards.py); cleave,
+	# flying, heal, chance, draft, silence, ... are consume-path only.
+	var real_passives := [
+		"aggro", "antimagic", "boost", "breaker", "cautious", "charge",
+		"counter", "demoralize", "disarm", "disease", "drain_crystal",
+		"immunity", "mshield", "rally", "reach", "reflect", "regenerate",
+		"shield", "stealth", "thorns", "thrash", "trample",
+	]
+	var avoid_violations: Array = []
+	for id in ids:
+		var card: Dictionary = player[id]
+		if str(card["type"]) == "consume":
+			continue
+		for power in card["power_list"]:
+			var pname := str(power["name"])
+			if pname == "melee" or pname == "ranged" or pname == "magic":
+				continue
+			if not real_passives.has(pname):
+				avoid_violations.append("%s:%s" % [str(id), pname])
+	assert_true(
+		avoid_violations.is_empty(),
+		"keywords the engine would ignore: %s" % str(avoid_violations)
+	)
+
+	var hp_bands := {1: [4, 4], 2: [3, 4], 3: [5, 5], 4: [6, 6], 5: [7, 7], 6: [9, 9]}
+	var atk_max := {1: 1, 2: 3, 3: 2, 4: 3, 5: 2, 6: 5}
+	var band_violations: Array = []
+	for id in ids:
+		var card: Dictionary = player[id]
+		var card_type := str(card["type"])
+		var cost := int(card["cost"])
+		var unit_stats: Array = stat_cache[str(id)]
+		if card_type == "monster":
+			var band = hp_bands.get(cost)
+			if band != null:
+				var hp := int(card["hp"])
+				if hp < int(band[0]) or hp > int(band[1]):
+					band_violations.append("%s hp %d" % [str(id), hp])
+			var atk_cap = atk_max.get(cost)
+			if atk_cap != null:
+				var atk := int(unit_stats[1])
+				if atk < 1 or atk > int(atk_cap):
+					band_violations.append("%s atk %d" % [str(id), atk])
+		elif card_type == "armor":
+			var durability := int(card["hp"])
+			if durability < 1 or durability > 6:
+				band_violations.append("%s durability %d" % [str(id), durability])
+		elif card_type == "equip":
+			var atk := int(unit_stats[1])
+			if atk < 0 or atk > 3:
+				band_violations.append("%s atk %d" % [str(id), atk])
+		if card_type != "consume":
+			var eff: Dictionary = eff_cache[str(id)]
+			var total := 0
+			for value in eff.values():
+				total += int(value)
+			var cap := cost + 2
+			if cap < 4:
+				cap = 4
+			if total > cap:
+				band_violations.append("%s effect value %d > %d" % [str(id), total, cap])
+	assert_true(
+		band_violations.is_empty(),
+		"chassis/effect bands violated: %s" % str(band_violations)
+	)
+
+
+## Every script in the project must parse and load: the headless CI run does
+## not instantiate the main scene, so this test is what keeps the UI and boot
+## scripts honest (Godot parse/type errors fail here).
+func test_all_project_scripts_load() -> void:
+	var scripts: Array[String] = []
+	_collect_scripts("res://scripts", scripts)
+	assert_true(scripts.size() >= 10, "expected the full script tree")
+	for path in scripts:
+		var script = load(path)
+		assert_not_null(script, path)
+		if script is GDScript:
+			assert_true(script.can_instantiate(), path)
+
+
+func _collect_scripts(dir_path: String, out: Array[String]) -> void:
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var entry := dir.get_next()
+	while entry != "":
+		var full := dir_path.path_join(entry)
+		if dir.current_is_dir():
+			_collect_scripts(full, out)
+		elif entry.ends_with(".gd"):
+			out.append(full)
+		entry = dir.get_next()
+	dir.list_dir_end()
+
+
+func _write_file(path: String, content: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(content)
+	file.close()
+
+
+func _pair_enforced(a: Dictionary, b: Dictionary) -> bool:
+	var fa: Array = a["kind_list"]
+	var fb: Array = b["kind_list"]
+	if fa == fb:
+		return true
+	return fa.has("all") or fb.has("all")
+
+
+func _effect_map(card: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for power in card["power_list"]:
+		var pname := str(power["name"])
+		if pname == "melee" or pname == "ranged" or pname == "magic":
+			continue
+		var value := int(power["value"])
+		if value < 1:
+			value = 1  # value-0 passives are binary flags, not no-ops
+		if not out.has(pname) or int(out[pname]) < value:
+			out[pname] = value
+	return out
+
+
+func _stats(card: Dictionary) -> Array:
+	var attack := 0
+	for power in card["power_list"]:
+		var pname := str(power["name"])
+		if pname == "melee" or pname == "ranged" or pname == "magic":
+			attack += int(power["value"])
+	return [int(card["hp"]), attack]
+
+
+func _dominates_sig(
+	stats_a: Array,
+	eff_a: Dictionary,
+	cost_a: int,
+	stats_b: Array,
+	eff_b: Dictionary,
+	cost_b: int
+) -> bool:
+	if cost_a > cost_b:
+		return false
+	if int(stats_a[0]) < int(stats_b[0]) or int(stats_a[1]) < int(stats_b[1]):
+		return false
+	for key in eff_b:
+		if int(eff_a.get(key, 0)) < int(eff_b[key]):
+			return false
+	var strict := (
+		int(stats_a[0]) != int(stats_b[0]) or int(stats_a[1]) != int(stats_b[1])
+	)
+	if not strict and eff_a.size() > eff_b.size():
+		strict = true
+	if not strict:
+		for key in eff_b:
+			if int(eff_a[key]) > int(eff_b[key]):
+				strict = true
+				break
+	if not strict and cost_a < cost_b:
+		strict = true
+	return strict
+
+
+func _clone_key(card: Dictionary, eff: Dictionary, stats: Array) -> String:
+	var eff_names: Array = eff.keys()
+	eff_names.sort()
+	var eff_parts: Array = []
+	for name in eff_names:
+		eff_parts.append("%s=%d" % [str(name), int(eff[name])])
+	var atk_parts: Array = []
+	for power in card["power_list"]:
+		var pname := str(power["name"])
+		if pname == "melee" or pname == "ranged" or pname == "magic":
+			atk_parts.append("%s=%d" % [pname, int(power["value"])])
+	atk_parts.sort()
+	return "%s|%s|%d|%d,%d|%s|%s" % [
+		str(card["type"]),
+		str(card["kind_list"]),
+		int(card["cost"]),
+		int(stats[0]),
+		int(stats[1]),
+		", ".join(atk_parts),
+		", ".join(eff_parts),
+	]

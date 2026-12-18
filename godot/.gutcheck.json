@@ -1,0 +1,8 @@
+{
+  "source_dirs": ["res://scripts/core/"],
+  "exclude_patterns": ["**/test_*.gd", "**/addons/**"],
+  "lcov_output": "res://coverage.lcov",
+  "cobertura_output": "res://coverage.xml",
+  "coverage_target": 80.0,
+  "fail_on_skipped": true
+}

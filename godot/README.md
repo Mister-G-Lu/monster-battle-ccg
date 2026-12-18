@@ -1,0 +1,81 @@
+# Monster Battle CCG — Godot 4 Client
+
+A standalone, data-driven lane-battler client for the **full Lua engine port**.
+It runs the same battle rules as `src/manager/offline_battle.lua`: crystal
+economy, sacrifice/immolation, positional combat (front melee / back ranged /
+magic), consume spells, statuses, shifting slots, scripted enemy powers, and a
+**deck-wipeout win condition** (first side with zero monsters anywhere —
+draw pile, hand, or board — loses).
+
+For the campaign/roguelite structure on top of this, see
+[`PVE_ROGUELITE_PLAN.md`](PVE_ROGUELITE_PLAN.md).
+
+## Run
+
+Open this directory in Godot **4.7+** and press F5 (main scene
+`scenes/main.tscn`). No external assets required: all card text is generated
+from `data/cards_player.json` + `data/cards_enemy.json`, all visuals are
+code-built.
+
+Controls: click or drag from hand to slot (green target glow) · click a slot
+with a monster to select it, click a second slot to move/swap/stack · **FAST**
+toggles animation speed · **Log** shows the battle log · **Sacrifice** arm-then-
+pick for immolation · **N** (or button) advances a playback beat.
+
+## Commands
+
+```sh
+# regenerate card data after editing CSVs (run from repo root)
+python3 godot/tools/export_cards.py
+
+# run GUT tests headlessly
+cd godot
+godot --headless --import . >/dev/null 2>&1
+godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gexit
+# or: make godot-test   (from the repo root)
+
+# static syntax check (no engine required)
+gdparse godot/scripts/**/*.gd godot/tests/*.gd
+```
+
+CI runs the same headless test suite via `.github/workflows/godot-test.yml`.
+
+## Layout
+
+```text
+godot/
+  scenes/main.tscn          # single scene; root node has the script below
+  data/cards_player.json    # 436 level-1 cards: the draftable player pool — generated
+  data/cards_enemy.json     # 1,162 cards: levels 2+, tokens, flags=0 bosses — generated
+  data/battle_setup.json    # encounter config: decks, enemy scripted power
+  tools/export_cards.py     # CSV -> both pools generator + balance pass (see docs/CARD_DESIGN.md)
+  tools/card_overrides.json # hand-curated pool/stat escapes for the exporter
+  scripts/
+    main.gd                 # bootstraps the UI in code and wires input to the engine
+    core/
+      battle_engine.gd      # full battle rules port — no Node dependencies
+      battle_model.gd       # Actor/Slot/side data + power/status constants
+      content_loader.gd     # JSON config loading + deck-id validation
+    ui/
+      card_view.gd          # draggable card button (HTML-ish text, drag payload)
+      lane_slot.gd          # lane cell + click/drop signals, target glow
+      unit_view.gd          # board monster view: hp, statuses, attached items
+      forces_bar.gd         # wipeout meter (forces remaining) per side
+      battle_presenter.gd   # command playback -> animations, screen state
+      ui_factory.gd         # Theme + widget builders (styleboxes, labels, buttons)
+  tests/
+    test_battle_engine.gd   # rules regression: economy, combat, statuses, powers
+    test_content.gd         # loader validation + setup/deck integrity
+    test_drag_drop.gd       # UI: configure, drag payload, click-to-move
+```
+
+## Design boundaries
+
+- Rules stay in `scripts/core/` with **zero Node dependencies** so they are
+  testable headlessly; `battle_engine.gd` is a pure state machine driven by
+  input commands and returning UI command packets.
+- UI (`scripts/ui/`, `main.gd`) never decides outcomes — it sends intents to
+  the engine and animates what the engine emits. Every playback ends with a
+  sync from engine state.
+- Content is data: cards come from CSV-exported JSON; encounters from
+  `battle_setup.json`. The runner does not hardcode card ids.

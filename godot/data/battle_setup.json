@@ -1,0 +1,41 @@
+{
+  "schema_version": 2,
+  "battle_id": "training_glade",
+  "title": "Training Glade",
+  "subtitle": "Wipe out the enemy deck before they wipe out yours.",
+  "win_condition": "deck_wipeout",
+  "max_rounds": 50,
+  "player_deck": {
+    "name": "Your Warband",
+    "monsters": [
+      "110011",
+      "110031",
+      "110051",
+      "120021",
+      "120041",
+      "130011",
+      "130031",
+      "140021",
+      "140031",
+      "150011"
+    ],
+    "items": ["31001", "34001", "32002", "21001", "24001", "40003", "40012"]
+  },
+  "enemy_deck": {
+    "name": "Thicket Prowlers",
+    "monsters": [
+      "140013",
+      "140023",
+      "140041",
+      "140051",
+      "150071",
+      "150111",
+      "150041",
+      "150051",
+      "110021",
+      "110081"
+    ],
+    "items": ["25001", "35001", "24002", "40004", "40009", "40005"]
+  },
+  "enemy_power": { "id": "muster", "name": "Muster", "desc": "Beast Whelps answer the horn on rounds 3 and 4." }
+}
