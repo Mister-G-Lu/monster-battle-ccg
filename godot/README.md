@@ -5,7 +5,9 @@ It runs the same battle rules as `src/manager/offline_battle.lua`: crystal
 economy, sacrifice/immolation, positional combat (front melee / back ranged /
 magic), consume spells, statuses, shifting slots, scripted enemy powers, and a
 **deck-wipeout win condition** (first side with zero monsters anywhere —
-draw pile, hand, or board — loses).
+draw pile, hand, or board — loses). Ending a turn with no creature on your
+board is a skipped turn: the next card of your deck is sacrificed (monster
+pile first, then item pile, then a hand card) with no crystal gain.
 
 The campaign uses authored regions and bosses with a seeded card draft after
 each victory. See [`PVE_ROGUELITE_PLAN.md`](docs/PVE_ROGUELITE_PLAN.md).

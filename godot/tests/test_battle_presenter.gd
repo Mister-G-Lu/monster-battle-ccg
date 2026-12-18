@@ -14,6 +14,8 @@ var _root: Control
 var _board: Control
 var _frames: Dictionary
 var _hand_buttons: Array = []
+var _status_label: Label
+var _log_box: VBoxContainer
 var _presenter
 
 
@@ -22,6 +24,8 @@ func after_each() -> void:
 		_root.free()
 	_root = null
 	_board = null
+	_status_label = null
+	_log_box = null
 	_presenter = null
 	_hand_buttons = []
 	_frames = {}
@@ -130,11 +134,17 @@ func _build_presenter(engine) -> void:
 		view.position = Vector2(100.0 + index * 240.0, 660.0)
 		view.size = Vector2(200, 230)
 		_hand_buttons.append(view)
+	_status_label = Label.new()
+	_root.add_child(_status_label)
+	_log_box = VBoxContainer.new()
+	_root.add_child(_log_box)
 	_presenter = Presenter.new()
 	_root.add_child(_presenter)
 	_presenter.board_layer = _board
 	_presenter.frames = _frames
 	_presenter.hand_buttons = _hand_buttons
+	_presenter.status_label = _status_label
+	_presenter.log_box = _log_box
 	_presenter.speed = 0.02
 	_presenter.setup(engine)
 
@@ -184,6 +194,13 @@ func _unit_card(uid: String, display_name: String, hp: int = 4) -> Dictionary:
 
 func _spawn(side: String, pos: int, card: Dictionary):
 	return _presenter._spawn_unit(side, pos, card, int(card.get("hp", 1)), 0, null)
+
+
+func _log_contains(needle: String) -> bool:
+	for child in _log_box.get_children():
+		if child is Label and (child as Label).text.contains(needle):
+			return true
+	return false
 
 
 func _board_unit_views() -> Array:
@@ -478,3 +495,44 @@ func test_playback_death_after_own_insert_deploy_keeps_views_aligned() -> void:
 	assert_eq(tank_view.pos, 0)
 	assert_eq(brute_view.pos, 1)
 	_assert_units_match_engine(engine)
+
+
+# ------------------------------------------------------ skipped-turn penalty
+
+func test_playback_empty_board_skip_shows_penalty_and_removes_deck_card() -> void:
+	var engine := _make_engine()
+	_build_presenter(engine)
+	await _play(engine)
+	var top = engine.own.monster_card[0]
+	var deck_before: int = engine.own.monster_card.size()
+	var pile_before: int = int(_presenter.piles["player"]["monster"])
+	assert_null(engine.own.get_battle_card(0))
+	assert_eq(engine.handle_attack(), "")
+	await _play(engine)
+	assert_eq(engine.own.monster_card.size(), deck_before - 1)
+	assert_eq(int(_presenter.piles["player"]["monster"]), pile_before - 1)
+	assert_eq(int(_presenter.piles["player"]["monster"]), engine.own.monster_card.size())
+	assert_true(_log_contains("No creature on the field"), "log explains the skip penalty")
+	assert_true(_log_contains(str(top.name)), "log names the sacrificed card")
+	_assert_units_match_engine(engine)
+
+
+func test_punish_from_hand_clears_hand_slot_and_explains() -> void:
+	var engine := _make_engine()
+	_build_presenter(engine)
+	await _play(engine)
+	var hand_card: Dictionary = _presenter.hand_cards["player"][0]
+	assert_eq(str(hand_card.get("type", "")), "monster")
+	var hand_uid := str(hand_card.get("uid", ""))
+	var hand_name := str(hand_card.get("name", ""))
+	var totals_before: int = int(_presenter.totals["player"])
+	await _presenter._apply_punish({
+		"user_id": engine.own.user_id,
+		"card": {"uid": hand_uid, "name": hand_name, "type": "monster", "hand_pos": 0},
+		"from": "hand",
+	})
+	assert_null(_presenter.hand_cards["player"][0])
+	assert_eq(int(_presenter.totals["player"]), totals_before - 1)
+	assert_true(_status_label.text.contains("sacrificed"))
+	assert_true(_status_label.text.contains("hand"))
+	assert_true(_log_contains(hand_name))

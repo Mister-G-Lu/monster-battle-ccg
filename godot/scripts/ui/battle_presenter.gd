@@ -227,6 +227,8 @@ func _play_command(cmd: Dictionary) -> void:
 			_show_banner("YOUR ATTACK" if player_attack else "ENEMY ATTACK", C_BLUE if player_attack else C_RED, 0.18, false)
 		"cmd_battle_move":
 			await _apply_move(data)
+		"cmd_battle_punish":
+			await _apply_punish(data)
 		"cmd_battle_discard":
 			await _apply_discard(data)
 		"cmd_battle_attack":
@@ -382,6 +384,44 @@ func _animate_attach(
 		if unit != null:
 			_burst(_unit_position(desc_side, target_pos), C_PURPLE, 6, 40.0)
 			await _pulse(unit, C_PURPLE, 0.09)
+
+
+## Turn skipped with no creature on the board: the engine sacrificed one of
+## our cards (deck first, then hand). Show it and keep piles/totals in step.
+func _apply_punish(data: Dictionary) -> void:
+	var side := _side_of(str(data.get("user_id", "")))
+	var card = data.get("card", null)
+	var from := str(data.get("from", ""))
+	var card_name := str(card.get("name", "a card")) if card is Dictionary else "a card"
+	var place := "hand" if from == "hand" else "deck"
+	if from == "monster_deck":
+		piles[side]["monster"] = maxi(0, int(piles[side]["monster"]) - 1)
+		totals[side] = maxi(0, int(totals[side]) - 1)
+	elif from == "item_deck":
+		piles[side]["item"] = maxi(0, int(piles[side]["item"]) - 1)
+	elif from == "hand" and card is Dictionary:
+		var hand_pos := int(card.get("hand_pos", -1))
+		if hand_pos < 0 or hand_pos >= 4:
+			for index in range(4):
+				var held = hand_cards[side][index]
+				if held is Dictionary and str(held.get("uid", "")) == str(card.get("uid", "")):
+					hand_pos = index
+					break
+		if hand_pos >= 0 and hand_pos < 4:
+			_set_hand(side, hand_pos, null)
+		if str(card.get("type", "")) == "monster":
+			totals[side] = maxi(0, int(totals[side]) - 1)
+	var owner_word := "your" if side == "player" else "the enemy"
+	_log("No creature on the field — %s was sacrificed from %s %s." % [card_name, owner_word, place])
+	_render_piles(side)
+	_render_forces(side)
+	Sfx.play(self, "error", -4.0)
+	if side == "player":
+		set_status("NO CREATURE ON THE FIELD — %s was sacrificed from your %s." % [card_name, place])
+		_spawn_number(_crystal_anchor() + Vector2(0, 30), "-1 CARD", C_RED, true)
+		await _show_banner("DECK PENALTY", C_RED, 0.30)
+	else:
+		await _wait(0.05)
 
 
 func _apply_discard(data: Dictionary) -> void:
