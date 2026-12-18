@@ -13,8 +13,6 @@ const MUTED := Color("#aaa994")
 const HP_OK := Color("#8ecd82")
 const HP_LOW := Color("#e37d62")
 const ARMOR_BLUE := Color("#81c7bd")
-const SIDE_PLAYER := Color("#67c2ad")
-const SIDE_ENEMY := Color("#d97962")
 
 var uid := ""
 var side := "player"
@@ -32,8 +30,7 @@ var _powers_label: Label
 var _status_label: Label
 var _hp_bar: ProgressBar
 var _style: StyleBoxFlat
-var _side_color := SIDE_PLAYER
-var _faction_color := SIDE_PLAYER
+var _faction_color := Color("#9aa7bd")
 var _equipment_tab: Button
 var _equipment_popup: PopupPanel
 
@@ -57,7 +54,6 @@ func configure(
 	armor = new_armor
 	item = {}
 	statuses = {}
-	_side_color = SIDE_PLAYER if side == "player" else SIDE_ENEMY
 	_faction_color = UIFactory.faction_color(new_card)
 	custom_minimum_size = Vector2(0, 100)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -67,7 +63,8 @@ func configure(
 	_equipment_tab.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_equipment_tab.show_behind_parent = true
 	_equipment_tab.add_theme_font_size_override("font_size", 13)
-	_style_equipment_tab(_side_color)
+	_equipment_tab.clip_text = true
+	_style_equipment_tab(_faction_color)
 	_equipment_tab.add_theme_color_override("font_color", TEXT)
 	_equipment_tab.add_theme_color_override("font_hover_color", Color("#fff3d6"))
 	_equipment_tab.pressed.connect(_show_equipment)
@@ -182,10 +179,14 @@ func _refresh_labels() -> void:
 	_status_label.text = "  ".join(status_parts)
 	_equipment_tab.visible = not item.is_empty()
 	if not item.is_empty():
-		_equipment_tab.text = "▣  %s  ▴" % str(item.get("name", "Equipment"))
+		# Faction first so it stays readable even when a long item name clips.
+		_equipment_tab.text = "▣  %s · %s  ▴" % [
+			UIFactory.faction_name(item).to_upper(),
+			str(item.get("name", "Equipment")),
+		]
 		_style_equipment_tab(UIFactory.faction_color(item))
 	else:
-		_style_equipment_tab(_side_color)
+		_style_equipment_tab(_faction_color)
 		if _equipment_popup != null:
 			_equipment_popup.hide()
 	queue_redraw()

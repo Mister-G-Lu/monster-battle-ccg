@@ -99,9 +99,9 @@ godot/
     test_drag_drop.gd       # UI: configure, drag payload, click-to-move
     test_campaign_session.gd # opening draft, route, save/reload, retry
     test_battle_layout.gd   # hand fan fit, hover clearance, route map prompt
-        test_sfx.gd             # synthesized sounds + persisted toggle
+    test_sfx.gd             # synthesized sounds + persisted toggle
     test_faction_borders.gd # faction border colours, labels, arena backdrop
-  ```
+```
 
 ## Design boundaries
 
