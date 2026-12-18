@@ -1,87 +1,188 @@
 extends Button
 
-## Hand card widget: cost badge, type-colored frame, power summary.
-## Emits card_selected for click-to-play and card_drag_started so the main
-## screen can highlight legal targets while a drag is in flight.
-
+## Warm, illustrated hand card designed to fan like a tabletop deck.
 signal card_selected(hand_index: int)
 signal card_drag_started(hand_index: int)
 
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
-
-const TEXT := Color("#edf3ff")
-const MUTED := Color("#9aabc6")
-const BORDER := Color("#2b3a56")
-const PANEL := Color("#1c2840")
-const CRYSTAL := Color("#7ee0ff")
-const TYPE_COLORS := {
-	"monster": Color("#58c78a"),
-	"equip": Color("#f1c66d"),
-	"armor": Color("#6fb7ff"),
-	"consume": Color("#c79bff"),
-}
+const CardIllustration = preload("res://scripts/ui/card_illustration.gd")
+const TiltShader = preload("res://scripts/ui/card_tilt.gdshader")
 
 var _hand_index := -1
 var _card_uid := ""
+var _data: Dictionary = {}
+var _face: VBoxContainer
+var _cost_label: Label
+var _type_label: Label
+var _title_label: Label
+var _description_label: Label
+var _footer_label: Label
+var _art: Control
+var _accent := Color("#8f6047")
+var _selected := false
+var _viewport: SubViewport
+var _surface: Panel
+var _material: ShaderMaterial
+var _tilt := Vector2.ZERO
 
 
-func configure(
-	card: Dictionary, hand_index: int, selected: bool, playable: bool, affordable: bool = true
-) -> void:
-	_hand_index = hand_index
-	_card_uid = str(card.get("uid", "")) if card is Dictionary else ""
-	disabled = not playable or _card_uid.is_empty()
-	custom_minimum_size = Vector2(0, 138)
-	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+func _ready() -> void:
+	focus_mode = Control.FOCUS_NONE
+	flat = true
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	clip_contents = false
+	_make_face()
+	pressed.connect(_on_pressed)
+	resized.connect(_resize_surface)
+	_resize_surface()
 
-	var card_type := str(card.get("type", "monster")) if card is Dictionary else ""
-	var accent: Color = TYPE_COLORS.get(card_type, BORDER)
-	if affordable:
-		modulate = Color.WHITE
-	else:
-		modulate = Color(0.72, 0.74, 0.82)
+
+func _process(delta: float) -> void:
+	var target := Vector2.ZERO
+	if is_hovered() and not _card_uid.is_empty():
+		var pointer := (get_local_mouse_position() / size - Vector2(0.5, 0.5)).clamp(Vector2(-0.5, -0.5), Vector2(0.5, 0.5))
+		target = Vector2(-pointer.y, pointer.x) * 0.8
+	_tilt = _tilt.lerp(target, 1.0 - exp(-delta * 14.0))
+	if _material != null:
+		_material.set_shader_parameter("tilt", _tilt)
+
+
+func _resize_surface() -> void:
+	if _viewport == null or size.x < 2 or size.y < 2:
+		return
+	_viewport.size = Vector2i(ceili(size.x), ceili(size.y))
+	_surface.size = size
+	_material.set_shader_parameter("dimensions", size)
+
+
+func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool, affordable := true) -> void:
+	_hand_index = hand_index
+	_data = card.duplicate(true) if card is Dictionary else {}
+	_card_uid = str(_data.get("uid", ""))
+	_selected = selected
+	disabled = not playable or _card_uid.is_empty()
+	if _face == null:
+		return
 	if _card_uid.is_empty():
-		text = "—"
-		tooltip_text = "Empty hand slot (deck exhausted)"
+		_cost_label.text = "—"
+		_type_label.text = "EMPTY"
+		_title_label.text = "No card"
+		_description_label.text = "Your deck is exhausted."
+		_footer_label.text = ""
+		_art.set("card_type", "empty")
+		tooltip_text = "Empty hand slot"
 	else:
-		var cost := int(card.get("cost", 0))
-		var lines: Array[String] = []
-		lines.append("COST %d   ·   %s" % [cost, _type_label(card_type)])
-		lines.append(str(card.get("name", "Card")))
-		var description := str(card.get("description", ""))
-		if description.is_empty():
-			description = "No powers"
-		lines.append(description)
-		if card_type == "monster":
-			lines.append("HP %d   ·   %s" % [int(card.get("hp", 0)), _kind_label(card)])
-		else:
-			lines.append(_kind_label(card))
-		text = "\n".join(lines)
-		tooltip_text = "%s (%s)" % [str(card.get("name", "")), str(card.get("quality", ""))]
-	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_theme_font_size_override("font_size", 12)
-	add_theme_color_override("font_color", TEXT)
-	add_theme_color_override("font_hover_color", TEXT)
-	add_theme_stylebox_override(
-		"normal",
-		UIFactory.flat_style(PANEL, accent if selected else BORDER, 12, 3 if selected else 1, 8, 6)
-	)
-	add_theme_stylebox_override(
-		"hover", UIFactory.flat_style(Color("#263550"), accent, 12, 2, 8, 6)
-	)
-	add_theme_stylebox_override(
-		"pressed", UIFactory.flat_style(Color("#303f5c"), accent, 12, 3, 8, 6)
-	)
-	add_theme_stylebox_override(
-		"disabled", UIFactory.flat_style(Color("#141b2b"), Color("#232d42"), 12, 1, 8, 6)
-	)
-	if not pressed.is_connected(_on_pressed):
-		pressed.connect(_on_pressed)
+		var card_type := str(_data.get("type", "monster"))
+		_accent = Color(str(_data.get("tint", "#8f6047")))
+		_cost_label.text = str(int(_data.get("cost", 0)))
+		_type_label.text = _type_name(card_type)
+		_title_label.text = str(_data.get("name", "")).strip_edges()
+		if _title_label.text.is_empty():
+			_title_label.text = "Card %s" % str(_data.get("id", "?"))
+		_description_label.text = str(_data.get("description", ""))
+		if _description_label.text.is_empty():
+			_description_label.text = "A curious little relic."
+		_footer_label.text = _footer_text(_data)
+		_art.set("card_type", card_type)
+		_art.set("card_name", _title_label.text)
+		_art.set("tint", _accent)
+		tooltip_text = "%s · %s" % [_title_label.text, str(_data.get("quality", "normal")).capitalize()]
+	_cost_label.add_theme_color_override("font_color", Color("#fff4d4"))
+	_type_label.add_theme_color_override("font_color", _accent.darkened(0.2))
+	_title_label.add_theme_color_override("font_color", Color("#382b22"))
+	_description_label.add_theme_color_override("font_color", Color("#55493c"))
+	_footer_label.add_theme_color_override("font_color", _accent.darkened(0.24))
+	_art.queue_redraw()
+	var paper := Color("#ead9b5") if not disabled else Color("#bcb69f")
+	_surface.add_theme_stylebox_override("panel", UIFactory.flat_style(paper, _accent if selected else Color("#806c4a"), 13, 3 if selected else 2, 0, 0))
+	modulate = Color.WHITE if affordable else Color(0.8, 0.78, 0.72)
+	queue_redraw()
 
 
-func _on_pressed() -> void:
-	card_selected.emit(_hand_index)
+func _make_face() -> void:
+	_viewport = SubViewport.new()
+	_viewport.transparent_bg = true
+	_viewport.disable_3d = true
+	_viewport.gui_disable_input = true
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_viewport)
+	_surface = Panel.new()
+	_surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_surface.add_theme_stylebox_override("panel", UIFactory.flat_style(Color("#ead9b5"), Color("#806c4a"), 13, 2, 0, 0))
+	_viewport.add_child(_surface)
+	_material = ShaderMaterial.new()
+	_material.shader = TiltShader
+	var display := TextureRect.new()
+	display.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	display.texture = _viewport.get_texture()
+	display.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	display.stretch_mode = TextureRect.STRETCH_SCALE
+	display.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	display.material = _material
+	add_child(display)
+	_face = VBoxContainer.new()
+	_face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_face.add_theme_constant_override("separation", 5)
+	_surface.add_child(_face)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 11)
+	margin.add_theme_constant_override("margin_right", 11)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 10)
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_face.add_child(margin)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 5)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(content)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 7)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(top)
+	var gem := PanelContainer.new()
+	gem.custom_minimum_size = Vector2(34, 34)
+	gem.add_theme_stylebox_override("panel", UIFactory.flat_style(Color("#285b60"), Color("#d3b16f"), 18, 2, 0, 0))
+	_cost_label = UIFactory.label("0", 17, Color("#fff4d4"), true, HORIZONTAL_ALIGNMENT_CENTER, Control.MOUSE_FILTER_IGNORE)
+	gem.add_child(_cost_label)
+	top.add_child(gem)
+	_title_label = UIFactory.label("Creature", 20, Color("#382b22"), true, HORIZONTAL_ALIGNMENT_LEFT, Control.MOUSE_FILTER_IGNORE)
+	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_label.clip_text = true
+	_title_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	top.add_child(_title_label)
+	_art = CardIllustration.new()
+	_art.custom_minimum_size = Vector2(0, 111)
+	_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(_art)
+	_type_label = UIFactory.label("MONSTER", 12, Color("#78583a"), true, HORIZONTAL_ALIGNMENT_CENTER, Control.MOUSE_FILTER_IGNORE)
+	content.add_child(_type_label)
+	var rule := ColorRect.new()
+	rule.color = Color("#96774d", 0.54)
+	rule.custom_minimum_size.y = 1
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(rule)
+	_description_label = UIFactory.label("", 11, Color("#55493c"), false, HORIZONTAL_ALIGNMENT_CENTER, Control.MOUSE_FILTER_IGNORE)
+	_description_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_description_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(_description_label)
+	_footer_label = UIFactory.label("", 10, Color("#78583a"), true, HORIZONTAL_ALIGNMENT_CENTER, Control.MOUSE_FILTER_IGNORE)
+	content.add_child(_footer_label)
+
+
+func _draw() -> void:
+	if size.x <= 1 or size.y <= 1:
+		return
+	var shadow := StyleBoxFlat.new()
+	shadow.bg_color = Color(0.02, 0.025, 0.02, 0.55)
+	shadow.set_corner_radius_all(14)
+	shadow.shadow_size = 12
+	shadow.shadow_offset = Vector2(3, 7)
+	draw_style_box(shadow, Rect2(Vector2(2, 3), size - Vector2(4, 6)))
 
 
 func build_drag_payload() -> Dictionary:
@@ -90,38 +191,54 @@ func build_drag_payload() -> Dictionary:
 	return {"kind": "battle_card", "hand_index": _hand_index, "card_uid": _card_uid}
 
 
-func _get_drag_data(_at_position: Vector2) -> Variant:
+func _get_drag_data(at_position: Vector2) -> Variant:
 	var payload := build_drag_payload()
 	if payload.is_empty():
 		return null
 	card_drag_started.emit(_hand_index)
-	var preview := PanelContainer.new()
-	preview.add_theme_stylebox_override(
-		"panel", UIFactory.flat_style(PANEL, Color("#76bbff"), 12, 2, 6, 4)
-	)
-	var preview_label := Label.new()
-	preview_label.text = "  %s  " % text.split("\n")[1] if text.split("\n").size() > 1 else "  Card  "
-	preview_label.add_theme_color_override("font_color", TEXT)
-	preview.add_child(preview_label)
-	set_drag_preview(preview)
+	set_drag_preview(_make_drag_preview(at_position))
 	return payload
 
 
-func _type_label(card_type: String) -> String:
+func _make_drag_preview(at_position: Vector2) -> Control:
+	# Godot positions the preview root at the pointer. Keep the original
+	# rendered face at its full size and preserve the point where it was grabbed.
+	var preview := Control.new()
+	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	preview.size = size
+	var face := TextureRect.new()
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_SCALE
+	face.texture = _viewport.get_texture()
+	face.material = _material.duplicate() as ShaderMaterial
+	face.size = size
+	face.scale = scale
+	face.rotation = rotation
+	var grab := at_position.clamp(Vector2.ZERO, size)
+	face.position = -(grab * face.scale).rotated(face.rotation)
+	preview.add_child(face)
+	return preview
+
+
+func _on_pressed() -> void:
+	card_selected.emit(_hand_index)
+
+
+func _type_name(card_type: String) -> String:
 	match card_type:
-		"monster":
-			return "MONSTER"
-		"equip":
-			return "EQUIP WEAPON"
-		"armor":
-			return "ARMOR"
-		"consume":
-			return "CONSUME"
+		"monster": return "CREATURE"
+		"equip": return "WEAPON"
+		"armor": return "ARMOR"
+		"consume": return "SPELL"
 	return card_type.to_upper()
 
 
-func _kind_label(card: Dictionary) -> String:
-	var kinds: Array = card.get("kind_list", [])
-	if kinds.is_empty():
-		return ""
-	return "·  " + " / ".join(PackedStringArray(kinds)).to_upper()
+func _footer_text(card: Dictionary) -> String:
+	var parts: Array[String] = []
+	if card.has("hp"):
+		parts.append("♥  %d" % int(card.hp))
+	for power in card.get("power_list", []):
+		if power is Dictionary and parts.size() < 3:
+			parts.append("%s %d" % [str(power.get("name", "")).replace("_", " ").to_upper(), int(power.get("value", 0))])
+	return "    ·    ".join(parts)

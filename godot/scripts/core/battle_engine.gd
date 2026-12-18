@@ -17,6 +17,7 @@ extends RefCounted
 const Model = preload("res://scripts/core/battle_model.gd")
 
 const MAX_ROUNDS := 50
+const STARTING_CRYSTALS := 3
 const HAND_SIZE := Model.HAND_SIZE
 const SLOT_COUNT := Model.SLOT_COUNT
 
@@ -77,8 +78,8 @@ func _push(name: String, data: Dictionary) -> void:
 
 func start() -> void:
 	round = 1
-	own.cur_crystal = 1
-	enemy.cur_crystal = 1
+	own.cur_crystal = STARTING_CRYSTALS
+	enemy.cur_crystal = STARTING_CRYSTALS
 	_push("cmd_battle_start", {
 		"battle_id": battle_id,
 		"battle_type": str(opts.get("battle_type", "pve")),
@@ -167,7 +168,9 @@ func handle_move(req: Dictionary) -> String:
 		return ""
 
 	if card_type == "equip" or card_type == "armor":
-		var target_slot = enemy.get_battle_card(target_pos) if is_enemy else actor.get_battle_card(target_pos)
+		if is_enemy:
+			return "equip_target_card_is_null"
+		var target_slot = actor.get_battle_card(target_pos)
 		if target_slot == null or target_slot.monster == null:
 			return "equip_target_card_is_null"
 		var kind := int(card.get("kind", 0))
@@ -282,8 +285,9 @@ func handle_sacrifice(req: Dictionary) -> String:
 	return ""
 
 
-## End the player's turn: enemy prep + scripted power + AI, then combat,
-## then the next round begins.
+## End player preparation. The opening deployment is followed by the enemy's
+## attack. On subsequent turns, the player attacks after preparing, then the
+## enemy prepares and attacks before control returns to the player.
 func handle_attack() -> String:
 	if is_over:
 		return "battle_is_null"
@@ -296,6 +300,10 @@ func handle_attack() -> String:
 		else:
 			_finish("enemy")
 		return ""
+	if round > 1:
+		_run_attack_phase(own)
+		if is_over:
+			return ""
 	enemy.is_sacrifice = true
 	_push("cmd_battle_prepa", {
 		"user_id": enemy.user_id,
@@ -306,7 +314,9 @@ func handle_attack() -> String:
 	if check_game_over():
 		return ""
 	_ai_do_prep()
-	_run_combat()
+	if is_over:
+		return ""
+	_run_attack_phase(enemy)
 	if is_over:
 		return ""
 	round += 1
@@ -329,39 +339,16 @@ func handle_surrender() -> String:
 ## Whether the hand card can be played at all (crystal + a legal target
 ## exists). Mirrors Lua IsOperation.
 func can_play(hand_pos: int) -> bool:
-	var card = own.get_hand_card(hand_pos)
-	if card == null:
-		return false
-	if own.cur_crystal < int(card.get("cost", 0)):
-		return false
-	var card_type := str(card.get("type", ""))
-	if card_type == "monster":
-		return own.get_cur_monster_slot_pos() >= 0
-	if card_type == "consume":
-		var power_list: Array = card.get("power_list", [])
-		if power_list.is_empty():
-			return false
-		if power_list.size() == 1 and str(power_list[0].get("name", "")) == "crystal":
-			return false
-		for slot in own.battle_slot + enemy.battle_slot:
-			if slot != null and slot.monster != null:
-				return true
-		return false
-	# equips need one own monster
-	for slot in own.battle_slot:
-		if slot != null and slot.monster != null:
-			return true
-	return false
+	var targets := get_place_slots(hand_pos)
+	return not targets.own.is_empty() or not targets.enemy.is_empty()
 
 
 ## Legal drop targets for a hand card: {"own": [...], "enemy": [...]}.
 ## Mirrors Lua GetPlaceSlotPos (monster: 0..first-empty inclusive).
 func get_place_slots(hand_pos: int) -> Dictionary:
 	var result := {"own": [], "enemy": []}
-	if not can_play(hand_pos):
-		return result
 	var card = own.get_hand_card(hand_pos)
-	if card == null:
+	if card == null or own.cur_crystal < int(card.get("cost", 0)):
 		return result
 	var card_type := str(card.get("type", ""))
 	if card_type == "monster":
@@ -372,16 +359,18 @@ func get_place_slots(hand_pos: int) -> Dictionary:
 		var power_list: Array = card.get("power_list", [])
 		if power_list.is_empty():
 			return result
+		if power_list.size() == 1 and str(power_list[0].get("name", "")) == "crystal":
+			return result
 		var target_type := str(power_list[0].get("target_type", ""))
 		if target_type == "enemy" or target_type == "all":
 			for i in range(SLOT_COUNT):
 				var slot = enemy.battle_slot[i]
-				if slot != null and slot.monster != null:
+				if slot != null and slot.monster != null and not slot.has_power("immunity"):
 					result["enemy"].append(i)
 		if target_type == "own" or target_type == "all":
 			for i in range(SLOT_COUNT):
 				var slot = own.battle_slot[i]
-				if slot != null and slot.monster != null:
+				if slot != null and slot.monster != null and not slot.has_power("immunity"):
 					result["own"].append(i)
 	else:  # equip / armor: own monsters the kind matches
 		var kind := int(card.get("kind", 0))
@@ -541,6 +530,8 @@ func _damage_slot(slot: Model.Slot, damage: int, events: Array, src_slot: Model.
 	var tid: String = slot.actor.user_id
 	var tpos: int = slot.pos
 	var dealt := 0
+	if str(enemy_power.get("id", "")) == "warding" and slot.actor == enemy and src_slot != null and damage_type in ["melee", "ranged", "magic"] and damage >= 3:
+		damage -= 1
 
 	if damage_type == "magic":
 		var reflect := slot.get_power_value("reflect")
@@ -594,34 +585,29 @@ func _damage_slot(slot: Model.Slot, damage: int, events: Array, src_slot: Model.
 
 # ================================================================= combat ===
 
-## Run one combat pass: round-start buffs, then every ready attacker in
-## snapshot order (player side first), then the wipeout check.
-func _run_combat() -> void:
+## Run one side's attack phase. Units deployed during its preparation can attack.
+func _run_attack_phase(actor: Model.Actor) -> void:
 	var events: Array = []
-	_apply_round_start_powers()
-
-	var own_list := _collect_attackers(own)
-	var enemy_list := _collect_attackers(enemy)
-
-	for attacker in own_list:
-		if attacker.monster != null and not attacker.is_dead():
-			_slot_attack(attacker, events)
-		if is_over:
-			break
-	for attacker in enemy_list:
+	_prepare_attack_auras(actor)
+	var attackers := _collect_attackers(actor)
+	if not attackers.is_empty():
+		_push("cmd_battle_phase", {"user_id": actor.user_id})
+	for attacker in attackers:
 		if attacker.monster != null and not attacker.is_dead():
 			_slot_attack(attacker, events)
 		if is_over:
 			break
 
+	# Present the final hit before the result screen, even on a wipeout.
+	if not events.is_empty():
+		_push("cmd_battle_attack", {"event_list": events, "is_fight_stage": true})
+	_advance_attack_statuses(actor)
 	if not is_over:
 		check_game_over()
 
-	if not events.is_empty() and not is_over:
-		_push("cmd_battle_attack", {"event_list": events, "is_fight_stage": true})
-
 
 func _collect_attackers(actor: Model.Actor) -> Array:
+	# Combat collects all living units, including those deployed this prep.
 	var list: Array = []
 	for slot in actor.battle_slot:
 		if slot != null and slot.monster != null and not slot.is_dead():
@@ -755,28 +741,36 @@ func _after_hit(attacker: Model.Slot, target: Model.Slot, events: Array, attack_
 		events.append({"type": "destroy", "tar_user_id": target.actor.user_id, "tar_pos": target.pos})
 
 
-## Round-start: expire temporary buffs, tick persistent statuses, re-apply
-## aura powers (rally / demoralize / antimagic / charge / cautious).
-func _apply_round_start_powers() -> void:
+## Recalculate auras immediately before each side attacks.
+func _prepare_attack_auras(attacking: Model.Actor) -> void:
 	for actor in [own, enemy]:
 		for slot in actor.battle_slot:
 			if slot == null:
 				continue
 			for name in Model.ROUND_BUFFS:
 				slot.del_status(name)
-			var expired: Array = []
-			for name in slot.status_map:
-				var status: Dictionary = slot.status_map[name]
-				status["round"] = int(status.get("round", 1)) - 1
-				if int(status["round"]) <= 0:
-					expired.append(name)
-			for name in expired:
-				slot.status_map.erase(name)
-	_apply_auras(own, enemy)
-	_apply_auras(enemy, own)
+	_apply_auras(own, enemy, attacking == own)
+	_apply_auras(enemy, own, attacking == enemy)
 
 
-func _apply_auras(actor: Model.Actor, foes: Model.Actor) -> void:
+## A status lasts through its owner's next attack opportunity.
+func _advance_attack_statuses(actor: Model.Actor) -> void:
+	for slot in actor.battle_slot:
+		if slot == null:
+			continue
+		var expired: Array = []
+		for name in slot.status_map:
+			if name in Model.ROUND_BUFFS:
+				continue
+			var status: Dictionary = slot.status_map[name]
+			status["round"] = int(status.get("round", 1)) - 1
+			if int(status["round"]) <= 0:
+				expired.append(name)
+		for name in expired:
+			slot.status_map.erase(name)
+
+
+func _apply_auras(actor: Model.Actor, foes: Model.Actor, activate_charge := true) -> void:
 	for slot in actor.battle_slot:
 		if slot == null or slot.monster == null:
 			continue
@@ -795,7 +789,7 @@ func _apply_auras(actor: Model.Actor, foes: Model.Actor) -> void:
 			for foe in foes.battle_slot:
 				if foe != null and foe.monster != null and not foe.has_power("immunity"):
 					foe.set_status(Model.ST_ANTIMAGICD, 1, maxi(foe.get_status_value(Model.ST_ANTIMAGICD), v))
-		if slot.has_power("charge") and not slot.used_charge:
+		if activate_charge and slot.has_power("charge") and not slot.used_charge:
 			slot.used_charge = true
 			var v: int = slot.get_power_value("charge")
 			slot.set_status(Model.ST_CHARGED, 1, maxi(slot.get_status_value(Model.ST_CHARGED), v))
@@ -926,155 +920,255 @@ func _actor_info(actor: Model.Actor) -> Dictionary:
 
 # ==================================================================== AI ====
 
-## Enemy prep (Lua AIDoPrep): sacrifice unaffordable cards, deploy the
-## cheapest affordable monsters, equip compatible gear, heal wounded allies.
+## Choose useful plays and at most one sacrifice during enemy preparation.
 func _ai_do_prep() -> void:
 	var actor := enemy
-
-	# Phase 0: sacrifice the most expensive card we cannot afford (max 4).
-	for _iter in range(4):
-		var sacrifice_idx := -1
-		var sacrifice_cost := -1
-		for i in range(HAND_SIZE):
-			var c = actor.get_hand_card(i)
-			if c != null and int(c.get("cost", 0)) > actor.cur_crystal:
-				if int(c.get("cost", 0)) > sacrifice_cost:
-					sacrifice_idx = i
-					sacrifice_cost = int(c.get("cost", 0))
-		if sacrifice_idx < 0:
-			break
-		var card = actor.get_hand_card(sacrifice_idx)
-		var gain := int(IMMOLATION.get(str(card.get("type", "")), 1))
-		for power in card.get("power_list", []):
-			if power is Dictionary and str(power.get("name", "")) == "crystal":
-				gain += int(power.get("value", 0))
-		var new_card = actor.draw_card(str(card.get("type", "")))
-		actor.set_hand_card(sacrifice_idx, new_card)
-		actor.cur_crystal += gain
-		_push("cmd_battle_discard", {
-			"src_user_id": actor.user_id,
-			"discard_info_list": [{"is_hand": true, "pos": sacrifice_idx, "new_card": new_card}],
-			"sync_crystal": actor.cur_crystal,
-			"effect_list": [],
-			"is_sacrifice": false,
-		})
-
-	# Phase 1: deploy the cheapest affordable monsters while slots remain.
-	for _iter in range(8):
-		var slot_pos := actor.get_cur_monster_slot_pos()
-		if slot_pos < 0:
-			break
-		var best_idx := -1
-		var best_cost := 999999
-		for i in range(HAND_SIZE):
-			var c = actor.get_hand_card(i)
-			if (
-				c != null
-				and str(c.get("type", "")) == "monster"
-				and int(c.get("cost", 0)) <= actor.cur_crystal
-				and actor.cur_crystal > 0
-				and int(c.get("cost", 0)) < best_cost
-			):
-				best_idx = i
-				best_cost = int(c.get("cost", 0))
-		if best_idx < 0:
-			break
-		var card = actor.get_hand_card(best_idx)
-		_deploy_monster(actor, card, slot_pos)
-		actor.cur_crystal = maxi(0, actor.cur_crystal - int(card.get("cost", 0)))
-		var new_card = actor.draw_card("monster")
-		actor.set_hand_card(best_idx, new_card)
-		_push("cmd_battle_move", {
-			"src_user_id": actor.user_id,
-			"src_hand_pos": best_idx,
-			"desc_user_id": actor.user_id,
-			"desc_slot_pos": slot_pos,
-			"sync_crystal": actor.cur_crystal,
-			"new_card": new_card,
-		})
-
-	# Phase 2: equip the first compatible affordable item.
-	for _iter in range(8):
-		var best_idx := -1
-		var best_slot = null
-		for i in range(HAND_SIZE):
-			var c = actor.get_hand_card(i)
-			if c == null or int(c.get("cost", 0)) > actor.cur_crystal or actor.cur_crystal <= 0:
+	var limit := int(opts.get("enemy_opening_deploy_limit", -1)) if round == 1 else -1
+	var deployed := 0
+	# Use the same one-sacrifice limit as the player. Re-evaluate after each play
+	# because the replacement card and the board can change the best choice.
+	for _iteration in range(12):
+		var allow_monsters := limit < 0 or deployed < limit
+		var action := _ai_best_action(actor, actor.cur_crystal, -1, allow_monsters)
+		if actor.is_sacrifice:
+			var sacrifice := _ai_best_sacrifice(actor, float(action.get("score", 0.0)), allow_monsters)
+			if sacrifice >= 0:
+				_ai_sacrifice(actor, sacrifice)
 				continue
-			var ctype := str(c.get("type", ""))
-			if ctype != "equip" and ctype != "armor":
-				continue
-			for j in range(SLOT_COUNT):
-				var s = actor.battle_slot[j]
-				if s == null or s.monster == null or s.item != null:
-					continue
-				var kind := int(c.get("kind", 0))
-				if (kind & KIND_ALL_FLAG) != 0 or (int(s.monster.get("kind", 0)) & kind) == kind:
-					best_idx = i
-					best_slot = s
-					break
-			if best_idx >= 0:
-				break
-		if best_idx < 0:
+		if action.is_empty():
 			break
-		var card = actor.get_hand_card(best_idx)
-		_equip_item(best_slot, card)
-		actor.cur_crystal = maxi(0, actor.cur_crystal - int(card.get("cost", 0)))
-		var new_card = actor.draw_card("item")
-		actor.set_hand_card(best_idx, new_card)
-		_push("cmd_battle_move", {
-			"src_user_id": actor.user_id,
-			"src_hand_pos": best_idx,
-			"desc_user_id": actor.user_id,
-			"desc_slot_pos": best_slot.pos,
-			"sync_crystal": actor.cur_crystal,
-			"new_card": new_card,
-		})
-
-	# Phase 3: use healing consumables on wounded allies.
-	for _iter in range(8):
-		var use_idx := -1
-		var use_slot = null
-		for i in range(HAND_SIZE):
-			var c = actor.get_hand_card(i)
-			if c == null or int(c.get("cost", 0)) > actor.cur_crystal or actor.cur_crystal <= 0:
-				continue
-			if str(c.get("type", "")) != "consume":
-				continue
-			var is_heal := false
-			for power in c.get("power_list", []):
-				if power is Dictionary and (str(power.get("name", "")) == "heal" or str(power.get("name", "")) == "heal_all"):
-					is_heal = true
-					break
-			if not is_heal:
-				continue
-			for j in range(SLOT_COUNT):
-				var s = actor.battle_slot[j]
-				if s != null and s.monster != null and s.cur_hp < int(s.monster.get("hp", 1)):
-					use_idx = i
-					use_slot = s
-					break
-			if use_idx >= 0:
-				break
-		if use_idx < 0:
-			break
-		var card = actor.get_hand_card(use_idx)
-		var effects := _apply_card_powers(card, use_slot, actor, actor.user_id)
-		actor.cur_crystal = maxi(0, actor.cur_crystal - int(card.get("cost", 0)))
-		var new_card = actor.draw_card("item")
-		actor.set_hand_card(use_idx, new_card)
-		_push("cmd_battle_move", {
-			"src_user_id": actor.user_id,
-			"src_hand_pos": use_idx,
-			"desc_user_id": actor.user_id,
-			"desc_slot_pos": use_slot.pos,
-			"sync_crystal": actor.cur_crystal,
-			"new_card": new_card,
-		})
-		if not effects.is_empty():
-			_push("cmd_battle_attack", {"event_list": effects, "is_fight_stage": false})
+		if action.type == "monster":
+			deployed += 1
+		_ai_play(actor, action)
 		if check_game_over():
-			return
+			break
+
+
+func _ai_power(card: Dictionary, name: String) -> float:
+	var total := 0.0
+	for p in card.get("power_list", []):
+		if p is Dictionary and str(p.get("name", "")) == name:
+			total += float(p.get("value", 0))
+	return total
+
+
+func _ai_role(melee: float, ranged: float, magic: float, reach: bool, pos: int) -> float:
+	if magic > 0:
+		return magic
+	if melee > 0 and (pos == 0 or reach):
+		return melee
+	if ranged > 0 and pos != 0:
+		return ranged
+	return -1.5
+
+
+func _ai_card_role(card: Dictionary, pos: int, item: Dictionary = {}) -> float:
+	return _ai_role(
+		_ai_power(card, "melee") + _ai_power(item, "melee"),
+		_ai_power(card, "ranged") + _ai_power(item, "ranged"),
+		_ai_power(card, "magic") + _ai_power(item, "magic"),
+		_ai_power(card, "reach") + _ai_power(item, "reach") > 0, pos
+	)
+
+
+func _ai_slot_role(slot: Model.Slot, pos: int) -> float:
+	return _ai_role(slot.get_melee_strength(), slot.get_ranged_strength(),
+		slot.get_magic_strength(), slot.has_power("reach"), pos)
+
+
+func _ai_monster_score(card: Dictionary, pos: int, actor: Model.Actor, first_empty: int) -> float:
+	var score := 4.0 + float(card.get("hp", 1)) * 0.45 + _ai_card_role(card, pos) * 1.6
+	for p in card.get("power_list", []):
+		if p is Dictionary and str(p.get("name", "")) not in ["melee", "ranged", "magic"]:
+			score += float(p.get("value", 0)) * 0.35
+	# Inserting a creature can move an existing attacker out of its best slot.
+	for i in range(pos, first_empty):
+		var slot = actor.get_battle_card(i)
+		if slot != null:
+			score += (_ai_slot_role(slot, i + 1) - _ai_slot_role(slot, i)) * 1.6
+	return maxf(0.1, score)
+
+
+func _ai_item_value(card: Dictionary, slot: Model.Slot, attached: bool) -> float:
+	if card.is_empty():
+		return 0.0
+	var armor := float(slot.cur_ad) if attached else float(card.get("hp", 0)) + _ai_power(card, "boost")
+	var value := armor * 0.95
+	value += (_ai_card_role(slot.monster, slot.pos, card) - _ai_card_role(slot.monster, slot.pos)) * 1.6
+	for p in card.get("power_list", []):
+		if p is Dictionary and str(p.get("name", "")) not in ["melee", "ranged", "magic", "boost"]:
+			value += float(p.get("value", 0)) * 0.7
+	return value
+
+
+func _ai_spell_value(card: Dictionary, target: Model.Slot) -> float:
+	var value := 0.0
+	for p in card.get("power_list", []):
+		if p is not Dictionary:
+			continue
+		var n := str(p.get("name", ""))
+		var v := int(p.get("value", 0))
+		match n:
+			"damage", "chance":
+				value += minf(v, target.cur_hp) * 1.5 + (3.0 if v >= target.cur_hp else 0.0)
+			"damage_all":
+				for s in _all_slots(target.actor):
+					value += minf(v, s.cur_hp) * 1.5 + (3.0 if v >= s.cur_hp else 0.0)
+			"heal":
+				value += maxf(0.0, minf(v, int(target.monster.get("hp", 1)) - target.cur_hp)) * 1.4
+			"heal_all":
+				for s in _all_slots(target.actor):
+					value += maxf(0.0, minf(v, int(s.monster.get("hp", 1)) - s.cur_hp)) * 1.4
+			"unsummon":
+				value += 4.0 + _ai_slot_role(target, target.pos)
+			"destroy", "disarm":
+				value += float(target.cur_ad) * 1.2
+			"entangle":
+				if not target.is_status(Model.ST_ENTANGLED): value += 2.5
+			"silence":
+				value += float(target.get_magic_strength()) + 1.0
+			"armor", "boost":
+				value += float(v) * 0.9
+			"swap":
+				if target.pos == 0: value += 0.5
+	return maxf(0.0, value)
+
+
+func _ai_spell_target_allowed(card: Dictionary, side: String) -> bool:
+	# Cards with an "all" target can be anchored on either side by the UI.
+	# Avoid scoring harmful effects on allies or healing on opponents.
+	for power in card.get("power_list", []):
+		if power is not Dictionary:
+			continue
+		var name := str(power.get("name", ""))
+		if name in ["damage", "damage_all", "chance", "entangle", "silence", "swap", "destroy", "disarm", "unsummon"] and side != "enemy":
+			return false
+		if name in ["heal", "heal_all", "armor", "boost"] and side != "own":
+			return false
+	return true
+
+
+func _ai_best_action(actor: Model.Actor, crystal: int, excluded := -1, allow_monsters := true) -> Dictionary:
+	var best: Dictionary = {}
+	var best_score := 0.0
+	var empty := actor.get_cur_monster_slot_pos()
+	for i in range(HAND_SIZE):
+		if i == excluded:
+			continue
+		var card = actor.get_hand_card(i)
+		if card == null or int(card.get("cost", 0)) > crystal:
+			continue
+		var cost := int(card.get("cost", 0))
+		var type := str(card.get("type", ""))
+		if type == "monster" and empty >= 0 and allow_monsters:
+			for pos in range(empty + 1):
+				var score := _ai_monster_score(card, pos, actor, empty) / (1.0 + cost * 0.25)
+				if score > best_score:
+					best_score = score
+					best = {"hand": i, "pos": pos, "type": type, "score": score}
+		elif type in ["equip", "armor"]:
+			for slot in actor.battle_slot:
+				if slot == null:
+					continue
+				var kind := int(card.get("kind", 0))
+				if (kind & KIND_ALL_FLAG) == 0 and (int(slot.monster.get("kind", 0)) & kind) != kind:
+					continue
+				var old: Dictionary = slot.item if slot.item != null else {}
+				var score := (_ai_item_value(card, slot, false) - _ai_item_value(old, slot, true)) / (1.0 + cost * 0.25)
+				if score > best_score:
+					best_score = score
+					best = {"hand": i, "pos": slot.pos, "type": type, "score": score}
+		elif type == "consume":
+			var powers: Array = card.get("power_list", [])
+			if powers.is_empty() or (powers.size() == 1 and str(powers[0].get("name", "")) == "crystal"):
+				continue
+			var target_type := str(powers[0].get("target_type", ""))
+			for side in ["own", "enemy"]:
+				if target_type != "all" and target_type != side:
+					continue
+				if not _ai_spell_target_allowed(card, side):
+					continue
+				var target_actor := actor if side == "own" else own
+				for slot in target_actor.battle_slot:
+					if slot == null or slot.has_power("immunity"):
+						continue
+					var score := _ai_spell_value(card, slot) / (1.0 + cost * 0.25)
+					if score > best_score:
+						best_score = score
+						best = {"hand": i, "pos": slot.pos, "type": type, "side": side, "score": score}
+	return best
+
+
+func _ai_sac_gain(card: Dictionary) -> int:
+	var gain := int(IMMOLATION.get(str(card.get("type", "")), 1))
+	return gain + int(_ai_power(card, "crystal"))
+
+
+func _ai_best_sacrifice(actor: Model.Actor, current_score: float, allow_monsters := true) -> int:
+	var best := -1
+	var best_value := 0.0
+	var fallback := -1
+	var fallback_cost := INF
+	for i in range(HAND_SIZE):
+		var card = actor.get_hand_card(i)
+		if card == null:
+			continue
+		var gain := _ai_sac_gain(card)
+		var type := str(card.get("type", ""))
+		var opportunity := 2.5 + float(card.get("hp", 0)) * 0.2 if type == "monster" else 1.0
+		if type == "consume" and _ai_power(card, "crystal") > 0:
+			opportunity = 0.25
+		# A dead item can be cycled if no useful play exists.
+		if type != "monster" and opportunity < fallback_cost:
+			fallback = i
+			fallback_cost = opportunity
+		var next := _ai_best_action(actor, actor.cur_crystal + gain, i, allow_monsters)
+		var improvement := float(next.get("score", 0.0)) - current_score - opportunity
+		if improvement > best_value:
+			best_value = improvement
+			best = i
+	if best < 0 and current_score <= 0.0:
+		return fallback
+	return best
+
+
+func _ai_sacrifice(actor: Model.Actor, index: int) -> void:
+	var card = actor.get_hand_card(index)
+	var gain := _ai_sac_gain(card)
+	var new_card = actor.draw_card(str(card.get("type", "")))
+	actor.set_hand_card(index, new_card)
+	actor.cur_crystal += gain
+	actor.is_sacrifice = false
+	_push("cmd_battle_discard", {
+		"src_user_id": actor.user_id,
+		"discard_info_list": [{"is_hand": true, "pos": index, "new_card": new_card}],
+		"sync_crystal": actor.cur_crystal, "effect_list": [], "is_sacrifice": false
+	})
+
+
+func _ai_play(actor: Model.Actor, action: Dictionary) -> void:
+	var index := int(action.hand)
+	var pos := int(action.pos)
+	var card = actor.get_hand_card(index)
+	var type := str(action.type)
+	var target_actor := own if str(action.get("side", "own")) == "enemy" else actor
+	var effects: Array = []
+	if type == "monster":
+		_deploy_monster(actor, card, pos)
+	elif type in ["equip", "armor"]:
+		_equip_item(actor.get_battle_card(pos), card)
+	else:
+		effects = _apply_card_powers(card, target_actor.get_battle_card(pos), actor, target_actor.user_id)
+	actor.cur_crystal -= int(card.get("cost", 0))
+	var new_card = actor.draw_card("monster" if type == "monster" else "item")
+	actor.set_hand_card(index, new_card)
+	_push("cmd_battle_move", {
+		"src_user_id": actor.user_id, "src_hand_pos": index,
+		"desc_user_id": target_actor.user_id, "desc_slot_pos": pos,
+		"sync_crystal": actor.cur_crystal, "new_card": new_card
+	})
+	if not effects.is_empty():
+		_push("cmd_battle_attack", {"event_list": effects, "is_fight_stage": false})
 
 
 # ============================================================ deck loading ===
@@ -1100,11 +1194,21 @@ func _load_actor(actor: Model.Actor, deck: Dictionary, side: String) -> void:
 			actor.item_card.append(_make_card_instance(def, "%s_i%03d" % [side, serial], actor.user_id))
 	_shuffle(actor.monster_card)
 	_shuffle(actor.item_card)
-	# Initial hand: 2 monsters + 2 items (Lua load_actor).
-	actor.set_hand_card(0, actor.draw_card("monster"))
-	actor.set_hand_card(1, actor.draw_card("monster"))
-	actor.set_hand_card(2, actor.draw_card("item"))
-	actor.set_hand_card(3, actor.draw_card("item"))
+	# Campaign opening picks come out of the same piles as ordinary draws.
+	var opening: Dictionary = opts.get("opening_hand", {}) if side == "player" else {}
+	var opening_monsters: Array = opening.get("monsters", [])
+	var opening_items: Array = opening.get("items", [])
+	for i in range(2):
+		actor.set_hand_card(i, _draw_opening(actor.monster_card, opening_monsters, i))
+		actor.set_hand_card(i + 2, _draw_opening(actor.item_card, opening_items, i))
+
+
+func _draw_opening(pile: Array, picks: Array, index: int) -> Variant:
+	if index < picks.size():
+		for i in range(pile.size()):
+			if str(pile[i].get("id", "")) == str(picks[index]):
+				return pile.pop_at(i)
+	return pile.pop_front() if not pile.is_empty() else null
 
 
 func _make_card_instance(definition: Dictionary, uid: String, user_id: String) -> Dictionary:
