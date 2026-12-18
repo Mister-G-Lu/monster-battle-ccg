@@ -44,7 +44,8 @@ func test_play_adds_audio_player_when_enabled() -> void:
 		assert_not_null(player.stream)
 		assert_almost_eq(player.volume_db, -6.0, 0.01)
 		assert_almost_eq(player.pitch_scale, 1.2, 0.01)
-		player.queue_free()
+		remove_child(player)
+		player.free()
 	Sfx.set_enabled(previous)
 
 

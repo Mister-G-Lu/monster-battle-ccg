@@ -6,8 +6,9 @@ extends Node
 ## visuals command by command, then does a silent authoritative sync from
 ## the engine when the queue drains (so playback drift can never corrupt
 ## game state). Timing targets (base, before the FAST multiplier):
-##   deploy fly 0.22s · lane shift 0.15s · attack lunge 0.16s ·
-##   death fade 0.14s · banners 0.35s · damage numbers float 0.55s (async)
+##   deploy fly 0.18s · lane shift 0.13s · melee lunge 0.08s (the hit lands
+##   at impact, return 0.11s) · death fade 0.12s · banners ~0.27s ·
+##   damage numbers float 0.50s (async)
 ## Every duration scales with `speed` (FAST = 0.4).
 
 signal hand_card_pressed(hand_index: int)
@@ -1109,17 +1110,6 @@ func _wait(base: float) -> void:
 		await get_tree().process_frame
 		return
 	await get_tree().create_timer(duration).timeout
-
-
-func _tween_to(node: Control, target: Vector2, base: float) -> void:
-	var duration := _dur(base)
-	if duration <= 0.005:
-		node.position = target
-		await get_tree().process_frame
-		return
-	var tw := create_tween()
-	tw.tween_property(node, "position", target, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	await tw.finished
 
 
 func _show_banner(text_value: String, color: Color, hold: float = 0.28, blocking: bool = true) -> void:

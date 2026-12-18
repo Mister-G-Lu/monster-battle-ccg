@@ -11,7 +11,6 @@ const ContentLoader = preload("res://scripts/core/content_loader.gd")
 const Presenter = preload("res://scripts/ui/battle_presenter.gd")
 const CardView = preload("res://scripts/ui/card_view.gd")
 const LaneSlot = preload("res://scripts/ui/lane_slot.gd")
-const ForcesBar = preload("res://scripts/ui/forces_bar.gd")
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 const BattleTable = preload("res://scripts/ui/battle_table.gd")
 const PlaybackSettings = preload("res://scripts/ui/playback_settings.gd")
@@ -42,8 +41,6 @@ var presenter := Presenter.new()
 var selected := -1
 var sacrifice_armed := false
 
-var title_label: Label
-var subtitle_label: Label
 var round_label: Label
 var status_label: Label
 var crystal_host: HBoxContainer
@@ -62,6 +59,7 @@ var campaign_battle := false
 var result_shown := false
 var _hover_tweens: Dictionary = {}
 var _result_overlay: Control = null
+var _result_title := ""
 
 
 func _ready() -> void:
@@ -115,6 +113,7 @@ func _start_battle() -> void:
 	sacrifice_armed = false
 	hovered_card = -1
 	result_shown = false
+	_result_title = ""
 	if _result_overlay != null and is_instance_valid(_result_overlay):
 		_result_overlay.queue_free()
 	_result_overlay = null
@@ -246,9 +245,14 @@ func _toggle_sacrifice() -> void:
 
 func _toggle_fast() -> void:
 	Sfx.play(self, "click", -6.0)
-	var rate := 2.5 if presenter.speed > 0.5 else 1.0
-	_set_playback_rate(rate)
-	PlaybackSettings.save_rate(rate)
+	var current := 1.0 / presenter.speed if presenter.speed > 0.0 else 1.0
+	var next_rate: float = PlaybackSettings.RATES[0]
+	for candidate in PlaybackSettings.RATES:
+		if current < float(candidate) - 0.01:
+			next_rate = float(candidate)
+			break
+	_set_playback_rate(next_rate)
+	PlaybackSettings.save_rate(next_rate)
 
 
 func _set_playback_rate(rate: float) -> void:
@@ -274,9 +278,21 @@ func _playback_finished() -> void:
 		sacrifice_button.disabled = true
 		if not result_shown:
 			result_shown = true
+			# finish_battle advances the node, so snapshot the encounter name first.
+			_result_title = str(setup.get("title", ""))
 			if campaign_battle:
 				CampaignSession.finish_battle(engine.win_user_id == engine.own.user_id)
 			_show_result_menu()
+	else:
+		_sync_hover_with_pointer(true)
+
+
+## Result screens use the encounter name captured before the campaign advanced.
+static func result_kicker(is_campaign: bool, encounter_title: String, fallback: String) -> String:
+	if not is_campaign:
+		return "TRAINING BATTLE"
+	var label := encounter_title if not encounter_title.is_empty() else fallback
+	return label.to_upper()
 
 
 func _show_result_menu() -> void:
@@ -306,9 +322,9 @@ func _show_result_menu() -> void:
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", 12)
 	panel.add_child(stack)
-	var kicker_text := "TRAINING BATTLE"
-	if campaign_battle:
-		kicker_text = str(CampaignSession.current_node().get("name", "SHADOW ROAD")).to_upper()
+	var kicker_text := result_kicker(
+		campaign_battle, _result_title, str(CampaignSession.current_node().get("name", "SHADOW ROAD"))
+	)
 	var kicker := _quiet_label(kicker_text, 11, Color("#c9c2a6"), true)
 	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(kicker)
@@ -545,141 +561,6 @@ func _finish_wiring() -> void:
 	presenter.playback_finished.connect(_playback_finished)
 
 
-func _build_header() -> Control:
-	var panel := _panel(C_PANEL, C_BORDER, 0)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	panel.add_child(row)
-	var titles := VBoxContainer.new()
-	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_label = UIFactory.label("BATTLE", 22, C_GOLD, true)
-	subtitle_label = UIFactory.label("", 12, C_MUTED)
-	titles.add_child(title_label)
-	titles.add_child(subtitle_label)
-	row.add_child(titles)
-	round_label = UIFactory.label("ROUND 01", 14, C_BLUE, true)
-	round_label.custom_minimum_size = Vector2(130, 30)
-	row.add_child(round_label)
-	fast_button = _button("FAST  ×1.0", C_PANEL_ALT)
-	fast_button.custom_minimum_size = Vector2(116, 40)
-	fast_button.pressed.connect(_toggle_fast)
-	row.add_child(fast_button)
-	surrender_button = _button("SURRENDER", C_PANEL_ALT)
-	surrender_button.custom_minimum_size = Vector2(116, 40)
-	surrender_button.pressed.connect(_surrender)
-	row.add_child(surrender_button)
-	var new_button := _button("NEW  N", C_PANEL_ALT)
-	new_button.custom_minimum_size = Vector2(96, 40)
-	new_button.pressed.connect(_start_battle)
-	row.add_child(new_button)
-	return panel
-
-
-func _build_forces(side: String) -> Control:
-	var bar = ForcesBar.new()
-	bar.name = "%s_forces" % side
-	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	presenter.forces[side] = bar
-	return bar
-
-
-func _build_side_status(side: String) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	row.add_child(_build_forces(side))
-	var piles := _build_piles_row(side)
-	piles.custom_minimum_size.x = 172
-	piles.size_flags_horizontal = Control.SIZE_FILL
-	row.add_child(piles)
-	return row
-
-
-func _build_piles_row(side: String) -> Control:
-	var panel := _panel(Color("#101827"), Color("#263651"), 1)
-	panel.name = "%s_piles" % side
-	for edge in ["left", "right"]:
-		panel.add_theme_constant_override("margin_%s" % edge, 8)
-	for edge in ["top", "bottom"]:
-		panel.add_theme_constant_override("margin_%s" % edge, 6)
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 2)
-	var caption := UIFactory.label(
-		"ENEMY SUPPLY · HIDDEN" if side == "enemy" else "YOUR RESERVES", 9, C_MUTED, true
-	)
-	stack.add_child(caption)
-	var label := UIFactory.label("—", 10, C_TEXT)
-	label.tooltip_text = "Monster deck · item deck · cards in hand"
-	stack.add_child(label)
-	presenter.piles_label[side] = label
-	panel.add_child(stack)
-	return panel
-
-
-func _build_board_row(side: String) -> Control:
-	# Let the painted terrain read through the empty formations, like a physical
-	# battlefield surface, while keeping a firm edge around each drop zone.
-	var field_border: Color = C_GREEN if side == "player" else C_RED
-	field_border.a = 0.74
-	var field := _panel(Color("#152322", 0.05), field_border, 1)
-	field.name = "%s_field" % side
-	field.custom_minimum_size.y = 153
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 5)
-	var caption := UIFactory.label(
-		"YOUR FORMATION" if side == "player" else "OPPOSING FORMATION",
-		10,
-		C_BLUE if side == "player" else C_RED,
-		true
-	)
-	stack.add_child(caption)
-	var row := HBoxContainer.new()
-	row.name = "%s_board" % side
-	row.add_theme_constant_override("separation", 10)
-	for pos in range(3):
-		var frame = LaneSlot.new()
-		frame.name = "%s_slot_%d" % [side, pos]
-		frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		frame.configure(side, pos)
-		row.add_child(frame)
-		frames[side].append(frame)
-	stack.add_child(row)
-	field.add_child(stack)
-	return field
-
-
-func _build_status_band() -> Control:
-	var panel := _panel(Color("#111a2b"), Color("#263651"), 1)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
-	status_label = UIFactory.label("Battle joined.", 13, C_TEXT, true, HORIZONTAL_ALIGNMENT_CENTER)
-	status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(status_label)
-	panel.add_child(row)
-	return panel
-
-
-func _build_info_row() -> Control:
-	var panel := _panel(C_PANEL, C_BORDER, 0)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	crystal_host = HBoxContainer.new()
-	crystal_host.add_theme_constant_override("separation", 10)
-	crystal_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(crystal_host)
-	sacrifice_button = _button("SACRIFICE", C_PANEL_ALT)
-	sacrifice_button.custom_minimum_size = Vector2(240, 44)
-	sacrifice_button.pressed.connect(_toggle_sacrifice)
-	row.add_child(sacrifice_button)
-	end_turn_button = _button("END TURN  →", C_GOLD)
-	end_turn_button.custom_minimum_size = Vector2(200, 44)
-	end_turn_button.add_theme_color_override("font_color", Color("#1a1d24"))
-	end_turn_button.pressed.connect(_end_turn)
-	row.add_child(end_turn_button)
-	panel.add_child(row)
-	return panel
-
-
 func _build_hand_row() -> Control:
 	hand_host = Control.new()
 	hand_host.name = "CardFan"
@@ -801,26 +682,22 @@ func _update_hand_card_pose(index: int) -> void:
 	_hover_tweens[index] = tw
 
 
-func _build_log_panel() -> Control:
-	var panel := _panel(Color("#101b1b"), C_BORDER, 1)
-	panel.add_theme_constant_override("margin_left", 8)
-	panel.add_theme_constant_override("margin_right", 8)
-	panel.add_theme_constant_override("margin_top", 7)
-	panel.add_theme_constant_override("margin_bottom", 7)
-	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 5)
-	var heading := UIFactory.label("LOG", 10, C_GOLD, true)
-	outer.add_child(heading)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	outer.add_child(scroll)
-	log_box = VBoxContainer.new()
-	log_box.add_theme_constant_override("separation", 4)
-	scroll.add_child(log_box)
-	panel.add_child(outer)
-	return panel
+## After playback unlocks, re-check what is under the pointer so a card that was
+## hovered during the turn lifts again without needing the mouse to move.
+func _sync_hover_with_pointer(enabled: bool) -> void:
+	if not enabled or not is_inside_tree():
+		return
+	var pointer := get_global_mouse_position()
+	for index in range(hand_buttons.size()):
+		var card: Control = hand_buttons[index]
+		if card.get_global_rect().has_point(pointer):
+			if hovered_card != index:
+				var previous := hovered_card
+				hovered_card = index
+				if previous >= 0 and previous < hand_buttons.size():
+					_update_hand_card_pose(previous)
+				_update_hand_card_pose(index)
+			return
 
 
 func _build_banner() -> Control:
@@ -851,19 +728,6 @@ func _build_banner() -> Control:
 
 
 # ------------------------------------------------------------------- misc
-
-func _panel(background: Color, border: Color, border_width: int) -> PanelContainer:
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override(
-		"panel", UIFactory.flat_style(background, border, 12, border_width, 0, 0)
-	)
-	panel.add_theme_constant_override("margin_left", 14)
-	panel.add_theme_constant_override("margin_right", 14)
-	panel.add_theme_constant_override("margin_top", 9)
-	panel.add_theme_constant_override("margin_bottom", 9)
-	return panel
-
 
 func _button(text_value: String, background: Color) -> Button:
 	var button := Button.new()

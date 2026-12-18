@@ -96,7 +96,7 @@ func test_opening_draft_route_progress_and_reload() -> void:
 	var reloaded = Session.new()
 	reloaded.save_path = TEST_SAVE
 	add_child(reloaded)
-	assert_eq(reloaded.run.get("version"), 1)
+	assert_eq(int(reloaded.run.get("version", 0)), 1)
 	assert_eq(str(reloaded.run.get("phase", "")), "route")
 	assert_eq(reloaded.run.deck.monsters.size(), session.run.deck.monsters.size())
 	assert_eq(reloaded.run.deck.items.size(), session.run.deck.items.size())
