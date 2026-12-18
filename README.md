@@ -9,6 +9,8 @@ The standalone Godot client is in [`godot/`](godot/). Godot 4.7.1 for Windows is
 
 These launchers keep Godot settings and logs in the ignored `godot/.userdata/` folder. See [`godot/README.md`](godot/README.md) for controls and project details.
 
+In battle, open **Settings** to change battle speed and turn sound effects on or off. Training battles end with a **Rematch** button, and a lost campaign encounter can be retried from the route map.
+
 ## Archived Lua files
 
 Lua source and Lua tests are grouped under [`archive/legacy_lua/`](archive/legacy_lua/). The Godot client uses its own GDScript implementation and JSON card data.

@@ -1,8 +1,9 @@
 extends Node
 
 ## Owns the run between scenes. A saved encounter can be replayed after closing the game.
-const SAVE_PATH := "user://shadow_road.json"
 const CAMPAIGN_PATH := "res://data/campaign.json"
+## Overridable so tests never touch the player's real campaign save.
+var save_path := "user://shadow_road.json"
 const SUPPORTED_POWERS := ["muster", "plunder", "bloodlust", "overgrowth", "hunger", "flamewave", "warding"]
 const OPENING_MONSTERS := 2
 const OPENING_ITEMS := 2
@@ -20,8 +21,8 @@ func _ready() -> void:
 	for path in ["res://data/cards_player.json", "res://data/cards_enemy.json"]:
 		for card in _read(path).get("cards", []):
 			cards[str(card.get("id", ""))] = card
-	if FileAccess.file_exists(SAVE_PATH):
-		var saved := _read(SAVE_PATH)
+	if FileAccess.file_exists(save_path):
+		var saved := _read(save_path)
 		if int(saved.get("version", 0)) == 1 and saved.get("deck") is Dictionary:
 			run = saved
 
@@ -34,7 +35,7 @@ func _read(path: String) -> Dictionary:
 
 
 func _save() -> void:
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null:
 		save_error = "Could not save the run. Check available disk space and file permissions."
 		return
@@ -239,6 +240,16 @@ func finish_battle(won: bool) -> void:
 			rng.seed = int(run.seed) + int(run.node) * 7919
 			_shuffle(choices, rng)
 			run.draft = choices.slice(0, 3)
+	_save()
+
+
+## A lost encounter keeps the run at the same node so it can be tried again.
+func retry_current() -> void:
+	if run.get("phase") != "failed":
+		return
+	run["phase"] = "route"
+	battle_active = false
+	return_to_route = false
 	_save()
 
 
