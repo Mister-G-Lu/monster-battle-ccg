@@ -18,6 +18,7 @@ const Model = preload("res://scripts/core/battle_model.gd")
 
 const MAX_ROUNDS := 50
 const STARTING_CRYSTALS := 3
+const ROUND_CRYSTAL_GAIN := 3
 const HAND_SIZE := Model.HAND_SIZE
 const SLOT_COUNT := Model.SLOT_COUNT
 
@@ -325,8 +326,8 @@ func handle_attack() -> String:
 	if is_over:
 		return ""
 	round += 1
-	own.cur_crystal += 1
-	enemy.cur_crystal += 1
+	own.cur_crystal += ROUND_CRYSTAL_GAIN
+	enemy.cur_crystal += ROUND_CRYSTAL_GAIN
 	_push("cmd_battle_round", {"round": round})
 	_begin_prep(own.user_id)
 	return ""

@@ -1,14 +1,16 @@
 # Monster Battle CCG — Godot 4 Client
 
 A standalone, data-driven lane-battler client for the **full Lua engine port**.
-It runs the same battle rules as `src/manager/offline_battle.lua`: crystal
+It is based on the Lua rules in `src/manager/offline_battle.lua`: crystal
 economy, sacrifice/immolation, positional combat (front melee / back ranged /
 magic), consume spells, statuses, shifting slots, scripted enemy powers, and a
 **deck-wipeout win condition** (first side with zero monsters anywhere —
-draw pile, hand, or board — loses). Ending a turn with no creature on your
-board is a skipped turn: the next card of your deck is sacrificed (monster
-pile first, then item pile, then a creature from your hand, else any hand
-card) with no crystal gain.
+draw pile, hand, or board — loses). House rules: both sides start with 3
+crystals and gain 3 more at the start of each new round (unspent crystals
+carry over). Ending a turn with no creature on your board is a skipped turn:
+the next card of your deck is sacrificed (monster pile first, then item pile,
+then a creature from your hand, else any hand card). That card gives no
+crystal, but the +3 round income still applies.
 
 The campaign uses authored regions and bosses with a seeded card draft after
 each victory. See [`PVE_ROGUELITE_PLAN.md`](docs/PVE_ROGUELITE_PLAN.md).
