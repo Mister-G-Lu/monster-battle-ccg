@@ -643,8 +643,8 @@ func _apply_swap(event: Dictionary) -> void:
 	units[side][tar_pos] = a
 	a.pos = tar_pos
 	b.pos = src_pos
-	var pos_a := _unit_position(side, src_pos)
-	var pos_b := _unit_position(side, tar_pos)
+	var pos_a := _unit_origin(side, src_pos)
+	var pos_b := _unit_origin(side, tar_pos)
 	var tw := create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(a, "position", pos_b, _dur(0.18)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
@@ -893,7 +893,8 @@ func _return_lungers() -> void:
 	if _returning.is_empty():
 		return
 	_schedule_returns()
-	await _wait(0.11)
+	# Full return tween: 0.03 impact hold + 0.11 slide back.
+	await _wait(0.14)
 
 
 func _reset_z(unit) -> void:
