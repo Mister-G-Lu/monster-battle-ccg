@@ -19,8 +19,16 @@ The opening draft lets you choose two creatures and two items from three offers
 per pick. Those cards become your first battle hand and remain in your deck.
 The remaining starter cards are supplied automatically.
 The final boss's hero health phase remains planned. No external assets required: all card text is generated
-from `data/cards_player.json` + `data/cards_enemy.json`, all visuals are
-code-built.
+from `data/cards_player.json` + `data/cards_enemy.json`. The title landscape and
+the battle forest clearing are illustrated SVG backdrops painted by Python
+scripts (`tools/generate_menu_art.py`, `tools/generate_battle_art.py`); card
+faces, icons, effects and animated battle atmosphere are code-built.
+
+Faction readability: every card, unit panel and equipment tab uses its card's
+faction colour for the whole border (war red, nature green, balance purple,
+chaos gold, fortune blue, neutral silver). The card face names the faction
+next to the card type (e.g. `CREATURE · WAR`), unit panels show the faction on
+the powers line, and attached equipment colours its tab by the item's faction.
 
 Controls: click or drag from hand to slot (green target glow) · click a slot
 with a monster to select it, click a second slot to move/swap/stack ·
@@ -35,6 +43,10 @@ route map.
 ```sh
 # regenerate card data after editing CSVs (run from repo root)
 python3 godot/tools/export_cards.py
+
+# repaint the illustrated backdrops (title landscape + battle clearing)
+python3 godot/tools/generate_menu_art.py
+python3 godot/tools/generate_battle_art.py
 
 # run GUT tests headlessly
 cd godot
@@ -56,8 +68,11 @@ godot/
   data/cards_player.json    # 436 level-1 cards: the draftable player pool — generated
   data/cards_enemy.json     # 1,162 cards: levels 2+, tokens, flags=0 bosses — generated
   data/battle_setup.json    # encounter config: decks, enemy scripted power
+  art/                      # generated illustrated SVG backdrops (title + battle)
   tools/export_cards.py     # CSV -> both pools generator + balance pass (see docs/CARD_DESIGN.md)
   tools/card_overrides.json # hand-curated pool/stat escapes for the exporter
+  tools/generate_menu_art.py   # title landscape -> art/shadow_road_title.svg
+  tools/generate_battle_art.py # battle clearing -> art/forest_arena.svg
   scripts/
     main.gd                 # bootstraps the UI in code and wires input to the engine
     core/
@@ -66,6 +81,9 @@ godot/
       content_loader.gd     # JSON config loading + deck-id validation
     ui/
       card_view.gd          # draggable card button (HTML-ish text, drag payload)
+      card_illustration.gd  # procedural card portrait drawn in the card frame
+      battle_table.gd       # battle backdrop + animated light shafts/fireflies
+      title_backdrop.gd     # title landscape parallax and drifting motes
       lane_slot.gd          # lane cell + click/drop signals, target glow
       unit_view.gd          # board monster view: hp, statuses, attached items
       forces_bar.gd         # wipeout meter (forces remaining) per side
@@ -81,8 +99,9 @@ godot/
     test_drag_drop.gd       # UI: configure, drag payload, click-to-move
     test_campaign_session.gd # opening draft, route, save/reload, retry
     test_battle_layout.gd   # hand fan fit, hover clearance, route map prompt
-    test_sfx.gd             # synthesized sounds + persisted toggle
-```
+        test_sfx.gd             # synthesized sounds + persisted toggle
+    test_faction_borders.gd # faction border colours, labels, arena backdrop
+  ```
 
 ## Design boundaries
 
