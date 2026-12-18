@@ -14,7 +14,8 @@ For the campaign/roguelite structure on top of this, see
 
 Open this directory in Godot **4.7+** and press F5 (main scene
 `scenes/main.tscn`). No external assets required: all card text is generated
-from `data/cards.json`, all visuals are code-built.
+from `data/cards_player.json` + `data/cards_enemy.json`, all visuals are
+code-built.
 
 Controls: click or drag from hand to slot (green target glow) · click a slot
 with a monster to select it, click a second slot to move/swap/stack · **FAST**
@@ -44,9 +45,11 @@ CI runs the same headless test suite via `.github/workflows/godot-test.yml`.
 ```text
 godot/
   scenes/main.tscn          # single scene; root node has the script below
-  data/cards.json           # 1,598 cards (5 factions + kinds, power lists) — generated
+  data/cards_player.json    # 436 level-1 cards: the draftable player pool — generated
+  data/cards_enemy.json     # 1,162 cards: levels 2+, tokens, flags=0 bosses — generated
   data/battle_setup.json    # encounter config: decks, enemy scripted power
-  tools/export_cards.py     # CSV -> cards.json generator (kind bits, tints, text)
+  tools/export_cards.py     # CSV -> both pools generator + balance pass (see docs/CARD_DESIGN.md)
+  tools/card_overrides.json # hand-curated pool/stat escapes for the exporter
   scripts/
     main.gd                 # bootstraps the UI in code and wires input to the engine
     core/

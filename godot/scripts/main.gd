@@ -50,7 +50,9 @@ var frames := {"player": [], "enemy": []}
 
 func _ready() -> void:
 	var loaded: Dictionary = ContentLoader.load_game_content(
-		"res://data/cards.json", "res://data/battle_setup.json"
+		"res://data/cards_player.json",
+		"res://data/cards_enemy.json",
+		"res://data/battle_setup.json"
 	)
 	if not loaded.ok:
 		load_error = str(loaded.error)

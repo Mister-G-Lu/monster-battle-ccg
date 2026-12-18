@@ -101,8 +101,9 @@ godot/data/run_acts.json              ← NEW: act/node/draft definition
         └─► godot/data/run_acts.gen.json   (validated copy the game loads)
 
 csv_data/all_card_config.csv          ← already exported by
-        │  godot/tools/export_cards.py
-        └─► godot/data/cards.json          (1,595 cards + tokens)
+        │  godot/tools/export_cards.py (balance pass: see CARD_DESIGN.md)
+        ├─► godot/data/cards_player.json (level-1 draftable pool)
+        └─► godot/data/cards_enemy.json  (levels 2+, tokens, flags=0 bosses)
 ```
 
 - Card pool: the full CSV pool is already exported — drafts and enemy pools

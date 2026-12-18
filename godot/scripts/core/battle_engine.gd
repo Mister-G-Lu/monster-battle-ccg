@@ -1203,12 +1203,16 @@ static func validate_content(cards: Dictionary, setup: Dictionary) -> Array:
 				errors.append("Unknown card %s in %s" % [str(card_id), side])
 			elif str(card.get("type", "")) != "monster":
 				errors.append("Card %s in %s.monsters is not a monster" % [str(card_id), side])
+			elif side == "player_deck" and str(card.get("pool", "player")) != "player":
+				errors.append("Card %s is not in the player card pool" % str(card_id))
 		for card_id in items:
 			var card = cards.get(str(card_id), null)
 			if card == null:
 				errors.append("Unknown card %s in %s" % [str(card_id), side])
 			elif str(card.get("type", "")) == "monster":
 				errors.append("Card %s in %s.items is a monster" % [str(card_id), side])
+			elif side == "player_deck" and str(card.get("pool", "player")) != "player":
+				errors.append("Card %s is not in the player card pool" % str(card_id))
 	if int(setup.get("max_rounds", 0)) <= 0:
 		errors.append("max_rounds must be positive")
 	return errors

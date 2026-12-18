@@ -54,7 +54,8 @@ new-game/
     app/          # BattleSession, campaign/save orchestration
     presentation/ # scene controllers; render snapshots and animate events
   data/
-    cards.json
+    cards_player.json
+    cards_enemy.json
     encounters.json
   art/            # source files plus attribution/license manifest
   tests/
