@@ -15,6 +15,12 @@ const ForcesBar = preload("res://scripts/ui/forces_bar.gd")
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 const BattleTable = preload("res://scripts/ui/battle_table.gd")
 const PlaybackSettings = preload("res://scripts/ui/playback_settings.gd")
+const Sfx = preload("res://scripts/ui/sfx.gd")
+
+const HAND_ANCHOR := Vector2(0.08, 0.635)
+const HAND_SPAN := Vector2(0.84, 0.345)
+const HOVER_SCALE := 1.08
+const HOVER_LIFT := 18.0
 
 const C_BG := Color("#091114")
 const C_PANEL := Color("#172323")
@@ -48,14 +54,18 @@ var surrender_button: Button
 var fast_button: Button
 var hand_buttons: Array = []
 var hand_rest_positions: Array[Vector2] = []
+var hand_rest_rotations: Array[float] = []
 var hovered_card := -1
 var frames := {"player": [], "enemy": []}
 var hand_host: Control
 var campaign_battle := false
 var result_shown := false
+var _hover_tweens: Dictionary = {}
+var _result_overlay: Control = null
 
 
 func _ready() -> void:
+	theme = UIFactory.dark_theme()
 	var loaded: Dictionary = ContentLoader.load_game_content(
 		"res://data/cards_player.json",
 		"res://data/cards_enemy.json",
@@ -85,7 +95,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_N:
-				if not campaign_battle and not result_shown:
+				if not campaign_battle:
 					_start_battle()
 			KEY_F:
 				_toggle_fast()
@@ -103,10 +113,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _start_battle() -> void:
 	selected = -1
 	sacrifice_armed = false
+	hovered_card = -1
+	result_shown = false
+	if _result_overlay != null and is_instance_valid(_result_overlay):
+		_result_overlay.queue_free()
+	_result_overlay = null
+	sacrifice_button.disabled = false
+	end_turn_button.disabled = false
+	surrender_button.disabled = false
 	var seed_value := int(CampaignSession.run.get("seed", 0)) + int(CampaignSession.run.get("node", 0)) * 1009 if campaign_battle else int(randi() % 2147483647)
 	engine = BattleEngine.new(cards, setup, seed_value)
 	engine.start()
 	presenter.setup(engine)
+	_reset_hand_pose()
 	status_label.text = "Battle joined — wipe out the enemy deck."
 	if log_box != null:
 		for child in log_box.get_children():
@@ -124,6 +143,10 @@ func _input_locked() -> bool:
 func _after_action() -> void:
 	selected = -1
 	sacrifice_armed = false
+	if hovered_card >= 0:
+		var previous := hovered_card
+		hovered_card = -1
+		_update_hand_card_pose(previous)
 	_render_ui(false)
 	presenter.enqueue(engine.take_commands())
 
@@ -154,6 +177,7 @@ func _submit_sacrifice(is_hand: bool, pos: int) -> void:
 func _end_turn() -> void:
 	if _input_locked():
 		return
+	Sfx.play(self, "click", -5.0)
 	var error_code: String = engine.handle_attack()
 	if not error_code.is_empty():
 		_show_error(error_code)
@@ -176,6 +200,7 @@ func _on_hand_pressed(index: int) -> void:
 	if sacrifice_armed:
 		_submit_sacrifice(true, index)
 		return
+	Sfx.play(self, "select", -6.0)
 	selected = index if selected != index else -1
 	_render_ui(true)
 
@@ -215,10 +240,12 @@ func _toggle_sacrifice() -> void:
 	if _input_locked() or not bool(engine.own.is_sacrifice):
 		return
 	sacrifice_armed = not sacrifice_armed
+	Sfx.play(self, "click", -6.0)
 	_render_ui(true)
 
 
 func _toggle_fast() -> void:
+	Sfx.play(self, "click", -6.0)
 	var rate := 2.5 if presenter.speed > 0.5 else 1.0
 	_set_playback_rate(rate)
 	PlaybackSettings.save_rate(rate)
@@ -236,7 +263,7 @@ func _open_settings() -> void:
 	var dialog := PlaybackSettings.new()
 	dialog.rate_changed.connect(_set_playback_rate)
 	add_child(dialog)
-	dialog.popup_centered(Vector2i(440, 180))
+	dialog.popup_centered(Vector2i(460, 260))
 
 
 func _playback_finished() -> void:
@@ -253,24 +280,115 @@ func _playback_finished() -> void:
 
 
 func _show_result_menu() -> void:
+	if _result_overlay != null and is_instance_valid(_result_overlay):
+		_result_overlay.queue_free()
+	var won := engine.win_user_id == engine.own.user_id
+	var accent := C_GOLD if won else C_RED
 	var shade := ColorRect.new()
-	shade.color = Color(0.03, 0.06, 0.06, 0.72)
+	shade.name = "ResultOverlay"
+	shade.color = Color(0.03, 0.06, 0.06, 0.74)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.modulate.a = 0.0
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Hand cards carry small z_index values, so the overlay must sit above them.
+	shade.z_index = 100
 	add_child(shade)
+	_result_overlay = shade
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.add_child(center)
-	var panel := VBoxContainer.new()
-	panel.add_theme_constant_override("separation", 16)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override(
+		"panel", UIFactory.flat_style(Color("#15211f"), accent, 18, 2, 38, 30)
+	)
+	panel.custom_minimum_size = Vector2(430, 0)
 	center.add_child(panel)
-	var won := engine.win_user_id == engine.own.user_id
-	var heading := _quiet_label("VICTORY" if won else "DEFEAT", 48, C_GOLD if won else C_RED, true)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 12)
+	panel.add_child(stack)
+	var kicker_text := "TRAINING BATTLE"
+	if campaign_battle:
+		kicker_text = str(CampaignSession.current_node().get("name", "SHADOW ROAD")).to_upper()
+	var kicker := _quiet_label(kicker_text, 11, Color("#c9c2a6"), true)
+	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stack.add_child(kicker)
+	var heading := _quiet_label("VICTORY" if won else "DEFEAT", 48, accent, true)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	panel.add_child(heading)
-	var back := _button("Continue campaign" if campaign_battle and won else "Main menu", C_GOLD)
-	back.custom_minimum_size = Vector2(250, 50)
-	back.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/menu.tscn"))
-	panel.add_child(back)
+	stack.add_child(heading)
+	var line := _quiet_label(
+		"The enemy deck is wiped out." if won else "Your forces were wiped out.", 13, C_TEXT
+	)
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stack.add_child(line)
+	var stat_panel := PanelContainer.new()
+	stat_panel.add_theme_stylebox_override(
+		"panel", UIFactory.flat_style(Color("#0f1817"), Color("#33433e"), 12, 1, 18, 12)
+	)
+	stack.add_child(stat_panel)
+	var stats := VBoxContainer.new()
+	stats.add_theme_constant_override("separation", 6)
+	stat_panel.add_child(stats)
+	stats.add_child(_stat_row("Rounds survived", str(engine.round)))
+	stats.add_child(_stat_row("Your creatures left", "%d" % int(presenter.totals.get("player", 0))))
+	stats.add_child(_stat_row("Enemy creatures left", "%d" % int(presenter.totals.get("enemy", 0))))
+	var buttons := VBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 10)
+	stack.add_child(buttons)
+	var primary_text := "Main menu"
+	if campaign_battle and won:
+		primary_text = "Continue campaign"
+	elif not campaign_battle:
+		primary_text = "Rematch"
+	var primary := _button(primary_text, accent)
+	primary.custom_minimum_size = Vector2(260, 48)
+	var primary_dark := not campaign_battle or won
+	primary.add_theme_color_override("font_color", Color("#1a1d24") if primary_dark else C_TEXT)
+	primary.add_theme_color_override("font_hover_color", Color("#1a1d24") if primary_dark else C_TEXT)
+	if campaign_battle:
+		primary.pressed.connect(func(): _leave_battle("res://scenes/menu.tscn"))
+	else:
+		primary.pressed.connect(_rematch)
+	buttons.add_child(primary)
+	if not campaign_battle:
+		var menu := _button("Main menu", C_PANEL_ALT)
+		menu.custom_minimum_size = Vector2(260, 42)
+		menu.pressed.connect(func(): _leave_battle("res://scenes/menu.tscn"))
+		buttons.add_child(menu)
+	panel.scale = Vector2(0.92, 0.92)
+	panel.modulate.a = 0.0
+	await get_tree().process_frame
+	if not is_instance_valid(shade) or not is_instance_valid(panel):
+		return
+	panel.pivot_offset = panel.size * 0.5
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(shade, "modulate:a", 1.0, 0.18)
+	tw.tween_property(panel, "modulate:a", 1.0, 0.18)
+	tw.tween_property(panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _stat_row(caption: String, value: String) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	var left := _quiet_label(caption, 12, C_MUTED)
+	left.autowrap_mode = TextServer.AUTOWRAP_OFF
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(left)
+	var right := _quiet_label(value, 12, C_TEXT, true)
+	right.autowrap_mode = TextServer.AUTOWRAP_OFF
+	right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(right)
+	return row
+
+
+func _leave_battle(scene_path: String) -> void:
+	Sfx.play(self, "click", -4.0)
+	get_tree().change_scene_to_file(scene_path)
+
+
+func _rematch() -> void:
+	Sfx.play(self, "click", -4.0)
+	_start_battle()
 
 
 # ---------------------------------------------------------------- rendering
@@ -566,11 +684,10 @@ func _build_hand_row() -> Control:
 	hand_host = Control.new()
 	hand_host.name = "CardFan"
 	hand_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(hand_host, Vector2(0.09, 0.64), Vector2(0.82, 0.35))
+	_place(hand_host, HAND_ANCHOR, HAND_SPAN)
 	hand_host.resized.connect(_layout_hand)
 	for index in range(4):
 		var view = CardView.new()
-		view.custom_minimum_size = Vector2(250, 306)
 		hand_host.add_child(view)
 		hand_buttons.append(view)
 		view.mouse_entered.connect(_on_card_hover.bind(index, true))
@@ -578,44 +695,110 @@ func _build_hand_row() -> Control:
 	return hand_host
 
 
+## Computes the fanned hand inside the hand host. Kept static so layout tests
+## can check fit and hover clearance without a running scene.
+static func hand_layout(host_size: Vector2, count: int) -> Array:
+	var result: Array = []
+	if count <= 0 or host_size.x <= 0.0 or host_size.y <= 0.0:
+		return result
+	var card_width := clampf(host_size.x * 0.185, 208.0, 250.0)
+	var card_height := minf(card_width * 1.14, maxf(160.0, host_size.y - 22.0))
+	var step := card_width * 0.70
+	var span := card_width + step * float(maxi(count - 1, 0))
+	var start_x := (host_size.x - span) * 0.5
+	var middle := float(count - 1) * 0.5
+	for index in range(count):
+		var offset := float(index) - middle
+		result.append({
+			"size": Vector2(card_width, card_height),
+			"pivot": Vector2(card_width * 0.5, card_height - 24.0),
+			"position": Vector2(
+				start_x + step * float(index),
+				host_size.y - card_height - 14.0 + absf(offset) * 5.0
+			),
+			"rotation": deg_to_rad(offset * 4.6),
+		})
+	return result
+
+
 func _layout_hand() -> void:
 	if hand_host == null or hand_buttons.is_empty() or hand_host.size.x <= 0.0:
 		return
-	var count := hand_buttons.size()
-	var card_width := minf(280.0, hand_host.size.x * 0.28)
-	card_width = maxf(210.0, card_width)
-	var step := card_width * 0.59
-	var span := card_width + step * float(count - 1)
-	var start_x := (hand_host.size.x - span) * 0.5
-	var middle := float(count - 1) * 0.5
+	var layout := hand_layout(hand_host.size, hand_buttons.size())
 	hand_rest_positions.clear()
-	for index in range(count):
+	hand_rest_rotations.clear()
+	for index in range(layout.size()):
+		var spec: Dictionary = layout[index]
 		var card: Control = hand_buttons[index]
-		card.size = Vector2(card_width, 306.0)
-		card.pivot_offset = Vector2(card_width * 0.5, card.size.y - 28.0)
-		var rest := Vector2(start_x + step * index, hand_host.size.y - card.size.y + absf(float(index) - middle) * 9.0)
+		var rest: Vector2 = spec.position
+		var rest_rotation: float = spec.rotation
+		# The minimum size must follow the computed card size, or Godot
+		# clamps the card back up and pushes it past the bottom edge.
+		card.custom_minimum_size = spec.size
+		card.size = spec.size
+		card.pivot_offset = spec.pivot
 		hand_rest_positions.append(rest)
-		card.position = rest
-		card.rotation_degrees = (float(index) - middle) * 6.8
-		card.z_index = index
+		hand_rest_rotations.append(rest_rotation)
+		if index == hovered_card:
+			card.position = rest + Vector2(0.0, -HOVER_LIFT)
+			card.rotation = 0.0
+			card.scale = Vector2(HOVER_SCALE, HOVER_SCALE)
+			card.z_index = 40
+		else:
+			card.position = rest
+			card.rotation = rest_rotation
+			card.z_index = index
+
+
+func _reset_hand_pose() -> void:
+	for tw in _hover_tweens.values():
+		if tw is Tween and tw.is_valid():
+			tw.kill()
+	_hover_tweens.clear()
+	hovered_card = -1
+	var layout := hand_layout(hand_host.size, hand_buttons.size()) if hand_host != null else []
+	for index in range(layout.size()):
+		var card: Control = hand_buttons[index]
+		card.scale = Vector2.ONE
+	_layout_hand()
 
 
 func _on_card_hover(index: int, entering: bool) -> void:
 	if index < 0 or index >= hand_buttons.size() or index >= hand_rest_positions.size():
 		return
-	var card: Control = hand_buttons[index]
+	if _input_locked():
+		return
+	var previous := hovered_card
 	if entering:
 		hovered_card = index
-		card.z_index = 40
-	else:
-		if hovered_card == index:
-			hovered_card = -1
-		card.z_index = index
+	elif hovered_card == index:
+		hovered_card = -1
+	if previous >= 0 and previous != index and previous < hand_buttons.size():
+		_update_hand_card_pose(previous)
+	_update_hand_card_pose(index)
+
+
+func _update_hand_card_pose(index: int) -> void:
+	if index < 0 or index >= hand_buttons.size() or index >= hand_rest_positions.size():
+		return
+	if index >= hand_rest_rotations.size():
+		return
+	var card: Control = hand_buttons[index]
+	var hovered := index == hovered_card
+	if _hover_tweens.has(index):
+		var old = _hover_tweens[index]
+		if old is Tween and old.is_valid():
+			old.kill()
+	card.z_index = 40 if hovered else index
+	var target_position: Vector2 = hand_rest_positions[index] + Vector2(0.0, -HOVER_LIFT if hovered else 0.0)
+	var target_scale := Vector2(HOVER_SCALE, HOVER_SCALE) if hovered else Vector2.ONE
+	var target_rotation: float = 0.0 if hovered else hand_rest_rotations[index]
 	var tw := create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(card, "position", hand_rest_positions[index] + Vector2(0, -58 if entering else 0), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(card, "scale", Vector2(1.20, 1.20) if entering else Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(card, "rotation_degrees", 0.0 if entering else (float(index) - 1.5) * 6.8, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card, "position", target_position, 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card, "scale", target_scale, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card, "rotation", target_rotation, 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_hover_tweens[index] = tw
 
 
 func _build_log_panel() -> Control:
@@ -649,7 +832,16 @@ func _build_banner() -> Control:
 	panel.name = "Panel"
 	panel.visible = false
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 0.108
+	panel.anchor_bottom = 0.108
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_END
+	panel.offset_left = 0
+	panel.offset_right = 0
+	panel.offset_top = 0
+	panel.offset_bottom = 0
 	var label := UIFactory.label("", 30, C_GOLD, true, HORIZONTAL_ALIGNMENT_CENTER)
 	label.name = "Label"
 	label.custom_minimum_size = Vector2(320, 60)
@@ -694,13 +886,18 @@ func _button(text_value: String, background: Color) -> Button:
 
 
 func _show_error(code: String) -> void:
+	Sfx.play(self, "error", -4.0)
 	var popup := AcceptDialog.new()
+	popup.theme = UIFactory.dark_theme()
 	popup.title = "Action not available"
-	popup.dialog_text = code.replace("_", " ").capitalize()
+	var message := code.replace("_", " ").strip_edges()
+	if not message.is_empty():
+		message = message.left(1).to_upper() + message.substr(1) + "."
+	popup.dialog_text = message
 	add_child(popup)
-	popup.popup_centered()
-	popup.dialog_confirmed.connect(func(): popup.queue_free())
-	popup.canceled.connect(func(): popup.queue_free())
+	popup.popup_centered(Vector2i(420, 170))
+	popup.confirmed.connect(popup.queue_free)
+	popup.canceled.connect(popup.queue_free)
 
 
 func _build_error_screen() -> void:

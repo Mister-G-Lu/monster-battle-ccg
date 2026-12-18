@@ -13,6 +13,8 @@ const MUTED := Color("#aaa994")
 const HP_OK := Color("#8ecd82")
 const HP_LOW := Color("#e37d62")
 const ARMOR_BLUE := Color("#81c7bd")
+const SIDE_PLAYER := Color("#67c2ad")
+const SIDE_ENEMY := Color("#d97962")
 
 var uid := ""
 var side := "player"
@@ -28,7 +30,9 @@ var _name_label: Label
 var _stats_label: Label
 var _powers_label: Label
 var _status_label: Label
+var _hp_bar: ProgressBar
 var _style: StyleBoxFlat
+var _side_color := SIDE_PLAYER
 var _equipment_tab: Button
 var _equipment_popup: PopupPanel
 
@@ -36,6 +40,8 @@ var _equipment_popup: PopupPanel
 func _draw() -> void:
 	if _style != null:
 		draw_style_box(_style, Rect2(Vector2.ZERO, size))
+		# Side-coloured spine so player and enemy units read at a glance.
+		draw_rect(Rect2(0, 16, 4, maxf(0.0, size.y - 32)), _side_color)
 
 
 func configure(
@@ -50,6 +56,7 @@ func configure(
 	armor = new_armor
 	item = {}
 	statuses = {}
+	_side_color = SIDE_PLAYER if side == "player" else SIDE_ENEMY
 	custom_minimum_size = Vector2(0, 100)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -60,24 +67,27 @@ func configure(
 	_equipment_tab.add_theme_font_size_override("font_size", 13)
 	_equipment_tab.add_theme_stylebox_override("normal", UIFactory.flat_style(Color("#344945"), Color("#9ac6b0"), 6, 2, 6, 2))
 	_equipment_tab.add_theme_stylebox_override("hover", UIFactory.flat_style(Color("#48635a"), Color("#e4d39b"), 6, 2, 6, 2))
+	_equipment_tab.add_theme_stylebox_override("pressed", UIFactory.flat_style(Color("#2a3d38"), Color("#e4d39b"), 6, 2, 6, 2))
+	_equipment_tab.add_theme_color_override("font_color", TEXT)
+	_equipment_tab.add_theme_color_override("font_hover_color", Color("#fff3d6"))
 	_equipment_tab.pressed.connect(_show_equipment)
 	add_child(_equipment_tab)
 	resized.connect(_place_equipment_tab)
 	_place_equipment_tab()
 	var tint := Color(str(new_card.get("tint", "#75839a")))
-	_style = UIFactory.flat_style(Color("#172621", 0.90), tint, 10, 2, 8, 5)
+	_style = UIFactory.flat_style(Color("#172621", 0.92), tint.lerp(_side_color, 0.5), 10, 2, 8, 5)
 	queue_redraw()
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 10
+	row.offset_left = 12
 	row.offset_right = -10
 	row.offset_top = 8
 	row.offset_bottom = -8
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 9)
 	add_child(row)
 	var portrait := CardIllustration.new()
-	portrait.custom_minimum_size = Vector2(76, 76)
+	portrait.custom_minimum_size = Vector2(70, 70)
 	portrait.card_type = "monster"
 	portrait.card_name = str(new_card.get("name", "Creature"))
 	portrait.tint = tint
@@ -91,8 +101,8 @@ func configure(
 	var display_name := str(new_card.get("name", "")).strip_edges()
 	if display_name.is_empty():
 		display_name = "Card %s" % str(new_card.get("id", "?"))
-	_name_label = UIFactory.label(display_name, 21, TEXT, true, HORIZONTAL_ALIGNMENT_CENTER)
-	_stats_label = UIFactory.label("", 13, TEXT, true, HORIZONTAL_ALIGNMENT_CENTER)
+	_name_label = UIFactory.label(display_name, 19, TEXT, true, HORIZONTAL_ALIGNMENT_CENTER)
+	_stats_label = UIFactory.label("", 12, TEXT, true, HORIZONTAL_ALIGNMENT_CENTER)
 	_powers_label = UIFactory.label("", 10, tint, false, HORIZONTAL_ALIGNMENT_CENTER)
 	_status_label = UIFactory.label("", 10, MUTED, true, HORIZONTAL_ALIGNMENT_CENTER)
 	for label in [_name_label, _stats_label, _powers_label, _status_label]:
@@ -101,6 +111,13 @@ func configure(
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stack.add_child(_name_label)
 	stack.add_child(_stats_label)
+	_hp_bar = ProgressBar.new()
+	_hp_bar.show_percentage = false
+	_hp_bar.custom_minimum_size = Vector2(0, 6)
+	_hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hp_bar.add_theme_stylebox_override("background", UIFactory.flat_style(Color("#0e1917"), Color("#2f413b"), 4, 1, 0, 0))
+	stack.add_child(_hp_bar)
 	stack.add_child(_powers_label)
 	stack.add_child(_status_label)
 	row.add_child(stack)
@@ -143,12 +160,17 @@ func set_statuses(new_statuses: Dictionary) -> void:
 
 
 func _refresh_labels() -> void:
-	var hp_color := HP_OK if hp > maxi(1, int(max_hp * 0.34)) else HP_LOW
+	var low := hp <= maxi(1, int(max_hp * 0.34))
+	var hp_color := HP_LOW if low else HP_OK
 	var line := "HP %d / %d" % [hp, max_hp]
 	if armor > 0:
 		line += "   ·   ARMOR %d" % armor
 	_stats_label.text = line
 	_stats_label.add_theme_color_override("font_color", hp_color)
+	if _hp_bar != null:
+		_hp_bar.max_value = maxi(1, max_hp)
+		_hp_bar.value = clampi(hp, 0, max_hp)
+		_hp_bar.add_theme_stylebox_override("fill", UIFactory.flat_style(hp_color, hp_color, 4, 1, 0, 0))
 	_powers_label.text = _merged_power_summary()
 	var status_parts: Array[String] = []
 	for name in statuses:
@@ -159,6 +181,7 @@ func _refresh_labels() -> void:
 		_equipment_tab.text = "▣  %s  ▴" % str(item.get("name", "Equipment"))
 	elif _equipment_popup != null:
 		_equipment_popup.hide()
+	queue_redraw()
 
 
 func _show_equipment() -> void:
@@ -167,16 +190,19 @@ func _show_equipment() -> void:
 	if _equipment_popup != null:
 		_equipment_popup.queue_free()
 	_equipment_popup = PopupPanel.new()
+	_equipment_popup.theme = UIFactory.dark_theme()
 	add_child(_equipment_popup)
 	var contents := VBoxContainer.new()
+	contents.add_theme_constant_override("separation", 10)
 	_equipment_popup.add_child(contents)
 	var preview := CardView.new()
-	preview.custom_minimum_size = Vector2(260, 360)
+	preview.custom_minimum_size = Vector2(250, 330)
 	contents.add_child(preview)
 	preview.configure(item, -1, false, true)
 	preview.tooltip_text = ""
 	var close := Button.new()
 	close.text = "Close"
+	close.focus_mode = Control.FOCUS_NONE
 	close.pressed.connect(_equipment_popup.hide)
 	contents.add_child(close)
 	_equipment_popup.popup_centered()
