@@ -5,3 +5,9 @@ coverage.xml
 *.apk
 *.aab
 *.pck
+
+# Godot user data redirected here by the local launch scripts
+.userdata/
+tools/Godot*_win64*.exe
+tools/_sc_
+tools/editor_data/
