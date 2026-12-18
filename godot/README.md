@@ -1,59 +1,81 @@
-# Lane Battle — Godot rules sandbox
+# Monster Battle CCG — Godot 4 Client
 
-A deliberately small, standalone Godot 4.x prototype. It is not wired to the APK, Cocos, Lua, the old server protocol, or the campaign. The focus is one readable battle loop that can be redesigned without pulling legacy systems along.
+A standalone, data-driven lane-battler client for the **full Lua engine port**.
+It runs the same battle rules as `src/manager/offline_battle.lua`: crystal
+economy, sacrifice/immolation, positional combat (front melee / back ranged /
+magic), consume spells, statuses, shifting slots, scripted enemy powers, and a
+**deck-wipeout win condition** (first side with zero monsters anywhere —
+draw pile, hand, or board — loses).
 
-## Open and run
+For the campaign/roguelite structure on top of this, see
+[`PVE_ROGUELITE_PLAN.md`](PVE_ROGUELITE_PLAN.md).
 
-1. Install Godot 4.7.2 or newer (GUT 9.7.x is pinned for the Godot 4.7 series).
-2. In Godot, import/open this `godot/` directory (`project.godot`).
-3. Press **F6/F5** or click **Run Project**.
+## Run
 
-The game builds its interface from reusable controls at runtime; no imported art or plugins are needed for this first slice. JSON files under `data/` define card stats, `art_key` slots, and encounter/decks. This is intended to be easy to reshape before an art direction is chosen; no original-game art is bundled.
+Open this directory in Godot **4.7+** and press F5 (main scene
+`scenes/main.tscn`). No external assets required: all card text is generated
+from `data/cards_player.json` + `data/cards_enemy.json`, all visuals are
+code-built.
 
-## Current battle rules
+Controls: click or drag from hand to slot (green target glow) · click a slot
+with a monster to select it, click a second slot to move/swap/stack · **FAST**
+toggles animation speed · **Log** shows the battle log · **Sacrifice** arm-then-
+pick for immolation · **N** (or button) advances a playback beat.
 
-- Two commanders start at 20 health; three lanes per side.
-- Each turn, the player can deploy at most one card into an open lane, then end the turn. The opponent deploys one card if it can, then combat resolves.
-- A played card cannot attack on the same turn it enters. Cards in hand refill from the deck at the start of a later turn.
-- **Melee:** attacks the opposing unit in its lane; if the lane is empty, hits the opposing commander.
-- **Ranged:** shoots the opposing commander, bypassing lane blockers.
-- **Magic:** hits the lowest-health opposing unit in any lane; if none remain, hits the commander.
-- All attacks are gathered from the same pre-damage board and applied simultaneously. A unit that is defeated in that exchange still gets its attack.
-- First commander to zero loses; a simultaneous zero-health result is a draw. At the turn limit, higher commander health wins (equal health is a draw).
+## Commands
 
-These are intentionally simple starter rules, not assertions about the final design. Change the style handlers in `scripts/core/attack_styles.gd`, battle flow in `scripts/core/battle_rules.gd`, and content in `data/` independently.
+```sh
+# regenerate card data after editing CSVs (run from repo root)
+python3 godot/tools/export_cards.py
 
-## Structure
+# run GUT tests headlessly
+cd godot
+godot --headless --import . >/dev/null 2>&1
+godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gexit
+# or: make godot-test   (from the repo root)
+
+# static syntax check (no engine required)
+gdparse godot/scripts/**/*.gd godot/tests/*.gd
+```
+
+CI runs the same headless test suite via `.github/workflows/godot-test.yml`.
+
+## Layout
 
 ```text
 godot/
-  project.godot
-  scenes/main.tscn
-  scripts/main.gd                 # screen composition + input only
-  scripts/core/
-    battle_rules.gd               # state/actions/combat, no Node dependencies
-    attack_styles.gd              # explicit melee/ranged/magic behavior registry
-    content_loader.gd             # JSON loading
-  scripts/ui/
-    card_view.gd                  # reusable card-in-hand widget
-    lane_slot.gd                  # reusable lane / deploy target widget
-    commander_bar.gd              # reusable health-bar widget
-    ui_factory.gd                  # shared labels and StyleBox helpers
-  data/
-    cards.json                    # editable card definitions
-    battle_setup.json             # editable encounter/decks/limits
-  tests/test_battle_rules.gd      # headless rules regression suite
+  scenes/main.tscn          # single scene; root node has the script below
+  data/cards_player.json    # 436 level-1 cards: the draftable player pool — generated
+  data/cards_enemy.json     # 1,162 cards: levels 2+, tokens, flags=0 bosses — generated
+  data/battle_setup.json    # encounter config: decks, enemy scripted power
+  tools/export_cards.py     # CSV -> both pools generator + balance pass (see docs/CARD_DESIGN.md)
+  tools/card_overrides.json # hand-curated pool/stat escapes for the exporter
+  scripts/
+    main.gd                 # bootstraps the UI in code and wires input to the engine
+    core/
+      battle_engine.gd      # full battle rules port — no Node dependencies
+      battle_model.gd       # Actor/Slot/side data + power/status constants
+      content_loader.gd     # JSON config loading + deck-id validation
+    ui/
+      card_view.gd          # draggable card button (HTML-ish text, drag payload)
+      lane_slot.gd          # lane cell + click/drop signals, target glow
+      unit_view.gd          # board monster view: hp, statuses, attached items
+      forces_bar.gd         # wipeout meter (forces remaining) per side
+      battle_presenter.gd   # command playback -> animations, screen state
+      ui_factory.gd         # Theme + widget builders (styleboxes, labels, buttons)
+  tests/
+    test_battle_engine.gd   # rules regression: economy, combat, statuses, powers
+    test_content.gd         # loader validation + setup/deck integrity
+    test_drag_drop.gd       # UI: configure, drag payload, click-to-move
 ```
 
-`BattleRules.apply_player_action(state, action)` returns a new state plus events or a structured error. Gameplay randomness is seeded and rules return data events; the renderer is not the authority for damage or victory. The **Debug State** toggle shows the exact state, seed, and action history. **Replay** re-runs those player actions from the same seed; `N` starts a fresh battle with a new seed.
+## Design boundaries
 
-## Test the rules without opening the UI
-
-```sh
-make godot-test
-# equivalent: godot --headless --path godot -s res://addons/gut/gut_cmdln.gd -gexit
-```
-
-See [`LIBRARY_RESEARCH.md`](LIBRARY_RESEARCH.md) for the card UI/plugin comparison and the pinned GUT/GUTCheck dependency licenses. Dragging a hand card onto an open player lane uses Godot's native Control drag callbacks; click-to-select then click-lane remains supported. Both paths submit the same rules action.
-
-GUT tests cover content validation, invalid-action safety, lane targeting, ranged commander damage, magic target selection, simultaneous combat, replay determinism, and drag/drop payload/drop-target validation. GUTCheck instruments `scripts/core/`, writes LCOV/Cobertura reports, and fails the run below 80% core line coverage. UI components have behavioral tests but are deliberately outside the core-rules coverage denominator.
+- Rules stay in `scripts/core/` with **zero Node dependencies** so they are
+  testable headlessly; `battle_engine.gd` is a pure state machine driven by
+  input commands and returning UI command packets.
+- UI (`scripts/ui/`, `main.gd`) never decides outcomes — it sends intents to
+  the engine and animates what the engine emits. Every playback ends with a
+  sync from engine state.
+- Content is data: cards come from CSV-exported JSON; encounters from
+  `battle_setup.json`. The runner does not hardcode card ids.

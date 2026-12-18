@@ -2,9 +2,9 @@
 
 A fully offline, single-player version of the English Card Battle game — originally an online-only Cocos2d-x Android title. This build runs entirely on-device with no Internet connection required, and the home bar's **Adventure** button opens **The Shadow Road** — a handcrafted 4-act campaign fought on the native battle engine. It is the only fight in the build: the hidden Battle compatibility door routes to the same campaign, and the stock PvE mode (Gerbip Tide) is [archived](archive/gerbip_tide/README.md).
 
-## Godot rules sandbox (new standalone prototype)
+## Godot PVE client (full engine port)
 
-A separate, minimal Godot 4 project now lives in [`godot/`](godot/README.md). It is not connected to the decompiled APK. It contains a small health/attack lane battle with configurable card JSON and melee/ranged/magic rules, plus headless rules tests. Open `godot/project.godot` in Godot 4.7.2+; run its tests with `make godot-test` (or `godot --headless --path godot --script res://tests/test_battle_rules.gd`).
+A separate, standalone Godot 4 project lives in [`godot/`](godot/README.md). It is not connected to the decompiled APK. It ports the **full battle engine** from `src/`: crystal economy with sacrifice/immolation, 4-slot hand with split monster/item decks, equip + consume cards with power lists, statuses, shifting slots, positional attacks (front melee / back ranged / magic), scripted enemy powers, and the stock PvE **deck-wipeout** win condition (wipe out the enemy's monsters everywhere — deck, hand, and board). Card content is exported from the CSVs into the level-1 player pool and the enemy/boss pool (`python3 godot/tools/export_cards.py`, balance rules in [`godot/docs/CARD_DESIGN.md`](godot/docs/CARD_DESIGN.md)). Open `godot/project.godot` in Godot 4.7+; run its tests with `make godot-test`. The campaign/roguelite design lives in [`godot/docs/PVE_ROGUELITE_PLAN.md`](godot/docs/PVE_ROGUELITE_PLAN.md).
 
 This sandbox is intentionally independent of the legacy Android build below. It is a starting point for iterating on a new design, not yet a replacement release.
 
