@@ -78,21 +78,6 @@ func _center_label(value: String, font_size: int, color: Color, bold := false) -
 	return label
 
 
-func _button(value: String, action: Callable, primary := false) -> Button:
-	var button := Button.new()
-	button.text = value
-	button.custom_minimum_size = Vector2(290, 54)
-	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	button.add_theme_font_size_override("font_size", 20)
-	button.add_theme_stylebox_override("normal", UIFactory.flat_style(Color("#d8aa5c") if primary else Color("#253833"), GOLD if primary else Color("#718475"), 8, 2, 12, 6))
-	button.add_theme_stylebox_override("hover", UIFactory.flat_style(Color("#eed095") if primary else Color("#395047"), GOLD, 8, 2, 12, 6))
-	button.add_theme_color_override("font_color", Color("#18221c") if primary else TEXT)
-	button.add_theme_color_override("font_hover_color", Color("#18221c") if primary else TEXT)
-	button.add_theme_color_override("font_disabled_color", MUTED)
-	button.pressed.connect(action)
-	return button
-
-
 func _show_home() -> void:
 	_clear()
 	title_backdrop.show()

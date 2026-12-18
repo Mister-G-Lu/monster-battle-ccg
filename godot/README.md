@@ -25,7 +25,7 @@ code-built.
 Controls: click or drag from hand to slot (green target glow) · click a slot
 with a monster to select it, click a second slot to move/swap/stack ·
 **Settings** sets battle speed and toggles sound effects · **Space** ends the
-turn · **F** toggles fast playback · **Sacrifice** arm-then-pick for immolation ·
+turn · **F** cycles battle speed · **Sacrifice** arm-then-pick for immolation ·
 **Esc** clears a selection · **N** starts a new training battle and rematches
 from the result screen. After a campaign loss, choose Retry encounter on the
 route map.

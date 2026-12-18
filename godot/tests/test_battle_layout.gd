@@ -61,4 +61,12 @@ func test_route_map_places_enter_button_on_active_node() -> void:
 	map.configure(nodes, "", [])
 	map.enter_button.pressed.emit()
 	assert_eq(requested.size(), 2)
-	map.queue_free()
+	remove_child(map)
+	map.free()
+
+
+func test_result_kicker_keeps_encounter_name_after_advance() -> void:
+	var fallback := "WOLF DEN"
+	assert_eq(Main.result_kicker(false, "Forest Trail", fallback), "TRAINING BATTLE")
+	assert_eq(Main.result_kicker(true, "Forest Trail", fallback), "FOREST TRAIL")
+	assert_eq(Main.result_kicker(true, "", fallback), fallback)
