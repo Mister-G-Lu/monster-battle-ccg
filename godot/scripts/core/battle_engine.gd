@@ -300,6 +300,11 @@ func handle_attack() -> String:
 		else:
 			_finish("enemy")
 		return ""
+	if not _has_board_monster(own):
+		# Skipping a turn with no creature on the board is punished.
+		_punish_empty_board()
+		if is_over:
+			return ""
 	if round > 1:
 		_run_attack_phase(own)
 		if is_over:
@@ -332,6 +337,51 @@ func handle_surrender() -> String:
 		return "battle_is_null"
 	_finish("enemy")
 	return ""
+
+
+func _has_board_monster(actor: Model.Actor) -> bool:
+	for slot in actor.battle_slot:
+		if slot != null and slot.monster != null:
+			return true
+	return false
+
+
+## Ending the turn with no creature on the board forcibly sacrifices one
+## card from the player's deck: the next monster in the monster pile, else
+## the next card in the item pile, else a card from the hand (creatures
+## first). No crystal is gained (unlike immolation).
+func _punish_empty_board() -> void:
+	var card = null
+	var from := ""
+	if not own.monster_card.is_empty():
+		card = own.monster_card.pop_front()
+		from = "monster_deck"
+	elif not own.item_card.is_empty():
+		card = own.item_card.pop_front()
+		from = "item_deck"
+	else:
+		var hand_pos := -1
+		for i in range(HAND_SIZE):
+			var held = own.get_hand_card(i)
+			if held is Dictionary and str(held.get("type", "")) == "monster":
+				hand_pos = i
+				break
+		if hand_pos < 0:
+			for i in range(HAND_SIZE):
+				if own.get_hand_card(i) is Dictionary:
+					hand_pos = i
+					break
+		if hand_pos >= 0:
+			card = own.get_hand_card(hand_pos)
+			own.set_hand_card(hand_pos, null)
+			from = "hand"
+	_push("cmd_battle_punish", {
+		"user_id": own.user_id,
+		"card": card,
+		"from": from,
+		"sync_crystal": own.cur_crystal,
+	})
+	check_game_over()
 
 
 ## ------------------------------------------------------------ targeting UI

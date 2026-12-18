@@ -1284,3 +1284,127 @@ func test_hunger_devours_every_weak_unit_when_the_front_dies() -> void:
 	for pos in range(3):
 		assert_null(engine.own.get_battle_card(pos), "hunger must hit slot %d" % pos)
 	assert_eq(engine.own.dead_num, 3)
+
+
+# ------------------------------------------------------- skipped-turn penalty
+
+func test_skipping_with_empty_board_sacrifices_top_monster_from_deck() -> void:
+	var engine := _engine()
+	assert_null(engine.own.get_battle_card(0))
+	var top = engine.own.monster_card[0]
+	var deck_before: int = engine.own.monster_card.size()
+	var total_before: int = engine.own.get_monster_total()
+	engine.own.cur_crystal = 0
+	assert_eq(engine.handle_attack(), "")
+	var punish: Dictionary = {}
+	for command in _drain(engine):
+		if str(command.cmd) == "cmd_battle_punish":
+			punish = command.data
+	assert_false(punish.is_empty(), "an empty board must trigger a deck punishment")
+	assert_eq(str(punish.get("from", "")), "monster_deck")
+	assert_eq(str(punish.card.uid), str(top.uid))
+	assert_eq(str(punish.get("user_id", "")), engine.own.user_id)
+	assert_eq(engine.own.monster_card.size(), deck_before - 1)
+	for card in engine.own.monster_card:
+		assert_ne(str(card.uid), str(top.uid), "the sacrificed card leaves the deck")
+	assert_eq(engine.own.get_monster_total(), total_before - 1)
+	assert_eq(engine.own.cur_crystal, 1, "no sacrifice crystal: only the +1 round income")
+
+
+func test_skip_penalty_falls_back_to_item_deck_then_hand() -> void:
+	var engine := _engine()
+	engine.own.monster_card = []
+	var item_top = engine.own.item_card[0]
+	var items_before: int = engine.own.item_card.size()
+	var hand_before: Array = engine.own.hand_card.duplicate()
+	assert_gt(items_before, 0)
+	assert_eq(engine.handle_attack(), "")
+	var punish: Dictionary = {}
+	for command in _drain(engine):
+		if str(command.cmd) == "cmd_battle_punish":
+			punish = command.data
+	assert_eq(str(punish.get("from", "")), "item_deck")
+	assert_eq(str(punish.card.uid), str(item_top.uid))
+	assert_eq(engine.own.item_card.size(), items_before - 1)
+	assert_eq(engine.own.hand_card, hand_before, "hand is untouched while the item deck has cards")
+	# Next skip: both decks empty, so a hand creature is sacrificed.
+	engine.own.item_card = []
+	var monster_slot := -1
+	for i in range(4):
+		var card = engine.own.get_hand_card(i)
+		if card is Dictionary and str(card.type) == "monster":
+			monster_slot = i
+			break
+	assert_true(monster_slot >= 0, "opening hand holds monsters")
+	var monster_total_before: int = engine.own.get_monster_total()
+	var crystal_before: int = engine.own.cur_crystal
+	assert_eq(engine.handle_attack(), "")
+	punish = {}
+	for command in _drain(engine):
+		if str(command.cmd) == "cmd_battle_punish":
+			punish = command.data
+	assert_eq(str(punish.get("from", "")), "hand")
+	assert_eq(int(punish.card.get("hand_pos", -1)), monster_slot)
+	assert_null(engine.own.get_hand_card(monster_slot))
+	assert_eq(engine.own.get_monster_total(), monster_total_before - 1)
+	assert_eq(engine.own.cur_crystal, crystal_before + 1, "only round income, no sacrifice crystal")
+
+
+func test_skip_penalty_taking_the_last_monster_loses_the_battle() -> void:
+	var engine := _engine()
+	_place(engine, "enemy", "brute2", 0)
+	engine.own.monster_card = []
+	engine.own.item_card = []
+	for i in range(4):
+		engine.own.set_hand_card(i, null)
+	_give(engine, "player", "brute", 0)
+	assert_eq(engine.own.get_monster_total(), 1)
+	assert_eq(engine.handle_attack(), "")
+	assert_true(engine.is_over)
+	assert_eq(engine.win_user_id, "enemy")
+	var punish_index := -1
+	var over_index := -1
+	var commands := _drain(engine)
+	for i in range(commands.size()):
+		if str(commands[i].cmd) == "cmd_battle_punish":
+			punish_index = i
+		elif str(commands[i].cmd) == "cmd_battle_over":
+			over_index = i
+	assert_true(punish_index >= 0, "the last card is sacrificed before defeat")
+	assert_true(over_index > punish_index)
+	assert_null(engine.own.get_hand_card(0))
+
+
+func test_last_attacker_dying_in_combat_does_not_trigger_skip_penalty() -> void:
+	var engine := _engine()
+	engine.round = 2
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "brute", 0)  # melee 2
+	engine.own.get_battle_card(0).cur_hp = 2
+	_place(engine, "enemy", "spiker", 0)  # thorns 2
+	_strip_attack(engine, "enemy", 0)
+	var deck_before: int = engine.own.monster_card.size()
+	assert_eq(engine.handle_attack(), "")
+	assert_null(engine.own.get_battle_card(0), "thorns kill the attacker")
+	assert_false(engine.is_over)
+	assert_eq(engine.own.monster_card.size(), deck_before, "a creature that attacked is not a skipped turn")
+	var punished := false
+	for command in _drain(engine):
+		if str(command.cmd) == "cmd_battle_punish":
+			punished = true
+	assert_false(punished)
+
+
+func test_board_monster_prevents_skip_penalty() -> void:
+	var engine := _engine()
+	engine.round = 2
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "tank", 0)
+	_place(engine, "enemy", "brute2", 0)
+	_strip_attack(engine, "enemy", 0)
+	var deck_before: int = engine.own.monster_card.size()
+	assert_eq(engine.handle_attack(), "")
+	assert_not_null(engine.own.get_battle_card(0))
+	assert_eq(engine.own.monster_card.size(), deck_before)
+	for command in _drain(engine):
+		assert_ne(str(command.cmd), "cmd_battle_punish", "a creature on the board is not a skip")
