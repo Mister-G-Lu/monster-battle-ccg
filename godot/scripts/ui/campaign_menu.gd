@@ -2,6 +2,7 @@ extends Control
 
 const BattleTable = preload("res://scripts/ui/battle_table.gd")
 const CardView = preload("res://scripts/ui/card_view.gd")
+const CardDetailPopup = preload("res://scripts/ui/card_detail_popup.gd")
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 const ContentLoader = preload("res://scripts/core/content_loader.gd")
 const TitleBackdrop = preload("res://scripts/ui/title_backdrop.gd")
@@ -26,6 +27,7 @@ const POWER_NOTES := {
 var body: VBoxContainer
 var veil: ColorRect
 var title_backdrop: Control
+var _detail_popup: PopupPanel = null
 
 
 func _ready() -> void:
@@ -60,6 +62,9 @@ func _ready() -> void:
 
 
 func _clear() -> void:
+	if _detail_popup != null and is_instance_valid(_detail_popup):
+		_detail_popup.queue_free()
+	_detail_popup = null
 	if title_backdrop != null:
 		title_backdrop.hide()
 		veil.color = Color("#101c1c", 0.42)
@@ -257,6 +262,7 @@ func _show_opening() -> void:
 		if card.is_empty():
 			continue
 		_add_draft_card(row, card, _pick_opening.bind(str(id)), row.get_child_count())
+	body.add_child(_center_label("Right-click a card to see keyword details", 15, MUTED))
 	var hand: Dictionary = CampaignSession.run.get("opening_hand", {})
 	var picked: Array[String] = []
 	for id in hand.get("monsters", []) + hand.get("items", []):
@@ -285,8 +291,17 @@ func _add_draft_card(row: HBoxContainer, card: Dictionary, action: Callable, ind
 	view.pressed.connect(func():
 		Sfx.play(self, "select", -4.0)
 		action.call())
+	view.inspect_requested.connect(_show_card_detail)
 	view.mouse_entered.connect(_draft_hover.bind(view, angle, true))
 	view.mouse_exited.connect(_draft_hover.bind(view, angle, false))
+
+
+func _show_card_detail(card: Dictionary) -> void:
+	if card.is_empty():
+		return
+	if _detail_popup != null and is_instance_valid(_detail_popup):
+		_detail_popup.queue_free()
+	_detail_popup = CardDetailPopup.open(self, card)
 
 
 func _draft_hover(view: Control, angle: float, entering: bool) -> void:
@@ -316,6 +331,7 @@ func _show_draft() -> void:
 		if card.is_empty():
 			continue
 		_add_draft_card(row, card, _recruit.bind(str(id)), row.get_child_count())
+	body.add_child(_center_label("Right-click a card to see keyword details", 15, MUTED))
 	var skip := _title_action("Skip recruit", _recruit.bind(""), false)
 	skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	body.add_child(skip)

@@ -3,9 +3,11 @@ extends Button
 ## Warm, illustrated hand card designed to fan like a tabletop deck.
 signal card_selected(hand_index: int)
 signal card_drag_started(hand_index: int)
+signal inspect_requested(card: Dictionary)
 
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 const CardIllustration = preload("res://scripts/ui/card_illustration.gd")
+const KeywordStrip = preload("res://scripts/ui/keyword_strip.gd")
 const TiltShader = preload("res://scripts/ui/card_tilt.gdshader")
 
 var _hand_index := -1
@@ -16,6 +18,7 @@ var _cost_label: Label
 var _type_label: Label
 var _title_label: Label
 var _description_label: Label
+var _keyword_strip: Control
 var _footer_label: Label
 var _art: Control
 var _gem: PanelContainer
@@ -71,6 +74,8 @@ func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool
 		_type_label.add_theme_color_override("font_color", Color("#78583a"))
 		_title_label.text = "No card"
 		_description_label.text = "Your deck is exhausted."
+		_description_label.visible = true
+		_keyword_strip.visible = false
 		_footer_label.text = ""
 		_footer_label.add_theme_color_override("font_color", Color("#78583a"))
 		_art.set("card_type", "empty")
@@ -84,14 +89,22 @@ func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool
 		_title_label.text = str(_data.get("name", "")).strip_edges()
 		if _title_label.text.is_empty():
 			_title_label.text = "Card %s" % str(_data.get("id", "?"))
-		_description_label.text = str(_data.get("description", ""))
-		if _description_label.text.is_empty():
-			_description_label.text = "A curious little relic."
+		var powers: Array = _data.get("power_list", [])
+		if powers.is_empty():
+			_description_label.text = str(_data.get("description", ""))
+			if _description_label.text.is_empty():
+				_description_label.text = "A curious little relic."
+			_description_label.visible = true
+			_keyword_strip.visible = false
+		else:
+			_description_label.visible = false
+			_keyword_strip.visible = true
+			_keyword_strip.set_keywords(powers, _accent.darkened(0.52), "", 22.0, 14, card_type)
 		_footer_label.text = _footer_text(_data)
 		_art.set("card_type", card_type)
 		_art.set("card_name", _title_label.text)
 		_art.set("tint", _accent)
-		tooltip_text = "%s · %s · %s" % [
+		tooltip_text = "%s · %s · %s\nRight-click for keyword details" % [
 			_title_label.text,
 			UIFactory.faction_name(_data),
 			str(_data.get("quality", "normal")).capitalize(),
@@ -187,6 +200,10 @@ func _make_face() -> void:
 	_description_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(_description_label)
+	_keyword_strip = KeywordStrip.new()
+	_keyword_strip.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_keyword_strip.visible = false
+	content.add_child(_keyword_strip)
 	_footer_label = UIFactory.label("", 10, Color("#78583a"), true, HORIZONTAL_ALIGNMENT_CENTER, Control.MOUSE_FILTER_IGNORE)
 	content.add_child(_footer_label)
 
@@ -242,6 +259,13 @@ func _on_pressed() -> void:
 	card_selected.emit(_hand_index)
 
 
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		if not _card_uid.is_empty():
+			inspect_requested.emit(_data)
+			accept_event()
+
+
 func _type_name(card_type: String) -> String:
 	match card_type:
 		"monster": return "CREATURE"
@@ -252,10 +276,6 @@ func _type_name(card_type: String) -> String:
 
 
 func _footer_text(card: Dictionary) -> String:
-	var parts: Array[String] = []
 	if card.has("hp"):
-		parts.append("♥  %d" % int(card.hp))
-	for power in card.get("power_list", []):
-		if power is Dictionary and parts.size() < 3:
-			parts.append("%s %d" % [str(power.get("name", "")).replace("_", " ").to_upper(), int(power.get("value", 0))])
-	return "    ·    ".join(parts)
+		return "♥  %d" % int(card.hp)
+	return ""
