@@ -92,3 +92,10 @@ func test_result_kicker_keeps_encounter_name_after_advance() -> void:
 	assert_eq(Main.result_kicker(false, "Forest Trail", fallback), "TRAINING BATTLE")
 	assert_eq(Main.result_kicker(true, "Forest Trail", fallback), "FOREST TRAIL")
 	assert_eq(Main.result_kicker(true, "", fallback), fallback)
+
+
+func test_error_message_capitalizes_and_adds_one_period() -> void:
+	assert_eq(Main.error_message("battle_crystal_not_enough"), "Battle crystal not enough.")
+	assert_eq(Main.error_message("That is not a legal target for this card."), "That is not a legal target for this card.")
+	assert_eq(Main.error_message("battle_deploy_slot_full."), "Battle deploy slot full.")
+	assert_eq(Main.error_message("  "), "")
