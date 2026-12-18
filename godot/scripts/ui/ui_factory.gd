@@ -3,6 +3,14 @@ extends RefCounted
 ## Shared presentation primitives. Keep one place for common label and panel
 ## styling; individual widgets remain free to compose their own layout.
 
+const THEME_TEXT := Color("#f1ecd9")
+const THEME_GOLD := Color("#e5bd75")
+const THEME_PANEL := Color("#172323")
+const THEME_PANEL_ALT := Color("#253833")
+const THEME_BORDER := Color("#718475")
+
+static var _dark_theme: Theme = null
+
 
 static func label(
 	text_value: String,
@@ -44,3 +52,40 @@ static func flat_style(
 	style.content_margin_top = padding_y
 	style.content_margin_bottom = padding_y
 	return style
+
+
+## Dark forest-styled theme for stock popups (dialogs, menus, tooltips) so
+## they match the hand-built battle and menu surfaces instead of OS defaults.
+static func dark_theme() -> Theme:
+	if _dark_theme != null:
+		return _dark_theme
+	var theme := Theme.new()
+	theme.default_font_size = 15
+	theme.set_color("font_color", "Label", THEME_TEXT)
+	theme.set_stylebox("normal", "Button", flat_style(THEME_PANEL_ALT, THEME_BORDER, 8, 2, 14, 6))
+	theme.set_stylebox("hover", "Button", flat_style(Color("#395047"), THEME_GOLD, 8, 2, 14, 6))
+	theme.set_stylebox("pressed", "Button", flat_style(Color("#1b2c27"), THEME_GOLD, 8, 2, 14, 6))
+	theme.set_stylebox("disabled", "Button", flat_style(Color("#1c2926"), Color("#3b4c43"), 8, 2, 14, 6))
+	theme.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	theme.set_color("font_color", "Button", THEME_TEXT)
+	theme.set_color("font_hover_color", "Button", Color("#fff3d6"))
+	theme.set_color("font_pressed_color", "Button", THEME_TEXT)
+	theme.set_color("font_focus_color", "Button", THEME_TEXT)
+	theme.set_color("font_disabled_color", "Button", Color("#7c8a7f"))
+	theme.set_stylebox("panel", "AcceptDialog", flat_style(Color("#162422"), THEME_GOLD, 12, 2, 22, 18))
+	theme.set_stylebox("panel", "PopupPanel", flat_style(Color("#162422"), THEME_BORDER, 12, 2, 12, 12))
+	theme.set_stylebox("panel", "PanelContainer", flat_style(THEME_PANEL, THEME_BORDER, 10, 1, 10, 8))
+	theme.set_stylebox("panel", "PopupMenu", flat_style(Color("#162422"), THEME_BORDER, 8, 1, 8, 8))
+	theme.set_stylebox("hover", "PopupMenu", flat_style(Color("#395047"), THEME_GOLD, 6, 1, 6, 4))
+	theme.set_color("font_color", "PopupMenu", THEME_TEXT)
+	theme.set_color("font_hover_color", "PopupMenu", Color("#fff3d6"))
+	theme.set_stylebox("panel", "TooltipPanel", flat_style(Color("#101b19"), THEME_BORDER, 6, 1, 8, 5))
+	theme.set_color("font_color", "TooltipLabel", THEME_TEXT)
+	theme.set_color("font_color", "CheckButton", THEME_TEXT)
+	theme.set_color("font_hover_color", "CheckButton", Color("#fff3d6"))
+	theme.set_color("font_pressed_color", "CheckButton", THEME_TEXT)
+	theme.set_color("font_hover_pressed_color", "CheckButton", Color("#fff3d6"))
+	theme.set_color("font_focus_color", "CheckButton", THEME_TEXT)
+	theme.set_stylebox("focus", "CheckButton", StyleBoxEmpty.new())
+	_dark_theme = theme
+	return theme
