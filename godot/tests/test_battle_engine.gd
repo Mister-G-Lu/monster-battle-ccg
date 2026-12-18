@@ -1408,3 +1408,22 @@ func test_board_monster_prevents_skip_penalty() -> void:
 	assert_eq(engine.own.monster_card.size(), deck_before)
 	for command in _drain(engine):
 		assert_ne(str(command.cmd), "cmd_battle_punish", "a creature on the board is not a skip")
+
+
+func test_each_skipped_turn_costs_exactly_one_card() -> void:
+	var engine := _engine()
+	var pile_cards := func() -> int:
+		return engine.own.monster_card.size() + engine.own.item_card.size()
+	var cards_before: int = pile_cards.call()
+	assert_gte(cards_before, 3)
+	for _turn in range(3):
+		var before: int = pile_cards.call()
+		assert_eq(engine.handle_attack(), "")
+		assert_false(engine.is_over)
+		var punishes := 0
+		for command in _drain(engine):
+			if str(command.cmd) == "cmd_battle_punish":
+				punishes += 1
+		assert_eq(punishes, 1, "each skipped turn sacrifices exactly one card")
+		assert_eq(pile_cards.call(), before - 1)
+	assert_eq(pile_cards.call(), cards_before - 3)

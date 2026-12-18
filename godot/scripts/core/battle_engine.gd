@@ -300,7 +300,7 @@ func handle_attack() -> String:
 		else:
 			_finish("enemy")
 		return ""
-	if not _has_board_monster(own):
+	if _get_front_slot(own) == null:
 		# Skipping a turn with no creature on the board is punished.
 		_punish_empty_board()
 		if is_over:
@@ -337,13 +337,6 @@ func handle_surrender() -> String:
 		return "battle_is_null"
 	_finish("enemy")
 	return ""
-
-
-func _has_board_monster(actor: Model.Actor) -> bool:
-	for slot in actor.battle_slot:
-		if slot != null and slot.monster != null:
-			return true
-	return false
 
 
 ## Ending the turn with no creature on the board forcibly sacrifices one

@@ -412,16 +412,14 @@ func _apply_punish(data: Dictionary) -> void:
 		if str(card.get("type", "")) == "monster":
 			totals[side] = maxi(0, int(totals[side]) - 1)
 	var owner_word := "your" if side == "player" else "the enemy"
+	var notice := "NO CREATURE ON THE FIELD — %s was sacrificed from %s %s." % [card_name, owner_word, place]
 	_log("No creature on the field — %s was sacrificed from %s %s." % [card_name, owner_word, place])
 	_render_piles(side)
 	_render_forces(side)
+	set_status(notice)
+	_spawn_number(_crystal_anchor() + Vector2(0, 30), "-1 CARD", C_RED, true)
 	Sfx.play(self, "error", -4.0)
-	if side == "player":
-		set_status("NO CREATURE ON THE FIELD — %s was sacrificed from your %s." % [card_name, place])
-		_spawn_number(_crystal_anchor() + Vector2(0, 30), "-1 CARD", C_RED, true)
-		await _show_banner("DECK PENALTY", C_RED, 0.30)
-	else:
-		await _wait(0.05)
+	await _show_banner("HAND PENALTY" if place == "hand" else "DECK PENALTY", C_RED, 0.45)
 
 
 func _apply_discard(data: Dictionary) -> void:

@@ -536,3 +536,38 @@ func test_punish_from_hand_clears_hand_slot_and_explains() -> void:
 	assert_true(_status_label.text.contains("sacrificed"))
 	assert_true(_status_label.text.contains("hand"))
 	assert_true(_log_contains(hand_name))
+
+
+func test_playback_empty_board_skip_falls_back_to_item_deck_then_hand() -> void:
+	var engine := _make_engine()
+	_deploy_enemy(engine, "tank", "e_tank", 0)
+	engine.enemy.hand_card = [null, null, null, null]
+	engine.enemy.monster_card = []
+	engine.enemy.item_card = []
+	engine._push_board_sync()
+	_build_presenter(engine)
+	await _play(engine)
+	# No monsters left in the monster pile: the item pile pays.
+	engine.own.monster_card = []
+	var item_top = engine.own.item_card[0]
+	var items_before: int = engine.own.item_card.size()
+	assert_gt(items_before, 0)
+	assert_eq(engine.handle_attack(), "")
+	await _play(engine)
+	assert_eq(engine.own.item_card.size(), items_before - 1)
+	assert_eq(int(_presenter.piles["player"]["item"]), engine.own.item_card.size())
+	assert_true(_log_contains(str(item_top.name)), "log names the sacrificed item card")
+	# Both draw piles empty: the next skip takes a creature from hand.
+	engine.own.item_card = []
+	var hand_card: Dictionary = engine.own.get_hand_card(0)
+	assert_eq(str(hand_card.get("type", "")), "monster")
+	var totals_before: int = engine.own.get_monster_total()
+	assert_eq(engine.handle_attack(), "")
+	await _play(engine)
+	assert_null(engine.own.get_hand_card(0))
+	assert_null(_presenter.hand_cards["player"][0])
+	assert_eq(engine.own.get_monster_total(), totals_before - 1)
+	assert_eq(int(_presenter.totals["player"]), engine.own.get_monster_total())
+	assert_true(_log_contains(str(hand_card.name)), "log names the sacrificed hand creature")
+	assert_true(_log_contains("from your hand"), "log states the card came from hand")
+	_assert_units_match_engine(engine)
