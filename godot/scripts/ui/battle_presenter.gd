@@ -21,6 +21,7 @@ const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const CardView = preload("res://scripts/ui/card_view.gd")
 const UnitView = preload("res://scripts/ui/unit_view.gd")
+const Sfx = preload("res://scripts/ui/sfx.gd")
 
 const TEXT := Color("#edf3ff")
 const MUTED := Color("#9aabc6")
@@ -58,21 +59,34 @@ var speed := 1.0
 var _queue: Array = []
 var _playing := false
 var _seen_max := {"player": 0, "enemy": 0}
+var _returning: Dictionary = {}
+var _banner_tween: Tween = null
+var _shake_tween: Tween = null
 
 
 # ---------------------------------------------------------------- lifecycle
 
 func setup(new_engine: BattleEngine) -> void:
 	engine = new_engine
-	hand_cards = {"player": [null, null, null, null], "enemy": [null, null, null, null]}
-	units = {"player": [null, null, null], "enemy": [null, null, null]}
-	_seen_max = {"player": 0, "enemy": 0}
 	for side in ["player", "enemy"]:
 		for unit in units[side]:
-			if unit != null:
+			if unit != null and is_instance_valid(unit):
 				unit.queue_free()
-		units[side] = [null, null, null]
+	units = {"player": [null, null, null], "enemy": [null, null, null]}
+	hand_cards = {"player": [null, null, null, null], "enemy": [null, null, null, null]}
+	_seen_max = {"player": 0, "enemy": 0}
+	_playing = false
+	busy = false
 	_queue.clear()
+	_returning.clear()
+	if _banner_tween != null and _banner_tween.is_valid():
+		_banner_tween.kill()
+	if banner_host != null:
+		var panel = banner_host.get_node_or_null("Panel")
+		if panel != null:
+			panel.visible = false
+	if board_layer != null:
+		board_layer.position = Vector2.ZERO
 	_connect_once()
 
 
@@ -209,7 +223,7 @@ func _play_command(cmd: Dictionary) -> void:
 		"cmd_battle_phase":
 			var player_attack := _side_of(str(data.get("user_id", ""))) == "player"
 			set_status("Your creatures attack." if player_attack else "Enemy creatures attack.")
-			await _show_banner("YOUR ATTACK" if player_attack else "ENEMY ATTACK", C_BLUE if player_attack else C_RED, 0.15)
+			_show_banner("YOUR ATTACK" if player_attack else "ENEMY ATTACK", C_BLUE if player_attack else C_RED, 0.18, false)
 		"cmd_battle_move":
 			await _apply_move(data)
 		"cmd_battle_discard":
@@ -260,9 +274,6 @@ func _apply_round(data: Dictionary) -> void:
 	var value := int(data.get("round", 1))
 	if round_label != null:
 		round_label.text = "ROUND %02d / %02d" % [value, int(engine.opts.get("max_rounds", 50))]
-	# Only the opening rounds get a banner; later rounds just tick the pill.
-	if value <= 2:
-		await _show_banner("ROUND %d" % value, C_GOLD, 0.14)
 
 
 func _apply_prepa(data: Dictionary) -> void:
@@ -275,11 +286,13 @@ func _apply_prepa(data: Dictionary) -> void:
 		else:
 			set_status("Play cards, then end the turn to auto-attack.")
 		_log("— Your turn · %d crystal —" % crystals["player"])
-		await _show_banner("YOUR TURN", C_BLUE, 0.15)
+		Sfx.play(self, "turn", -8.0, 1.05)
+		await _show_banner("YOUR TURN", C_BLUE, 0.08)
 	else:
 		set_status("Enemy turn…")
 		_log("— Enemy turn —")
-		await _show_banner("ENEMY TURN", C_RED, 0.15)
+		Sfx.play(self, "turn", -8.0, 0.92)
+		await _show_banner("ENEMY TURN", C_RED, 0.08)
 
 
 func _apply_move(data: Dictionary) -> void:
@@ -314,21 +327,26 @@ func _apply_move(data: Dictionary) -> void:
 func _animate_deploy(
 	src_side: String, desc_side: String, src_pos: int, target_pos: int, played: Dictionary
 ) -> void:
+	Sfx.play(self, "deploy", -4.0, randf_range(0.95, 1.05))
+	var unit := _spawn_unit(desc_side, target_pos, played, int(played.get("hp", 1)), 0, null)
+	var target := _unit_origin(desc_side, target_pos)
 	if src_side == "player" and src_pos >= 0 and src_pos < 4:
 		# The hand card flies from its button into the slot frame.
-		var unit := _spawn_unit(desc_side, target_pos, played, int(played.get("hp", 1)), 0, null)
 		unit.position = _hand_center(src_pos) - unit.size * 0.5
-		await _tween_to(unit, _unit_origin(desc_side, target_pos), 0.22)
+		unit.scale = Vector2(0.72, 0.72)
+		unit.modulate.a = 0.85
 	else:
 		# Enemy deploys drop in from above the enemy row.
-		var unit := _spawn_unit(desc_side, target_pos, played, int(played.get("hp", 1)), 0, null)
-		var target := _unit_origin(desc_side, target_pos)
-		unit.position = target + Vector2(0, -46)
+		unit.position = target + Vector2(0, -44)
 		unit.modulate.a = 0.0
-		var tw := create_tween()
-		tw.tween_property(unit, "position", target, _dur(0.16)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.parallel().tween_property(unit, "modulate:a", 1.0, _dur(0.12))
-		await tw.finished
+		unit.scale = Vector2(0.86, 0.86)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(unit, "position", target, _dur(0.18)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(unit, "scale", Vector2.ONE, _dur(0.20)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(unit, "modulate:a", 1.0, _dur(0.10))
+	await tw.finished
+	_burst(_unit_position(desc_side, target_pos), C_GOLD if desc_side == "player" else C_RED, 5, 44.0)
 
 
 func _animate_attach(
@@ -339,22 +357,25 @@ func _animate_attach(
 		var ghost := _make_ghost(played, _hand_center(src_pos))
 		var target := _unit_origin(desc_side, target_pos)
 		var tw := create_tween()
-		tw.tween_property(ghost, "position", target, _dur(0.14)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-		tw.parallel().tween_property(ghost, "modulate:a", 0.15, _dur(0.14))
+		tw.tween_property(ghost, "position", target, _dur(0.11)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(ghost, "modulate:a", 0.15, _dur(0.11))
 		tw.tween_callback(ghost.queue_free)
 		await tw.finished
 	else:
-		await _wait(0.07)
+		await _wait(0.03)
 	if card_type == "equip" or card_type == "armor":
 		var unit = units[desc_side][target_pos]
+		Sfx.play(self, "equip", -4.0, randf_range(0.96, 1.05))
 		if unit != null:
 			unit.attach_item(played)
 			unit.set_armor(int(played.get("hp", 0)) + _boost_value(played))
-			await _pulse(unit, C_GOLD, 0.12)
+			await _pulse(unit, C_GOLD, 0.10)
 	elif card_type == "consume":
 		var unit = units[desc_side][target_pos]
+		Sfx.play(self, "spell", -4.0, randf_range(0.96, 1.05))
 		if unit != null:
-			await _pulse(unit, C_PURPLE, 0.1)
+			_burst(_unit_position(desc_side, target_pos), C_PURPLE, 6, 40.0)
+			await _pulse(unit, C_PURPLE, 0.09)
 
 
 func _apply_discard(data: Dictionary) -> void:
@@ -393,10 +414,22 @@ func _apply_discard(data: Dictionary) -> void:
 
 func _apply_attack(data: Dictionary) -> void:
 	var events: Array = data.get("event_list", [])
-	for event in events:
+	var index := 0
+	while index < events.size():
+		var event = events[index]
+		index += 1
 		if event is not Dictionary:
 			continue
+		if str(event.get("type", "")) == "anim" and str(event.get("power_name", "")) == "melee":
+			var attacker = _unit_of(event.get("src_user_id", ""), int(event.get("src_pos", -1)))
+			var target = _unit_of(event.get("tar_user_id", ""), int(event.get("tar_pos", -1)))
+			if attacker != null and target != null:
+				await _begin_lunge(attacker, target, event)
+			else:
+				await _wait(0.04)
+			continue
 		await _play_event(event)
+	await _return_lungers()
 
 
 func _play_event(event: Dictionary) -> void:
@@ -406,33 +439,35 @@ func _play_event(event: Dictionary) -> void:
 			await _play_anim(event)
 		"damage":
 			_apply_damage(event)
-			await _wait(0.02)
+			_schedule_returns()
+			await get_tree().process_frame
 		"heal":
 			_apply_heal(event)
-			await _wait(0.02)
+			await get_tree().process_frame
 		"armor":
 			_apply_armor(event)
-			await _wait(0.02)
+			await get_tree().process_frame
 		"dead":
 			await _apply_dead(event)
 		"status":
 			_apply_status(event)
-			await _wait(0.05)
+			await get_tree().process_frame
 		"crystal":
 			_apply_crystal(event)
-			await _wait(0.04)
+			await get_tree().process_frame
 		"armor_block":
 			_spawn_number(_event_position(event), "BLOCKED", C_BLUE)
-			await _wait(0.06)
+			Sfx.play(self, "status", -4.0)
+			await _wait(0.05)
 		"destroy":
 			_apply_destroy(event)
-			await _wait(0.08)
+			await _wait(0.05)
 		"unsummon":
 			await _apply_unsummon(event)
 		"swap":
 			await _apply_swap(event)
 		_:
-			await _wait(0.03)
+			await _wait(0.02)
 
 
 func _play_anim(event: Dictionary) -> void:
@@ -456,44 +491,48 @@ func _play_anim(event: Dictionary) -> void:
 		)
 	match power:
 		"melee":
-			if attacker != null and target != null:
-				await _lunge(attacker, target)
-			else:
-				await _wait(0.08)
+			# Real melee pairs are handled in _apply_attack so the hit lands
+			# at the point of impact instead of after the attacker returns.
+			await _wait(0.04)
 		"ranged":
 			if attacker != null and target != null:
+				Sfx.play(self, "ranged", -3.0, randf_range(0.94, 1.06))
 				await _projectile(attacker, target, Color("#ffd27a"))
 			else:
-				await _wait(0.08)
+				await _wait(0.05)
 		"magic":
+			Sfx.play(self, "magic", -4.0, randf_range(0.95, 1.05))
 			if target != null:
-				await _pulse(target, C_PURPLE, 0.1)
+				await _pulse(target, C_PURPLE, 0.10)
 			if attacker != null:
-				_flash(attacker, C_PURPLE, 0.1)
-			await _wait(0.04)
+				_flash(attacker, C_PURPLE, 0.08)
 		"heal", "heal_all":
 			if target != null:
-				await _pulse(target, C_GREEN, 0.1)
+				await _pulse(target, C_GREEN, 0.10)
 			else:
-				await _wait(0.05)
+				await _wait(0.04)
 		_:
 			# thorns / counter / reflect / chance / entangle / crystal taps
 			if target != null:
-				_flash(target, C_RED, 0.1)
+				_flash(target, C_RED, 0.08)
 			if attacker != null and power in ["thorns", "counter", "reflect"]:
-				_flash(attacker, Color("#ffb3a0"), 0.1)
-			await _wait(0.08)
+				_flash(attacker, Color("#ffb3a0"), 0.08)
+			await _wait(0.05)
 
 
 func _apply_damage(event: Dictionary) -> void:
 	var side := _side_of(str(event.get("tar_user_id", "")))
 	var pos := int(event.get("tar_pos", -1))
 	var value := int(event.get("value", 0))
-	var unit = units[side][pos]
-	if unit != null:
+	var unit = units[side][pos] if pos >= 0 and pos < 3 else null
+	if unit != null and is_instance_valid(unit):
 		unit.set_hp(unit.hp - value)
 		_flash(unit, C_RED, 0.12)
-	_spawn_number(_event_position(event), "-%d" % value, C_RED)
+		_nudge(unit)
+	_spawn_number(_event_position(event), "-%d" % value, C_RED, value >= 4)
+	Sfx.play(self, "hit", -2.0, randf_range(0.92, 1.08))
+	if value >= 4:
+		shake(7.0)
 
 
 func _apply_heal(event: Dictionary) -> void:
@@ -503,6 +542,7 @@ func _apply_heal(event: Dictionary) -> void:
 		unit.set_hp(unit.hp + value)
 		_flash(unit, C_GREEN, 0.12)
 	_spawn_number(_event_position(event), "+%d" % value, C_GREEN)
+	Sfx.play(self, "heal", -5.0, randf_range(0.96, 1.05))
 
 
 func _apply_armor(event: Dictionary) -> void:
@@ -527,22 +567,29 @@ func _apply_status(event: Dictionary) -> void:
 		statuses[sname] = int(event.get("round", 1))
 		unit.set_statuses(statuses)
 		_spawn_number(_event_position(event), sname.to_upper(), C_PURPLE)
+		Sfx.play(self, "status", -6.0)
 
 
 func _apply_crystal(event: Dictionary) -> void:
 	var side := _side_of(str(event.get("tar_user_id", "")))
-	crystals[side] = maxi(0, crystals[side] + int(event.get("value", 0)))
+	var delta := int(event.get("value", 0))
+	crystals[side] = maxi(0, crystals[side] + delta)
 	_render_crystals()
 	if side == "player":
-		_spawn_number(_crystal_anchor(), "%+d" % int(event.get("value", 0)), Color("#7ee0ff"))
+		_spawn_number(_crystal_anchor(), "%+d" % delta, Color("#7ee0ff"))
+		Sfx.play(self, "crystal" if delta >= 0 else "status", -5.0)
 
 
 func _apply_dead(event: Dictionary) -> void:
 	var side := _side_of(str(event.get("tar_user_id", "")))
 	var pos := int(event.get("tar_pos", -1))
-	var unit = units[side][pos]
+	var unit = units[side][pos] if pos >= 0 and pos < 3 else null
 	if unit != null:
 		_log("%s was destroyed." % str(unit.card.get("name", "A unit")))
+		var tint := Color(str(unit.card.get("tint", "#d8aa5c")))
+		_burst(_unit_position(side, pos), tint.lerp(C_GOLD, 0.4), 9, 62.0)
+		Sfx.play(self, "death", -3.0, randf_range(0.92, 1.08))
+		shake(6.0)
 	await _kill_unit(side, pos)
 	totals[side] = maxi(0, totals[side] - 1)
 	_render_forces(side)
@@ -554,17 +601,20 @@ func _apply_destroy(event: Dictionary) -> void:
 	if unit != null:
 		unit.detach_item()
 		unit.set_armor(0)
-		_spawn_number(unit.get_global_rect().get_center(), "SHATTERED", C_BLUE)
+		var pos := int(event.get("tar_pos", -1))
+		_spawn_number(_unit_position(_side_of(str(event.get("tar_user_id", ""))), pos), "SHATTERED", C_BLUE)
+		Sfx.play(self, "status", -5.0)
 
 
 func _apply_unsummon(event: Dictionary) -> void:
 	var side := _side_of(str(event.get("tar_user_id", "")))
 	var pos := int(event.get("tar_pos", -1))
 	var unit = units[side][pos]
+	Sfx.play(self, "spell", -6.0, 0.82)
 	if unit != null:
 		var tw := create_tween()
-		tw.tween_property(unit, "modulate:a", 0.0, _dur(0.14))
-		tw.parallel().tween_property(unit, "position", unit.position + Vector2(0, 26), _dur(0.14))
+		tw.tween_property(unit, "modulate:a", 0.0, _dur(0.12))
+		tw.parallel().tween_property(unit, "position", unit.position + Vector2(0, 26), _dur(0.12))
 		tw.tween_callback(unit.queue_free)
 		await tw.finished
 		units[side][pos] = null
@@ -675,13 +725,16 @@ func _apply_over(data: Dictionary) -> void:
 		text = "VICTORY"
 		color = C_GOLD
 		log_line = "Victory — the enemy deck is wiped out!"
+		Sfx.play(self, "victory", -3.0)
 	elif winner == "draw":
 		text = "DRAW"
 		color = MUTED
 		log_line = "Draw."
+	else:
+		Sfx.play(self, "defeat", -3.0)
 	set_status(log_line)
 	_log(log_line)
-	await _show_banner(text, color, 0.5)
+	await _show_banner(text, color, 0.42)
 	battle_over.emit(winner)
 
 
@@ -695,6 +748,7 @@ func _spawn_unit(side: String, pos: int, card: Dictionary, hp: int, armor: int, 
 		unit.attach_item(item)
 	var frame: Control = frames[side][pos]
 	unit.size = _unit_size(frame)
+	unit.pivot_offset = unit.size * 0.5
 	unit.position = _unit_origin(side, pos)
 	units[side][pos] = unit
 	return unit
@@ -706,10 +760,12 @@ func _kill_unit(side: String, pos: int) -> void:
 		return
 	units[side][pos] = null
 	var tw := create_tween()
-	tw.tween_property(unit, "modulate:a", 0.0, _dur(0.14))
-	tw.parallel().tween_property(unit, "scale", Vector2(0.86, 0.86), _dur(0.14)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_callback(unit.queue_free)
+	tw.set_parallel(true)
+	tw.tween_property(unit, "modulate:a", 0.0, _dur(0.12))
+	tw.tween_property(unit, "scale", Vector2(0.80, 0.80), _dur(0.12)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(unit, "position", unit.position + Vector2(0, -10), _dur(0.12)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	await tw.finished
+	unit.queue_free()
 
 
 ## Slide every unit left of a hole into place (engine CompactSlots).
@@ -738,17 +794,73 @@ func _compact(side: String) -> void:
 	await tw.finished
 
 
-func _lunge(attacker, target) -> void:
+## Dash into the target and stay there for the following damage event; the
+## return tween starts on impact, so damage, flash and sound land together.
+func _begin_lunge(attacker: Control, target: Control, event: Dictionary) -> void:
+	if _returning.has(attacker):
+		await _return_lunger(attacker)
 	var from: Vector2 = attacker.position
 	var delta: Vector2 = target.position - from
 	var direction := delta.normalized() if delta.length() > 1.0 else Vector2.RIGHT
-	var offset := direction * minf(70.0, delta.length() * 0.4)
+	var offset := direction * minf(78.0, maxf(36.0, delta.length() * 0.42))
 	attacker.z_index = 4
+	_returning[attacker] = {"from": from}
+	var cue_at := board_layer.get_global_transform().affine_inverse() * attacker.get_global_rect().get_center()
+	_action_cue(cue_at, "melee", int(event.get("value", 0)))
+	_log(
+		"%s → %s · MELEE %d"
+		% [
+			str(attacker.card.get("name", "?")),
+			str(target.card.get("name", "?")),
+			int(event.get("value", 0)),
+		]
+	)
+	Sfx.play(self, "melee", -4.0, randf_range(0.94, 1.06))
 	var tw := create_tween()
-	tw.tween_property(attacker, "position", from + offset, _dur(0.16)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(attacker, "position", from, _dur(0.12)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(attacker, "position", from + offset, _dur(0.08)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(attacker, "scale", Vector2(1.05, 1.05), _dur(0.08))
 	await tw.finished
-	attacker.z_index = 0
+
+
+func _schedule_returns() -> void:
+	if _returning.is_empty():
+		return
+	for unit in _returning.keys():
+		var info: Dictionary = _returning[unit]
+		_returning.erase(unit)
+		if not is_instance_valid(unit):
+			continue
+		var tw := create_tween()
+		tw.tween_interval(_dur(0.03))
+		tw.tween_property(unit, "position", info.from, _dur(0.11)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(unit, "scale", Vector2.ONE, _dur(0.11)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		tw.tween_callback(_reset_z.bind(unit))
+
+
+func _return_lunger(unit: Control) -> void:
+	if not _returning.has(unit):
+		return
+	var info: Dictionary = _returning[unit]
+	_returning.erase(unit)
+	if not is_instance_valid(unit):
+		return
+	var tw := create_tween()
+	tw.tween_property(unit, "position", info.from, _dur(0.07)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(unit, "scale", Vector2.ONE, _dur(0.07))
+	await tw.finished
+	unit.z_index = 0
+
+
+func _return_lungers() -> void:
+	if _returning.is_empty():
+		return
+	_schedule_returns()
+	await _wait(0.11)
+
+
+func _reset_z(unit) -> void:
+	if is_instance_valid(unit):
+		unit.z_index = 0
 
 
 func _projectile(attacker, target, color: Color) -> void:
@@ -757,16 +869,64 @@ func _projectile(attacker, target, color: Color) -> void:
 	_flash(attacker, color, 0.08)
 	var dot := ColorRect.new()
 	dot.color = color
-	dot.size = Vector2(20, 20)
+	dot.size = Vector2(16, 16)
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board_layer.add_child(dot)
 	var from_local := board_layer.get_global_transform().affine_inverse() * start
 	var to_local := board_layer.get_global_transform().affine_inverse() * end
 	dot.position = from_local - dot.size * 0.5
 	var tw := create_tween()
-	tw.tween_property(dot, "position", to_local - dot.size * 0.5, _dur(0.23)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(dot, "position", to_local - dot.size * 0.5, _dur(0.14)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.tween_callback(dot.queue_free)
 	await tw.finished
+
+
+## Small rotational wobble on a unit that just took a hit.
+func _nudge(unit: Control) -> void:
+	if unit == null or not is_instance_valid(unit):
+		return
+	var original: float = unit.rotation
+	var tw := create_tween()
+	tw.tween_property(unit, "rotation", original + 0.06, _dur(0.03))
+	tw.tween_property(unit, "rotation", original - 0.035, _dur(0.05))
+	tw.tween_property(unit, "rotation", original, _dur(0.06))
+
+
+## Brief screen shake on heavy hits and kills. Only the board layer moves, so
+## the hand and lane pads stay steady.
+func shake(amount: float) -> void:
+	if board_layer == null:
+		return
+	if _shake_tween != null and _shake_tween.is_valid():
+		_shake_tween.kill()
+	_shake_tween = create_tween()
+	_shake_tween.tween_property(board_layer, "position", Vector2(amount * 0.6, -amount * 0.35), _dur(0.03))
+	_shake_tween.tween_property(board_layer, "position", Vector2(-amount * 0.5, amount * 0.3), _dur(0.04))
+	_shake_tween.tween_property(board_layer, "position", Vector2(amount * 0.25, 0), _dur(0.04))
+	_shake_tween.tween_property(board_layer, "position", Vector2.ZERO, _dur(0.05))
+
+
+## Small outward particle burst for deploys, spells and kills.
+func _burst(at: Vector2, color: Color, count: int = 7, spread: float = 54.0) -> void:
+	if board_layer == null:
+		return
+	for _i in range(count):
+		var shard := ColorRect.new()
+		shard.color = color
+		shard.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shard.size = Vector2(randf_range(4.0, 7.0), randf_range(4.0, 7.0))
+		shard.position = at - shard.size * 0.5
+		shard.rotation = randf() * TAU
+		board_layer.add_child(shard)
+		var angle := randf() * TAU
+		var distance := spread * randf_range(0.45, 1.0)
+		var tw := create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(shard, "position", shard.position + Vector2(cos(angle), sin(angle)) * distance - Vector2(0, 12), _dur(0.30)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(shard, "modulate:a", 0.0, _dur(0.30)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(shard, "rotation", shard.rotation + randf_range(-3.0, 3.0), _dur(0.30))
+		tw.tween_property(shard, "scale", Vector2(0.3, 0.3), _dur(0.30))
+		tw.chain().tween_callback(shard.queue_free)
 
 
 func _pulse(unit: Control, color: Color, base: float) -> void:
@@ -802,20 +962,21 @@ func _action_cue(at: Vector2, power: String, value: int) -> void:
 
 
 ## Spawn a floating combat number (fire and forget — overlaps the action).
-func _spawn_number(at: Vector2, text_value: String, color: Color) -> void:
-	var label := UIFactory.label(text_value, 22, color, true, HORIZONTAL_ALIGNMENT_CENTER)
+func _spawn_number(at: Vector2, text_value: String, color: Color, big: bool = false) -> void:
+	var jittered := at + Vector2(randf_range(-14.0, 14.0), randf_range(-6.0, 2.0))
+	var label := UIFactory.label(text_value, 30 if big else 22, color, true, HORIZONTAL_ALIGNMENT_CENTER)
 	label.add_theme_color_override("font_outline_color", Color("#17201e"))
-	label.add_theme_constant_override("outline_size", 4)
+	label.add_theme_constant_override("outline_size", 5 if big else 4)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board_layer.add_child(label)
-	label.size = Vector2(120, 24)
-	label.position = at - Vector2(60, 12)
+	label.size = Vector2(150, 32)
+	label.position = jittered - Vector2(75, 16)
 	label.pivot_offset = label.size * 0.5
-	label.scale = Vector2(0.6, 0.6)
+	label.scale = Vector2(0.55, 0.55)
 	var tw := create_tween()
-	tw.tween_property(label, "scale", Vector2.ONE, _dur(0.08)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(label, "position", label.position + Vector2(0, -30), _dur(0.55)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(label, "modulate:a", 0.0, _dur(0.16))
+	tw.tween_property(label, "scale", Vector2.ONE, _dur(0.07)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(label, "position", label.position + Vector2(0, -34), _dur(0.50)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(label, "modulate:a", 0.0, _dur(0.15))
 	tw.tween_callback(label.queue_free)
 
 
@@ -961,26 +1122,31 @@ func _tween_to(node: Control, target: Vector2, base: float) -> void:
 	await tw.finished
 
 
-func _show_banner(text_value: String, color: Color, hold: float = 0.28) -> void:
+func _show_banner(text_value: String, color: Color, hold: float = 0.28, blocking: bool = true) -> void:
 	if banner_host == null:
 		return
 	var panel: PanelContainer = banner_host.get_node_or_null("Panel")
 	var label: Label = panel.get_node_or_null("Label") if panel != null else null
 	if panel == null or label == null:
 		return
+	if _banner_tween != null and _banner_tween.is_valid():
+		_banner_tween.kill()
 	label.text = text_value
 	label.add_theme_color_override("font_color", color)
 	panel.add_theme_stylebox_override("panel", UIFactory.flat_style(Color(0.05, 0.07, 0.13, 0.92), color, 14, 2, 26, 10))
+	panel.pivot_offset = panel.size * 0.5
 	panel.visible = true
 	panel.modulate.a = 0.0
-	panel.scale = Vector2(0.9, 0.9)
+	panel.scale = Vector2(0.92, 0.92)
 	var tw := create_tween()
-	tw.tween_property(panel, "modulate:a", 1.0, _dur(0.12))
-	tw.parallel().tween_property(panel, "scale", Vector2.ONE, _dur(0.14)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(panel, "modulate:a", 1.0, _dur(0.08))
+	tw.parallel().tween_property(panel, "scale", Vector2.ONE, _dur(0.10)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(_dur(hold))
-	tw.tween_property(panel, "modulate:a", 0.0, _dur(0.13))
+	tw.tween_property(panel, "modulate:a", 0.0, _dur(0.09))
 	tw.tween_callback(func(): panel.visible = false)
-	await tw.finished
+	_banner_tween = tw
+	if blocking:
+		await tw.finished
 
 
 # ------------------------------------------------------------------ lookups
