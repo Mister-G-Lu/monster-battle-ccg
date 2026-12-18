@@ -1,16 +1,18 @@
-extends PanelContainer
+extends Control
 
 ## Overlay node for one deployed unit. Lives on the presenter's board layer
 ## above the slot frames so it can tween freely (deploys, lane shifts,
 ## attack lunges) without disturbing the layout.
 
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
+const CardIllustration = preload("res://scripts/ui/card_illustration.gd")
+const CardView = preload("res://scripts/ui/card_view.gd")
 
-const TEXT := Color("#edf3ff")
-const MUTED := Color("#9aabc6")
-const HP_OK := Color("#64daa2")
-const HP_LOW := Color("#ff7a83")
-const ARMOR_BLUE := Color("#6fb7ff")
+const TEXT := Color("#f1ecd9")
+const MUTED := Color("#aaa994")
+const HP_OK := Color("#8ecd82")
+const HP_LOW := Color("#e37d62")
+const ARMOR_BLUE := Color("#81c7bd")
 
 var uid := ""
 var side := "player"
@@ -26,6 +28,14 @@ var _name_label: Label
 var _stats_label: Label
 var _powers_label: Label
 var _status_label: Label
+var _style: StyleBoxFlat
+var _equipment_tab: Button
+var _equipment_popup: PopupPanel
+
+
+func _draw() -> void:
+	if _style != null:
+		draw_style_box(_style, Rect2(Vector2.ZERO, size))
 
 
 func configure(
@@ -40,33 +50,74 @@ func configure(
 	armor = new_armor
 	item = {}
 	statuses = {}
-	custom_minimum_size = Vector2(0, 118)
+	custom_minimum_size = Vector2(0, 100)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_equipment_tab = Button.new()
+	_equipment_tab.focus_mode = Control.FOCUS_NONE
+	_equipment_tab.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_equipment_tab.show_behind_parent = true
+	_equipment_tab.add_theme_font_size_override("font_size", 13)
+	_equipment_tab.add_theme_stylebox_override("normal", UIFactory.flat_style(Color("#344945"), Color("#9ac6b0"), 6, 2, 6, 2))
+	_equipment_tab.add_theme_stylebox_override("hover", UIFactory.flat_style(Color("#48635a"), Color("#e4d39b"), 6, 2, 6, 2))
+	_equipment_tab.pressed.connect(_show_equipment)
+	add_child(_equipment_tab)
+	resized.connect(_place_equipment_tab)
+	_place_equipment_tab()
 	var tint := Color(str(new_card.get("tint", "#75839a")))
-	add_theme_stylebox_override(
-		"panel", UIFactory.flat_style(Color("#101828"), tint, 10, 2, 8, 5)
-	)
+	_style = UIFactory.flat_style(Color("#172621", 0.90), tint, 10, 2, 8, 5)
+	queue_redraw()
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 10
+	row.offset_right = -10
+	row.offset_top = 8
+	row.offset_bottom = -8
+	row.add_theme_constant_override("separation", 10)
+	add_child(row)
+	var portrait := CardIllustration.new()
+	portrait.custom_minimum_size = Vector2(76, 76)
+	portrait.card_type = "monster"
+	portrait.card_name = str(new_card.get("name", "Creature"))
+	portrait.tint = tint
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(portrait)
 	var stack := VBoxContainer.new()
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stack.add_theme_constant_override("separation", 2)
-	_name_label = UIFactory.label(
-		str(new_card.get("name", "Unit")), 14, TEXT, true, HORIZONTAL_ALIGNMENT_CENTER
-	)
+	var display_name := str(new_card.get("name", "")).strip_edges()
+	if display_name.is_empty():
+		display_name = "Card %s" % str(new_card.get("id", "?"))
+	_name_label = UIFactory.label(display_name, 21, TEXT, true, HORIZONTAL_ALIGNMENT_CENTER)
 	_stats_label = UIFactory.label("", 13, TEXT, true, HORIZONTAL_ALIGNMENT_CENTER)
 	_powers_label = UIFactory.label("", 10, tint, false, HORIZONTAL_ALIGNMENT_CENTER)
 	_status_label = UIFactory.label("", 10, MUTED, true, HORIZONTAL_ALIGNMENT_CENTER)
+	for label in [_name_label, _stats_label, _powers_label, _status_label]:
+		label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		label.clip_text = true
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stack.add_child(_name_label)
 	stack.add_child(_stats_label)
 	stack.add_child(_powers_label)
 	stack.add_child(_status_label)
-	add_child(stack)
+	row.add_child(stack)
 	_refresh_labels()
 
 
-## Equip an item: merged power line + armor from the item's durability.
+func _place_equipment_tab() -> void:
+	if _equipment_tab == null:
+		return
+	_equipment_tab.position = Vector2(size.x * 0.10, size.y - 10)
+	_equipment_tab.size = Vector2(size.x * 0.80, 34)
+
+
+## Show the attached card beneath the unit.
 func attach_item(item_card: Dictionary) -> void:
+	if _equipment_popup != null:
+		_equipment_popup.hide()
 	item = item_card
 	_refresh_labels()
 
@@ -103,6 +154,32 @@ func _refresh_labels() -> void:
 	for name in statuses:
 		status_parts.append(str(name).to_upper())
 	_status_label.text = "  ".join(status_parts)
+	_equipment_tab.visible = not item.is_empty()
+	if not item.is_empty():
+		_equipment_tab.text = "▣  %s  ▴" % str(item.get("name", "Equipment"))
+	elif _equipment_popup != null:
+		_equipment_popup.hide()
+
+
+func _show_equipment() -> void:
+	if item.is_empty():
+		return
+	if _equipment_popup != null:
+		_equipment_popup.queue_free()
+	_equipment_popup = PopupPanel.new()
+	add_child(_equipment_popup)
+	var contents := VBoxContainer.new()
+	_equipment_popup.add_child(contents)
+	var preview := CardView.new()
+	preview.custom_minimum_size = Vector2(260, 360)
+	contents.add_child(preview)
+	preview.configure(item, -1, false, true)
+	preview.tooltip_text = ""
+	var close := Button.new()
+	close.text = "Close"
+	close.pressed.connect(_equipment_popup.hide)
+	contents.add_child(close)
+	_equipment_popup.popup_centered()
 
 
 func _merged_power_summary() -> String:
