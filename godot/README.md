@@ -23,9 +23,12 @@ from `data/cards_player.json` + `data/cards_enemy.json`, all visuals are
 code-built.
 
 Controls: click or drag from hand to slot (green target glow) · click a slot
-with a monster to select it, click a second slot to move/swap/stack · **FAST**
-toggles animation speed · **Log** shows the battle log · **Sacrifice** arm-then-
-pick for immolation · **N** (or button) advances a playback beat.
+with a monster to select it, click a second slot to move/swap/stack ·
+**Settings** sets battle speed and toggles sound effects · **Space** ends the
+turn · **F** toggles fast playback · **Sacrifice** arm-then-pick for immolation ·
+**Esc** clears a selection · **N** starts a new training battle and rematches
+from the result screen. After a campaign loss, choose Retry encounter on the
+route map.
 
 ## Commands
 
@@ -67,11 +70,18 @@ godot/
       unit_view.gd          # board monster view: hp, statuses, attached items
       forces_bar.gd         # wipeout meter (forces remaining) per side
       battle_presenter.gd   # command playback -> animations, screen state
+      campaign_menu.gd      # title, opening draft, route map, recruit screens
+      route_map.gd          # animated act route with the ENTER prompt
+      playback_settings.gd  # battle speed + sound toggle dialog
+      sfx.gd                # procedural sound effects (no audio assets)
       ui_factory.gd         # Theme + widget builders (styleboxes, labels, buttons)
   tests/
     test_battle_engine.gd   # rules regression: economy, combat, statuses, powers
     test_content.gd         # loader validation + setup/deck integrity
     test_drag_drop.gd       # UI: configure, drag payload, click-to-move
+    test_campaign_session.gd # opening draft, route, save/reload, retry
+    test_battle_layout.gd   # hand fan fit, hover clearance, route map prompt
+    test_sfx.gd             # synthesized sounds + persisted toggle
 ```
 
 ## Design boundaries
