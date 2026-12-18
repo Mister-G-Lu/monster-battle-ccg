@@ -89,3 +89,42 @@ static func dark_theme() -> Theme:
 	theme.set_stylebox("focus", "CheckButton", StyleBoxEmpty.new())
 	_dark_theme = theme
 	return theme
+
+
+## Faction presentation shared by hand cards, unit panels and equipment.
+## The data's kind_list and tint carry the faction colour (war red, nature
+## green, balance purple, chaos gold, fortune blue, neutral silver).
+const FACTION_COLORS := {
+	"war": Color("#e06c60"),
+	"nature": Color("#58c78a"),
+	"balance": Color("#b48ae0"),
+	"chaos": Color("#e0a458"),
+	"fortune": Color("#5aa7e8"),
+	"all": Color("#9aa7bd"),
+}
+const FACTION_NAMES := {
+	"war": "War",
+	"nature": "Nature",
+	"balance": "Balance",
+	"chaos": "Chaos",
+	"fortune": "Fortune",
+	"all": "Neutral",
+}
+
+
+static func faction_id(card: Dictionary) -> String:
+	var kinds = card.get("kind_list", [])
+	if kinds is Array and not kinds.is_empty():
+		return str(kinds[0])
+	return "all"
+
+
+static func faction_name(card: Dictionary) -> String:
+	return str(FACTION_NAMES.get(faction_id(card), "Neutral"))
+
+
+static func faction_color(card: Dictionary) -> Color:
+	var raw := str(card.get("tint", ""))
+	if not raw.is_empty():
+		return Color(raw)
+	return Color(FACTION_COLORS.get(faction_id(card), Color("#9aa7bd")))

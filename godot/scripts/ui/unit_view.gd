@@ -33,15 +33,16 @@ var _status_label: Label
 var _hp_bar: ProgressBar
 var _style: StyleBoxFlat
 var _side_color := SIDE_PLAYER
+var _faction_color := SIDE_PLAYER
 var _equipment_tab: Button
 var _equipment_popup: PopupPanel
 
 
 func _draw() -> void:
+	# The whole border is the creature's faction colour; board half (top row
+	# for the opponent, bottom row for the player) tells the sides apart.
 	if _style != null:
 		draw_style_box(_style, Rect2(Vector2.ZERO, size))
-		# Side-coloured spine so player and enemy units read at a glance.
-		draw_rect(Rect2(0, 16, 4, maxf(0.0, size.y - 32)), _side_color)
 
 
 func configure(
@@ -57,6 +58,7 @@ func configure(
 	item = {}
 	statuses = {}
 	_side_color = SIDE_PLAYER if side == "player" else SIDE_ENEMY
+	_faction_color = UIFactory.faction_color(new_card)
 	custom_minimum_size = Vector2(0, 100)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -65,17 +67,16 @@ func configure(
 	_equipment_tab.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_equipment_tab.show_behind_parent = true
 	_equipment_tab.add_theme_font_size_override("font_size", 13)
-	_equipment_tab.add_theme_stylebox_override("normal", UIFactory.flat_style(Color("#344945"), Color("#9ac6b0"), 6, 2, 6, 2))
-	_equipment_tab.add_theme_stylebox_override("hover", UIFactory.flat_style(Color("#48635a"), Color("#e4d39b"), 6, 2, 6, 2))
-	_equipment_tab.add_theme_stylebox_override("pressed", UIFactory.flat_style(Color("#2a3d38"), Color("#e4d39b"), 6, 2, 6, 2))
+	_style_equipment_tab(_side_color)
 	_equipment_tab.add_theme_color_override("font_color", TEXT)
 	_equipment_tab.add_theme_color_override("font_hover_color", Color("#fff3d6"))
 	_equipment_tab.pressed.connect(_show_equipment)
 	add_child(_equipment_tab)
 	resized.connect(_place_equipment_tab)
 	_place_equipment_tab()
-	var tint := Color(str(new_card.get("tint", "#75839a")))
-	_style = UIFactory.flat_style(Color("#172621", 0.92), tint.lerp(_side_color, 0.5), 10, 2, 8, 5)
+	var tint := _faction_color
+	# Full faction-coloured border so every unit reads at a glance.
+	_style = UIFactory.flat_style(Color("#172621", 0.94), tint, 10, 3, 8, 5)
 	queue_redraw()
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -171,7 +172,10 @@ func _refresh_labels() -> void:
 		_hp_bar.max_value = maxi(1, max_hp)
 		_hp_bar.value = clampi(hp, 0, max_hp)
 		_hp_bar.add_theme_stylebox_override("fill", UIFactory.flat_style(hp_color, hp_color, 4, 1, 0, 0))
-	_powers_label.text = _merged_power_summary()
+	var summary := _merged_power_summary()
+	var faction_tag := UIFactory.faction_name(card).to_upper()
+	_powers_label.text = faction_tag if summary == "NO POWERS" else "%s  ·  %s" % [faction_tag, summary]
+	_powers_label.add_theme_color_override("font_color", _faction_color.lightened(0.14))
 	var status_parts: Array[String] = []
 	for name in statuses:
 		status_parts.append(str(name).to_upper())
@@ -179,9 +183,21 @@ func _refresh_labels() -> void:
 	_equipment_tab.visible = not item.is_empty()
 	if not item.is_empty():
 		_equipment_tab.text = "▣  %s  ▴" % str(item.get("name", "Equipment"))
-	elif _equipment_popup != null:
-		_equipment_popup.hide()
+		_style_equipment_tab(UIFactory.faction_color(item))
+	else:
+		_style_equipment_tab(_side_color)
+		if _equipment_popup != null:
+			_equipment_popup.hide()
 	queue_redraw()
+
+
+## Attached equipment shows its own faction colour so mixed-faction gear is clear.
+func _style_equipment_tab(color: Color) -> void:
+	if _equipment_tab == null:
+		return
+	_equipment_tab.add_theme_stylebox_override("normal", UIFactory.flat_style(color.darkened(0.62), color.lightened(0.08), 6, 2, 6, 2))
+	_equipment_tab.add_theme_stylebox_override("hover", UIFactory.flat_style(color.darkened(0.45), Color("#e4d39b"), 6, 2, 6, 2))
+	_equipment_tab.add_theme_stylebox_override("pressed", UIFactory.flat_style(color.darkened(0.7), Color("#e4d39b"), 6, 2, 6, 2))
 
 
 func _show_equipment() -> void:
