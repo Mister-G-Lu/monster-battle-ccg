@@ -251,8 +251,8 @@ func test_start_emits_init_round_prep_and_deals_hands() -> void:
 		names.append(str(command.cmd))
 	assert_eq(names, ["cmd_battle_start", "cmd_battle_init", "cmd_battle_round", "cmd_battle_prepa"])
 	assert_eq(engine.round, 1)
-	assert_eq(engine.own.cur_crystal, 1)
-	assert_eq(engine.enemy.cur_crystal, 1)
+	assert_eq(engine.own.cur_crystal, 3)
+	assert_eq(engine.enemy.cur_crystal, 3)
 	# Initial hand: positions 0/1 monsters, 2/3 items.
 	assert_eq(str(engine.own.get_hand_card(0).type), "monster")
 	assert_eq(str(engine.own.get_hand_card(1).type), "monster")
@@ -443,6 +443,35 @@ func test_equip_without_target_fails() -> void:
 	)
 
 
+func test_equipment_replaces_previous_item_and_cannot_target_enemy() -> void:
+	var engine := _engine()
+	engine.own.cur_crystal = 9
+	_place(engine, "player", "brute", 0)
+	_place(engine, "enemy", "brute2", 0)
+	_give(engine, "player", "sword", 0)
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}), "equip_target_card_is_null")
+	assert_null(engine.enemy.get_battle_card(0).item)
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0}), "")
+	_give(engine, "player", "coat", 1)
+	assert_eq(engine.handle_move({"src_pos": 1, "is_enemy": false, "target_pos": 0}), "")
+	var slot = engine.own.get_battle_card(0)
+	assert_eq(str(slot.item.id), "coat")
+	assert_eq(slot.cur_ad, 2)
+	assert_eq(slot.get_melee_strength(), 2)
+
+
+func test_armor_absorbs_physical_damage_and_breaks() -> void:
+	var engine := _engine()
+	_place(engine, "player", "brute", 0)
+	var slot = engine.own.get_battle_card(0)
+	slot.set_item(engine.cards["coat"].duplicate(true))
+	var hp_before: int = slot.cur_hp
+	engine._damage_slot(slot, 3, [], null, "melee")
+	assert_eq(slot.cur_hp, hp_before - 1)
+	assert_eq(slot.cur_ad, 0)
+	assert_null(slot.item)
+
+
 # ----------------------------------------------------------------- consumes
 
 func test_damage_consume_hits_enemy_and_can_kill() -> void:
@@ -559,8 +588,119 @@ func test_destroy_consume_removes_armor() -> void:
 
 # ------------------------------------------------------------------- combat
 
+func test_attack_phases_alternate_with_preparation() -> void:
+	var engine := _engine()
+	_neutralize_enemy_turn(engine)
+	_give(engine, "player", "tank", 0)
+	_give(engine, "enemy", "brute2", 0)
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0}), "")
+	engine.take_commands()
+	assert_eq(engine.handle_attack(), "")
+	var opening: Array = []
+	for command in engine.take_commands():
+		if command.cmd in ["cmd_battle_prepa", "cmd_battle_phase"]:
+			opening.append([command.cmd, command.data.user_id])
+	assert_eq(opening, [
+		["cmd_battle_prepa", "enemy"], ["cmd_battle_phase", "enemy"],
+		["cmd_battle_prepa", engine.own.user_id]
+	])
+	assert_eq(engine.handle_attack(), "")
+	var following: Array = []
+	for command in engine.take_commands():
+		if command.cmd in ["cmd_battle_prepa", "cmd_battle_phase"]:
+			following.append([command.cmd, command.data.user_id])
+	assert_eq(following, [
+		["cmd_battle_phase", engine.own.user_id], ["cmd_battle_prepa", "enemy"],
+		["cmd_battle_phase", "enemy"], ["cmd_battle_prepa", engine.own.user_id]
+	])
+
+
+func test_entangle_lasts_until_the_affected_units_attack_phase() -> void:
+	var engine := _engine()
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "brute", 0)
+	_place(engine, "enemy", "tank2", 0)
+	_strip_attack(engine, "enemy", 0)
+	engine.own.get_battle_card(0).set_status(Model.ST_ENTANGLED, 1, 1)
+	assert_eq(engine.handle_attack(), "")
+	assert_true(engine.own.get_battle_card(0).can_attack() == false)
+	assert_eq(engine.handle_attack(), "")
+	assert_eq(engine.enemy.get_battle_card(0).cur_hp, 5)
+	assert_true(engine.own.get_battle_card(0).can_attack())
+
+
+func test_final_combat_is_presented_before_the_result() -> void:
+	var engine := _engine()
+	engine.round = 2
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "brute", 0)
+	_place(engine, "enemy", "brute2", 0)
+	engine.enemy.get_battle_card(0).cur_hp = 1
+	assert_eq(engine.handle_attack(), "")
+	var commands := engine.take_commands()
+	var attack_index := -1
+	var result_index := -1
+	for i in range(commands.size()):
+		if commands[i].cmd == "cmd_battle_attack":
+			attack_index = i
+		elif commands[i].cmd == "cmd_battle_over":
+			result_index = i
+	assert_true(attack_index >= 0)
+	assert_true(result_index > attack_index)
+
+
+func test_rally_does_not_grant_missing_attack_types() -> void:
+	var engine := _engine()
+	_place(engine, "player", "brute", 0)
+	_place(engine, "player", "archer", 1)
+	_place(engine, "player", "banner", 2)
+	for slot in engine.own.battle_slot:
+		slot.set_status(Model.ST_RALLIED, 1, 1)
+	assert_eq(engine.own.get_battle_card(0).get_melee_strength(), 3)
+	assert_eq(engine.own.get_battle_card(0).get_ranged_strength(), 0)
+	assert_eq(engine.own.get_battle_card(1).get_ranged_strength(), 3)
+	assert_eq(engine.own.get_battle_card(1).get_melee_strength(), 0)
+	assert_eq(engine.own.get_battle_card(2).get_melee_strength(), 0)
+	assert_eq(engine.own.get_battle_card(2).get_ranged_strength(), 0)
+
+
+func test_playability_excludes_incompatible_equipment_and_immune_targets() -> void:
+	var engine := _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "sword", 0)  # kind 2
+	_give(engine, "player", "bolt", 1)
+	_place(engine, "player", "brute2", 0)  # kind 64
+	_place(engine, "enemy", "guarded", 0)
+	assert_false(engine.can_play(0))
+	assert_false(engine.can_play(1))
+	assert_eq(engine.get_place_slots(0).own.size(), 0)
+	assert_eq(engine.get_place_slots(1).enemy.size(), 0)
+
+
+func test_newly_deployed_units_attack_in_the_same_round() -> void:
+	var engine := _engine()
+	_neutralize_enemy_turn(engine)
+	_give(engine, "player", "tank", 0)
+	_give(engine, "enemy", "brute2", 0)
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0}), "")
+	assert_eq(engine.handle_attack(), "")
+	var player_slot = engine.own.get_battle_card(0)
+	var enemy_slot = engine.enemy.get_battle_card(0)
+	assert_not_null(player_slot)
+	assert_not_null(enemy_slot)
+	if player_slot != null and enemy_slot != null:
+		assert_eq(enemy_slot.cur_hp, 4, "Opening player deployment waits for the player's attack phase")
+		assert_eq(player_slot.cur_hp, 3, "New enemy unit attacks immediately")
+	assert_eq(engine.round, 2)
+	_give(engine, "player", "brute", 0)
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0}), "")
+	assert_eq(engine.handle_attack(), "")
+	assert_eq(engine.enemy.get_battle_card(0).cur_hp, 2, "New player unit attacks during its next attack phase")
+
+
 func test_combat_player_front_melee_trades_with_enemy_front() -> void:
 	var engine := _engine()
+	engine.round = 2
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "brute", 0)  # melee 2
 	_place(engine, "enemy", "tank2", 0)  # melee 1, hp 5
@@ -571,12 +711,13 @@ func test_combat_player_front_melee_trades_with_enemy_front() -> void:
 	assert_not_null(player_slot)
 	assert_eq(enemy_slot.cur_hp, 3)  # took the brute's melee 2
 	assert_eq(player_slot.cur_hp, 3)  # traded back for 1
-	assert_eq(engine.round, 2)
-	assert_eq(engine.own.cur_crystal, 2)  # +1 round crystal
+	assert_eq(engine.round, 3)
+	assert_eq(engine.own.cur_crystal, 4)  # +1 round crystal
 
 
 func test_ranged_back_row_hits_the_diagonal_slot() -> void:
 	var engine := _engine()
+	engine.round = 2
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "brute", 0)
 	_place(engine, "player", "archer", 1)  # ranged, back row
@@ -595,6 +736,7 @@ func test_ranged_back_row_hits_the_diagonal_slot() -> void:
 
 func test_magic_prefers_the_opposite_slot_then_front() -> void:
 	var engine := _engine()
+	engine.round = 2
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "wizard", 1)  # magic from the back row
 	_place(engine, "enemy", "brute2", 0)  # nothing opposite slot 1
@@ -607,6 +749,7 @@ func test_magic_prefers_the_opposite_slot_then_front() -> void:
 
 func test_attack_with_no_blocker_whiffs_in_deck_wipeout_mode() -> void:
 	var engine := _engine()
+	engine.round = 2
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "brute", 0)
 	engine.enemy.monster_card = [
@@ -620,6 +763,7 @@ func test_attack_with_no_blocker_whiffs_in_deck_wipeout_mode() -> void:
 
 func test_thorns_react_to_melee() -> void:
 	var engine := _engine()
+	engine.round = 2
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "brute", 0)  # melee 2, hp 4
 	_place(engine, "enemy", "spiker", 0)  # thorns 2
@@ -632,6 +776,7 @@ func test_thorns_react_to_melee() -> void:
 
 func test_counter_strikes_back_on_half_the_melee_hits() -> void:
 	var engine := _engine()
+	engine.round = 2
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "brute", 0)  # melee 2, hp 4
 	_place(engine, "enemy", "brawler", 0)  # counter 2
@@ -656,6 +801,7 @@ func test_counter_strikes_back_on_half_the_melee_hits() -> void:
 
 func test_shield_reduces_incoming_melee() -> void:
 	var engine := _engine()
+	engine.round = 2
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "brute", 0)  # melee 2
 	_place(engine, "enemy", "warden", 0)  # shield 1, hp 4
@@ -668,6 +814,7 @@ func test_shield_reduces_incoming_melee() -> void:
 
 func test_reach_lets_back_row_melee_strike_and_thrash_follows_up() -> void:
 	var engine := _engine()
+	engine.round = 2
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "lancer", 1)  # melee 2 + reach + thrash, back row
 	_place(engine, "enemy", "tank2", 0)  # front blocker, hp 5
@@ -685,6 +832,7 @@ func test_reach_lets_back_row_melee_strike_and_thrash_follows_up() -> void:
 
 func test_aggro_redirects_ranged_fire() -> void:
 	var engine := _engine()
+	engine.round = 2
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "archer", 1)  # ranged 2, diagonal = enemy slot 2
 	_place(engine, "enemy", "bulwark", 0)  # aggro taunt in front
@@ -702,6 +850,7 @@ func test_aggro_redirects_ranged_fire() -> void:
 
 func test_regenerate_survives_one_lethal_blow() -> void:
 	var engine := _engine()
+	engine.round = 2
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "brute", 0)  # melee 2
 	_place(engine, "enemy", "phoenix", 0)  # hp 2, regenerate
@@ -717,6 +866,7 @@ func test_regenerate_survives_one_lethal_blow() -> void:
 
 func test_drain_crystal_pays_the_killer() -> void:
 	var engine := _engine()
+	engine.round = 2
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "leech", 0)  # melee 2 + drain_crystal
 	_place(engine, "enemy", "brute2", 0)
@@ -730,6 +880,7 @@ func test_drain_crystal_pays_the_killer() -> void:
 
 func test_disease_lands_on_physical_hits() -> void:
 	var engine := _engine()
+	engine.round = 2
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "plaguebearer", 0)
 	_place(engine, "enemy", "tank2", 0)
@@ -742,6 +893,7 @@ func test_disease_lands_on_physical_hits() -> void:
 
 func test_rally_and_demoralize_auras_apply_at_combat_start() -> void:
 	var engine := _engine()
+	engine.round = 2
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "brute", 0)
 	_place(engine, "player", "banner", 1)  # rally 1 aura
@@ -805,15 +957,16 @@ func test_enemy_ai_deploys_and_heals_on_its_turn() -> void:
 	_place(engine, "enemy", "spiker", 0)
 	engine.enemy.get_battle_card(0).cur_hp = 1
 	assert_eq(engine.handle_attack(), "")
-	var spiker = engine.enemy.get_battle_card(0)
-	if spiker != null:
-		assert_true(spiker.cur_hp > 1, "AI should heal its wounded unit")
 	var deployed := false
-	for pos in range(1, 3):
+	var healed := false
+	for pos in range(3):
 		var slot = engine.enemy.get_battle_card(pos)
 		if slot != null and str(slot.monster.id) == "brute2":
 			deployed = true
-	assert_true(deployed, "AI should deploy an affordable monster to the first open slot")
+		if slot != null and str(slot.monster.id) == "spiker":
+			healed = slot.cur_hp > 1
+	assert_true(healed, "AI should heal its wounded unit")
+	assert_true(deployed, "AI should deploy an affordable monster")
 
 
 func test_ai_sacrifices_unaffordable_cards_for_crystal() -> void:
@@ -829,6 +982,75 @@ func test_ai_sacrifices_unaffordable_cards_for_crystal() -> void:
 	assert_eq(engine.handle_attack(), "")
 	# storm costs 2 > 0 crystal: sacrificed for consume immolation (+1).
 	assert_true(engine.enemy.cur_crystal > crystal_before)
+
+
+func test_ai_sacrifices_at_most_once_per_prep() -> void:
+	var engine := _engine()
+	engine.enemy.cur_crystal = 0
+	engine.enemy.is_sacrifice = true
+	engine.enemy.hand_card = [null, null, null, null]
+	_give(engine, "enemy", "brute2", 0)
+	_give(engine, "enemy", "lancer", 1)
+	_give(engine, "enemy", "tank2", 2)
+	engine._ai_do_prep()
+	var sacrifices := 0
+	for command in engine.take_commands():
+		if str(command.cmd) == "cmd_battle_discard":
+			sacrifices += 1
+	assert_eq(sacrifices, 1)
+	assert_false(engine.enemy.is_sacrifice)
+
+
+func test_tutorial_enemy_opening_deploy_limit_applies_only_once() -> void:
+	var engine := _engine()
+	_neutralize_enemy_turn(engine)
+	engine.opts["enemy_opening_deploy_limit"] = 1
+	engine.enemy.cur_crystal = 9
+	_give(engine, "enemy", "brute2", 0)
+	_give(engine, "enemy", "tank2", 1)
+	_give(engine, "enemy", "spiker", 2)
+	engine._ai_do_prep()
+	assert_eq(engine.enemy.get_cur_monster_slot_pos(), 1)
+	engine.round = 2
+	engine.enemy.is_sacrifice = true
+	engine._ai_do_prep()
+	assert_eq(engine.enemy.get_cur_monster_slot_pos(), -1)
+
+
+func test_ai_places_melee_front_and_ranged_behind() -> void:
+	var engine := _engine()
+	engine.enemy.battle_slot = [null, null, null]
+	engine.enemy.hand_card = [null, null, null, null]
+	_give(engine, "enemy", "brute2", 0)
+	var action := engine._ai_best_action(engine.enemy, 9)
+	assert_eq(int(action.pos), 0)
+	_place(engine, "enemy", "brute2", 0)
+	_give(engine, "enemy", "archer", 0)
+	action = engine._ai_best_action(engine.enemy, 9)
+	assert_eq(int(action.pos), 1)
+
+
+func test_ai_uses_damage_spell_on_opponent() -> void:
+	var engine := _engine()
+	engine.enemy.hand_card = [null, null, null, null]
+	_give(engine, "enemy", "bolt", 0)
+	_place(engine, "player", "brute", 0)
+	engine.own.get_battle_card(0).cur_hp = 2
+	var action := engine._ai_best_action(engine.enemy, 9)
+	assert_eq(str(action.type), "consume")
+	assert_eq(str(action.side), "enemy")
+	assert_eq(int(action.pos), 0)
+
+
+func test_ai_values_healing_even_when_current_hp_exceeds_heal_amount() -> void:
+	var engine := _engine()
+	engine.enemy.hand_card = [null, null, null, null]
+	_give(engine, "enemy", "potion", 0)
+	_place(engine, "enemy", "tank2", 0)
+	engine.enemy.get_battle_card(0).cur_hp = 3
+	var action := engine._ai_best_action(engine.enemy, 9)
+	assert_eq(str(action.type), "consume")
+	assert_eq(str(action.side), "own")
 
 
 # ------------------------------------------------------- scripted encounter

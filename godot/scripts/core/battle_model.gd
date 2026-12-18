@@ -87,6 +87,20 @@ class Actor:
 				total += 1
 		return total
 
+	## Equipment still available or attached to a deployed monster.
+	func get_equipment_total() -> int:
+		var total := 0
+		for card in hand_card:
+			if card is Dictionary and str(card.get("type", "")) in ["equip", "armor"]:
+				total += 1
+		for card in item_card:
+			if card is Dictionary and str(card.get("type", "")) in ["equip", "armor"]:
+				total += 1
+		for slot in battle_slot:
+			if slot != null and slot.item != null and str(slot.item.get("type", "")) in ["equip", "armor"]:
+				total += 1
+		return total
+
 	## First empty battle slot (0..2), or -1 when the board is full.
 	func get_cur_monster_slot_pos() -> int:
 		for i in range(battle_slot.size()):
@@ -163,6 +177,8 @@ class Slot:
 	## Melee attack strength (rally/demoralize/charge adjust it).
 	func get_melee_strength() -> int:
 		var value := get_power_value("melee")
+		if value <= 0:
+			return 0
 		value += get_status_value("rallied")
 		value -= get_status_value("demoralized")
 		value += get_status_value("charged")
@@ -170,6 +186,8 @@ class Slot:
 
 	func get_ranged_strength() -> int:
 		var value := get_power_value("ranged")
+		if value <= 0:
+			return 0
 		value += get_status_value("rallied")
 		value -= get_status_value("demoralized")
 		value += get_status_value("charged")
