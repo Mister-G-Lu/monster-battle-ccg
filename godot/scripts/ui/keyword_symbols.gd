@@ -317,8 +317,6 @@ static func merge_powers(card: Dictionary, item: Dictionary = {}) -> Array:
 	var order: Array[String] = []
 	var totals: Dictionary = {}
 	for source in [card, item]:
-		if not source is Dictionary:
-			continue
 		for power in source.get("power_list", []):
 			if not power is Dictionary:
 				continue

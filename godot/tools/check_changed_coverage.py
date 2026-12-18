@@ -5,7 +5,9 @@ Usage (from the repo root, after a GUT run with GUTCheck enabled):
     python3 godot/tools/check_changed_coverage.py [--base COMMIT] [--threshold 80]
 
 The default base is the commit before the keyword-symbol feature. Pass
---base to measure a different change set.
+--base (or set COVERAGE_BASE for `make godot-coverage`) to measure a
+different change set. Every changed file with added lines must have an LCOV
+record, and each changed file plus the total must meet the threshold.
 """
 
 import argparse
@@ -53,13 +55,29 @@ def changed_lines(root, base, paths):
                 count = int(match.group(2) or 1)
                 for number in range(start, start + count):
                     added[current].add(number)
+    # Untracked .gd files are not in git diff; treat every line as changed so
+    # a new script without coverage cannot pass silently.
+    untracked = subprocess.check_output(
+        ["git", "ls-files", "--others", "--exclude-standard", "--", paths],
+        cwd=root,
+        text=True,
+    )
+    for relative in untracked.splitlines():
+        if not relative.endswith(".gd"):
+            continue
+        full_path = os.path.join(root, relative)
+        if not os.path.exists(full_path):
+            continue
+        with open(full_path, encoding="utf-8", errors="ignore") as handle:
+            line_count = sum(1 for _ in handle)
+        added[relative].update(range(1, line_count + 1))
     return added
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", default="aafcaaf", help="Git commit to diff against")
-    parser.add_argument("--threshold", type=float, default=80.0, help="Minimum changed-line coverage percent")
+    parser.add_argument("--threshold", type=float, default=80.0, help="Minimum coverage percent")
     parser.add_argument("--lcov", default="godot/coverage.lcov", help="Path to the LCOV report")
     parser.add_argument("--paths", default="godot/scripts", help="Git paths to measure")
     args = parser.parse_args()
@@ -78,9 +96,16 @@ def main():
     coverage = parse_lcov(lcov_path)
     total = 0
     hit = 0
+    failures = []
     for path in sorted(added):
         lines = added[path]
-        file_coverage = coverage.get(path, {})
+        if not lines:
+            continue
+        if path not in coverage:
+            failures.append(f"{path}: changed file has no coverage record (not instrumented?)")
+            print(failures[-1])
+            continue
+        file_coverage = coverage[path]
         executable = [line for line in sorted(lines) if line in file_coverage]
         covered = [line for line in executable if file_coverage[line] > 0]
         total += len(executable)
@@ -91,13 +116,20 @@ def main():
             missed = [line for line in executable if file_coverage[line] == 0]
             if missed:
                 print(f"  missed: {missed}")
+            if percent < args.threshold:
+                failures.append(f"{path}: {percent:.1f}% is below target {args.threshold:.1f}%")
 
-    if total == 0:
+    if total == 0 and not failures:
         print("No changed executable lines found.")
         return 0
-    percent = 100.0 * hit / total
-    print(f"Changed-line coverage: {hit}/{total} = {percent:.1f}% (target {args.threshold:.1f}%)")
-    return 0 if percent >= args.threshold else 1
+    if total > 0:
+        percent = 100.0 * hit / total
+        print(f"Changed-line coverage: {hit}/{total} = {percent:.1f}% (target {args.threshold:.1f}%)")
+        if percent < args.threshold:
+            failures.append(f"total changed-line coverage {percent:.1f}% is below target {args.threshold:.1f}%")
+    for failure in failures:
+        print(f"FAIL: {failure}", file=sys.stderr)
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":

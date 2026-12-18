@@ -25,9 +25,10 @@ web-ui:
 		(cd web && node tests/bridge_recruit.mjs && node tests/dist_boot.mjs); \
 	else echo "SKIP web UI tests (no node)"; fi
 
+COVERAGE_BASE ?= aafcaaf
+
 godot-test:
 	godot --headless --path godot -s res://addons/gut/gut_cmdln.gd -gexit
 
-godot-coverage:
-	godot --headless --path godot -s res://addons/gut/gut_cmdln.gd -gexit
-	python3 godot/tools/check_changed_coverage.py
+godot-coverage: godot-test
+	python3 godot/tools/check_changed_coverage.py --base $(COVERAGE_BASE)

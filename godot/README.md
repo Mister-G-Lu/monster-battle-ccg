@@ -73,7 +73,7 @@ make godot-coverage
 gdparse godot/scripts/**/*.gd godot/tests/*.gd
 ```
 
-CI runs the same headless test suite via `.github/workflows/godot-test.yml`.
+CI runs the same headless test suite and the changed-line coverage check via `.github/workflows/godot-test.yml`.
 
 ## Layout
 
@@ -88,6 +88,7 @@ godot/
   tools/card_overrides.json # hand-curated pool/stat escapes for the exporter
   tools/generate_menu_art.py   # title landscape -> art/shadow_road_title.svg
   tools/generate_battle_art.py # battle clearing -> art/forest_arena.svg
+  tools/check_changed_coverage.py # 80% changed-line coverage check from coverage.lcov
   scripts/
     main.gd                 # bootstraps the UI in code and wires input to the engine
     core/
@@ -126,7 +127,6 @@ godot/
     test_keyword_symbols.gd # keyword symbols, explanations, popup, unit panel
     test_keyword_ui_wiring.gd # hand/draft right-click popup wiring
     support_draw_probe.gd   # test helper that draws every keyword symbol
-  tools/check_changed_coverage.py # 80% changed-line coverage check from coverage.lcov
 ```
 
 Coverage: `.gutcheck.json` instruments `scripts/core/` plus the keyword UI
@@ -134,7 +134,8 @@ files (`keyword_symbols.gd`, `keyword_icon.gd`, `keyword_strip.gd`,
 `card_detail_popup.gd`, `card_view.gd`, `unit_view.gd`, `campaign_menu.gd`,
 `main.gd`) and enforces an 80% line gate. `make godot-coverage` also runs
 `tools/check_changed_coverage.py` to check that at least 80% of changed
-executable lines are covered.
+executable lines are covered in every changed file and in total. Override the
+comparison base with `make godot-coverage COVERAGE_BASE=<commit>`.
 
 ## Design boundaries
 

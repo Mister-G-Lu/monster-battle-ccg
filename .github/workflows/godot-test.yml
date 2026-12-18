@@ -12,6 +12,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Cache Godot binary
         id: cache-godot
@@ -74,3 +76,11 @@ jobs:
             echo "::error::GUT run exited with code $EXIT"
           fi
           exit "$EXIT"
+
+      - name: Check changed-line coverage
+        run: |
+          set -euo pipefail
+          BASE="${{ github.event.pull_request.base.sha }}"
+          if [ -z "$BASE" ]; then BASE="${{ github.event.before }}"; fi
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then BASE="aafcaaf"; fi
+          python3 godot/tools/check_changed_coverage.py --base "$BASE"
