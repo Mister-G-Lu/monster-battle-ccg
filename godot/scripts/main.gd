@@ -63,6 +63,8 @@ var frames := {"player": [], "enemy": []}
 var hand_host: Control
 var campaign_battle := false
 var result_shown := false
+## Action-error popups are development aids; release builds keep only the sound.
+var show_action_errors := OS.is_debug_build()
 var _hover_tweens: Dictionary = {}
 var _result_overlay: Control = null
 var _result_title := ""
@@ -789,17 +791,26 @@ static func error_message(code: String) -> String:
 	return message
 
 
+## Action errors are a development aid. Release builds keep the error sound
+## and skip the popup, so the game does not lecture players about misses.
 func _show_error(code: String) -> void:
 	Sfx.play(self, "error", -4.0)
+	if not show_action_errors:
+		return
+	var popup := _make_error_popup(code)
+	add_child(popup)
+	popup.popup_centered(Vector2i(420, 170))
+
+
+func _make_error_popup(code: String) -> AcceptDialog:
 	var popup := AcceptDialog.new()
 	popup.theme = UIFactory.dark_theme()
 	popup.title = "Action not available"
 	popup.dialog_text = error_message(code)
-	add_child(popup)
-	popup.popup_centered(Vector2i(420, 170))
 	popup.confirmed.connect(popup.queue_free)
 	popup.canceled.connect(popup.queue_free)
 	popup.close_requested.connect(popup.queue_free)
+	return popup
 
 
 func _build_error_screen() -> void:
