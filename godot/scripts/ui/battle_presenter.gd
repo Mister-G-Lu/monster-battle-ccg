@@ -41,6 +41,7 @@ var forces := {"player": null, "enemy": null}
 var piles_label := {"player": null, "enemy": null}
 var round_label: Label = null
 var status_label: Label = null
+var enemy_info_label: Label = null
 var log_box: VBoxContainer = null
 var banner_host: Control = null
 
@@ -123,6 +124,7 @@ func _drain() -> void:
 	while not _queue.is_empty():
 		var cmd: Dictionary = _queue.pop_front()
 		await _play_command(cmd)
+	_playing = false
 	busy = false
 	_sync_from_engine()
 	playback_finished.emit()
@@ -181,7 +183,7 @@ func set_status(text_value: String) -> void:
 func _log(line: String) -> void:
 	if log_box == null:
 		return
-	var label := UIFactory.label(line, 11, MUTED)
+	var label := UIFactory.label(line, 9, MUTED)
 	log_box.add_child(label)
 	log_box.move_child(label, 0)
 	while log_box.get_child_count() > 8:
@@ -204,6 +206,10 @@ func _play_command(cmd: Dictionary) -> void:
 			_apply_round(data)
 		"cmd_battle_prepa":
 			await _apply_prepa(data)
+		"cmd_battle_phase":
+			var player_attack := _side_of(str(data.get("user_id", ""))) == "player"
+			set_status("Your creatures attack." if player_attack else "Enemy creatures attack.")
+			await _show_banner("YOUR ATTACK" if player_attack else "ENEMY ATTACK", C_BLUE if player_attack else C_RED, 0.15)
 		"cmd_battle_move":
 			await _apply_move(data)
 		"cmd_battle_discard":
@@ -241,7 +247,7 @@ func _apply_init(data: Dictionary) -> void:
 			if card is Dictionary and str(card.get("type", "")) == "monster":
 				total += 1
 		totals[side] = total
-		crystals[side] = 1
+		crystals[side] = BattleEngine.STARTING_CRYSTALS
 	_render_piles("player")
 	_render_piles("enemy")
 	_render_forces("player")
@@ -264,7 +270,10 @@ func _apply_prepa(data: Dictionary) -> void:
 	crystals[side] = int(data.get("sync_crystal", crystals[side]))
 	_render_crystals()
 	if side == "player":
-		set_status("YOUR TURN — deploy, equip, sacrifice, or end the turn.")
+		if engine.round == 1:
+			set_status("Deploy or equip, then end the turn. The enemy attacks first.")
+		else:
+			set_status("Play cards, then end the turn to auto-attack.")
 		_log("— Your turn · %d crystal —" % crystals["player"])
 		await _show_banner("YOUR TURN", C_BLUE, 0.15)
 	else:
@@ -308,7 +317,7 @@ func _animate_deploy(
 	if src_side == "player" and src_pos >= 0 and src_pos < 4:
 		# The hand card flies from its button into the slot frame.
 		var unit := _spawn_unit(desc_side, target_pos, played, int(played.get("hp", 1)), 0, null)
-		unit.position = _hand_center(src_pos) - unit.custom_minimum_size * 0.5
+		unit.position = _hand_center(src_pos) - unit.size * 0.5
 		await _tween_to(unit, _unit_origin(desc_side, target_pos), 0.22)
 	else:
 		# Enemy deploys drop in from above the enemy row.
@@ -350,6 +359,8 @@ func _animate_attach(
 
 func _apply_discard(data: Dictionary) -> void:
 	var src_side := _side_of(str(data.get("src_user_id", "")))
+	if src_side == "player":
+		set_status("YOUR TURN — sacrifice complete")
 	crystals[src_side] = int(data.get("sync_crystal", crystals[src_side]))
 	_render_crystals()
 	for info in data.get("discard_info_list", []):
@@ -428,6 +439,11 @@ func _play_anim(event: Dictionary) -> void:
 	var power := str(event.get("power_name", ""))
 	var attacker = _unit_of(event.get("src_user_id", ""), int(event.get("src_pos", -1)))
 	var target = _unit_of(event.get("tar_user_id", ""), int(event.get("tar_pos", -1)))
+	if power in ["melee", "ranged", "magic", "heal", "heal_all", "damage", "damage_all"]:
+		var cue_at := _event_position(event)
+		if attacker != null:
+			cue_at = board_layer.get_global_transform().affine_inverse() * attacker.get_global_rect().get_center()
+		_action_cue(cue_at, power, int(event.get("value", 0)))
 	if attacker != null and target != null and power in ["melee", "ranged", "magic"]:
 		_log(
 			"%s → %s · %s %d"
@@ -496,6 +512,8 @@ func _apply_armor(event: Dictionary) -> void:
 	var unit = units[side][pos]
 	if unit != null:
 		unit.set_armor(unit.armor + value)
+		if unit.armor <= 0:
+			unit.detach_item()
 	_spawn_number(_event_position(event), "%+d ARMOR" % value, C_BLUE)
 
 
@@ -676,9 +694,7 @@ func _spawn_unit(side: String, pos: int, card: Dictionary, hp: int, armor: int, 
 	if item is Dictionary:
 		unit.attach_item(item)
 	var frame: Control = frames[side][pos]
-	unit.custom_minimum_size = Vector2(
-		maxf(120.0, frame.size.x - 10.0), maxf(110.0, frame.size.y - 8.0)
-	)
+	unit.size = _unit_size(frame)
 	unit.position = _unit_origin(side, pos)
 	units[side][pos] = unit
 	return unit
@@ -726,11 +742,11 @@ func _lunge(attacker, target) -> void:
 	var from: Vector2 = attacker.position
 	var delta: Vector2 = target.position - from
 	var direction := delta.normalized() if delta.length() > 1.0 else Vector2.RIGHT
-	var offset := direction * minf(34.0, delta.length() * 0.3)
+	var offset := direction * minf(70.0, delta.length() * 0.4)
 	attacker.z_index = 4
 	var tw := create_tween()
-	tw.tween_property(attacker, "position", from + offset, _dur(0.09)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(attacker, "position", from, _dur(0.07)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(attacker, "position", from + offset, _dur(0.16)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(attacker, "position", from, _dur(0.12)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await tw.finished
 	attacker.z_index = 0
 
@@ -741,14 +757,14 @@ func _projectile(attacker, target, color: Color) -> void:
 	_flash(attacker, color, 0.08)
 	var dot := ColorRect.new()
 	dot.color = color
-	dot.size = Vector2(14, 14)
+	dot.size = Vector2(20, 20)
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board_layer.add_child(dot)
 	var from_local := board_layer.get_global_transform().affine_inverse() * start
 	var to_local := board_layer.get_global_transform().affine_inverse() * end
 	dot.position = from_local - dot.size * 0.5
 	var tw := create_tween()
-	tw.tween_property(dot, "position", to_local - dot.size * 0.5, _dur(0.12)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(dot, "position", to_local - dot.size * 0.5, _dur(0.23)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.tween_callback(dot.queue_free)
 	await tw.finished
 
@@ -771,9 +787,25 @@ func _flash(unit: Control, color: Color, base: float) -> void:
 	tw.tween_property(unit, "modulate", original, _dur(base))
 
 
+func _action_cue(at: Vector2, power: String, value: int) -> void:
+	var label := UIFactory.label("%s  %d" % [power.replace("_", " ").to_upper(), value], 18, C_GOLD, true, HORIZONTAL_ALIGNMENT_CENTER)
+	label.add_theme_color_override("font_outline_color", Color("#17201e"))
+	label.add_theme_constant_override("outline_size", 5)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	board_layer.add_child(label)
+	label.size = Vector2(180, 28)
+	label.position = at - Vector2(90, 80)
+	var tw := create_tween()
+	tw.tween_interval(_dur(0.3))
+	tw.tween_property(label, "modulate:a", 0.0, _dur(0.2))
+	tw.tween_callback(label.queue_free)
+
+
 ## Spawn a floating combat number (fire and forget — overlaps the action).
 func _spawn_number(at: Vector2, text_value: String, color: Color) -> void:
-	var label := UIFactory.label(text_value, 17, color, true, HORIZONTAL_ALIGNMENT_CENTER)
+	var label := UIFactory.label(text_value, 22, color, true, HORIZONTAL_ALIGNMENT_CENTER)
+	label.add_theme_color_override("font_outline_color", Color("#17201e"))
+	label.add_theme_constant_override("outline_size", 4)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board_layer.add_child(label)
 	label.size = Vector2(120, 24)
@@ -823,7 +855,7 @@ func _render_piles(side: String) -> void:
 	for card in hand_cards[side]:
 		if card is Dictionary and not card.is_empty():
 			hand_count += 1
-	label.text = "MONSTER DECK %d   ·   ITEMS %d   ·   HAND %d" % [
+	label.text = "M %d   ·   I %d   ·   H %d" % [
 		int(piles[side]["monster"]), int(piles[side]["item"]), hand_count
 	]
 
@@ -849,23 +881,10 @@ func _render_crystals() -> void:
 		crystal_host.remove_child(child)
 		child.queue_free()
 	var value := int(crystals["player"])
-	var label := UIFactory.label("CRYSTAL", 12, MUTED, true)
-	crystal_host.add_child(label)
-	var pips := HBoxContainer.new()
-	pips.add_theme_constant_override("separation", 4)
-	var shown := mini(value, 10)
-	for index in range(shown):
-		var pip := PanelContainer.new()
-		pip.custom_minimum_size = Vector2(16, 16)
-		pip.add_theme_stylebox_override(
-			"panel",
-			UIFactory.flat_style(Color("#7ee0ff"), Color("#bff0ff"), 8, 1, 0, 0)
-		)
-		pips.add_child(pip)
-	if value > 10:
-		pips.add_child(UIFactory.label("+%d" % (value - 10), 12, Color("#7ee0ff"), true))
-	crystal_host.add_child(pips)
-	var count := UIFactory.label("× %d" % value, 16, Color("#7ee0ff"), true)
+	var count := UIFactory.label("CRYSTALS   %d" % value, 12, Color("#a7e8df"), true, HORIZONTAL_ALIGNMENT_RIGHT)
+	count.custom_minimum_size.x = 150
+	count.autowrap_mode = TextServer.AUTOWRAP_OFF
+	count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	crystal_host.add_child(count)
 	crystal_host.scale = Vector2(1.14, 1.14)
 	crystal_host.pivot_offset = crystal_host.size * 0.5
@@ -877,6 +896,11 @@ func _render_crystals() -> void:
 func _sync_from_engine() -> void:
 	if engine == null:
 		return
+	if enemy_info_label != null:
+		var equipment: int = engine.enemy.get_equipment_total()
+		enemy_info_label.text = "ENEMY   ·   %d MONSTERS   ·   %d EQUIP   ·   %d OTHER" % [
+			engine.enemy.get_monster_total(), equipment, engine.enemy.get_item_total() - equipment
+		]
 	for side in ["player", "enemy"]:
 		var actor = engine.own if side == "player" else engine.enemy
 		var hand: Array = [null, null, null, null]
@@ -990,8 +1014,12 @@ func _unit_position(side: String, pos: int) -> Vector2:
 ## Top-left placement for a unit overlay covering the given frame.
 func _unit_origin(side: String, pos: int) -> Vector2:
 	var frame: Control = frames[side][pos]
-	var size := Vector2(maxf(120.0, frame.size.x - 10.0), maxf(110.0, frame.size.y - 8.0))
+	var size := _unit_size(frame)
 	return _unit_position(side, pos) - size * 0.5
+
+
+func _unit_size(frame: Control) -> Vector2:
+	return Vector2(maxf(120.0, frame.size.x * 0.78), maxf(100.0, frame.size.y * 0.68))
 
 
 ## Extra armor granted by an equip's "boost" power (Slot.SetItem).

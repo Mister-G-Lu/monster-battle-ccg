@@ -6,12 +6,12 @@ extends PanelContainer
 
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 
-const TEXT := Color("#edf3ff")
-const BORDER := Color("#2b3a56")
-const PANEL := Color("#151d30")
-const BLUE := Color("#76bbff")
-const RED := Color("#ff7a83")
-const GOLD := Color("#f1c66d")
+const TEXT := Color("#f1ecd9")
+const BORDER := Color("#46574d")
+const PANEL := Color("#172323")
+const BLUE := Color("#81c7bd")
+const RED := Color("#e37d62")
+const GOLD := Color("#d8aa5c")
 
 
 func configure(title: String, value: int, max_value: int, is_player: bool) -> void:
