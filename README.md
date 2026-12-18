@@ -9,7 +9,7 @@ The standalone Godot client is in [`godot/`](godot/). Godot 4.7.1 for Windows is
 
 These launchers keep Godot settings and logs in the ignored `godot/.userdata/` folder. See [`godot/README.md`](godot/README.md) for controls and project details.
 
-In battle, open **Settings** to change battle speed and turn sound effects on or off. Training battles end with a **Rematch** button, and a lost campaign encounter can be retried from the route map.
+In battle, open **Settings** to change battle speed and turn sound effects on or off. Training battles end with a **Rematch** button, and a lost campaign encounter can be retried from the route map. Each card, unit and equipment tab shows its faction colour around the whole border (war red, nature green, balance purple, chaos gold, fortune blue, neutral silver), and the battle backdrop is an illustrated forest clearing.
 
 ## Archived Lua files
 
