@@ -8,6 +8,7 @@ const TitleBackdrop = preload("res://scripts/ui/title_backdrop.gd")
 const TitleAction = preload("res://scripts/ui/title_action.gd")
 const RouteMap = preload("res://scripts/ui/route_map.gd")
 const PlaybackSettings = preload("res://scripts/ui/playback_settings.gd")
+const Sfx = preload("res://scripts/ui/sfx.gd")
 const GOLD := Color("#e5bd75")
 const TEXT := Color("#f1ecd9")
 const MUTED := Color("#b5baa8")
@@ -28,6 +29,7 @@ var title_backdrop: Control
 
 
 func _ready() -> void:
+	theme = UIFactory.dark_theme()
 	var background := BattleTable.new()
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
@@ -120,7 +122,7 @@ func _show_home() -> void:
 	gap.custom_minimum_size.y = 16
 	intro.add_child(gap)
 	var first: Button
-	if not CampaignSession.run.is_empty() and CampaignSession.run.get("phase") in ["opening", "route", "draft"]:
+	if not CampaignSession.run.is_empty() and CampaignSession.run.get("phase") in ["opening", "route", "draft", "failed"]:
 		first = _title_action("Continue campaign", _show_route, true)
 		intro.add_child(first)
 	var new_button := _title_action("New campaign", _new_campaign, first == null)
@@ -140,13 +142,16 @@ func _title_action(caption: String, action: Callable, primary: bool) -> Button:
 	button.primary = primary
 	button.custom_minimum_size = Vector2(380, 64)
 	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	button.pressed.connect(action)
+	button.pressed.connect(func():
+		Sfx.play(self, "select", -4.0)
+		action.call())
 	return button
 
 
 func _new_campaign() -> void:
 	if not CampaignSession.run.is_empty() and CampaignSession.run.get("phase") in ["opening", "route", "draft"]:
 		var confirm := ConfirmationDialog.new()
+		confirm.theme = UIFactory.dark_theme()
 		confirm.title = "Start a new campaign?"
 		confirm.dialog_text = "This replaces your saved run."
 		confirm.confirmed.connect(_start_run)
@@ -174,8 +179,9 @@ func _training() -> void:
 
 func _open_settings() -> void:
 	var dialog := PlaybackSettings.new()
+	dialog.rate_changed.connect(func(_rate: float): pass)
 	add_child(dialog)
-	dialog.popup_centered(Vector2i(440, 180))
+	dialog.popup_centered(Vector2i(460, 260))
 
 
 func _show_route() -> void:
@@ -193,30 +199,52 @@ func _show_route() -> void:
 	if phase in ["failed", "complete"]:
 		body.add_child(_label("RUN COMPLETE" if phase == "complete" else "RUN ENDED", 18, GOLD, true))
 		body.add_child(_label("The Shadow Road" if phase == "complete" else "The road claims your warband", 52, TEXT, true))
-		body.add_child(_button("Main menu", _show_home, true))
+		body.add_child(_label(
+			"Every encounter is cleared." if phase == "complete" else "Try the encounter again, or return to the main menu.",
+			20, MUTED))
+		var end_actions := HBoxContainer.new()
+		end_actions.add_theme_constant_override("separation", 16)
+		body.add_child(end_actions)
+		if phase == "failed":
+			end_actions.add_child(_title_action("Retry encounter", _retry, true))
+			end_actions.add_child(_title_action("Main menu", _show_home, false))
+		else:
+			end_actions.add_child(_title_action("Main menu", _show_home, true))
 		return
 	var act: Dictionary = CampaignSession.current_act()
-	body.add_child(_label("CAMPAIGN  /  ROUTE", 18, GOLD, true))
+	var current: Dictionary = CampaignSession.current_node()
+	var all_nodes := CampaignSession.nodes()
+	var deck: Dictionary = CampaignSession.run.get("deck", {})
+	body.add_child(_label("CAMPAIGN  /  ROUTE  /  STEP %d OF %d" % [int(CampaignSession.run.get("node", 0)) + 1, all_nodes.size()], 18, GOLD, true))
 	body.add_child(_label(str(act.get("name", "The Shadow Road")), 48, TEXT, true))
 	body.add_child(_label(str(act.get("sub", "")), 22, MUTED))
-	var current: Dictionary = CampaignSession.current_node()
 	var cleared: Array = []
-	var all_nodes := CampaignSession.nodes()
 	for i in range(mini(int(CampaignSession.run.get("node", 0)), all_nodes.size())):
 		cleared.append(str(all_nodes[i].get("id", "")))
 	var map := RouteMap.new()
 	map.configure(act.get("nodes", []), str(current.get("id", "")), cleared)
 	map.enter_requested.connect(_launch)
 	body.add_child(map)
+	body.add_child(_label("%s  ·  %s" % [str(current.get("type", "skirmish")).to_upper(), str(current.get("enemyName", ""))], 18, GOLD))
 	body.add_child(_label(str(current.get("desc", "")), 20, TEXT))
 	var power: Dictionary = current.get("power", {})
 	if not power.is_empty():
 		body.add_child(_label(str(POWER_NOTES.get(str(power.get("id", "")), "")), 18, GOLD))
+	var roster_text := "Warband  ·  %d creatures  ·  %d items" % [deck.get("monsters", []).size(), deck.get("items", []).size()]
+	var roster := _label(roster_text, 16, MUTED)
+	# Keep the long label out of the button row: autowrap would squeeze it to one letter per line.
+	roster.autowrap_mode = TextServer.AUTOWRAP_OFF
+	body.add_child(roster)
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 16)
 	body.add_child(actions)
 	actions.add_child(_title_action("Enter encounter", _launch, true))
 	actions.add_child(_title_action("Main menu", _show_home, false))
+
+
+func _retry() -> void:
+	CampaignSession.retry_current()
+	_show_route()
 
 
 func _launch() -> void:
@@ -269,7 +297,9 @@ func _add_draft_card(row: HBoxContainer, card: Dictionary, action: Callable, ind
 	var data := card.duplicate(true)
 	data["uid"] = str(card.get("id", "card"))
 	view.configure(data, -1, false, true)
-	view.pressed.connect(action)
+	view.pressed.connect(func():
+		Sfx.play(self, "select", -4.0)
+		action.call())
 	view.mouse_entered.connect(_draft_hover.bind(view, angle, true))
 	view.mouse_exited.connect(_draft_hover.bind(view, angle, false))
 

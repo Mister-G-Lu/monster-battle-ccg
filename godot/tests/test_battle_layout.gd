@@ -1,0 +1,64 @@
+extends GutTest
+
+## Layout checks that need no running scene: hand fan fit, hover clearance
+## below the player row, and the campaign route map's enter button.
+
+const Main = preload("res://scripts/main.gd")
+const RouteMap = preload("res://scripts/ui/route_map.gd")
+
+
+func test_hand_stays_on_screen_and_hover_clears_player_units() -> void:
+	var host_size := Vector2(1600.0 * Main.HAND_SPAN.x, 900.0 * Main.HAND_SPAN.y)
+	var host_top := 900.0 * Main.HAND_ANCHOR.y
+	for count in [1, 2, 3, 4]:
+		var layout: Array = Main.hand_layout(host_size, count)
+		assert_eq(layout.size(), count)
+		for spec in layout:
+			var pos: Vector2 = spec.position
+			var size: Vector2 = spec.size
+			var rotation: float = spec.rotation
+			assert_gte(pos.x, 0.0, "card starts inside the host")
+			assert_lte(pos.x + size.x, host_size.x + 0.01, "card ends inside the host")
+			assert_gte(pos.y, 0.0)
+			# Fanned bottom corners stay above the 900px viewport edge.
+			var bottom: float = host_top + pos.y + size.y + absf(sin(rotation)) * size.x * 0.5
+			assert_lte(bottom, 900.0)
+			# Hovered card top stays below the player units, which end at y ~ 539.
+			var hover_top: float = host_top + pos.y - Main.HOVER_LIFT - (Main.HOVER_SCALE - 1.0) * (spec.pivot as Vector2).y
+			assert_gt(hover_top, 539.0, "hover card must not cover player units")
+		if count > 1:
+			var step: float = layout[1].position.x - layout[0].position.x
+			assert_gt(step, layout[0].size.x * 0.62, "cards keep most of their face visible")
+			# Fan is symmetric around the middle.
+			assert_almost_eq(layout[0].rotation, -layout[count - 1].rotation, 0.0001)
+
+
+func test_hand_layout_rejects_empty_input() -> void:
+	assert_true(Main.hand_layout(Vector2.ZERO, 4).is_empty())
+	assert_true(Main.hand_layout(Vector2(800, 300), 0).is_empty())
+	assert_eq(Main.hand_layout(Vector2(800, 300), 3).size(), 3)
+
+
+func test_route_map_places_enter_button_on_active_node() -> void:
+	var map = RouteMap.new()
+	add_child(map)
+	map.size = Vector2(900, 520)
+	var nodes := [
+		{"id": "n1", "name": "Forest Trail", "type": "skirmish"},
+		{"id": "n2", "name": "Old Mill", "type": "elite"},
+		{"id": "n3", "name": "Root Heart", "type": "boss", "final": true},
+	]
+	map.configure(nodes, "n2", ["n1"])
+	var requested: Array = []
+	map.enter_requested.connect(func(): requested.append(true))
+	assert_not_null(map.enter_button)
+	assert_eq(map.enter_button.size, Vector2(78, 78))
+	var target: Vector2 = map._point(1)
+	assert_almost_eq(map.enter_button.position, target - Vector2(39, 39), Vector2(0.01, 0.01))
+	map.enter_button.pressed.emit()
+	assert_eq(requested.size(), 1)
+	# Nodes without an active id still configure and keep the button off-node.
+	map.configure(nodes, "", [])
+	map.enter_button.pressed.emit()
+	assert_eq(requested.size(), 2)
+	map.queue_free()
