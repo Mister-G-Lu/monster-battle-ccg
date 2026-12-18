@@ -45,6 +45,7 @@ var load_error := ""
 var presenter := Presenter.new()
 var selected := -1
 var sacrifice_armed := false
+var _status_before_sacrifice := ""
 
 var round_label: Label
 var status_label: Label
@@ -104,11 +105,22 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				_toggle_fast()
 			KEY_ESCAPE:
 				if selected >= 0 or sacrifice_armed:
+					var was_sacrifice := sacrifice_armed
 					selected = -1
 					sacrifice_armed = false
 					_render_ui(true)
+					if was_sacrifice:
+						_restore_sacrifice_status()
 			KEY_SPACE:
 				_end_turn()
+
+
+func _notification(what: int) -> void:
+	# A drag released outside a legal slot must not leave the card selected.
+	if what == NOTIFICATION_DRAG_END and not get_viewport().gui_is_drag_successful():
+		if selected >= 0 and not _input_locked() and not sacrifice_armed:
+			selected = -1
+			_render_ui(true)
 
 
 # ---------------------------------------------------------------- battle flow
@@ -240,12 +252,21 @@ func _on_hand_dropped(hand_index: int, side: String, pos: int, uid: String) -> v
 	_try_move(hand_index, side, pos)
 
 
+func _restore_sacrifice_status() -> void:
+	if status_label != null:
+		presenter.set_status(_status_before_sacrifice)
+
+
 func _toggle_sacrifice() -> void:
 	if _input_locked() or not bool(engine.own.is_sacrifice):
 		return
+	if not sacrifice_armed and status_label != null:
+		_status_before_sacrifice = status_label.text
 	sacrifice_armed = not sacrifice_armed
 	Sfx.play(self, "click", -6.0)
 	_render_ui(true)
+	if not sacrifice_armed:
+		_restore_sacrifice_status()
 
 
 func _toggle_fast() -> void:
@@ -355,11 +376,9 @@ func _show_result_menu() -> void:
 	var buttons := VBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 10)
 	stack.add_child(buttons)
-	var primary_text := "Main menu"
-	if campaign_battle and won:
-		primary_text = "Continue campaign"
-	elif not campaign_battle:
-		primary_text = "Rematch"
+	var primary_text := "Rematch"
+	if campaign_battle:
+		primary_text = "Continue campaign" if won else "Continue"
 	var primary := _button(primary_text, accent)
 	primary.custom_minimum_size = Vector2(260, 48)
 	var primary_dark := not campaign_battle or won
@@ -370,11 +389,10 @@ func _show_result_menu() -> void:
 	else:
 		primary.pressed.connect(_rematch)
 	buttons.add_child(primary)
-	if not campaign_battle:
-		var menu := _button("Main menu", C_PANEL_ALT)
-		menu.custom_minimum_size = Vector2(260, 42)
-		menu.pressed.connect(func(): _leave_battle("res://scenes/menu.tscn"))
-		buttons.add_child(menu)
+	var menu := _button("Main menu", C_PANEL_ALT)
+	menu.custom_minimum_size = Vector2(260, 42)
+	menu.pressed.connect(_leave_to_menu)
+	buttons.add_child(menu)
 	panel.scale = Vector2(0.92, 0.92)
 	panel.modulate.a = 0.0
 	await get_tree().process_frame
@@ -405,6 +423,13 @@ func _stat_row(caption: String, value: String) -> Control:
 func _leave_battle(scene_path: String) -> void:
 	Sfx.play(self, "click", -4.0)
 	get_tree().change_scene_to_file(scene_path)
+
+
+## Leave a campaign result screen for the title instead of the route screen.
+func _leave_to_menu() -> void:
+	if campaign_battle:
+		CampaignSession.return_to_route = false
+	_leave_battle("res://scenes/menu.tscn")
 
 
 func _rematch() -> void:
@@ -753,19 +778,28 @@ func _button(text_value: String, background: Color) -> Button:
 	return button
 
 
+## Turn an engine error code into one readable sentence for the player.
+static func error_message(code: String) -> String:
+	var message := code.replace("_", " ").strip_edges()
+	if message.is_empty():
+		return message
+	message = message.left(1).to_upper() + message.substr(1)
+	if not message.ends_with(".") and not message.ends_with("!") and not message.ends_with("?"):
+		message += "."
+	return message
+
+
 func _show_error(code: String) -> void:
 	Sfx.play(self, "error", -4.0)
 	var popup := AcceptDialog.new()
 	popup.theme = UIFactory.dark_theme()
 	popup.title = "Action not available"
-	var message := code.replace("_", " ").strip_edges()
-	if not message.is_empty():
-		message = message.left(1).to_upper() + message.substr(1) + "."
-	popup.dialog_text = message
+	popup.dialog_text = error_message(code)
 	add_child(popup)
 	popup.popup_centered(Vector2i(420, 170))
 	popup.confirmed.connect(popup.queue_free)
 	popup.canceled.connect(popup.queue_free)
+	popup.close_requested.connect(popup.queue_free)
 
 
 func _build_error_screen() -> void:

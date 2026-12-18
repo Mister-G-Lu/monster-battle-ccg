@@ -35,13 +35,14 @@ chaos gold, fortune blue, neutral silver). The card face names the faction
 next to the card type (e.g. `CREATURE · WAR`), unit panels show the faction on
 the powers line, and attached equipment colours its tab by the item's faction.
 
-Controls: click or drag from hand to slot (green target glow) · click a slot
-with a monster to select it, click a second slot to move/swap/stack ·
-**Settings** sets battle speed and toggles sound effects · **Space** ends the
-turn · **F** cycles battle speed · **Sacrifice** arm-then-pick for immolation ·
-**Esc** clears a selection · **N** starts a new training battle and rematches
-from the result screen. After a campaign loss, choose Retry encounter on the
-route map.
+Controls: click a hand card to select it, then click a glowing slot, or drag
+the card from hand to a glowing slot · **Settings** sets battle speed and
+toggles sound effects · **Space** ends the turn · **F** cycles battle speed ·
+**Sacrifice** arm-then-pick for immolation (pick a hand card or one of your
+creatures) · **Esc** clears a selection · **N** starts a new training battle
+and rematches from the result screen. After a campaign win, **Continue
+campaign** opens the recruit draft; after a campaign loss it opens the RUN
+ENDED screen, where **Retry encounter** returns to the route map.
 
 ## Commands
 
