@@ -1,0 +1,43 @@
+extends GutTest
+
+const Session = preload("res://scripts/core/campaign_session.gd")
+const Fixture = preload("res://tests/support.gd")
+const PlaybackSettings = preload("res://scripts/ui/playback_settings.gd")
+
+
+func test_early_encounters_respect_their_limits() -> void:
+	var session := Session.new()
+	var loaded := Fixture.load_fixture()
+	session.cards = loaded.cards
+	var campaign: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
+	var nodes: Array = campaign.regions[0].nodes
+	for index in range(3):
+		var node: Dictionary = nodes[index]
+		var pool: Dictionary = node.pool
+		for seed_value in range(5):
+			var rng := RandomNumberGenerator.new()
+			rng.seed = seed_value
+			var deck := session._enemy_deck(node, rng)
+			assert_eq(deck.monsters.size(), int(pool.size))
+			assert_eq(deck.items.size(), int(pool.itemCount))
+			for id in deck.monsters:
+				var card: Dictionary = session.cards[id]
+				assert_lte(int(card.level), int(pool.lvMax))
+				assert_lte(int(card.cost), int(pool.maxCost))
+			for id in deck.items:
+				var card: Dictionary = session.cards[id]
+				assert_lte(int(card.level), int(pool.itemMaxLevel))
+				assert_lte(int(card.cost), int(pool.itemMaxCost))
+	session.run = {"node": 0, "seed": 42, "deck": {"monsters": [], "items": []}}
+	session.campaign = campaign
+	assert_eq(int(session.encounter({}).enemy_opening_deploy_limit), 1)
+	session.free()
+
+
+func test_playback_settings_include_slow_and_fast_rates() -> void:
+	assert_true(0.5 in PlaybackSettings.RATES)
+	assert_true(1.0 in PlaybackSettings.RATES)
+	assert_true(2.5 in PlaybackSettings.RATES)
+	var dialog := PlaybackSettings.new()
+	add_child(dialog)
+	dialog.free()
