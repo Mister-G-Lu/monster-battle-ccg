@@ -75,6 +75,7 @@ func test_card_view_border_uses_full_faction_color() -> void:
 	assert_true(card._type_label.text.contains("CREATURE"))
 	assert_true(card._type_label.text.contains("WAR"))
 	assert_true(card.tooltip_text.contains("War"))
+	assert_eq(card._type_label.get_theme_color("font_color"), Color("#e06c60").darkened(0.52))
 	var gem := card._gem.get_theme_stylebox("panel") as StyleBoxFlat
 	assert_eq(gem.border_color, Color("#e06c60").lightened(0.2))
 	# Selected cards thicken and brighten the same faction border.
@@ -108,14 +109,15 @@ func test_unit_and_equipment_use_faction_borders() -> void:
 	assert_eq(unit._style.border_width_top, 3)
 	assert_true(unit._powers_label.text.contains("WAR"))
 	var tab_initial := unit._equipment_tab.get_theme_stylebox("normal") as StyleBoxFlat
-	assert_eq(tab_initial.border_color, UnitView.SIDE_PLAYER.lightened(0.08))
+	assert_eq(tab_initial.border_color, Color("#e06c60").lightened(0.08))
 	unit.attach_item(_equip_card())
 	var tab := unit._equipment_tab.get_theme_stylebox("normal") as StyleBoxFlat
 	assert_eq(tab.border_color, Color("#58c78a").lightened(0.08))
 	assert_true(unit._equipment_tab.text.contains("Moss Cloak"))
+	assert_true(unit._equipment_tab.text.contains("NATURE"))
 	unit.detach_item()
 	var reset := unit._equipment_tab.get_theme_stylebox("normal") as StyleBoxFlat
-	assert_eq(reset.border_color, UnitView.SIDE_PLAYER.lightened(0.08))
+	assert_eq(reset.border_color, Color("#e06c60").lightened(0.08))
 	remove_child(unit)
 	unit.free()
 

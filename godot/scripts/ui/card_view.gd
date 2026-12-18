@@ -97,10 +97,11 @@ func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool
 			str(_data.get("quality", "normal")).capitalize(),
 		]
 		_cost_label.add_theme_color_override("font_color", Color("#fff4d4"))
-		_type_label.add_theme_color_override("font_color", _accent.darkened(0.24))
+		# Darkened faction ink on parchment clears 4.5:1 contrast for every faction.
+		_type_label.add_theme_color_override("font_color", _accent.darkened(0.52))
 	_title_label.add_theme_color_override("font_color", Color("#382b22"))
 	_description_label.add_theme_color_override("font_color", Color("#55493c"))
-	_footer_label.add_theme_color_override("font_color", _accent.darkened(0.24))
+	_footer_label.add_theme_color_override("font_color", _accent.darkened(0.52))
 	_art.queue_redraw()
 	var paper := Color("#ead9b5") if not disabled else Color("#bcb69f")
 	if _card_uid.is_empty():
