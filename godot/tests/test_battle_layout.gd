@@ -99,3 +99,13 @@ func test_error_message_capitalizes_and_adds_one_period() -> void:
 	assert_eq(Main.error_message("That is not a legal target for this card."), "That is not a legal target for this card.")
 	assert_eq(Main.error_message("battle_deploy_slot_full."), "Battle deploy slot full.")
 	assert_eq(Main.error_message("  "), "")
+
+
+func test_action_error_popup_is_debug_only() -> void:
+	var main = Main.new()
+	assert_eq(main.show_action_errors, OS.is_debug_build())
+	main.show_action_errors = false
+	main._show_error("That is not a legal target for this card.")
+	assert_eq(main.get_child_count(), 0, "release builds skip the error popup")
+	main.presenter.free()
+	main.free()
