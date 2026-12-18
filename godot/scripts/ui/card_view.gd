@@ -18,6 +18,7 @@ var _title_label: Label
 var _description_label: Label
 var _footer_label: Label
 var _art: Control
+var _gem: PanelContainer
 var _accent := Color("#8f6047")
 var _selected := false
 var _viewport: SubViewport
@@ -64,18 +65,22 @@ func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool
 	if _face == null:
 		return
 	if _card_uid.is_empty():
+		_accent = Color("#8f6047")
 		_cost_label.text = "—"
 		_type_label.text = "EMPTY"
+		_type_label.add_theme_color_override("font_color", Color("#78583a"))
 		_title_label.text = "No card"
 		_description_label.text = "Your deck is exhausted."
 		_footer_label.text = ""
+		_footer_label.add_theme_color_override("font_color", Color("#78583a"))
 		_art.set("card_type", "empty")
+		_art.set("tint", _accent)
 		tooltip_text = "Empty hand slot"
 	else:
 		var card_type := str(_data.get("type", "monster"))
-		_accent = Color(str(_data.get("tint", "#8f6047")))
+		_accent = UIFactory.faction_color(_data)
 		_cost_label.text = str(int(_data.get("cost", 0)))
-		_type_label.text = _type_name(card_type)
+		_type_label.text = "%s  ·  %s" % [_type_name(card_type), UIFactory.faction_name(_data).to_upper()]
 		_title_label.text = str(_data.get("name", "")).strip_edges()
 		if _title_label.text.is_empty():
 			_title_label.text = "Card %s" % str(_data.get("id", "?"))
@@ -86,15 +91,26 @@ func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool
 		_art.set("card_type", card_type)
 		_art.set("card_name", _title_label.text)
 		_art.set("tint", _accent)
-		tooltip_text = "%s · %s" % [_title_label.text, str(_data.get("quality", "normal")).capitalize()]
-	_cost_label.add_theme_color_override("font_color", Color("#fff4d4"))
-	_type_label.add_theme_color_override("font_color", _accent.darkened(0.2))
+		tooltip_text = "%s · %s · %s" % [
+			_title_label.text,
+			UIFactory.faction_name(_data),
+			str(_data.get("quality", "normal")).capitalize(),
+		]
+		_cost_label.add_theme_color_override("font_color", Color("#fff4d4"))
+		_type_label.add_theme_color_override("font_color", _accent.darkened(0.24))
 	_title_label.add_theme_color_override("font_color", Color("#382b22"))
 	_description_label.add_theme_color_override("font_color", Color("#55493c"))
 	_footer_label.add_theme_color_override("font_color", _accent.darkened(0.24))
 	_art.queue_redraw()
 	var paper := Color("#ead9b5") if not disabled else Color("#bcb69f")
-	_surface.add_theme_stylebox_override("panel", UIFactory.flat_style(paper, _accent if selected else Color("#806c4a"), 13, 3 if selected else 2, 0, 0))
+	if _card_uid.is_empty():
+		_gem.add_theme_stylebox_override("panel", UIFactory.flat_style(Color("#3a4340"), Color("#806c4a"), 18, 2, 0, 0))
+		_surface.add_theme_stylebox_override("panel", UIFactory.flat_style(paper, Color("#806c4a"), 13, 2, 0, 0))
+	else:
+		_gem.add_theme_stylebox_override("panel", UIFactory.flat_style(_accent.darkened(0.55), _accent.lightened(0.2), 18, 3, 0, 0))
+		# The whole border carries the faction colour so cards read at a glance.
+		var border := _accent.lightened(0.14) if selected else _accent
+		_surface.add_theme_stylebox_override("panel", UIFactory.flat_style(paper, border, 13, 6 if selected else 4, 0, 0))
 	modulate = Color.WHITE if affordable else Color(0.8, 0.78, 0.72)
 	queue_redraw()
 
@@ -141,12 +157,12 @@ func _make_face() -> void:
 	top.add_theme_constant_override("separation", 7)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(top)
-	var gem := PanelContainer.new()
-	gem.custom_minimum_size = Vector2(34, 34)
-	gem.add_theme_stylebox_override("panel", UIFactory.flat_style(Color("#285b60"), Color("#d3b16f"), 18, 2, 0, 0))
+	_gem = PanelContainer.new()
+	_gem.custom_minimum_size = Vector2(34, 34)
+	_gem.add_theme_stylebox_override("panel", UIFactory.flat_style(Color("#285b60"), Color("#d3b16f"), 18, 2, 0, 0))
 	_cost_label = UIFactory.label("0", 17, Color("#fff4d4"), true, HORIZONTAL_ALIGNMENT_CENTER, Control.MOUSE_FILTER_IGNORE)
-	gem.add_child(_cost_label)
-	top.add_child(gem)
+	_gem.add_child(_cost_label)
+	top.add_child(_gem)
 	_title_label = UIFactory.label("Creature", 20, Color("#382b22"), true, HORIZONTAL_ALIGNMENT_LEFT, Control.MOUSE_FILTER_IGNORE)
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.clip_text = true

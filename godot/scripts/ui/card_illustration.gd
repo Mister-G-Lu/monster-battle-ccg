@@ -6,6 +6,12 @@ var card_name := "Creature"
 var tint := Color("#d57958")
 
 
+func _notification(what: int) -> void:
+	# Custom drawing uses the control size; repaint whenever that size changes.
+	if what == NOTIFICATION_RESIZED:
+		queue_redraw()
+
+
 func _draw() -> void:
 	var w := size.x
 	var h := size.y
@@ -13,7 +19,8 @@ func _draw() -> void:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color("#393b34"))
 	for i in range(8):
-		var t := float(i) / 7.0
+		# Bands tile the full height; the last one must not spill past the frame.
+		var t := float(i) / 8.0
 		draw_rect(Rect2(0, h * t, w, h / 8.0 + 1.0), Color("#24363a").lerp(Color("#64553f"), t * 0.68))
 	draw_circle(Vector2(w * 0.5, h * 0.48), h * 0.37, Color(tint, 0.13))
 	draw_circle(Vector2(w * 0.5, h * 0.48), h * 0.25, Color(tint, 0.17))
