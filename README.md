@@ -13,8 +13,8 @@ In battle, open **Settings** to change battle speed and turn sound effects on or
 
 ## Avoid duplicate code
 
-Shared helpers live in modules such as `scripts/apk_common.py`, `scripts/script_common.py`, `web/src/lua_platform.js`, and the Godot modules in the table at [`godot/README.md`](godot/README.md#reuse-before-you-write). Run `make hooks` once per clone to enable the pre-commit (staged duplicate + sanity) and pre-push (full duplicate + sanity + GUT + coverage) checks.
+Shared helpers live in modules such as `web/src/lua_platform.js` and the Godot modules in the table at [`godot/README.md`](godot/README.md#reuse-before-you-write). Legacy APK/Lua helpers live under `archive/legacy_lua/scripts/`. Run `make hooks` once per clone to enable the pre-commit (staged duplicate + sanity) and pre-push (full duplicate + sanity + GUT + coverage) checks.
 
-## Archived Lua files
+## Legacy Lua and Android APK
 
-Lua source and Lua tests are grouped under [`archive/legacy_lua/`](archive/legacy_lua/). The Godot client uses its own GDScript implementation and JSON card data.
+Legacy Lua source and tests, the Python APK build scripts, game data, docs, and the installable APK are grouped under [`archive/legacy_lua/`](archive/legacy_lua/). The Godot client uses its own GDScript implementation and JSON card data; the active browser build in `web/` loads the archived Lua engine into WebAssembly.
