@@ -192,7 +192,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Breaker 1",
+   "description": "Melee 2 · Breaker",
    "pool": "player"
   },
   {
@@ -452,7 +452,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Breaker 1 · Shield 1",
+   "description": "Melee 1 · Breaker · Shield 1",
    "pool": "player"
   },
   {
@@ -688,7 +688,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Counter 1",
+   "description": "Ranged 2 · Counter",
    "pool": "player"
   },
   {
@@ -752,7 +752,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Counter 1",
+   "description": "Melee 2 · Counter",
    "pool": "player"
   },
   {
@@ -816,7 +816,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Counter 1",
+   "description": "Melee 2 · Counter",
    "pool": "player"
   },
   {
@@ -886,7 +886,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Reach 1 · Stealth 1",
+   "description": "Melee 2 · Reach · Stealth",
    "pool": "player"
   },
   {
@@ -924,7 +924,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Shield 2 · Stealth 1",
+   "description": "Melee 2 · Shield 2 · Stealth",
    "pool": "player"
   },
   {
@@ -962,7 +962,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Reflect 2 · Stealth 1",
+   "description": "Magic 2 · Reflect 2 · Stealth",
    "pool": "player"
   },
   {
@@ -994,7 +994,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Counter 1",
+   "description": "Ranged 2 · Counter",
    "pool": "player"
   },
   {
@@ -1032,7 +1032,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Drain Crystal 1 · Stealth 1",
+   "description": "Melee 2 · Drain Crystal · Stealth",
    "pool": "player"
   },
   {
@@ -1070,7 +1070,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Breaker 1 · Stealth 1",
+   "description": "Ranged 2 · Breaker · Stealth",
    "pool": "player"
   },
   {
@@ -1108,7 +1108,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Charge 1 · Stealth 1",
+   "description": "Melee 2 · Charge 1 · Stealth",
    "pool": "player"
   },
   {
@@ -1146,7 +1146,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Drain Crystal 2 · Stealth 1",
+   "description": "Melee 2 · Drain Crystal · Stealth",
    "pool": "player"
   },
   {
@@ -1184,7 +1184,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Drain Crystal 1 · Stealth 1",
+   "description": "Ranged 2 · Drain Crystal · Stealth",
    "pool": "player"
   },
   {
@@ -1312,7 +1312,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 3 · Breaker 2",
+   "description": "Ranged 3 · Breaker",
    "pool": "player"
   },
   {
@@ -1542,7 +1542,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Counter 1 · Shield 1",
+   "description": "Melee 1 · Counter · Shield 1",
    "pool": "player"
   },
   {
@@ -1580,7 +1580,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Reflect 1 · Counter 1",
+   "description": "Melee 1 · Reflect 1 · Counter",
    "pool": "player"
   },
   {
@@ -1618,7 +1618,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Shield 2 · Counter 1",
+   "description": "Melee 1 · Shield 2 · Counter",
    "pool": "player"
   },
   {
@@ -1650,7 +1650,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Counter 1",
+   "description": "Melee 2 · Counter",
    "pool": "player"
   },
   {
@@ -1726,7 +1726,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Counter 1 · Shield 1",
+   "description": "Melee 1 · Counter · Shield 1",
    "pool": "player"
   },
   {
@@ -1764,7 +1764,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Cautious 1 · Shield 1",
+   "description": "Melee 1 · Cautious · Shield 1",
    "pool": "player"
   },
   {
@@ -1840,7 +1840,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Shield 1 · Counter 1",
+   "description": "Magic 1 · Shield 1 · Counter",
    "pool": "player"
   },
   {
@@ -2000,7 +2000,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Aggro 1",
+   "description": "Melee 1 · Aggro",
    "pool": "player"
   },
   {
@@ -2064,7 +2064,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Aggro 1",
+   "description": "Melee 2 · Aggro",
    "pool": "player"
   },
   {
@@ -2128,7 +2128,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Regenerate 1",
+   "description": "Melee 2 · Regenerate",
    "pool": "player"
   },
   {
@@ -2274,7 +2274,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Regenerate 1 · Thorns 1",
+   "description": "Magic 1 · Regenerate · Thorns 1",
    "pool": "player"
   },
   {
@@ -2306,7 +2306,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Counter 1",
+   "description": "Magic 2 · Counter",
    "pool": "player"
   },
   {
@@ -2344,7 +2344,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Regenerate 1 · Thorns 1",
+   "description": "Melee 1 · Regenerate · Thorns 1",
    "pool": "player"
   },
   {
@@ -2382,7 +2382,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Aggro 1 · Regenerate 1",
+   "description": "Melee 1 · Aggro · Regenerate",
    "pool": "player"
   },
   {
@@ -2409,7 +2409,7 @@
     },
     {
      "name": "thorns",
-     "value": 3,
+     "value": 2,
      "target_type": "own",
      "type": "passive"
     },
@@ -2420,7 +2420,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 5 · Thorns 3 · Regenerate 1",
+   "description": "Melee 5 · Thorns 2 · Regenerate",
    "pool": "player"
   },
   {
@@ -2458,7 +2458,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Reach 1 · Thorns 1",
+   "description": "Melee 1 · Reach · Thorns 1",
    "pool": "player"
   },
   {
@@ -2496,7 +2496,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Aggro 1 · Thorns 1",
+   "description": "Melee 1 · Aggro · Thorns 1",
    "pool": "player"
   },
   {
@@ -2566,7 +2566,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Regenerate 1",
+   "description": "Magic 2 · Regenerate",
    "pool": "player"
   },
   {
@@ -2694,7 +2694,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Disease 1",
+   "description": "Melee 2 · Disease",
    "pool": "player"
   },
   {
@@ -2726,7 +2726,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Drain Crystal 1",
+   "description": "Melee 2 · Drain Crystal",
    "pool": "player"
   },
   {
@@ -2758,7 +2758,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Drain Crystal 1",
+   "description": "Melee 2 · Drain Crystal",
    "pool": "player"
   },
   {
@@ -2822,7 +2822,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Disarm 1",
+   "description": "Melee 2 · Disarm",
    "pool": "player"
   },
   {
@@ -2860,7 +2860,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Demoralize 1 · Disease 1",
+   "description": "Magic 2 · Demoralize 1 · Disease",
    "pool": "player"
   },
   {
@@ -2898,7 +2898,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Stealth 1 · Disease 1",
+   "description": "Magic 2 · Stealth · Disease",
    "pool": "player"
   },
   {
@@ -2936,7 +2936,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Disarm 1 · Disease 1",
+   "description": "Melee 1 · Disarm · Disease",
    "pool": "player"
   },
   {
@@ -2968,7 +2968,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Disarm 1",
+   "description": "Magic 2 · Disarm",
    "pool": "player"
   },
   {
@@ -3006,7 +3006,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Disarm 1 · Demoralize 1",
+   "description": "Magic 2 · Disarm · Demoralize 1",
    "pool": "player"
   },
   {
@@ -3044,7 +3044,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Disarm 1 · Demoralize 1",
+   "description": "Melee 1 · Disarm · Demoralize 1",
    "pool": "player"
   },
   {
@@ -3082,7 +3082,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Stealth 1 · Demoralize 1",
+   "description": "Magic 2 · Stealth · Demoralize 1",
    "pool": "player"
   },
   {
@@ -3190,7 +3190,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Disease 1",
+   "description": "Magic 2 · Disease",
    "pool": "player"
   },
   {
@@ -3222,7 +3222,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Counter 1",
+   "description": "Melee 2 · Counter",
    "pool": "player"
   },
   {
@@ -3254,7 +3254,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Stealth 1",
+   "description": "Magic 2 · Stealth",
    "pool": "player"
   },
   {
@@ -3286,7 +3286,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Stealth 1",
+   "description": "Melee 2 · Stealth",
    "pool": "player"
   },
   {
@@ -3416,7 +3416,7 @@
      "type": "passive"
     }
    ],
-   "description": "Disease 1",
+   "description": "Disease",
    "pool": "player"
   },
   {
@@ -3442,7 +3442,7 @@
      "type": "passive"
     }
    ],
-   "description": "Breaker 1",
+   "description": "Breaker",
    "pool": "player"
   },
   {
@@ -3572,7 +3572,7 @@
      "type": "passive"
     }
    ],
-   "description": "Disarm 1",
+   "description": "Disarm",
    "pool": "player"
   },
   {
@@ -3598,7 +3598,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 2",
+   "description": "Counter",
    "pool": "player"
   },
   {
@@ -3694,7 +3694,7 @@
      "type": "passive"
     }
    ],
-   "description": "Thorns 1 · Counter 1",
+   "description": "Thorns 1 · Counter",
    "pool": "player"
   },
   {
@@ -3720,7 +3720,7 @@
      "type": "passive"
     }
    ],
-   "description": "Regenerate 2",
+   "description": "Regenerate",
    "pool": "player"
   },
   {
@@ -3752,7 +3752,7 @@
      "type": "passive"
     }
    ],
-   "description": "Disarm 1 · Disease 1",
+   "description": "Disarm · Disease",
    "pool": "player"
   },
   {
@@ -3810,7 +3810,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reach 1 · Rally 2",
+   "description": "Reach · Rally 2",
    "pool": "player"
   },
   {
@@ -3842,7 +3842,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reach 1 · Mshield 2",
+   "description": "Reach · Mshield 2",
    "pool": "player"
   },
   {
@@ -3874,7 +3874,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reach 1 · Counter 1",
+   "description": "Reach · Counter",
    "pool": "player"
   },
   {
@@ -3906,7 +3906,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reach 1 · Thorns 2",
+   "description": "Reach · Thorns 2",
    "pool": "player"
   },
   {
@@ -3938,7 +3938,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reach 1 · Disease 2",
+   "description": "Reach · Disease",
    "pool": "player"
   },
   {
@@ -3964,7 +3964,7 @@
      "type": "passive"
     }
    ],
-   "description": "Immunity 2",
+   "description": "Immunity",
    "pool": "player"
   },
   {
@@ -4028,7 +4028,7 @@
      "type": "passive"
     }
    ],
-   "description": "Stealth 1 · Mshield 1",
+   "description": "Stealth · Mshield 1",
    "pool": "player"
   },
   {
@@ -4086,7 +4086,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reach 1",
+   "description": "Reach",
    "pool": "player"
   },
   {
@@ -4118,7 +4118,7 @@
      "type": "passive"
     }
    ],
-   "description": "Demoralize 1 · Disease 1",
+   "description": "Demoralize 1 · Disease",
    "pool": "player"
   },
   {
@@ -4214,7 +4214,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 1 · Boost 1",
+   "description": "Counter · Boost 1",
    "pool": "player"
   },
   {
@@ -4240,7 +4240,7 @@
      "type": "passive"
     }
    ],
-   "description": "Aggro 1",
+   "description": "Aggro",
    "pool": "player"
   },
   {
@@ -4272,7 +4272,7 @@
      "type": "passive"
     }
    ],
-   "description": "Disarm 1 · Disease 1",
+   "description": "Disarm · Disease",
    "pool": "player"
   },
   {
@@ -4298,7 +4298,7 @@
      "type": "passive"
     }
    ],
-   "description": "Immunity 2",
+   "description": "Immunity",
    "pool": "player"
   },
   {
@@ -4362,7 +4362,7 @@
      "type": "passive"
     }
    ],
-   "description": "Drain Crystal 1 · Mshield 1",
+   "description": "Drain Crystal · Mshield 1",
    "pool": "player"
   },
   {
@@ -4420,7 +4420,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reach 1 · Thorns 1",
+   "description": "Reach · Thorns 1",
    "pool": "player"
   },
   {
@@ -4452,7 +4452,7 @@
      "type": "passive"
     }
    ],
-   "description": "Drain Crystal 1 · Disease 1",
+   "description": "Drain Crystal · Disease",
    "pool": "player"
   },
   {
@@ -4484,7 +4484,7 @@
      "type": "passive"
     }
    ],
-   "description": "Immunity 1 · Rally 1",
+   "description": "Immunity · Rally 1",
    "pool": "player"
   },
   {
@@ -4658,7 +4658,7 @@
      "type": "passive"
     }
    ],
-   "description": "Stealth 1",
+   "description": "Stealth",
    "pool": "player"
   },
   {
@@ -4762,7 +4762,7 @@
      "type": "passive"
     }
    ],
-   "description": "Breaker 1",
+   "description": "Breaker",
    "pool": "player"
   },
   {
@@ -4892,7 +4892,7 @@
      "type": "passive"
     }
    ],
-   "description": "Disease 1",
+   "description": "Disease",
    "pool": "player"
   },
   {
@@ -4918,7 +4918,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 1",
+   "description": "Counter",
    "pool": "player"
   },
   {
@@ -4950,7 +4950,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 1 · Rally 1",
+   "description": "Counter · Rally 1",
    "pool": "player"
   },
   {
@@ -4982,7 +4982,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 1 · Mshield 1",
+   "description": "Counter · Mshield 1",
    "pool": "player"
   },
   {
@@ -5040,7 +5040,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 1 · Thorns 1",
+   "description": "Counter · Thorns 1",
    "pool": "player"
   },
   {
@@ -5072,7 +5072,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 1 · Disease 1",
+   "description": "Counter · Disease",
    "pool": "player"
   },
   {
@@ -5098,7 +5098,7 @@
      "type": "passive"
     }
    ],
-   "description": "Breaker 1",
+   "description": "Breaker",
    "pool": "player"
   },
   {
@@ -5162,7 +5162,7 @@
      "type": "passive"
     }
    ],
-   "description": "Stealth 2 · Mshield 1",
+   "description": "Stealth · Mshield 1",
    "pool": "player"
   },
   {
@@ -5188,7 +5188,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 2",
+   "description": "Counter",
    "pool": "player"
   },
   {
@@ -5252,7 +5252,7 @@
      "type": "passive"
     }
    ],
-   "description": "Demoralize 2 · Disease 1",
+   "description": "Demoralize 2 · Disease",
    "pool": "player"
   },
   {
@@ -5278,7 +5278,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reach 2",
+   "description": "Reach",
    "pool": "player"
   },
   {
@@ -5342,7 +5342,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reach 1 · Mshield 1",
+   "description": "Reach · Mshield 1",
    "pool": "player"
   },
   {
@@ -5400,7 +5400,7 @@
      "type": "passive"
     }
    ],
-   "description": "Aggro 1",
+   "description": "Aggro",
    "pool": "player"
   },
   {
@@ -5432,7 +5432,7 @@
      "type": "passive"
     }
    ],
-   "description": "Stealth 1 · Disease 1",
+   "description": "Stealth · Disease",
    "pool": "player"
   },
   {
@@ -5458,7 +5458,7 @@
      "type": "passive"
     }
    ],
-   "description": "Immunity 1",
+   "description": "Immunity",
    "pool": "player"
   },
   {
@@ -5618,7 +5618,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reflect 1 · Disease 1",
+   "description": "Reflect 1 · Disease",
    "pool": "player"
   },
   {
@@ -5644,7 +5644,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reach 2",
+   "description": "Reach",
    "pool": "player"
   },
   {
@@ -5798,7 +5798,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Disease 2",
+   "description": "Magic 2 · Disease",
    "pool": "player"
   },
   {
@@ -5830,7 +5830,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Counter 1",
+   "description": "Magic 2 · Counter",
    "pool": "player"
   },
   {
@@ -5958,7 +5958,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Disease 1",
+   "description": "Melee 2 · Disease",
    "pool": "player"
   },
   {
@@ -6266,7 +6266,7 @@
      "type": "passive"
     }
    ],
-   "description": "Stealth 1 · Disease 1",
+   "description": "Stealth · Disease",
    "pool": "player"
   },
   {
@@ -6298,7 +6298,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reach 1 · Rally 1",
+   "description": "Reach · Rally 1",
    "pool": "player"
   },
   {
@@ -6414,7 +6414,7 @@
      "type": "passive"
     }
    ],
-   "description": "Thorns 2 · Disease 1",
+   "description": "Thorns 2 · Disease",
    "pool": "player"
   },
   {
@@ -6440,7 +6440,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 2",
+   "description": "Counter",
    "pool": "player"
   },
   {
@@ -6568,7 +6568,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reflect 1 · Disease 1",
+   "description": "Reflect 1 · Disease",
    "pool": "player"
   },
   {
@@ -6594,7 +6594,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reach 1",
+   "description": "Reach",
    "pool": "player"
   },
   {
@@ -6754,7 +6754,7 @@
      "type": "passive"
     }
    ],
-   "description": "Rally 1 · Disease 1",
+   "description": "Rally 1 · Disease",
    "pool": "player"
   },
   {
@@ -6786,7 +6786,7 @@
      "type": "passive"
     }
    ],
-   "description": "Breaker 1 · Shield 1",
+   "description": "Breaker · Shield 1",
    "pool": "player"
   },
   {
@@ -6818,7 +6818,7 @@
      "type": "passive"
     }
    ],
-   "description": "Stealth 1 · Mshield 2",
+   "description": "Stealth · Mshield 2",
    "pool": "player"
   },
   {
@@ -6882,7 +6882,7 @@
      "type": "passive"
     }
    ],
-   "description": "Aggro 1 · Regenerate 1",
+   "description": "Aggro · Regenerate",
    "pool": "player"
   },
   {
@@ -6914,7 +6914,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reach 1 · Shield 1",
+   "description": "Reach · Shield 1",
    "pool": "player"
   },
   {
@@ -6978,7 +6978,7 @@
      "type": "passive"
     }
    ],
-   "description": "Rally 1 · Counter 1",
+   "description": "Rally 1 · Counter",
    "pool": "player"
   },
   {
@@ -7010,7 +7010,7 @@
      "type": "passive"
     }
    ],
-   "description": "Thorns 1 · Regenerate 1",
+   "description": "Thorns 1 · Regenerate",
    "pool": "player"
   },
   {
@@ -7042,7 +7042,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 1 · Shield 1",
+   "description": "Counter · Shield 1",
    "pool": "player"
   },
   {
@@ -7074,7 +7074,7 @@
      "type": "passive"
     }
    ],
-   "description": "Stealth 1 · Mshield 1",
+   "description": "Stealth · Mshield 1",
    "pool": "player"
   },
   {
@@ -7144,7 +7144,7 @@
      "type": "passive"
     }
    ],
-   "description": "Shield 2 · Regenerate 1 · Mshield 1",
+   "description": "Shield 2 · Regenerate · Mshield 1",
    "pool": "player"
   },
   {
@@ -7176,7 +7176,7 @@
      "type": "passive"
     }
    ],
-   "description": "Demoralize 1 · Disease 2",
+   "description": "Demoralize 1 · Disease",
    "pool": "player"
   },
   {
@@ -7208,7 +7208,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 1 · Shield 1",
+   "description": "Counter · Shield 1",
    "pool": "player"
   },
   {
@@ -7368,7 +7368,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 1 · Rally 1",
+   "description": "Counter · Rally 1",
    "pool": "player"
   },
   {
@@ -7528,7 +7528,7 @@
      "type": "passive"
     }
    ],
-   "description": "Thrash 2 · Disease 1",
+   "description": "Thrash 2 · Disease",
    "pool": "player"
   },
   {
@@ -7726,7 +7726,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 3 · Rally 1",
+   "description": "Counter · Rally 1",
    "pool": "player"
   },
   {
@@ -7790,7 +7790,7 @@
      "type": "passive"
     }
    ],
-   "description": "Thorns 3 · Disease 1",
+   "description": "Thorns 3 · Disease",
    "pool": "player"
   },
   {
@@ -7804,14 +7804,14 @@
    ],
    "level": 1,
    "cost": 3,
-   "hp": 5,
+   "hp": 4,
    "score": 280,
    "art_key": "infectious_armor",
    "tint": "#58c78a",
    "power_list": [
     {
      "name": "thorns",
-     "value": 4,
+     "value": 3,
      "target_type": "own",
      "type": "passive"
     },
@@ -7822,7 +7822,7 @@
      "type": "passive"
     }
    ],
-   "description": "Thorns 4 · Regenerate 1",
+   "description": "Thorns 3 · Regenerate",
    "pool": "player"
   },
   {
@@ -7860,7 +7860,7 @@
      "type": "passive"
     }
    ],
-   "description": "Thorns 3 · Disease 1 · Rally 1",
+   "description": "Thorns 3 · Disease · Rally 1",
    "pool": "player"
   },
   {
@@ -7892,7 +7892,7 @@
      "type": "passive"
     }
    ],
-   "description": "Breaker 2 · Rally 1",
+   "description": "Breaker · Rally 1",
    "pool": "player"
   },
   {
@@ -7924,7 +7924,7 @@
      "type": "passive"
     }
    ],
-   "description": "Breaker 2 · Mshield 1",
+   "description": "Breaker · Mshield 1",
    "pool": "player"
   },
   {
@@ -7950,7 +7950,7 @@
      "type": "passive"
     }
    ],
-   "description": "Breaker 2",
+   "description": "Breaker",
    "pool": "player"
   },
   {
@@ -7982,7 +7982,7 @@
      "type": "passive"
     }
    ],
-   "description": "Breaker 2 · Thorns 1",
+   "description": "Breaker · Thorns 1",
    "pool": "player"
   },
   {
@@ -8014,7 +8014,7 @@
      "type": "passive"
     }
    ],
-   "description": "Breaker 2 · Disease 1",
+   "description": "Breaker · Disease",
    "pool": "player"
   },
   {
@@ -8168,7 +8168,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Disarm 1",
+   "description": "Melee 1 · Disarm",
    "pool": "player"
   },
   {
@@ -8360,7 +8360,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 1 · Stealth 1",
+   "description": "Ranged 1 · Stealth",
    "pool": "player"
   },
   {
@@ -8392,7 +8392,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 1 · Immunity 1",
+   "description": "Ranged 1 · Immunity",
    "pool": "player"
   },
   {
@@ -8456,7 +8456,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Drain Crystal 1",
+   "description": "Magic 1 · Drain Crystal",
    "pool": "player"
   },
   {
@@ -8552,7 +8552,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Stealth 1",
+   "description": "Magic 1 · Stealth",
    "pool": "player"
   },
   {
@@ -8584,7 +8584,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Immunity 1",
+   "description": "Magic 1 · Immunity",
    "pool": "player"
   },
   {
@@ -8744,7 +8744,7 @@
      "type": "passive"
     }
    ],
-   "description": "Disarm 1 · Disease 1",
+   "description": "Disarm · Disease",
    "pool": "player"
   },
   {
@@ -8770,7 +8770,7 @@
      "type": "passive"
     }
    ],
-   "description": "Immunity 3",
+   "description": "Immunity",
    "pool": "player"
   },
   {
@@ -8802,7 +8802,7 @@
      "type": "passive"
     }
    ],
-   "description": "Drain Crystal 1 · Charge 1",
+   "description": "Drain Crystal · Charge 1",
    "pool": "player"
   },
   {
@@ -8860,7 +8860,7 @@
      "type": "passive"
     }
    ],
-   "description": "Immunity 2",
+   "description": "Immunity",
    "pool": "player"
   },
   {
@@ -8892,7 +8892,7 @@
      "type": "passive"
     }
    ],
-   "description": "Thorns 1 · Disease 1",
+   "description": "Thorns 1 · Disease",
    "pool": "player"
   },
   {
@@ -8924,7 +8924,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 2 · Rally 1",
+   "description": "Counter · Rally 1",
    "pool": "player"
   },
   {
@@ -8988,7 +8988,7 @@
      "type": "passive"
     }
    ],
-   "description": "Stealth 1 · Charge 2",
+   "description": "Stealth · Charge 2",
    "pool": "player"
   },
   {
@@ -9020,7 +9020,7 @@
      "type": "passive"
     }
    ],
-   "description": "Mshield 2 · Disease 1",
+   "description": "Mshield 2 · Disease",
    "pool": "player"
   },
   {
@@ -9078,7 +9078,7 @@
      "type": "passive"
     }
    ],
-   "description": "Disarm 1 · Disease 2",
+   "description": "Disarm · Disease",
    "pool": "player"
   },
   {
@@ -9104,7 +9104,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reach 3",
+   "description": "Reach",
    "pool": "player"
   },
   {
@@ -9200,7 +9200,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Counter 1",
+   "description": "Melee 2 · Counter",
    "pool": "player"
   },
   {
@@ -9296,7 +9296,7 @@
      "type": "passive"
     }
    ],
-   "description": "Stealth 1 · Charge 1",
+   "description": "Stealth · Charge 1",
    "pool": "player"
   },
   {
@@ -9328,7 +9328,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 1 · Rally 1",
+   "description": "Counter · Rally 1",
    "pool": "player"
   },
   {
@@ -9360,7 +9360,7 @@
      "type": "passive"
     }
    ],
-   "description": "Immunity 1 · Thorns 1",
+   "description": "Immunity · Thorns 1",
    "pool": "player"
   },
   {
@@ -9392,7 +9392,7 @@
      "type": "passive"
     }
    ],
-   "description": "Mshield 1 · Disease 1",
+   "description": "Mshield 1 · Disease",
    "pool": "player"
   },
   {
@@ -9424,7 +9424,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 2 · Shield 1",
+   "description": "Counter · Shield 1",
    "pool": "player"
   },
   {
@@ -9462,7 +9462,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 1 · Breaker 2 · Rally 1",
+   "description": "Ranged 1 · Breaker · Rally 1",
    "pool": "player"
   },
   {
@@ -9500,7 +9500,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 1 · Breaker 2 · Charge 1",
+   "description": "Ranged 1 · Breaker · Charge 1",
    "pool": "player"
   },
   {
@@ -9532,7 +9532,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 1 · Breaker 2",
+   "description": "Ranged 1 · Breaker",
    "pool": "player"
   },
   {
@@ -9570,7 +9570,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 1 · Breaker 2 · Aggro 1",
+   "description": "Ranged 1 · Breaker · Aggro",
    "pool": "player"
   },
   {
@@ -9634,7 +9634,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 1 · Rally 1",
+   "description": "Counter · Rally 1",
    "pool": "player"
   },
   {
@@ -9666,7 +9666,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 1 · Charge 1",
+   "description": "Counter · Charge 1",
    "pool": "player"
   },
   {
@@ -9698,7 +9698,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 1 · Mshield 1",
+   "description": "Counter · Mshield 1",
    "pool": "player"
   },
   {
@@ -9730,7 +9730,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 1 · Thorns 1",
+   "description": "Counter · Thorns 1",
    "pool": "player"
   },
   {
@@ -9762,7 +9762,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 1 · Disease 1",
+   "description": "Counter · Disease",
    "pool": "player"
   },
   {
@@ -9884,7 +9884,7 @@
      "type": "passive"
     }
    ],
-   "description": "Boost 1 · Counter 1",
+   "description": "Boost 1 · Counter",
    "pool": "player"
   },
   {
@@ -9916,7 +9916,7 @@
      "type": "passive"
     }
    ],
-   "description": "Aggro 1 · Thorns 1",
+   "description": "Aggro · Thorns 1",
    "pool": "player"
   },
   {
@@ -9948,7 +9948,7 @@
      "type": "passive"
     }
    ],
-   "description": "Stealth 1 · Disease 1",
+   "description": "Stealth · Disease",
    "pool": "player"
   },
   {
@@ -10006,7 +10006,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Counter 2",
+   "description": "Magic 2 · Counter",
    "pool": "player"
   },
   {
@@ -10038,7 +10038,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Stealth 2",
+   "description": "Magic 2 · Stealth",
    "pool": "player"
   },
   {
@@ -10102,7 +10102,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Regenerate 2",
+   "description": "Magic 2 · Regenerate",
    "pool": "player"
   },
   {
@@ -10166,7 +10166,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Breaker 1",
+   "description": "Magic 2 · Breaker",
    "pool": "player"
   },
   {
@@ -10204,7 +10204,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Counter 1 · Rally 2",
+   "description": "Magic 1 · Counter · Rally 2",
    "pool": "player"
   },
   {
@@ -10242,7 +10242,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Counter 1 · Charge 2",
+   "description": "Magic 1 · Counter · Charge 2",
    "pool": "player"
   },
   {
@@ -10312,7 +10312,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Counter 1 · Thorns 2",
+   "description": "Magic 1 · Counter · Thorns 2",
    "pool": "player"
   },
   {
@@ -10350,7 +10350,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Counter 1 · Disease 2",
+   "description": "Magic 1 · Counter · Disease",
    "pool": "player"
   },
   {
@@ -10382,7 +10382,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Immunity 2",
+   "description": "Magic 1 · Immunity",
    "pool": "player"
   },
   {
@@ -10414,7 +10414,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reach 1 · Charge 1",
+   "description": "Reach · Charge 1",
    "pool": "player"
   },
   {
@@ -10472,7 +10472,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reach 1",
+   "description": "Reach",
    "pool": "player"
   },
   {
@@ -10536,7 +10536,7 @@
      "type": "passive"
     }
    ],
-   "description": "Immunity 1 · Charge 1",
+   "description": "Immunity · Charge 1",
    "pool": "player"
   },
   {
@@ -10568,7 +10568,7 @@
      "type": "passive"
     }
    ],
-   "description": "Immunity 1 · Rally 1",
+   "description": "Immunity · Rally 1",
    "pool": "player"
   },
   {
@@ -10620,7 +10620,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reach 2",
+   "description": "Reach",
    "pool": "player"
   },
   {
@@ -10652,7 +10652,7 @@
      "type": "passive"
     }
    ],
-   "description": "Disease 2 · Rally 1",
+   "description": "Disease · Rally 1",
    "pool": "player"
   },
   {
@@ -10684,7 +10684,7 @@
      "type": "passive"
     }
    ],
-   "description": "Disease 2 · Charge 1",
+   "description": "Disease · Charge 1",
    "pool": "player"
   },
   {
@@ -10710,7 +10710,7 @@
      "type": "passive"
     }
    ],
-   "description": "Disease 2",
+   "description": "Disease",
    "pool": "player"
   },
   {
@@ -10742,7 +10742,7 @@
      "type": "passive"
     }
    ],
-   "description": "Disease 2 · Thorns 1",
+   "description": "Disease · Thorns 1",
    "pool": "player"
   },
   {
@@ -10768,7 +10768,7 @@
      "type": "passive"
     }
    ],
-   "description": "Disease 3",
+   "description": "Disease",
    "pool": "player"
   },
   {
@@ -10832,7 +10832,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Disease 1 · Counter 1",
+   "description": "Melee 1 · Disease · Counter",
    "pool": "player"
   },
   {
@@ -10870,7 +10870,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Counter 1 · Charge 1",
+   "description": "Melee 1 · Counter · Charge 1",
    "pool": "player"
   },
   {
@@ -10940,7 +10940,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Disease 1 · Aggro 1",
+   "description": "Melee 1 · Disease · Aggro",
    "pool": "player"
   },
   {
@@ -10972,7 +10972,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Disease 2",
+   "description": "Melee 1 · Disease",
    "pool": "player"
   },
   {
@@ -11004,7 +11004,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Immunity 1",
+   "description": "Melee 1 · Immunity",
    "pool": "player"
   },
   {
@@ -11132,7 +11132,7 @@
      "type": "passive"
     }
    ],
-   "description": "Stealth 1 · Disease 2",
+   "description": "Stealth · Disease",
    "pool": "player"
   },
   {
@@ -11158,7 +11158,7 @@
      "type": "passive"
     }
    ],
-   "description": "Counter 3",
+   "description": "Counter",
    "pool": "player"
   },
   {
@@ -11286,7 +11286,7 @@
      "type": "passive"
     }
    ],
-   "description": "Immunity 1 · Disease 1",
+   "description": "Immunity · Disease",
    "pool": "player"
   },
   {
@@ -11318,7 +11318,7 @@
      "type": "passive"
     }
    ],
-   "description": "Immunity 2 · Rally 1",
+   "description": "Immunity · Rally 1",
    "pool": "player"
   },
   {
@@ -11356,7 +11356,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Breaker 2 · Rally 1",
+   "description": "Melee 1 · Breaker · Rally 1",
    "pool": "player"
   },
   {
@@ -11394,7 +11394,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Breaker 2 · Charge 1",
+   "description": "Melee 1 · Breaker · Charge 1",
    "pool": "player"
   },
   {
@@ -11426,7 +11426,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Breaker 2",
+   "description": "Melee 1 · Breaker",
    "pool": "player"
   },
   {
@@ -11464,7 +11464,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Breaker 2 · Aggro 1",
+   "description": "Melee 1 · Breaker · Aggro",
    "pool": "player"
   },
   {
@@ -11502,7 +11502,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Breaker 2 · Disease 1",
+   "description": "Melee 1 · Breaker · Disease",
    "pool": "player"
   },
   {
@@ -11718,7 +11718,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Reflect 1 · Disease 1",
+   "description": "Magic 1 · Reflect 1 · Disease",
    "pool": "player"
   },
   {
@@ -11771,7 +11771,7 @@
    "power_list": [
     {
      "name": "melee",
-     "value": 2,
+     "value": 1,
      "target_type": "enemy",
      "type": "active"
     },
@@ -11788,7 +11788,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Shield 1 · Counter 1",
+   "description": "Melee 1 · Shield 1 · Counter",
    "pool": "player"
   },
   {
@@ -11826,7 +11826,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Stealth 1 · Charge 1",
+   "description": "Melee 2 · Stealth · Charge 1",
    "pool": "player"
   },
   {
@@ -11864,7 +11864,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Shield 1 · Counter 1",
+   "description": "Melee 2 · Shield 1 · Counter",
    "pool": "player"
   },
   {
@@ -11902,7 +11902,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Thorns 1 · Regenerate 1",
+   "description": "Melee 2 · Thorns 1 · Regenerate",
    "pool": "player"
   },
   {
@@ -11940,7 +11940,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Drain Crystal 1 · Disease 1",
+   "description": "Melee 2 · Drain Crystal · Disease",
    "pool": "player"
   },
   {
@@ -12054,7 +12054,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Drain Crystal 1 · Charge 2",
+   "description": "Ranged 2 · Drain Crystal · Charge 2",
    "pool": "player"
   },
   {
@@ -12092,7 +12092,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Rally 1 · Counter 1",
+   "description": "Ranged 2 · Rally 1 · Counter",
    "pool": "player"
   },
   {
@@ -12168,7 +12168,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Rally 1 · Disease 2",
+   "description": "Ranged 2 · Rally 1 · Disease",
    "pool": "player"
   },
   {
@@ -12206,7 +12206,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Reach 1 · Shield 1",
+   "description": "Ranged 2 · Reach · Shield 1",
    "pool": "player"
   },
   {
@@ -12244,7 +12244,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Disease 1 · Rally 1",
+   "description": "Ranged 2 · Disease · Rally 1",
    "pool": "player"
   },
   {
@@ -12282,7 +12282,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Disease 1 · Charge 1",
+   "description": "Ranged 2 · Disease · Charge 1",
    "pool": "player"
   },
   {
@@ -12320,7 +12320,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Disease 1 · Shield 1",
+   "description": "Ranged 2 · Disease · Shield 1",
    "pool": "player"
   },
   {
@@ -12358,7 +12358,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Disease 1 · Thorns 1",
+   "description": "Ranged 2 · Disease · Thorns 1",
    "pool": "player"
   },
   {
@@ -12396,7 +12396,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Disease 2 · Demoralize 1",
+   "description": "Ranged 2 · Disease · Demoralize 1",
    "pool": "player"
   },
   {
@@ -12434,7 +12434,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Counter 1 · Rally 1",
+   "description": "Ranged 2 · Counter · Rally 1",
    "pool": "player"
   },
   {
@@ -12510,7 +12510,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Disarm 1 · Demoralize 1",
+   "description": "Magic 2 · Disarm · Demoralize 1",
    "pool": "player"
   },
   {
@@ -12612,7 +12612,7 @@
      "type": "passive"
     }
    ],
-   "description": "Reflect 1 · Counter 1",
+   "description": "Reflect 1 · Counter",
    "pool": "player"
   },
   {
@@ -12644,7 +12644,7 @@
      "type": "passive"
     }
    ],
-   "description": "Shield 1 · Regenerate 1",
+   "description": "Shield 1 · Regenerate",
    "pool": "player"
   },
   {
@@ -12676,7 +12676,7 @@
      "type": "passive"
     }
    ],
-   "description": "Breaker 1 · Shield 1",
+   "description": "Breaker · Shield 1",
    "pool": "player"
   },
   {
@@ -12752,7 +12752,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Reach 1 · Charge 1",
+   "description": "Melee 2 · Reach · Charge 1",
    "pool": "player"
   },
   {
@@ -12790,7 +12790,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Disease 1 · Thorns 1",
+   "description": "Melee 2 · Disease · Thorns 1",
    "pool": "player"
   },
   {
@@ -12828,7 +12828,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Counter 1 · Disease 1",
+   "description": "Melee 2 · Counter · Disease",
    "pool": "player"
   },
   {
@@ -12866,7 +12866,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Counter 1 · Rally 1",
+   "description": "Melee 2 · Counter · Rally 1",
    "pool": "player"
   },
   {
@@ -13026,7 +13026,7 @@
      "type": "passive"
     }
    ],
-   "description": "Thrash 2 · Disease 1",
+   "description": "Thrash 2 · Disease",
    "pool": "player"
   },
   {
@@ -13058,7 +13058,7 @@
      "type": "passive"
     }
    ],
-   "description": "Thrash 2 · Breaker 2",
+   "description": "Thrash 2 · Breaker",
    "pool": "player"
   },
   {
@@ -13248,7 +13248,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 3 · Rally 1 · Disease 1",
+   "description": "Melee 3 · Rally 1 · Disease",
    "pool": "player"
   },
   {
@@ -13324,7 +13324,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 3 · Counter 1 · Shield 1",
+   "description": "Ranged 3 · Counter · Shield 1",
    "pool": "player"
   },
   {
@@ -13337,7 +13337,7 @@
     "fortune"
    ],
    "level": 1,
-   "cost": 2,
+   "cost": 3,
    "hp": 0,
    "score": 280,
    "art_key": "molten_crossbow",
@@ -13362,7 +13362,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 3 · Counter 1 · Stealth 1",
+   "description": "Ranged 3 · Counter · Stealth",
    "pool": "player"
   },
   {
@@ -13400,7 +13400,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 3 · Counter 1 · Mshield 1",
+   "description": "Ranged 3 · Counter · Mshield 1",
    "pool": "player"
   },
   {
@@ -13413,7 +13413,7 @@
     "nature"
    ],
    "level": 1,
-   "cost": 2,
+   "cost": 3,
    "hp": 0,
    "score": 280,
    "art_key": "molten_crossbow",
@@ -13438,7 +13438,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 3 · Aggro 1 · Regenerate 1",
+   "description": "Ranged 3 · Aggro · Regenerate",
    "pool": "player"
   },
   {
@@ -13476,7 +13476,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 3 · Disease 1 · Demoralize 1",
+   "description": "Ranged 3 · Disease · Demoralize 1",
    "pool": "player"
   },
   {
@@ -13552,7 +13552,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 3 · Reach 1 · Rally 1",
+   "description": "Melee 3 · Reach · Rally 1",
    "pool": "player"
   },
   {
@@ -13590,7 +13590,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 3 · Reach 1 · Charge 2",
+   "description": "Melee 3 · Reach · Charge 2",
    "pool": "player"
   },
   {
@@ -13628,7 +13628,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 3 · Reach 1 · Counter 1",
+   "description": "Melee 3 · Reach · Counter",
    "pool": "player"
   },
   {
@@ -13666,7 +13666,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 3 · Reach 1 · Thorns 1",
+   "description": "Melee 3 · Reach · Thorns 1",
    "pool": "player"
   },
   {
@@ -13704,7 +13704,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 3 · Reach 1 · Disease 1",
+   "description": "Melee 3 · Reach · Disease",
    "pool": "player"
   },
   {
@@ -13742,7 +13742,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 3 · Shield 1 · Disease 1",
+   "description": "Melee 3 · Shield 1 · Disease",
    "pool": "player"
   },
   {
@@ -13872,7 +13872,7 @@
      "type": "passive"
     }
    ],
-   "description": "Disease 1",
+   "description": "Disease",
    "pool": "player"
   },
   {
@@ -13982,7 +13982,7 @@
      "type": "passive"
     }
    ],
-   "description": "Damage 3 · Disease 1",
+   "description": "Damage 3 · Disease",
    "pool": "player"
   },
   {
@@ -14092,7 +14092,7 @@
      "type": "passive"
     }
    ],
-   "description": "Damage All 1 · Breaker 3",
+   "description": "Damage All 1 · Breaker",
    "pool": "player"
   },
   {

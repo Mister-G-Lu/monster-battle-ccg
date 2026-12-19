@@ -9,10 +9,17 @@ Tools:
 
 - `python3 godot/tools/export_cards.py` — regenerates both pools and
   **fails the build** if any rule below is broken.
+- `python3 godot/tools/effect_cost_audit.py` — reports effective crystal
+  costs and over/under-budget cards from `godot/data/effect_costs.json`.
+  Shared cost math lives in `godot/tools/effect_cost.py` (used by the
+  exporter and audit; also defines `upgrade_cost`).
 - `godot/tools/card_overrides.json` — hand-curated escapes (pool moves,
   full power rewrites, hp/cost tweaks) applied by the exporter.
-- `godot/tests/test_content.gd::test_player_pool_design_rules` — re-checks
-  the committed JSON in CI, independently of the exporter.
+- `godot/tests/test_content.gd::test_player_pool_design_rules` and
+  `::test_effect_cost_table_and_binary_cost_text` — re-check the
+  committed JSON and card text in CI, independently of the exporter.
+- `godot/docs/EFFECT_COST_DESIGN.md` — the effect price table, chassis
+  values, dynamic-upgrade formula, and audit decisions.
 
 ## The design principles
 
@@ -79,7 +86,18 @@ Checked by the exporter **and** `test_player_pool_design_rules` in CI:
 - **Chassis bands** (player monsters): hp exactly `(4,4) (3,4) (5,5)
   (6,6) (7,7) (9,9)` for cost 1–6; attack within `1 / 1–3 / 1–2 / 1–3 /
   1–2 / 1–5`. Armor durability 1–6; equip attack 0–3.
-- **Effect budget**: Σ effect values ≤ `max(4, cost + 2)` (non-consumes).
+- **Effect budget**: Σ canonical effect values ≤ `max(4, cost + 2)`
+  (non-consumes). Presence-only keywords count once, whatever number is
+  stored.
+- **Effect cost**: effective crystal cost (see `EFFECT_COST_DESIGN.md`)
+  may not exceed printed cost by more than the legacy tolerance (+1.5 CV).
+  The price table is `godot/data/effect_costs.json`.
+- **Presence-only text**: keywords in `effect_costs.json → presence_only`
+  (`aggro`, `breaker`, `cautious`, `counter`, `disease`, `disarm`,
+  `drain_crystal`, `immunity`, `reach`, `regenerate`, `stealth`) print no
+  number on player cards; the engine ignores the stored number and the
+  cost model counts them once. The exporter derives its set from the
+  table, not a second hardcoded list.
 - **Kits**: every non-consume keyword is inside the card's data-derived
   faction kit ∩ `REAL_PASSIVES` (monsters additionally stay on their own
   faction's monster keywords).
@@ -108,8 +126,11 @@ Order of operations in `tools/export_cards.py`:
    name swaps first, then value ±1, then (for equal-chassis twins) a
    two-card move that rewrites both cards to disjoint sets. Only
    non-attack effects are touched; attack powers, hp and cost never change.
-7. Apply `card_overrides.json`, regenerate descriptions, then validate —
-   any violation exits non-zero before a byte is written.
+7. Apply `card_overrides.json` (pre-repair entries), then post-repair
+   overrides (`"post": true`), regenerate descriptions (presence-only
+   keywords print no number on player cards), then validate — chassis
+   bands, rarity floor, kits, dominance, clones and effective cost must
+   pass or any violation exits non-zero before a byte is written.
 
 ## Overrides schema
 
@@ -117,7 +138,8 @@ Order of operations in `tools/export_cards.py`:
 {
   "36014": { "pool": "enemy" },
   "31016": { "powers": [["disease", 2], ["rally", 1]] },
-  "21002": { "hp": 3, "cost": 2, "attack": { "melee": 2 }, "quality": "rare" }
+  "21002": { "hp": 3, "cost": 2, "attack": { "melee": 2 }, "quality": "rare" },
+  "32030": { "post": true, "cost": 3 }
 }
 ```
 
@@ -126,6 +148,10 @@ Order of operations in `tools/export_cards.py`:
   kept unless listed).
 - `hp`, `cost`, `quality`, `attack` — targeted stat edits (`attack` sets
   the value of an existing attack power).
+- `post` — apply this entry after the repair pass instead of before it.
+  Use it for cost/staleness fixes that would otherwise disturb repair's
+  equilibrium and rewrite unrelated cards. Validation still runs after
+  post entries.
 
 The exporter still validates after overrides, so a hand edit cannot break
 a rule.
