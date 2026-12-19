@@ -13,8 +13,7 @@
     "res://scripts/ui/route_map.gd",
     "res://scripts/ui/sfx.gd",
     "res://scripts/ui/title_action.gd",
-    "res://scripts/ui/title_backdrop.gd",
-    "res://scripts/ui/ui_factory.gd"
+    "res://scripts/ui/title_backdrop.gd"
   ],
   "lcov_output": "res://coverage.lcov",
   "cobertura_output": "res://coverage.xml",

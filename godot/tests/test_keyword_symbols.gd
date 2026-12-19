@@ -187,6 +187,31 @@ func test_metadata_helpers_cover_fallbacks_and_contexts() -> void:
 	assert_eq(merged.size(), 1)
 	assert_eq(merged[0].name, "melee")
 	assert_eq(merged[0].value, 3)
+	var statuses := KeywordSymbols.status_items(
+		{"rallied": {"value": 2}, "entangled": {"round": 1, "value": 3}, "bad": 5}
+	)
+	assert_eq(statuses.size(), 3)
+	assert_eq(statuses[0], {"name": "rallied", "value": 2})
+	assert_eq(statuses[1], {"name": "entangled", "value": 0})
+	assert_eq(statuses[2], {"name": "bad", "value": 0})
+
+
+func test_popup_replace_frees_previous_popup() -> void:
+	var host := Control.new()
+	add_child(host)
+	var first = CardDetailPopup.open(host, _war_card())
+	var second = CardDetailPopup.replace(first, host, _war_card())
+	assert_ne(second, first)
+	await get_tree().process_frame
+	assert_false(is_instance_valid(first), "replace frees the old popup")
+	var third = CardDetailPopup.replace(null, host, _war_card())
+	assert_ne(third, second)
+	assert_true(third.visible)
+	second.queue_free()
+	third.queue_free()
+	await get_tree().process_frame
+	remove_child(host)
+	host.free()
 
 
 func test_draw_icon_covers_every_keyword_and_status() -> void:
@@ -337,9 +362,11 @@ func test_popup_covers_empty_cards_armor_and_unknown_types() -> void:
 	var texts := _label_texts(popup._content)
 	assert_true("Card 42" in texts)
 	assert_true("Old text" in texts)
-	assert_eq(popup._type_name("relic"), "Relic")
-	assert_eq(popup._type_name("equip"), "Weapon")
-	assert_eq(popup._type_name("consume"), "Spell")
+	assert_eq(UIFactory.card_type_name("relic"), "Relic")
+	assert_eq(UIFactory.card_type_name("monster"), "Creature")
+	assert_eq(UIFactory.card_type_name("equip"), "Weapon")
+	assert_eq(UIFactory.card_type_name("armor"), "Armor")
+	assert_eq(UIFactory.card_type_name("consume"), "Spell")
 	popup.build_details(
 		{"name": "Plain", "type": "monster", "power_list": []},
 		{"name": "Rock", "type": "armor", "power_list": []}

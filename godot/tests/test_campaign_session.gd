@@ -13,7 +13,7 @@ var loaded: Dictionary
 func before_each() -> void:
 	loaded = Fixture.load_fixture()
 	assert_true(loaded.ok)
-	_delete_test_save()
+	Fixture.delete_user_file(TEST_SAVE)
 	session = Session.new()
 	session.save_path = TEST_SAVE
 	add_child(session)
@@ -26,12 +26,8 @@ func after_each() -> void:
 	if is_instance_valid(session):
 		session.get_parent().remove_child(session)
 		session.free()
-	_delete_test_save()
+	Fixture.delete_user_file(TEST_SAVE)
 
-
-func _delete_test_save() -> void:
-	if FileAccess.file_exists(TEST_SAVE):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))
 
 
 func _write_test_save(text: String) -> void:

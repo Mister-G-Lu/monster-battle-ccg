@@ -30,6 +30,15 @@ const ST_CAUTIOUS := "cautious"
 const ROUND_BUFFS := [ST_RALLIED, ST_DEMORALIZED, ST_ANTIMAGICD, ST_CHARGED, ST_CAUTIOUS]
 
 
+## Fisher-Yates shuffle shared by the battle engine and campaign drafts.
+static func shuffle_in_place(items: Array, rng: RandomNumberGenerator) -> void:
+	for index in range(items.size() - 1, 0, -1):
+		var swap_index := rng.randi_range(0, index)
+		var temporary = items[index]
+		items[index] = items[swap_index]
+		items[swap_index] = temporary
+
+
 class Actor:
 	extends RefCounted
 

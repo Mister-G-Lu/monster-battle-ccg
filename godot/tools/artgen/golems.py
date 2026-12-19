@@ -3,16 +3,14 @@ from __future__ import annotations
 
 import math
 
-from .common import CREAM, GOLD, INK, STEEL, Canvas, darken, lighten, mix
+from .common import CREAM, Canvas, GOLD, INK, STEEL, body_colors, darken, lighten, mix
 from .scaled import eye
 
 
 def draw_golem(g, rng, pal, opts=None):
     o = opts or {}
     kind = o.get("kind", "rock")
-    body = o.get("body", pal["body"])
-    accent = o.get("accent", pal["accent"])
-    light = lighten(body, 0.28)
+    body, accent, light = body_colors(o, pal, 0.28)
     dark = darken(body, 0.28)
     g.ell(0, 44, 80, 66, lighten(accent, 0.3), op=0.13)
 
@@ -160,9 +158,7 @@ def draw_golem(g, rng, pal, opts=None):
 def draw_ooze(g, rng, pal, opts=None):
     o = opts or {}
     kind = o.get("kind", "ooze")
-    body = o.get("body", pal["body"])
-    accent = o.get("accent", pal["accent"])
-    light = lighten(body, 0.34)
+    body, accent, light = body_colors(o, pal, 0.34)
     g.ell(0, 50, 82, 62, lighten(accent, 0.3), op=0.14)
     g.ell(0, 78, 64, 12, darken(accent, 0.35), op=0.35)
     blob = (
@@ -199,9 +195,7 @@ def draw_ooze(g, rng, pal, opts=None):
 def draw_spirit(g, rng, pal, opts=None):
     o = opts or {}
     kind = o.get("kind", "ghost")
-    body = o.get("body", pal["body"])
-    accent = o.get("accent", pal["accent"])
-    light = lighten(body, 0.35)
+    body, accent, light = body_colors(o, pal, 0.35)
     g.ell(0, 44, 78, 66, lighten(accent, 0.32), op=0.16)
 
     if kind == "whisp":
@@ -307,9 +301,7 @@ def draw_spirit(g, rng, pal, opts=None):
 def draw_object_monster(g, rng, pal, opts=None):
     o = opts or {}
     kind = o.get("kind", "carpet")
-    body = o.get("body", pal["body"])
-    accent = o.get("accent", pal["accent"])
-    light = lighten(body, 0.34)
+    body, accent, light = body_colors(o, pal, 0.34)
     g.ell(0, 48, 80, 62, lighten(accent, 0.32), op=0.18)
     if kind == "drums":
         g.circ(0, 12, 78, "url(#halo)", op=0.7)

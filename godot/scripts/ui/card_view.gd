@@ -88,7 +88,7 @@ func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool
 		var card_type := str(_data.get("type", "monster"))
 		_accent = UIFactory.faction_color(_data)
 		_cost_label.text = str(int(_data.get("cost", 0)))
-		_type_label.text = "%s  ·  %s" % [_type_name(card_type), UIFactory.faction_name(_data).to_upper()]
+		_type_label.text = "%s  ·  %s" % [UIFactory.card_type_name(card_type).to_upper(), UIFactory.faction_name(_data).to_upper()]
 		_title_label.text = str(_data.get("name", "")).strip_edges()
 		if _title_label.text.is_empty():
 			_title_label.text = "Card %s" % str(_data.get("id", "?"))
@@ -270,14 +270,6 @@ func _gui_input(event: InputEvent) -> void:
 			inspect_requested.emit(_data)
 			accept_event()
 
-
-func _type_name(card_type: String) -> String:
-	match card_type:
-		"monster": return "CREATURE"
-		"equip": return "WEAPON"
-		"armor": return "ARMOR"
-		"consume": return "SPELL"
-	return card_type.to_upper()
 
 
 func _footer_text(card: Dictionary) -> String:

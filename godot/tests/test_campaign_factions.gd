@@ -8,42 +8,26 @@ const CardView = preload("res://scripts/ui/card_view.gd")
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const Fixture = preload("res://tests/support.gd")
+const CampaignFixture = preload("res://tests/campaign_support.gd")
 const TEST_SAVE := "user://campaign_faction_menu_test.json"
 
-var _saved_run: Dictionary = {}
-var _saved_battle_active := false
-var _saved_return_to_route := false
-var _saved_save_error := ""
-var _saved_save_path := ""
+var _saved_campaign: Dictionary = {}
 
 
 func before_each() -> void:
-	_saved_run = CampaignSession.run.duplicate(true)
-	_saved_battle_active = CampaignSession.battle_active
-	_saved_return_to_route = CampaignSession.return_to_route
-	_saved_save_error = CampaignSession.save_error
-	_saved_save_path = CampaignSession.save_path
+	_saved_campaign = CampaignFixture.snapshot()
 	CampaignSession.save_path = TEST_SAVE
 	CampaignSession.battle_active = false
 	CampaignSession.return_to_route = false
 	CampaignSession.save_error = ""
 	CampaignSession.run = {}
-	_delete_test_save()
+	Fixture.delete_user_file(TEST_SAVE)
 
 
 func after_each() -> void:
-	CampaignSession.run = _saved_run
-	CampaignSession.battle_active = _saved_battle_active
-	CampaignSession.return_to_route = _saved_return_to_route
-	CampaignSession.save_error = _saved_save_error
-	CampaignSession.save_path = _saved_save_path
+	CampaignFixture.restore(_saved_campaign)
 	UIFactory._dark_theme = null
-	_delete_test_save()
-
-
-func _delete_test_save() -> void:
-	if FileAccess.file_exists(TEST_SAVE):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))
+	Fixture.delete_user_file(TEST_SAVE)
 
 
 func _has_label(node: Node, fragment: String) -> bool:

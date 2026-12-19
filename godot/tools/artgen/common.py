@@ -62,6 +62,13 @@ def darken(color, amount):
     return mix(color, "#070a10", amount)
 
 
+def body_colors(opts, pal, light_amount):
+    """Return (body, accent, body highlight) from card options + palette."""
+    body = opts.get("body", pal["body"])
+    accent = opts.get("accent", pal["accent"])
+    return body, accent, lighten(body, light_amount)
+
+
 def star_points(cx, cy, outer, inner, points=4, rot=0.0):
     result = []
     for index in range(points * 2):

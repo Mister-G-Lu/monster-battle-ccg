@@ -48,14 +48,7 @@ func set_keywords(
 
 
 func set_statuses(statuses: Dictionary, color: Color, icon_px: float = 13.0, font_size: int = 10) -> void:
-	var items: Array = []
-	for name in statuses:
-		var value := 0
-		var entry = statuses[name]
-		if entry is Dictionary and str(name) in KeywordSymbols.VALUE_STATUSES:
-			value = int(entry.get("value", 0))
-		items.append({"name": str(name), "value": value})
-	set_keywords(items, color, "", icon_px, font_size, "status")
+	set_keywords(KeywordSymbols.status_items(statuses), color, "", icon_px, font_size, "status")
 
 
 func _make_label(value: String, color: Color, font_size: int, bold: bool) -> Label:

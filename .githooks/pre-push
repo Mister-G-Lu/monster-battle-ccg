@@ -1,0 +1,22 @@
+#!/bin/sh
+# Full checks before a push: duplicate scan, Godot sanity, GUT tests, and
+# changed-line coverage for the last commit (or COVERAGE_BASE).
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$ROOT"
+PY="${PYTHON:-python3}"
+if ! command -v "$PY" >/dev/null 2>&1; then
+    PY=python
+fi
+"$PY" godot/tools/check_duplication.py
+"$PY" godot/tools/check_godot_sanity.py
+"$PY" godot/tools/run_gut.py
+BASE="${COVERAGE_BASE:-}"
+if [ -z "$BASE" ] && git rev-parse --verify --quiet 'HEAD~1' >/dev/null 2>&1; then
+    BASE=HEAD~1
+fi
+if [ -n "$BASE" ]; then
+    "$PY" godot/tools/check_changed_coverage.py --base "$BASE"
+else
+    echo "No parent commit; skipped changed-line coverage."
+fi

@@ -84,6 +84,12 @@ godot --headless --import . >/dev/null 2>&1
 godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gexit
 # or: make godot-test   (from the repo root)
 
+# enable the repository Git hooks once per clone
+make hooks
+
+# fast duplicate-code and Godot project sanity checks (no engine required)
+make godot-sanity
+
 # run GUT tests + check 80% line coverage on changed GDScript lines
 make godot-coverage
 
@@ -91,13 +97,17 @@ make godot-coverage
 gdparse godot/scripts/**/*.gd godot/tests/*.gd
 ```
 
-CI runs the same headless test suite and the changed-line coverage check via `.github/workflows/godot-test.yml`.
+`make godot-test` uses `tools/run_gut.py`, which finds the bundled Windows
+binary or `godot` on `PATH` (override with `GODOT_BIN`). CI runs the
+duplicate check, Godot sanity checks, the same headless test suite, and the
+changed-line coverage check via `.github/workflows/godot-test.yml`.
 
 ## Layout
 
 ```text
 godot/
-  scenes/main.tscn          # single scene; root node has the script below
+  scenes/menu.tscn          # campaign menu scene (project.godot main scene)
+  scenes/main.tscn          # battle scene; root node runs scripts/main.gd
   data/cards_player.json    # 440 level-1 cards: the draftable player pool — generated
   data/cards_enemy.json     # 1,162 cards: levels 2+, tokens, flags=0 bosses — generated
   data/battle_setup.json    # encounter config: decks, enemy scripted power
@@ -112,6 +122,9 @@ godot/
   tools/generate_card_art.py   # card illustrations -> art/cards/<art_key>.svg
   tools/artgen/               # storybook vector motifs used by the card art generator
   tools/check_changed_coverage.py # 80% changed-line coverage check from coverage.lcov
+  tools/check_duplication.py   # duplicate file/function/block gate (all + --staged)
+  tools/check_godot_sanity.py  # project, scene, resource, JSON and art sanity checks
+  tools/run_gut.py             # headless GUT runner (bundled or PATH Godot binary)
   scripts/
     main.gd                 # bootstraps the UI in code and wires input to the engine
     core/
@@ -153,6 +166,8 @@ godot/
     test_faction_borders.gd # faction border colours, labels, arena backdrop
     test_keyword_symbols.gd # keyword symbols, explanations, popup, unit panel
     test_keyword_ui_wiring.gd # hand/draft right-click popup wiring
+    support.gd              # shared content fixture, card builder + probe deck helpers
+    campaign_support.gd     # snapshot/restore CampaignSession around UI tests
     support_draw_probe.gd   # test helper that draws every keyword symbol
     balance_sim.gd          # headless AI-vs-AI mono-faction and Mr. Pay to Win simulator
     economy_probe.gd        # crystal-flow and finisher-cost probe
@@ -160,8 +175,9 @@ godot/
 
 Coverage: `.gutcheck.json` instruments `scripts/core/` plus the keyword UI
 files (`keyword_symbols.gd`, `keyword_icon.gd`, `keyword_strip.gd`,
-`card_detail_popup.gd`, `card_view.gd`, `unit_view.gd`, `campaign_menu.gd`,
-`main.gd`) and enforces an 80% line gate. `make godot-coverage` also runs
+`card_detail_popup.gd`, `card_art_library.gd`, `card_view.gd`, `unit_view.gd`,
+`campaign_menu.gd`, `main.gd`, `ui_factory.gd`) and enforces an 80% line gate.
+`make godot-coverage` also runs
 `tools/check_changed_coverage.py` to check that at least 80% of changed
 executable lines are covered in every changed file and in total. Override the
 comparison base with `make godot-coverage COVERAGE_BASE=<commit>`.
@@ -201,6 +217,36 @@ cards, up to 2 copies), `legendary_core` (one copy of each unique Balance + War
 legendary monster plus strong fillers), and `war_fortune` (all-legendary War +
 Fortune weapon deck). The report includes the same-seed mono baseline and
 non-timeout win rates; add `--baseline 0` to skip the baseline run.
+
+## Reuse before you write
+
+Search this table and the codebase before adding a function or file. If the
+logic already exists, call the existing helper instead of copying it.
+
+| Need | Shared helper |
+|---|---|
+| Labels, panel styles, theme, faction colours/names, card type names | `scripts/ui/ui_factory.gd` |
+| Keyword metadata, explanations, values, merged powers, status rows, icons | `scripts/ui/keyword_symbols.gd` (`merge_powers`, `status_items`) |
+| Card/unit detail popup lifecycle | `scripts/ui/card_detail_popup.gd` (`open`, `replace`, `dismiss`) |
+| SVG card art loading, cache and overlay | `scripts/ui/card_art_library.gd` |
+| Card type/status constants and deterministic shuffle | `scripts/core/battle_model.gd` (`shuffle_in_place`) |
+| JSON game data loading and validation | `scripts/core/content_loader.gd` |
+| Content fixture, test card builder, probe deck helpers, file cleanup | `tests/support.gd` |
+| Save/restore campaign autoload state in UI tests | `tests/campaign_support.gd` |
+| Effective cost math; art palette/geometry helpers | `tools/effect_cost.py`; `tools/artgen/common.py` |
+
+Rules:
+- Run `git grep "func name"` or read the table before writing a helper that
+  looks general; put shared logic in the owner module from this table.
+- Keep content values in JSON/CSV, not copied into GDScript.
+- `make hooks` enables `.githooks/pre-commit` (staged duplicate check +
+  Godot sanity) and `.githooks/pre-push` (full scan + GUT + changed-line
+  coverage for the last commit, or for `COVERAGE_BASE=<commit>`). Set
+  `PYTHON` or `GODOT_BIN` if the binaries live elsewhere.
+- New code that copies an existing block, function body, or production
+  function name fails pre-commit. Mark a real intentional duplicate with
+  `# dup-ok: <reason>` (or `// dup-ok: <reason>`) on the line above it.
+- Run `make godot-sanity` before a manual commit if hooks are not enabled.
 
 ## Design boundaries
 

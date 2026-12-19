@@ -31,11 +31,33 @@ static func _is_safe_key(key: String) -> bool:
 	return true
 
 
-## Cheap guard before the rasterizer: rejects empty or truncated files that
-## would otherwise be handed to the SVG engine.
+## Guard before the rasterizer: rejects empty, truncated, and structurally
+## malformed SVGs that Godot's lenient XML/SVG loaders would otherwise accept.
 static func _looks_like_svg(svg: String) -> bool:
 	var trimmed := svg.strip_edges()
-	return trimmed.begins_with("<svg") and trimmed.ends_with("</svg>")
+	if not trimmed.begins_with("<svg") or not trimmed.ends_with("</svg>"):
+		return false
+	var parser := XMLParser.new()
+	if parser.open_buffer(trimmed.to_utf8_buffer()) != OK:
+		return false
+	var stack: Array[String] = []
+	var saw_root := false
+	while parser.read() == OK:
+		match parser.get_node_type():
+			XMLParser.NODE_ELEMENT:
+				var tag_name := parser.get_node_name()
+				if stack.is_empty():
+					if saw_root or tag_name != "svg":
+						return false
+					saw_root = true
+				if not parser.is_empty():
+					stack.append(tag_name)
+			XMLParser.NODE_ELEMENT_END:
+				var close_name := parser.get_node_name()
+				if stack.is_empty() or stack.back() != close_name:
+					return false
+				stack.pop_back()
+	return saw_root and stack.is_empty()
 
 ## Returns the cached texture for an art key, or null when no usable SVG exists.
 static func texture_for(art_key: String) -> Texture2D:

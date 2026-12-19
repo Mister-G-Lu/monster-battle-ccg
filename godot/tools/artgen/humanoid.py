@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from . import props
-from .common import CREAM, GOLD, INK, LEATHER, STEEL, WOOD, Canvas, darken, lighten, mix
+from .common import CREAM, Canvas, GOLD, INK, LEATHER, STEEL, WOOD, body_colors, darken, lighten, mix
 from .scaled import eye
 
 
@@ -117,10 +117,8 @@ def _headgear(g, pal, o, body, accent):
 
 def draw_humanoid(g, rng, pal, opts=None):
     o = opts or {}
-    body = o.get("body", pal["body"])
-    accent = o.get("accent", pal["accent"])
+    body, accent, light = body_colors(o, pal, 0.28)
     skin = o.get("skin", "#e2b38c")
-    light = lighten(body, 0.28)
     dark = darken(body, 0.25)
     robe = o.get("robe", False)
     cape_col = o.get("cape_color", darken(accent, 0.2))

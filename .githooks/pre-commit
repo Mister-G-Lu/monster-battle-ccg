@@ -1,0 +1,12 @@
+#!/bin/sh
+# Fast checks before each commit. Enable once per clone with `make hooks`.
+# Use `git commit --no-verify` only for an emergency.
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$ROOT"
+PY="${PYTHON:-python3}"
+if ! command -v "$PY" >/dev/null 2>&1; then
+    PY=python
+fi
+"$PY" godot/tools/check_duplication.py --staged
+"$PY" godot/tools/check_godot_sanity.py

@@ -1256,8 +1256,8 @@ func _load_actor(actor: Model.Actor, deck: Dictionary, side: String) -> void:
 		var def: Dictionary = cards.get(str(card_id), {})
 		if not def.is_empty():
 			actor.item_card.append(_make_card_instance(def, "%s_i%03d" % [side, serial], actor.user_id))
-	_shuffle(actor.monster_card)
-	_shuffle(actor.item_card)
+	Model.shuffle_in_place(actor.monster_card, rng)
+	Model.shuffle_in_place(actor.item_card, rng)
 	# Campaign opening picks come out of the same piles as ordinary draws.
 	var opening: Dictionary = opts.get("opening_hand", {}) if side == "player" else {}
 	var opening_monsters: Array = opening.get("monsters", [])
@@ -1311,13 +1311,6 @@ func _calc_strength(actor: Model.Actor) -> int:
 			s += int(c.get("score", 0))
 	return s
 
-
-func _shuffle(items: Array) -> void:
-	for index in range(items.size() - 1, 0, -1):
-		var swap_index := rng.randi_range(0, index)
-		var temporary = items[index]
-		items[index] = items[swap_index]
-		items[swap_index] = temporary
 
 
 func _build_actor_message(actor) -> Dictionary:

@@ -333,6 +333,19 @@ static func merge_powers(card: Dictionary, item: Dictionary = {}) -> Array:
 	return result
 
 
+## Normalize status data into display rows. Only value statuses keep a
+## numeric value; other statuses show their symbol alone.
+static func status_items(statuses: Dictionary) -> Array:
+	var items: Array = []
+	for name in statuses:
+		var value := 0
+		var entry = statuses[name]
+		if entry is Dictionary and str(name) in VALUE_STATUSES:
+			value = int(entry.get("value", 0))
+		items.append({"name": str(name), "value": value})
+	return items
+
+
 static func icon_key(keyword: String) -> String:
 	return str(STATUS_ICONS.get(keyword, keyword))
 

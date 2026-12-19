@@ -46,6 +46,12 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           gdparse godot/scripts/core/*.gd godot/scripts/ui/*.gd godot/scripts/main.gd godot/tests/*.gd
 
+      - name: Check duplicated code and Godot sanity
+        run: |
+          set -euo pipefail
+          python3 godot/tools/check_duplication.py
+          python3 godot/tools/check_godot_sanity.py
+
       - name: Import project
         run: |
           set -euo pipefail

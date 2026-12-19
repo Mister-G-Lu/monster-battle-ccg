@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from .common import (
-    CREAM, GOLD, INK, LEATHER, METAL_DARK, STEEL, Canvas, darken, lighten, mix,
+    CREAM, GOLD, INK, LEATHER, METAL_DARK, STEEL, Canvas, body_colors, darken, lighten, mix,
 )
 
 
@@ -31,9 +31,7 @@ def eye(g, x, y, r, color, sleepy=False, angry=False, white=True, slit=False):
 
 def draw_dragon(g, rng, pal, opts=None):
     o = opts or {}
-    body = o.get("body", pal["body"])
-    accent = o.get("accent", pal["accent"])
-    light = lighten(body, 0.30)
+    body, accent, light = body_colors(o, pal, 0.30)
     belly = mix(lighten(body, 0.42), CREAM, 0.55)
     wing = mix(body, accent, 0.38)
     sleepy = o.get("sleepy", False)
@@ -85,9 +83,7 @@ def draw_dragon(g, rng, pal, opts=None):
 def draw_bird(g, rng, pal, opts=None):
     o = opts or {}
     kind = o.get("kind", "eagle")
-    body = o.get("body", pal["body"])
-    accent = o.get("accent", pal["accent"])
-    light = lighten(body, 0.32)
+    body, accent, light = body_colors(o, pal, 0.32)
     wing = o.get("wing", mix(body, accent, 0.32))
     g.ell(0, 30, 74, 68, lighten(accent, 0.3), op=0.13)
     if kind == "penguin":
@@ -237,9 +233,7 @@ def draw_bird(g, rng, pal, opts=None):
 def draw_reptile(g, rng, pal, opts=None):
     o = opts or {}
     kind = o.get("kind", "lizard")
-    body = o.get("body", pal["body"])
-    accent = o.get("accent", pal["accent"])
-    light = lighten(body, 0.32)
+    body, accent, light = body_colors(o, pal, 0.32)
     belly = mix(lighten(body, 0.4), CREAM, 0.5)
     g.ell(0, 44, 76, 64, lighten(accent, 0.3), op=0.12)
     if kind == "croc":

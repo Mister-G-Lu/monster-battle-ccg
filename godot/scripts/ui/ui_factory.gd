@@ -128,3 +128,13 @@ static func faction_color(card: Dictionary) -> Color:
 	if not raw.is_empty():
 		return Color(raw)
 	return Color(FACTION_COLORS.get(faction_id(card), Color("#9aa7bd")))
+
+
+## Display name for a card type shared by card faces and the detail popup.
+static func card_type_name(card_type: String) -> String:
+	match card_type:
+		"monster": return "Creature"
+		"equip": return "Weapon"
+		"armor": return "Armor"
+		"consume": return "Spell"
+	return card_type.capitalize()

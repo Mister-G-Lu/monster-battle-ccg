@@ -12,6 +12,8 @@ record, and each changed file plus the total must meet the threshold.
 
 import argparse
 import collections
+import fnmatch
+import json
 import os
 import re
 import subprocess
@@ -37,6 +39,25 @@ def parse_lcov(path):
     return coverage
 
 
+def gutcheck_excluded_patterns(root):
+    config_path = os.path.join(root, "godot", ".gutcheck.json")
+    if not os.path.exists(config_path):
+        return []
+    with open(config_path, encoding="utf-8") as handle:
+        config = json.load(handle)
+    patterns = []
+    for pattern in config.get("exclude_patterns", []):
+        pattern = str(pattern)
+        if pattern.startswith("res://"):
+            pattern = "godot/" + pattern[len("res://"):]
+        patterns.append(pattern)
+    return patterns
+
+
+def is_excluded(relative, patterns):
+    return any(fnmatch.fnmatch(relative, pattern) for pattern in patterns)
+
+
 def changed_lines(root, base, paths):
     diff = subprocess.check_output(
         ["git", "diff", "-U0", base, "--", paths],
@@ -48,6 +69,8 @@ def changed_lines(root, base, paths):
     for line in diff.splitlines():
         if line.startswith("+++ b/"):
             current = line[6:]
+            if not current.endswith(".gd"):
+                current = None
         elif line.startswith("@@") and current:
             match = re.search(r"\+(\d+)(?:,(\d+))?", line)
             if match:
@@ -92,6 +115,8 @@ def main():
     except subprocess.CalledProcessError as error:
         print(f"git diff failed for base {args.base}: {error}", file=sys.stderr)
         return 1
+    excluded = gutcheck_excluded_patterns(root)
+    added = {path: lines for path, lines in added.items() if not is_excluded(path, excluded)}
 
     coverage = parse_lcov(lcov_path)
     total = 0
