@@ -12,8 +12,10 @@ the next card of your deck is sacrificed (monster pile first, then item pile,
 then a creature from your hand, else any hand card). That card gives no
 crystal, but the +3 round income still applies.
 
-The campaign uses authored regions and bosses with a 3-card recruit draft after
-each victory. See [`PVE_ROGUELITE_PLAN.md`](docs/PVE_ROGUELITE_PLAN.md).
+The campaign uses authored regions and bosses with a 3-card faction recruit
+draft after each victory: open the recruit screen, preview any of the five
+factions' three offers (crests and identity text included), then recruit one
+card or skip. See [`PVE_ROGUELITE_PLAN.md`](docs/PVE_ROGUELITE_PLAN.md).
 
 ## Run
 
@@ -23,7 +25,10 @@ standalone encounter. Campaign progress and recruit choices are saved locally.
 A new campaign starts with the faction picker: five crests explain each
 faction's identity (War, Fortune, Balance, Nature, Chaos) and choosing one
 starts a full 10-creature, 7-item starter deck in that faction's colours. The
-first two creatures and two items become your first battle hand.
+first two creatures and two items become your first battle hand. After a win,
+the recruit screen lets you switch between all five factions to compare their
+offer before taking a card; offers always include a creature and an item from
+that faction and never offer a third copy of a card already in your deck.
 The final boss's hero health phase remains planned. No external assets required: all card text is generated
 from `data/cards_player.json` + `data/cards_enemy.json`. The title landscape and
 the battle forest clearing are illustrated SVG backdrops painted by Python
@@ -42,8 +47,8 @@ toggles sound effects · **Space** ends the turn · **F** cycles battle speed ·
 **Sacrifice** arm-then-pick for immolation (pick a hand card or one of your
 creatures) · **Esc** clears a selection · **N** starts a new training battle
 and rematches from the result screen. After a campaign win, **Continue
-campaign** opens the recruit draft; after a campaign loss it opens the RUN
-ENDED screen, where **Retry encounter** returns to the route map.
+campaign** opens the faction recruit screen; after a campaign loss it opens
+the RUN ENDED screen, where **Retry encounter** returns to the route map.
 
 Keyword symbols: card faces and unit panels show a compact symbol (and value)
 for each keyword instead of spelling its name. Right-click a hand or draft

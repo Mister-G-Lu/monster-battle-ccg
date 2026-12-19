@@ -351,23 +351,79 @@ func _draft_hover(view: Control, angle: float, entering: bool) -> void:
 func _show_draft() -> void:
 	_clear()
 	title_backdrop.show()
-	veil.color = Color("#101c1c", 0.77)
+	veil.color = Color("#101c1c", 0.84)
 	body.alignment = BoxContainer.ALIGNMENT_CENTER
+	body.add_theme_constant_override("separation", 14)
 	body.add_child(_center_label("VICTORY  /  RECRUIT", 18, GOLD, true))
-	body.add_child(_center_label("Choose a card for your warband", 44, TEXT, true))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 20)
-	body.add_child(row)
-	for id in CampaignSession.run.get("draft", []):
-		var card: Dictionary = CampaignSession.cards.get(str(id), {})
-		if card.is_empty():
-			continue
-		_add_draft_card(row, card, _recruit.bind(str(id)), row.get_child_count())
-	body.add_child(_center_label("Right-click a card to see keyword details", 15, MUTED))
+	var selected := str(CampaignSession.run.get("draft_faction", ""))
+	var info: Dictionary = CampaignSession.faction_info(selected)
+	if info.is_empty():
+		body.add_child(_center_label("Choose a faction to recruit from", 40, TEXT, true))
+		body.add_child(_center_label("Each faction offers its own three cards. Preview any of them before you pick.", 18, MUTED))
+	else:
+		var color := Color(UIFactory.FACTION_COLORS.get(selected, "#9aa7bd"))
+		body.add_child(_center_label("%s  ·  %s" % [str(info.get("name", "")).to_upper(), str(info.get("tagline", ""))], 36, color.lightened(0.22), true))
+		body.add_child(_center_label(str(info.get("identity", "")), 16, MUTED))
+	var tabs := HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 10)
+	body.add_child(tabs)
+	for faction_info in CampaignSession.factions:
+		_add_faction_tab(tabs, faction_info, selected)
+	if info.is_empty():
+		body.add_child(_center_label("Pick a faction crest above to see its 3 cards.", 17, GOLD))
+	else:
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 20)
+		body.add_child(row)
+		for id in CampaignSession.run.get("draft", []):
+			var card: Dictionary = CampaignSession.cards.get(str(id), {})
+			if card.is_empty():
+				continue
+			_add_draft_card(row, card, _recruit.bind(str(id)), row.get_child_count())
+		body.add_child(_center_label("Right-click a card to see keyword details", 15, MUTED))
 	var skip := _title_action("Skip recruit", _recruit.bind(""), false)
 	skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	body.add_child(skip)
+
+
+func _add_faction_tab(row: HBoxContainer, info: Dictionary, selected: String) -> void:
+	var fid := str(info.get("id", ""))
+	var color := Color(UIFactory.FACTION_COLORS.get(fid, "#9aa7bd"))
+	var is_selected := fid == selected
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(178, 74)
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.tooltip_text = "%s · %s" % [str(info.get("name", "")), str(info.get("tagline", ""))]
+	button.set_meta("faction_tab", fid)
+	button.add_theme_stylebox_override("normal", UIFactory.flat_style(color.darkened(0.62 if is_selected else 0.82), color if is_selected else color.darkened(0.35), 12, 3 if is_selected else 1, 8, 4))
+	button.add_theme_stylebox_override("hover", UIFactory.flat_style(color.darkened(0.52), color.lightened(0.15), 12, 2, 8, 4))
+	button.add_theme_stylebox_override("pressed", UIFactory.flat_style(color.darkened(0.68), color, 12, 3, 8, 4))
+	button.pressed.connect(_choose_draft_faction.bind(fid))
+	row.add_child(button)
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 2)
+	button.add_child(box)
+	var emblem := FactionEmblem.new()
+	emblem.configure(fid)
+	emblem.custom_minimum_size = Vector2(36, 36)
+	emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(emblem)
+	var label := UIFactory.label(str(info.get("name", "")).to_upper(), 13, color.lightened(0.24) if is_selected else Color("#d8d6c4"), true, HORIZONTAL_ALIGNMENT_CENTER)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(label)
+
+
+func _choose_draft_faction(id: String) -> void:
+	Sfx.play(self, "select", -4.0)
+	CampaignSession.choose_draft_faction(id)
+	if str(CampaignSession.run.get("phase", "")) == "draft":
+		_show_draft()
 
 
 func _recruit(id: String) -> void:

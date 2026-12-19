@@ -40,8 +40,11 @@ func _load_factions() -> void:
 
 
 func _upgrade_saved_run(saved: Dictionary) -> Dictionary:
+	var had_draft_faction := saved.has("draft_faction")
 	if not saved.has("faction"):
 		saved["faction"] = ""
+	if not had_draft_faction:
+		saved["draft_faction"] = ""
 	if str(saved.get("phase", "")) == "opening":
 		# Old opening-draft saves restart at the faction choice.
 		saved["phase"] = "faction"
@@ -50,6 +53,9 @@ func _upgrade_saved_run(saved: Dictionary) -> Dictionary:
 		saved["draft"] = []
 		saved.erase("opening_hand")
 		saved.erase("opening_offers")
+	elif str(saved.get("phase", "")) == "draft" and not had_draft_faction:
+		# Old all-faction drafts are replaced by the faction-led offers.
+		saved["draft"] = []
 	return saved
 
 
@@ -73,7 +79,7 @@ func new_run() -> void:
 	run = {
 		"version": 1, "seed": randi_range(1, 2147483646), "node": 0,
 		"phase": "faction", "faction": "",
-		"deck": {"monsters": [], "items": []}, "draft": [],
+		"deck": {"monsters": [], "items": []}, "draft": [], "draft_faction": "",
 	}
 	battle_active = false
 	return_to_route = false
@@ -105,6 +111,63 @@ func choose_faction(faction_id: String) -> void:
 	run["deck"] = {"monsters": monsters, "items": items}
 	run["opening_hand"] = {"monsters": monsters.slice(0, 2), "items": items.slice(0, 2)}
 	run["phase"] = "route"
+	_save()
+
+
+func _faction_index(faction_id: String) -> int:
+	for i in range(factions.size()):
+		if str(factions[i].get("id", "")) == faction_id:
+			return i
+	return 0
+
+
+func _deck_copy_count(card_id: String) -> int:
+	var count := 0
+	for pile in ["monsters", "items"]:
+		for existing in run.get("deck", {}).get(pile, []):
+			if str(existing) == card_id:
+				count += 1
+	return count
+
+
+func _make_draft_offers(faction_id: String) -> Array:
+	var monsters: Array = []
+	var items: Array = []
+	for raw_id in cards:
+		var id := str(raw_id)
+		var card: Dictionary = cards[id]
+		if card.get("pool") != "player" or not (faction_id in card.get("kind_list", [])):
+			continue
+		if _deck_copy_count(id) >= 2:
+			continue
+		if str(card.get("type", "")) == "monster":
+			monsters.append(id)
+		else:
+			items.append(id)
+	monsters.sort()
+	items.sort()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(run.get("seed", 0)) + int(run.get("node", 0)) * 7919 + _faction_index(faction_id) * 104729
+	_shuffle(monsters, rng)
+	_shuffle(items, rng)
+	var offers: Array = []
+	if not monsters.is_empty():
+		offers.append(monsters.pop_back())
+	if not items.is_empty():
+		offers.append(items.pop_back())
+	var rest: Array = monsters + items
+	_shuffle(rest, rng)
+	while offers.size() < 3 and not rest.is_empty():
+		offers.append(rest.pop_back())
+	_shuffle(offers, rng)
+	return offers
+
+
+func choose_draft_faction(faction_id: String) -> void:
+	if run.get("phase") != "draft" or not faction_by_id.has(faction_id):
+		return
+	run["draft_faction"] = faction_id
+	run["draft"] = _make_draft_offers(faction_id)
 	_save()
 
 
@@ -212,21 +275,15 @@ func finish_battle(won: bool) -> void:
 	battle_active = false
 	return_to_route = true
 	if not won:
-		run.phase = "failed"
+		run["phase"] = "failed"
 	else:
-		run.node = int(run.node) + 1
+		run["node"] = int(run.get("node", 0)) + 1
+		run["draft"] = []
+		run["draft_faction"] = ""
 		if int(run.node) >= nodes().size():
-			run.phase = "complete"
+			run["phase"] = "complete"
 		else:
-			run.phase = "draft"
-			var choices: Array = []
-			for id in cards:
-				if cards[id].get("pool") == "player":
-					choices.append(id)
-			var rng := RandomNumberGenerator.new()
-			rng.seed = int(run.seed) + int(run.node) * 7919
-			_shuffle(choices, rng)
-			run.draft = choices.slice(0, 3)
+			run["phase"] = "draft"
 	_save()
 
 
@@ -248,6 +305,7 @@ func choose_recruit(id: String) -> void:
 			return
 		var pile := "monsters" if cards[id].get("type") == "monster" else "items"
 		run.deck[pile].append(id)
-	run.draft = []
-	run.phase = "route"
+	run["draft"] = []
+	run["draft_faction"] = ""
+	run["phase"] = "route"
 	_save()
