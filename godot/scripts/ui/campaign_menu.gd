@@ -4,7 +4,7 @@ const BattleTable = preload("res://scripts/ui/battle_table.gd")
 const CardView = preload("res://scripts/ui/card_view.gd")
 const CardDetailPopup = preload("res://scripts/ui/card_detail_popup.gd")
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
-const ContentLoader = preload("res://scripts/core/content_loader.gd")
+const FactionEmblem = preload("res://scripts/ui/faction_emblem.gd")
 const TitleBackdrop = preload("res://scripts/ui/title_backdrop.gd")
 const TitleAction = preload("res://scripts/ui/title_action.gd")
 const RouteMap = preload("res://scripts/ui/route_map.gd")
@@ -62,6 +62,7 @@ func _ready() -> void:
 
 
 func _clear() -> void:
+	body.add_theme_constant_override("separation", 18)
 	if _detail_popup != null and is_instance_valid(_detail_popup):
 		_detail_popup.queue_free()
 	_detail_popup = null
@@ -112,7 +113,7 @@ func _show_home() -> void:
 	gap.custom_minimum_size.y = 16
 	intro.add_child(gap)
 	var first: Button
-	if not CampaignSession.run.is_empty() and CampaignSession.run.get("phase") in ["opening", "route", "draft", "failed"]:
+	if not CampaignSession.run.is_empty() and CampaignSession.run.get("phase") in ["faction", "route", "draft", "failed"]:
 		first = _title_action("Continue campaign", _show_route, true)
 		intro.add_child(first)
 	var new_button := _title_action("New campaign", _new_campaign, first == null)
@@ -139,7 +140,7 @@ func _title_action(caption: String, action: Callable, primary: bool) -> Button:
 
 
 func _new_campaign() -> void:
-	if not CampaignSession.run.is_empty() and CampaignSession.run.get("phase") in ["opening", "route", "draft"]:
+	if not CampaignSession.run.is_empty() and CampaignSession.run.get("phase") in ["faction", "route", "draft"]:
 		var confirm := ConfirmationDialog.new()
 		confirm.theme = UIFactory.dark_theme()
 		confirm.title = "Start a new campaign?"
@@ -155,10 +156,7 @@ func _new_campaign() -> void:
 
 
 func _start_run() -> void:
-	var loaded := ContentLoader.read_json("res://data/battle_setup.json")
-	if not loaded.ok:
-		return
-	CampaignSession.new_run(loaded.data.player_deck)
+	CampaignSession.new_run()
 	_show_route()
 
 
@@ -176,8 +174,8 @@ func _open_settings() -> void:
 
 func _show_route() -> void:
 	var phase := str(CampaignSession.run.get("phase", "route"))
-	if phase == "opening":
-		_show_opening()
+	if phase == "faction":
+		_show_faction_pick()
 		return
 	if phase == "draft":
 		_show_draft()
@@ -220,7 +218,9 @@ func _show_route() -> void:
 	var power: Dictionary = current.get("power", {})
 	if not power.is_empty():
 		body.add_child(_label(str(POWER_NOTES.get(str(power.get("id", "")), "")), 18, GOLD))
-	var roster_text := "Warband  ·  %d creatures  ·  %d items" % [deck.get("monsters", []).size(), deck.get("items", []).size()]
+	var faction_name := str(CampaignSession.faction_info(str(CampaignSession.run.get("faction", ""))).get("name", ""))
+	var warband := (faction_name + " warband") if not faction_name.is_empty() else "Warband"
+	var roster_text := "%s  ·  %d creatures  ·  %d items" % [warband, deck.get("monsters", []).size(), deck.get("items", []).size()]
 	var roster := _label(roster_text, 16, MUTED)
 	# Keep the long label out of the button row: autowrap would squeeze it to one letter per line.
 	roster.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -242,35 +242,73 @@ func _launch() -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
-func _show_opening() -> void:
+func _show_faction_pick() -> void:
 	_clear()
 	title_backdrop.show()
-	veil.color = Color("#101c1c", 0.77)
+	veil.color = Color("#101c1c", 0.84)
 	body.alignment = BoxContainer.ALIGNMENT_CENTER
-	var step := CampaignSession.opening_step()
-	var total := CampaignSession.OPENING_MONSTERS + CampaignSession.OPENING_ITEMS
-	var category := "creature" if step < CampaignSession.OPENING_MONSTERS else "item"
-	body.add_child(_center_label("OPENING DRAFT   /   %d OF %d" % [step + 1, total], 18, GOLD, true))
-	body.add_child(_center_label("Choose a starting %s" % category, 44, TEXT, true))
-	body.add_child(_center_label("These four picks form your first battle hand.", 20, MUTED))
+	body.add_theme_constant_override("separation", 14)
+	body.add_child(_center_label("CAMPAIGN  /  CHOOSE YOUR FACTION", 18, GOLD, true))
+	body.add_child(_center_label("Pick your starting deck", 42, TEXT, true))
+	body.add_child(_center_label("Every faction follows its own rules. Choose the identity you want to play.", 19, MUTED))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 24)
+	row.add_theme_constant_override("separation", 14)
 	body.add_child(row)
-	for id in CampaignSession.run.get("opening_offers", []):
-		var card: Dictionary = CampaignSession.cards.get(str(id), {})
-		if card.is_empty():
-			continue
-		_add_draft_card(row, card, _pick_opening.bind(str(id)), row.get_child_count())
-	body.add_child(_center_label("Right-click a card to see keyword details", 15, MUTED))
-	var hand: Dictionary = CampaignSession.run.get("opening_hand", {})
-	var picked: Array[String] = []
-	for id in hand.get("monsters", []) + hand.get("items", []):
-		picked.append(str(CampaignSession.cards.get(str(id), {}).get("name", id)))
-	body.add_child(_center_label("Selected   ·   " + (" / ".join(picked) if not picked.is_empty() else "None yet"), 18, GOLD))
+	for info in CampaignSession.factions:
+		_add_faction_card(row, info)
+	body.add_child(_center_label("Each choice starts with a full 10-creature, 7-item faction deck.", 16, MUTED))
 	var back := _title_action("Main menu", _show_home, false)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	body.add_child(back)
+
+
+func _add_faction_card(row: HBoxContainer, info: Dictionary) -> void:
+	var fid := str(info.get("id", ""))
+	var color := Color(UIFactory.FACTION_COLORS.get(fid, "#9aa7bd"))
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(258, 0)
+	panel.add_theme_stylebox_override("panel", UIFactory.flat_style(color.darkened(0.8).lerp(Color("#152120"), 0.5), color.darkened(0.15), 16, 2, 14, 14))
+	panel.set_meta("faction_id", fid)
+	row.add_child(panel)
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+	var emblem := FactionEmblem.new()
+	emblem.configure(fid)
+	emblem.custom_minimum_size = Vector2(84, 84)
+	emblem.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(emblem)
+	box.add_child(_center_label(str(info.get("name", "")).to_upper(), 26, color.lightened(0.22), true))
+	box.add_child(_center_label(str(info.get("tagline", "")), 15, GOLD))
+	var identity := _center_label(str(info.get("identity", "")), 14, TEXT)
+	identity.custom_minimum_size = Vector2(0, 98)
+	identity.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	box.add_child(identity)
+	var keywords: Array = info.get("keywords", [])
+	var keyword_label := _center_label("  ·  ".join(keywords), 13, color.lightened(0.28), true)
+	box.add_child(keyword_label)
+	var starter: Dictionary = info.get("starter", {})
+	box.add_child(_center_label("%d creatures  ·  %d items" % [starter.get("monsters", []).size(), starter.get("items", []).size()], 13, MUTED))
+	var button := Button.new()
+	button.text = "Choose %s" % str(info.get("name", ""))
+	button.custom_minimum_size = Vector2(0, 44)
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.set_meta("choose_faction", fid)
+	button.add_theme_stylebox_override("normal", UIFactory.flat_style(color.darkened(0.52), color.darkened(0.05), 10, 2, 10, 6))
+	button.add_theme_stylebox_override("hover", UIFactory.flat_style(color.darkened(0.36), color.lightened(0.2), 10, 2, 10, 6))
+	button.add_theme_stylebox_override("pressed", UIFactory.flat_style(color.darkened(0.62), color, 10, 2, 10, 6))
+	button.add_theme_color_override("font_color", Color("#fff6e2"))
+	button.pressed.connect(_choose_faction.bind(fid))
+	box.add_child(button)
+
+
+func _choose_faction(id: String) -> void:
+	Sfx.play(self, "select", -4.0)
+	CampaignSession.choose_faction(id)
+	if str(CampaignSession.run.get("phase", "")) == "route":
+		_show_route()
 
 
 func _add_draft_card(row: HBoxContainer, card: Dictionary, action: Callable, index: int) -> void:
@@ -308,11 +346,6 @@ func _draft_hover(view: Control, angle: float, entering: bool) -> void:
 	var tween := view.create_tween().set_parallel(true)
 	tween.tween_property(view, "rotation", 0.0 if entering else angle, 0.15)
 	tween.tween_property(view, "scale", Vector2.ONE * (1.06 if entering else 1.0), 0.15)
-
-
-func _pick_opening(id: String) -> void:
-	CampaignSession.choose_opening(id)
-	_show_route()
 
 
 func _show_draft() -> void:

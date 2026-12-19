@@ -1,6 +1,6 @@
 extends GutTest
 
-## Campaign run lifecycle: opening draft, route progress, save/reload, retry.
+## Campaign run lifecycle: faction starter pick, route progress, save/reload, retry.
 
 const Session = preload("res://scripts/core/campaign_session.gd")
 const Fixture = preload("res://tests/support.gd")
@@ -19,6 +19,7 @@ func before_each() -> void:
 	add_child(session)
 	assert_false(session.campaign.is_empty())
 	assert_false(session.cards.is_empty())
+	assert_eq(session.factions.size(), 5)
 
 
 func after_each() -> void:
@@ -40,57 +41,41 @@ func _write_test_save(text: String) -> void:
 	file.close()
 
 
-func _starter_from_campaign() -> Dictionary:
-	var monsters: Array = []
-	var items: Array = []
-	for raw in session.campaign.get("starterCollection", []):
-		var id := str(int(raw))
-		if not session.cards.has(id):
-			continue
-		if str(session.cards[id].get("type", "")) == "monster":
-			monsters.append(id)
-		else:
-			items.append(id)
-	return {"monsters": monsters, "items": items}
-
-
-func test_opening_draft_route_progress_and_reload() -> void:
-	var starter := _starter_from_campaign()
-	assert_gte(starter.monsters.size(), 4)
-	assert_gte(starter.items.size(), 4)
-	session.new_run(starter)
-	assert_eq(str(session.run.get("phase", "")), "opening")
-	assert_eq(session.opening_step(), 0)
-	assert_eq(session.run.opening_offers.size(), 3)
-	assert_eq(session.run.deck.monsters.size(), starter.monsters.size() - Session.OPENING_MONSTERS)
-	assert_eq(session.run.deck.items.size(), starter.items.size() - Session.OPENING_ITEMS)
+func test_faction_pick_route_progress_and_reload() -> void:
+	session.new_run()
+	assert_eq(str(session.run.get("phase", "")), "faction")
+	assert_eq(str(session.run.get("faction", "")), "")
+	assert_true(session.run.deck.monsters.is_empty())
+	assert_true(session.run.deck.items.is_empty())
 	assert_eq(session.battle_active, false)
 	assert_true(FileAccess.file_exists(TEST_SAVE))
 	assert_eq(session.save_error, "")
-	# Unguessable ids and repeated phases are ignored.
-	session.choose_opening("not_a_card")
-	assert_eq(session.opening_step(), 0)
-	# Four picks finish the opening draft: two creatures, then two items.
-	for step in range(4):
-		var offer := str(session.run.opening_offers[0])
-		var monsters_before: int = session.run.deck.monsters.size()
-		var items_before: int = session.run.deck.items.size()
-		var expected_monster: bool = step < Session.OPENING_MONSTERS
-		session.choose_opening(offer)
-		assert_eq(session.opening_step(), step + 1)
-		if expected_monster:
-			assert_eq(session.run.deck.monsters.size(), monsters_before + 1)
-			assert_true(offer in session.run.deck.monsters)
-			assert_true(offer in session.run.opening_hand.monsters)
-		else:
-			assert_eq(session.run.deck.items.size(), items_before + 1)
-			assert_true(offer in session.run.deck.items)
-			assert_true(offer in session.run.opening_hand.items)
-	assert_eq(str(session.run.phase), "route")
-	assert_true(session.run.opening_offers.is_empty())
-	var deck_size: int = session.run.deck.monsters.size() + session.run.deck.items.size()
-	session.choose_opening("anything")
-	assert_eq(session.opening_step(), 4)
+	# Unguessable ids are ignored while choosing a faction.
+	session.choose_faction("not_a_faction")
+	assert_eq(str(session.run.get("phase", "")), "faction")
+	assert_true(session.run.deck.monsters.is_empty())
+	assert_eq(str(session.faction_info("war").get("name", "")), "War")
+	assert_true(session.faction_info("missing").is_empty())
+	# Choosing a faction builds its full starter deck and first battle hand.
+	session.choose_faction("war")
+	assert_eq(str(session.run.get("phase", "")), "route")
+	assert_eq(str(session.run.get("faction", "")), "war")
+	assert_eq(session.run.deck.monsters.size(), 10)
+	assert_eq(session.run.deck.items.size(), 7)
+	assert_eq(session.run.opening_hand.monsters.size(), 2)
+	assert_eq(session.run.opening_hand.items.size(), 2)
+	for id in session.run.deck.monsters:
+		var card: Dictionary = session.cards[str(id)]
+		assert_eq(str(card.get("pool", "")), "player")
+		assert_true("war" in card.get("kind_list", []))
+	for id in session.run.opening_hand.monsters:
+		assert_true(str(id) in session.run.deck.monsters)
+	for id in session.run.opening_hand.items:
+		assert_true(str(id) in session.run.deck.items)
+	var chosen_deck: Dictionary = session.run.deck.duplicate(true)
+	session.choose_faction("chaos")
+	assert_eq(str(session.run.get("faction", "")), "war")
+	assert_eq(session.run.deck, chosen_deck)
 
 	# Reload the saved run in a fresh session object.
 	var reloaded = Session.new()
@@ -98,8 +83,10 @@ func test_opening_draft_route_progress_and_reload() -> void:
 	add_child(reloaded)
 	assert_eq(int(reloaded.run.get("version", 0)), 1)
 	assert_eq(str(reloaded.run.get("phase", "")), "route")
-	assert_eq(reloaded.run.deck.monsters.size(), session.run.deck.monsters.size())
-	assert_eq(reloaded.run.deck.items.size(), session.run.deck.items.size())
+	assert_eq(str(reloaded.run.get("faction", "")), "war")
+	assert_eq(reloaded.run.deck.monsters.size(), 10)
+	assert_eq(reloaded.run.deck.items.size(), 7)
+	assert_eq(reloaded.run.opening_hand.monsters.size(), 2)
 	assert_false(reloaded.current_node().is_empty())
 	assert_eq(str(reloaded.current_act().get("id", "")), "act1")
 	assert_gte(reloaded.nodes().size(), 4)
@@ -109,8 +96,9 @@ func test_opening_draft_route_progress_and_reload() -> void:
 	var node: Dictionary = reloaded.current_node()
 	assert_eq(str(enc.get("battle_id", "")), str(node.get("id", "")))
 	assert_eq(str(enc.get("title", "")), str(node.get("name", "")))
-	assert_eq(enc.player_deck.monsters.size(), reloaded.run.deck.monsters.size())
+	assert_eq(enc.player_deck.monsters.size(), 10)
 	assert_true(enc.has("opening_hand"))
+	assert_eq(enc.opening_hand.monsters.size(), 2)
 	assert_false(enc.enemy_deck.monsters.is_empty())
 	remove_child(reloaded)
 	reloaded.free()
@@ -138,7 +126,7 @@ func test_opening_draft_route_progress_and_reload() -> void:
 	session.choose_recruit(draft_pick)
 	assert_eq(str(session.run.phase), "route")
 	assert_true(session.run.draft.is_empty())
-	assert_eq(session.run.deck.monsters.size() + session.run.deck.items.size(), deck_size + 1)
+	assert_eq(session.run.deck.monsters.size() + session.run.deck.items.size(), 18)
 	# Skipping a recruit still advances without adding a card.
 	session.finish_battle(true)
 	assert_eq(str(session.run.phase), "draft")
@@ -161,13 +149,60 @@ func test_opening_draft_route_progress_and_reload() -> void:
 	assert_eq(session.encounter({"keep": true}), {"keep": true})
 
 
+func test_choose_faction_rejects_incomplete_starter() -> void:
+	session.faction_by_id["broken"] = {
+		"id": "broken", "name": "Broken", "starter": {"monsters": ["missing"], "items": []},
+	}
+	session.new_run()
+	session.choose_faction("broken")
+	assert_eq(str(session.run.get("phase", "")), "faction")
+	assert_true(session.run.deck.monsters.is_empty())
+	assert_true(session.run.deck.items.is_empty())
+
+
+func test_legacy_opening_save_restarts_at_faction_choice() -> void:
+	_write_test_save(JSON.stringify({
+		"version": 1, "seed": 42, "node": 0, "phase": "opening",
+		"deck": {"monsters": ["110011"], "items": []},
+		"draft": ["110011"],
+		"opening_hand": {"monsters": ["110011"], "items": []},
+		"opening_offers": ["110011"],
+	}))
+	var legacy = Session.new()
+	legacy.save_path = TEST_SAVE
+	add_child(legacy)
+	assert_eq(str(legacy.run.get("phase", "")), "faction")
+	assert_eq(str(legacy.run.get("faction", "")), "")
+	assert_eq(int(legacy.run.get("seed", 0)), 42)
+	assert_true(legacy.run.deck.monsters.is_empty())
+	assert_true(legacy.run.deck.items.is_empty())
+	assert_true(legacy.run.draft.is_empty())
+	assert_false(legacy.run.has("opening_hand"))
+	assert_false(legacy.run.has("opening_offers"))
+	remove_child(legacy)
+	legacy.free()
+
+	# Older route saves keep their deck and gain the missing faction field.
+	_write_test_save(JSON.stringify({
+		"version": 1, "seed": 7, "node": 1, "phase": "route",
+		"deck": {"monsters": ["110011"], "items": ["31001"]}, "draft": [],
+	}))
+	var route_save = Session.new()
+	route_save.save_path = TEST_SAVE
+	add_child(route_save)
+	assert_eq(str(route_save.run.get("phase", "")), "route")
+	assert_eq(str(route_save.run.get("faction", "")), "")
+	assert_eq(route_save.run.deck.monsters.size(), 1)
+	remove_child(route_save)
+	route_save.free()
+
+
 func test_save_failure_is_reported_and_cleared() -> void:
-	var starter := _starter_from_campaign()
 	session.save_path = "res://__missing_test_dir__/save.json"
-	session.new_run(starter)
+	session.new_run()
 	assert_ne(session.save_error, "")
 	session.save_path = TEST_SAVE
-	session.new_run(starter)
+	session.new_run()
 	assert_eq(session.save_error, "")
 	assert_true(FileAccess.file_exists(TEST_SAVE))
 	session.choose_recruit("x")

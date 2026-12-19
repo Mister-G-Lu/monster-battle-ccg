@@ -12,7 +12,7 @@ the next card of your deck is sacrificed (monster pile first, then item pile,
 then a creature from your hand, else any hand card). That card gives no
 crystal, but the +3 round income still applies.
 
-The campaign uses authored regions and bosses with a seeded card draft after
+The campaign uses authored regions and bosses with a 3-card recruit draft after
 each victory. See [`PVE_ROGUELITE_PLAN.md`](docs/PVE_ROGUELITE_PLAN.md).
 
 ## Run
@@ -20,9 +20,10 @@ each victory. See [`PVE_ROGUELITE_PLAN.md`](docs/PVE_ROGUELITE_PLAN.md).
 Open this directory in Godot **4.7+** and press F5 to open the main menu.
 Choose New campaign to enter The Shadow Road, or Training battle to open the
 standalone encounter. Campaign progress and recruit choices are saved locally.
-The opening draft lets you choose two creatures and two items from three offers
-per pick. Those cards become your first battle hand and remain in your deck.
-The remaining starter cards are supplied automatically.
+A new campaign starts with the faction picker: five crests explain each
+faction's identity (War, Fortune, Balance, Nature, Chaos) and choosing one
+starts a full 10-creature, 7-item starter deck in that faction's colours. The
+first two creatures and two items become your first battle hand.
 The final boss's hero health phase remains planned. No external assets required: all card text is generated
 from `data/cards_player.json` + `data/cards_enemy.json`. The title landscape and
 the battle forest clearing are illustrated SVG backdrops painted by Python
@@ -83,6 +84,7 @@ godot/
   data/cards_player.json    # 440 level-1 cards: the draftable player pool — generated
   data/cards_enemy.json     # 1,162 cards: levels 2+, tokens, flags=0 bosses — generated
   data/battle_setup.json    # encounter config: decks, enemy scripted power
+  data/factions.json        # faction identities, crests and starter decks
   art/                      # generated illustrated SVG backdrops (title + battle)
   tools/export_cards.py     # CSV -> both pools generator + balance pass (see docs/CARD_DESIGN.md)
   tools/card_overrides.json # hand-curated pool/stat escapes for the exporter
@@ -97,6 +99,7 @@ godot/
       content_loader.gd     # JSON config loading + deck-id validation
     ui/
       card_view.gd          # draggable card button (symbols, drag payload, inspect)
+      faction_emblem.gd     # code-drawn faction crest medallions
       card_illustration.gd  # procedural card portrait drawn in the card frame
       keyword_symbols.gd    # keyword names, explanations and code-drawn icons
       keyword_icon.gd       # one drawn keyword symbol control
@@ -119,7 +122,8 @@ godot/
     test_battle_presenter.gd # playback: dead units vanish, survivors shift, deploy inserts
     test_content.gd         # loader validation + setup/deck integrity
     test_drag_drop.gd       # UI: configure, drag payload, click-to-move
-    test_campaign_session.gd # opening draft, route, save/reload, retry
+    test_campaign_session.gd # faction start, route, save/reload, retry
+    test_campaign_factions.gd # faction crests, starter decks, picker UI
     test_battle_layout.gd   # hand fan fit, hover clearance, route map prompt
     test_crystal_gem.gd     # blue crystal hexagon: value, font fit, bounds
     test_sfx.gd             # synthesized sounds + persisted toggle

@@ -99,43 +99,39 @@ func test_campaign_draft_right_click_opens_detail_and_clear_frees_it() -> void:
 	CampaignSession.run = {
 		"version": 1,
 		"seed": 1,
-		"node": 0,
-		"phase": "opening",
+		"node": 1,
+		"phase": "draft",
+		"faction": "war",
 		"deck": {"monsters": [], "items": []},
-		"draft": [],
-		"opening_hand": {"monsters": [], "items": []},
-		"opening_offers": ids.duplicate(),
+		"draft": ids.duplicate(),
 	}
 	var menu = CampaignMenu.new()
 	add_child(menu)
 	await get_tree().process_frame
-	menu._show_opening()
-	assert_true(_has_hint(menu.body), "opening draft shows the right-click hint")
-	var view := _find_card_view(menu.body)
-	assert_not_null(view)
-	view.inspect_requested.emit(view._data)
+	menu._show_draft()
+	assert_true(_has_hint(menu.body), "recruit draft shows the right-click hint")
+	var draft_view := _find_card_view(menu.body)
+	assert_not_null(draft_view)
+	draft_view.inspect_requested.emit(draft_view._data)
 	var first_popup = menu._detail_popup
 	assert_not_null(first_popup)
 	assert_true(first_popup.visible)
 	# Opening another card replaces the popup and frees the old one.
-	view.inspect_requested.emit(view._data)
+	draft_view.inspect_requested.emit(draft_view._data)
 	var second_popup = menu._detail_popup
 	assert_not_null(second_popup)
 	assert_ne(second_popup, first_popup)
 	assert_true(second_popup.visible)
 	await get_tree().process_frame
 	assert_false(is_instance_valid(first_popup), "old popup is freed")
-	# The recruit draft also shows the hint and opens the popup.
-	CampaignSession.run.phase = "draft"
-	CampaignSession.run.draft = ids.duplicate()
 	menu._show_draft()
 	assert_eq(menu._detail_popup, null, "rebuilding the screen frees the old popup")
 	await get_tree().process_frame
 	assert_false(is_instance_valid(second_popup), "screen rebuild frees the popup")
-	assert_true(_has_hint(menu.body), "recruit draft shows the right-click hint")
-	var draft_view := _find_card_view(menu.body)
-	assert_not_null(draft_view)
-	draft_view.inspect_requested.emit(draft_view._data)
+	assert_true(_has_hint(menu.body), "recruit draft still shows the hint")
+	var second_view := _find_card_view(menu.body)
+	assert_not_null(second_view)
+	second_view.inspect_requested.emit(second_view._data)
 	var third_popup = menu._detail_popup
 	assert_not_null(third_popup)
 	assert_true(third_popup.visible)
