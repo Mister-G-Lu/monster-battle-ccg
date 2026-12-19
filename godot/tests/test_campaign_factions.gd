@@ -4,6 +4,7 @@ extends GutTest
 
 const CampaignMenu = preload("res://scripts/ui/campaign_menu.gd")
 const FactionEmblem = preload("res://scripts/ui/faction_emblem.gd")
+const CardView = preload("res://scripts/ui/card_view.gd")
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 const TEST_SAVE := "user://campaign_faction_menu_test.json"
 
@@ -67,12 +68,33 @@ func _find_emblems(node: Node, out: Array) -> void:
 
 
 func _has_caption(node: Node, caption: String) -> bool:
+	return _find_caption(node, caption) != null
+
+
+func _find_caption(node: Node, caption: String) -> Button:
 	if node is Button and str(node.get("caption")) == caption:
-		return true
+		return node
 	for child in node.get_children():
-		if _has_caption(child, caption):
-			return true
-	return false
+		var found := _find_caption(child, caption)
+		if found != null:
+			return found
+	return null
+
+
+func _find_card_views(node: Node, out: Array) -> void:
+	if node is CardView:
+		out.append(node)
+	for child in node.get_children():
+		_find_card_views(child, out)
+
+
+func _tabs_by_id(root: Node) -> Dictionary:
+	var tabs: Array = []
+	_find_meta(root, "faction_tab", tabs)
+	var result := {}
+	for tab in tabs:
+		result[str(tab.get_meta("faction_tab"))] = tab
+	return result
 
 
 func test_faction_emblem_draws_every_faction_and_skips_tiny_sizes() -> void:
@@ -191,5 +213,81 @@ func test_faction_picker_shows_logos_identities_and_starts_chosen_deck() -> void
 	assert_not_null(dialog)
 	if dialog != null:
 		dialog.queue_free()
+	remove_child(menu)
+	menu.free()
+
+
+func test_draft_screen_previews_faction_offers_then_recruits_or_skips() -> void:
+	CampaignSession.run = {}
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("nature")
+	CampaignSession.finish_battle(true)
+	assert_eq(str(CampaignSession.run.phase), "draft")
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._show_draft()
+	assert_true(_has_label(menu.body, "Choose a faction to recruit from"))
+	assert_true(_has_label(menu.body, "Pick a faction crest above to see its 3 cards."))
+	var views: Array = []
+	_find_card_views(menu.body, views)
+	assert_true(views.is_empty(), "no cards before choosing a faction")
+	var tabs := _tabs_by_id(menu.body)
+	assert_eq(tabs.size(), 5)
+	var emblems: Array = []
+	_find_emblems(menu.body, emblems)
+	assert_eq(emblems.size(), 5, "reward tabs carry faction crests")
+	# Unknown ids do not grant offers.
+	menu._choose_draft_faction("not_a_faction")
+	assert_eq(str(CampaignSession.run.phase), "draft")
+	assert_true(CampaignSession.run.draft.is_empty())
+	# Pressing the Chaos tab shows its three faction cards and identity.
+	tabs["chaos"].pressed.emit()
+	assert_eq(str(CampaignSession.run.draft_faction), "chaos")
+	assert_eq(CampaignSession.run.draft.size(), 3)
+	views.clear()
+	_find_card_views(menu.body, views)
+	assert_eq(views.size(), 3)
+	assert_true(_has_label(menu.body, "CHAOS  ·  Break their rules."))
+	assert_true(_has_label(menu.body, str(CampaignSession.faction_info("chaos").get("identity", ""))))
+	for raw_id in CampaignSession.run.draft:
+		assert_true("chaos" in CampaignSession.cards[str(raw_id)].get("kind_list", []))
+	var selected_tabs := _tabs_by_id(menu.body)
+	var selected_style := selected_tabs["chaos"].get_theme_stylebox("normal") as StyleBoxFlat
+	var idle_style := selected_tabs["war"].get_theme_stylebox("normal") as StyleBoxFlat
+	assert_eq(selected_style.border_width_left, 3)
+	assert_eq(idle_style.border_width_left, 1)
+	# Switching tabs swaps all three offers to the selected faction.
+	selected_tabs["fortune"].pressed.emit()
+	assert_eq(str(CampaignSession.run.draft_faction), "fortune")
+	assert_eq(CampaignSession.run.draft.size(), 3)
+	for raw_id in CampaignSession.run.draft:
+		assert_true("fortune" in CampaignSession.cards[str(raw_id)].get("kind_list", []))
+	views.clear()
+	_find_card_views(menu.body, views)
+	assert_eq(views.size(), 3)
+	# Pressing a card recruits it and returns to the route.
+	var pick_id := str(CampaignSession.run.draft[0])
+	var pick_view: CardView = null
+	for raw_view in views:
+		if str(raw_view._data.get("id", "")) == pick_id:
+			pick_view = raw_view
+	assert_not_null(pick_view)
+	var before_size: int = CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size()
+	pick_view.pressed.emit()
+	assert_eq(str(CampaignSession.run.phase), "route")
+	assert_true(CampaignSession.run.draft.is_empty())
+	assert_eq(str(CampaignSession.run.get("draft_faction", "")), "")
+	assert_eq(CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size(), before_size + 1)
+	assert_true(_has_label(menu.body, "Nature warband"))
+	# Skip advances without adding a card.
+	CampaignSession.finish_battle(true)
+	menu._show_draft()
+	var skipped_size: int = CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size()
+	var skip := _find_caption(menu.body, "Skip recruit")
+	assert_not_null(skip)
+	skip.pressed.emit()
+	assert_eq(str(CampaignSession.run.phase), "route")
+	assert_eq(CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size(), skipped_size)
 	remove_child(menu)
 	menu.free()

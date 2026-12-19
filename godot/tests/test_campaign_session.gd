@@ -114,26 +114,56 @@ func test_faction_pick_route_progress_and_reload() -> void:
 	assert_eq(session.return_to_route, false)
 	assert_eq(int(session.run.node), 0)
 
-	# Winning drafts a recruit; a bad pick is ignored, a real pick joins the deck.
+	# Winning opens the faction-led recruit draft, with no cards before a faction.
+	var deck_size := 17
 	session.finish_battle(true)
 	assert_eq(int(session.run.node), 1)
 	assert_eq(str(session.run.phase), "draft")
-	assert_eq(session.run.draft.size(), 3)
+	assert_true(session.run.draft.is_empty())
+	assert_eq(str(session.run.get("draft_faction", "")), "")
 	assert_eq(session.battle_active, false)
-	var draft_pick := str(session.run.draft[0])
+	session.choose_draft_faction("not_a_faction")
+	assert_true(session.run.draft.is_empty())
+	session.choose_draft_faction("fortune")
+	_assert_offers(session, "fortune")
+	var fortune_offers: Array = session.run.draft.duplicate()
+	session.choose_draft_faction("fortune")
+	assert_eq(session.run.draft, fortune_offers, "offers are deterministic for the save")
 	session.choose_recruit("not_in_draft")
 	assert_eq(str(session.run.phase), "draft")
+	assert_eq(str(session.run.draft_faction), "fortune")
+	# Reloading mid-draft keeps the chosen faction and its three offers.
+	var mid_draft = Session.new()
+	mid_draft.save_path = TEST_SAVE
+	add_child(mid_draft)
+	assert_eq(str(mid_draft.run.get("phase", "")), "draft")
+	assert_eq(str(mid_draft.run.get("draft_faction", "")), "fortune")
+	assert_eq(mid_draft.run.draft, fortune_offers)
+	remove_child(mid_draft)
+	mid_draft.free()
+	# Previewing another faction swaps all three offers to that faction.
+	session.choose_draft_faction("chaos")
+	_assert_offers(session, "chaos")
+	var draft_pick := str(session.run.draft[0])
 	session.choose_recruit(draft_pick)
 	assert_eq(str(session.run.phase), "route")
 	assert_true(session.run.draft.is_empty())
-	assert_eq(session.run.deck.monsters.size() + session.run.deck.items.size(), 18)
+	assert_eq(str(session.run.get("draft_faction", "")), "")
+	assert_eq(session.run.deck.monsters.size() + session.run.deck.items.size(), deck_size + 1)
 	# Skipping a recruit still advances without adding a card.
 	session.finish_battle(true)
 	assert_eq(str(session.run.phase), "draft")
+	assert_true(session.run.draft.is_empty())
+	session.choose_draft_faction("nature")
+	_assert_offers(session, "nature")
 	var skipped_size: int = session.run.deck.monsters.size() + session.run.deck.items.size()
 	session.choose_recruit("")
 	assert_eq(str(session.run.phase), "route")
+	assert_true(session.run.draft.is_empty())
+	assert_eq(str(session.run.get("draft_faction", "")), "")
 	assert_eq(session.run.deck.monsters.size() + session.run.deck.items.size(), skipped_size)
+	session.choose_recruit("anything")
+	assert_eq(str(session.run.phase), "route")
 	# Retrying is a no-op on a healthy route.
 	session.retry_current()
 	assert_eq(str(session.run.phase), "route")
@@ -144,9 +174,60 @@ func test_faction_pick_route_progress_and_reload() -> void:
 	session.finish_battle(true)
 	assert_eq(str(session.run.phase), "complete")
 	assert_eq(int(session.run.node), session.nodes().size())
+	assert_true(session.run.draft.is_empty())
+	assert_eq(str(session.run.get("draft_faction", "")), "")
 	assert_true(session.current_node().is_empty())
 	assert_true(session.current_act().is_empty())
 	assert_eq(session.encounter({"keep": true}), {"keep": true})
+
+
+func _assert_offers(target, faction: String) -> void:
+	assert_eq(str(target.run.get("draft_faction", "")), faction)
+	var offers: Array = target.run.get("draft", [])
+	assert_eq(offers.size(), 3)
+	var seen := {}
+	var has_monster := false
+	var has_item := false
+	for raw_id in offers:
+		var id := str(raw_id)
+		assert_false(seen.has(id), "offers must be distinct")
+		seen[id] = true
+		assert_true(target.cards.has(id))
+		var card: Dictionary = target.cards[id]
+		assert_eq(str(card.get("pool", "")), "player")
+		assert_true(faction in card.get("kind_list", []), "%s must be a %s card" % [id, faction])
+		if str(card.get("type", "")) == "monster":
+			has_monster = true
+		else:
+			has_item = true
+	assert_true(has_monster, "offers should include a creature")
+	assert_true(has_item, "offers should include an item")
+
+
+func test_draft_offers_follow_faction_mix_and_copy_limit() -> void:
+	session.new_run()
+	session.choose_faction("nature")
+	session.finish_battle(true)
+	session.choose_draft_faction("nature")
+	_assert_offers(session, "nature")
+	var first_offers: Array = session.run.draft.duplicate()
+	session.choose_draft_faction("nature")
+	assert_eq(session.run.draft, first_offers)
+	session.choose_draft_faction("war")
+	_assert_offers(session, "war")
+	# A deck already holding two copies of every War card gets no offers.
+	session.run.deck = {"monsters": [], "items": []}
+	for raw_id in session.cards:
+		var card: Dictionary = session.cards[raw_id]
+		if card.get("pool") == "player" and "war" in card.get("kind_list", []):
+			var pile := "monsters" if card.get("type") == "monster" else "items"
+			session.run.deck[pile].append(str(raw_id))
+			session.run.deck[pile].append(str(raw_id))
+	session.choose_draft_faction("war")
+	assert_eq(str(session.run.get("draft_faction", "")), "war")
+	assert_true(session.run.draft.is_empty(), "never offer a third copy")
+	session.choose_recruit("110011")
+	assert_eq(str(session.run.phase), "draft")
 
 
 func test_choose_faction_rejects_incomplete_starter() -> void:
@@ -192,9 +273,27 @@ func test_legacy_opening_save_restarts_at_faction_choice() -> void:
 	add_child(route_save)
 	assert_eq(str(route_save.run.get("phase", "")), "route")
 	assert_eq(str(route_save.run.get("faction", "")), "")
+	assert_eq(str(route_save.run.get("draft_faction", "")), "")
 	assert_eq(route_save.run.deck.monsters.size(), 1)
 	remove_child(route_save)
 	route_save.free()
+
+	# Old all-faction draft saves reopen the faction picker with no stale cards.
+	_write_test_save(JSON.stringify({
+		"version": 1, "seed": 9, "node": 1, "phase": "draft",
+		"deck": {"monsters": ["110011"], "items": []},
+		"draft": ["110011", "120021", "130031"],
+	}))
+	var draft_save = Session.new()
+	draft_save.save_path = TEST_SAVE
+	add_child(draft_save)
+	assert_eq(str(draft_save.run.get("phase", "")), "draft")
+	assert_eq(str(draft_save.run.get("draft_faction", "")), "")
+	assert_true(draft_save.run.draft.is_empty())
+	draft_save.choose_draft_faction("fortune")
+	_assert_offers(draft_save, "fortune")
+	remove_child(draft_save)
+	draft_save.free()
 
 
 func test_save_failure_is_reported_and_cleared() -> void:

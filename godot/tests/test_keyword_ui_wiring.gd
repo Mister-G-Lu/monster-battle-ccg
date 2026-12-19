@@ -104,6 +104,7 @@ func test_campaign_draft_right_click_opens_detail_and_clear_frees_it() -> void:
 		"faction": "war",
 		"deck": {"monsters": [], "items": []},
 		"draft": ids.duplicate(),
+		"draft_faction": "war",
 	}
 	var menu = CampaignMenu.new()
 	add_child(menu)
