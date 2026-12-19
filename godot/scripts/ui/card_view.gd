@@ -7,6 +7,7 @@ signal inspect_requested(card: Dictionary)
 
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 const CardIllustration = preload("res://scripts/ui/card_illustration.gd")
+const CardArtLibrary = preload("res://scripts/ui/card_art_library.gd")
 const KeywordStrip = preload("res://scripts/ui/keyword_strip.gd")
 const TiltShader = preload("res://scripts/ui/card_tilt.gdshader")
 
@@ -21,6 +22,7 @@ var _description_label: Label
 var _keyword_strip: Control
 var _footer_label: Label
 var _art: Control
+var _art_texture: TextureRect
 var _gem: PanelContainer
 var _accent := Color("#8f6047")
 var _selected := false
@@ -80,6 +82,7 @@ func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool
 		_footer_label.add_theme_color_override("font_color", Color("#78583a"))
 		_art.set("card_type", "empty")
 		_art.set("tint", _accent)
+		CardArtLibrary.show_art(_art_texture, "")
 		tooltip_text = "Empty hand slot"
 	else:
 		var card_type := str(_data.get("type", "monster"))
@@ -104,6 +107,7 @@ func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool
 		_art.set("card_type", card_type)
 		_art.set("card_name", _title_label.text)
 		_art.set("tint", _accent)
+		CardArtLibrary.show_art(_art_texture, str(_data.get("art_key", "")))
 		tooltip_text = "%s · %s · %s\nRight-click for keyword details" % [
 			_title_label.text,
 			UIFactory.faction_name(_data),
@@ -188,6 +192,7 @@ func _make_face() -> void:
 	_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(_art)
+	_art_texture = CardArtLibrary.mount(_art)
 	_type_label = UIFactory.label("MONSTER", 12, Color("#78583a"), true, HORIZONTAL_ALIGNMENT_CENTER, Control.MOUSE_FILTER_IGNORE)
 	content.add_child(_type_label)
 	var rule := ColorRect.new()
