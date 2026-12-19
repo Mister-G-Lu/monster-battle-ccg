@@ -1,0 +1,195 @@
+extends GutTest
+
+## Faction picker UI, code-drawn crests, and faction starter data.
+
+const CampaignMenu = preload("res://scripts/ui/campaign_menu.gd")
+const FactionEmblem = preload("res://scripts/ui/faction_emblem.gd")
+const UIFactory = preload("res://scripts/ui/ui_factory.gd")
+const TEST_SAVE := "user://campaign_faction_menu_test.json"
+
+var _saved_run: Dictionary = {}
+var _saved_battle_active := false
+var _saved_return_to_route := false
+var _saved_save_error := ""
+var _saved_save_path := ""
+
+
+func before_each() -> void:
+	_saved_run = CampaignSession.run.duplicate(true)
+	_saved_battle_active = CampaignSession.battle_active
+	_saved_return_to_route = CampaignSession.return_to_route
+	_saved_save_error = CampaignSession.save_error
+	_saved_save_path = CampaignSession.save_path
+	CampaignSession.save_path = TEST_SAVE
+	CampaignSession.battle_active = false
+	CampaignSession.return_to_route = false
+	CampaignSession.save_error = ""
+	CampaignSession.run = {}
+	_delete_test_save()
+
+
+func after_each() -> void:
+	CampaignSession.run = _saved_run
+	CampaignSession.battle_active = _saved_battle_active
+	CampaignSession.return_to_route = _saved_return_to_route
+	CampaignSession.save_error = _saved_save_error
+	CampaignSession.save_path = _saved_save_path
+	UIFactory._dark_theme = null
+	_delete_test_save()
+
+
+func _delete_test_save() -> void:
+	if FileAccess.file_exists(TEST_SAVE):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))
+
+
+func _has_label(node: Node, fragment: String) -> bool:
+	if node is Label and (node as Label).text.contains(fragment):
+		return true
+	for child in node.get_children():
+		if _has_label(child, fragment):
+			return true
+	return false
+
+
+func _find_meta(node: Node, key: String, out: Array) -> void:
+	if node.has_meta(key):
+		out.append(node)
+	for child in node.get_children():
+		_find_meta(child, key, out)
+
+
+func _find_emblems(node: Node, out: Array) -> void:
+	if node.get_script() == FactionEmblem:
+		out.append(node)
+	for child in node.get_children():
+		_find_emblems(child, out)
+
+
+func _has_caption(node: Node, caption: String) -> bool:
+	if node is Button and str(node.get("caption")) == caption:
+		return true
+	for child in node.get_children():
+		if _has_caption(child, caption):
+			return true
+	return false
+
+
+func test_faction_emblem_draws_every_faction_and_skips_tiny_sizes() -> void:
+	var emblem = FactionEmblem.new()
+	add_child(emblem)
+	emblem.size = Vector2(72, 72)
+	var last := 0
+	for fid in ["war", "fortune", "balance", "nature", "chaos", "unknown"]:
+		emblem.configure(fid)
+		emblem.queue_redraw()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		assert_gt(emblem.draw_count, last, "emblem should draw for %s" % fid)
+		last = emblem.draw_count
+	emblem.size = Vector2(4, 4)
+	var before: int = emblem.draw_count
+	emblem._draw()
+	assert_eq(emblem.draw_count, before, "tiny emblem skips drawing")
+	assert_eq(emblem.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	remove_child(emblem)
+	emblem.free()
+
+
+func test_factions_have_identity_and_complete_starter_decks() -> void:
+	var expected_ids := ["war", "fortune", "balance", "nature", "chaos"]
+	assert_eq(CampaignSession.factions.size(), expected_ids.size())
+	for i in range(expected_ids.size()):
+		var fid: String = str(expected_ids[i])
+		var info: Dictionary = CampaignSession.faction_info(fid)
+		assert_eq(str(info.get("id", "")), fid)
+		assert_false(str(info.get("name", "")).is_empty())
+		assert_false(str(info.get("tagline", "")).is_empty())
+		assert_gt(str(info.get("identity", "")).length(), 40, "%s needs a real identity explanation" % fid)
+		assert_gte((info.get("keywords", []) as Array).size(), 3)
+		var starter: Dictionary = info.get("starter", {})
+		var monsters: Array = starter.get("monsters", [])
+		var items: Array = starter.get("items", [])
+		assert_eq(monsters.size(), 10, "%s starter needs 10 monsters" % fid)
+		assert_eq(items.size(), 7, "%s starter needs 7 items" % fid)
+		var seen := {}
+		for raw_id in monsters:
+			var id := str(raw_id)
+			assert_true(CampaignSession.cards.has(id), "%s monster %s missing" % [fid, id])
+			var card: Dictionary = CampaignSession.cards[id]
+			assert_eq(str(card.get("pool", "")), "player")
+			assert_eq(str(card.get("type", "")), "monster")
+			assert_true(fid in card.get("kind_list", []))
+			seen[id] = true
+		assert_eq(seen.size(), monsters.size(), "%s starter should not repeat cards" % fid)
+		for raw_id in items:
+			var id := str(raw_id)
+			assert_true(CampaignSession.cards.has(id), "%s item %s missing" % [fid, id])
+			var card: Dictionary = CampaignSession.cards[id]
+			assert_eq(str(card.get("pool", "")), "player")
+			assert_true(str(card.get("type", "")) != "monster")
+			var kinds: Array = card.get("kind_list", [])
+			assert_true(fid in kinds or "all" in kinds)
+			seen[id] = true
+		assert_eq(seen.size(), monsters.size() + items.size())
+	# Faction order drives the picker and draft tabs.
+	for i in range(expected_ids.size()):
+		assert_eq(str(CampaignSession.factions[i].get("id", "")), expected_ids[i])
+
+
+func test_faction_picker_shows_logos_identities_and_starts_chosen_deck() -> void:
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	# Starting a new campaign opens the faction choice instead of a card draft.
+	menu._start_run()
+	assert_eq(str(CampaignSession.run.get("phase", "")), "faction")
+	assert_true(FileAccess.file_exists(TEST_SAVE))
+	assert_true(_has_label(menu.body, "Pick your starting deck"))
+	assert_true(_has_label(menu.body, "CAMPAIGN  /  CHOOSE YOUR FACTION"))
+	for fid in ["war", "fortune", "balance", "nature", "chaos"]:
+		var info: Dictionary = CampaignSession.faction_info(fid)
+		assert_true(_has_label(menu.body, str(info.get("name", "")).to_upper()))
+		assert_true(_has_label(menu.body, str(info.get("tagline", ""))))
+		assert_true(_has_label(menu.body, str(info.get("identity", ""))))
+		assert_true(_has_label(menu.body, str(info.get("keywords", [])[0])))
+	var emblems: Array = []
+	_find_emblems(menu.body, emblems)
+	assert_eq(emblems.size(), 5, "each faction card displays a drawn crest")
+	var cards: Array = []
+	_find_meta(menu.body, "faction_id", cards)
+	assert_eq(cards.size(), 5)
+	var buttons: Array = []
+	_find_meta(menu.body, "choose_faction", buttons)
+	assert_eq(buttons.size(), 5)
+	var war_button: Button = null
+	for raw in buttons:
+		if str(raw.get_meta("choose_faction")) == "war":
+			war_button = raw
+	assert_not_null(war_button)
+	# Unknown ids do not leave the picker.
+	menu._choose_faction("not_a_faction")
+	assert_eq(str(CampaignSession.run.get("phase", "")), "faction")
+	# Pressing the War button starts the War starter deck and opens the route.
+	war_button.pressed.emit()
+	assert_eq(str(CampaignSession.run.get("phase", "")), "route")
+	assert_eq(str(CampaignSession.run.get("faction", "")), "war")
+	assert_eq(CampaignSession.run.deck.monsters.size(), 10)
+	assert_eq(CampaignSession.run.deck.items.size(), 7)
+	assert_true(_has_label(menu.body, "War warband"))
+	assert_true(_has_label(menu.body, "Whispering Woods"))
+	# The home screen offers Continue while a faction choice is pending.
+	CampaignSession.run["phase"] = "faction"
+	menu._show_home()
+	assert_true(_has_caption(menu.body, "Continue campaign"))
+	# New campaign asks for confirmation while a run exists.
+	menu._new_campaign()
+	var dialog: ConfirmationDialog = null
+	for child in menu.get_children():
+		if child is ConfirmationDialog:
+			dialog = child
+	assert_not_null(dialog)
+	if dialog != null:
+		dialog.queue_free()
+	remove_child(menu)
+	menu.free()

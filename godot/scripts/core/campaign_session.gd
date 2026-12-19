@@ -2,13 +2,14 @@ extends Node
 
 ## Owns the run between scenes. A saved encounter can be replayed after closing the game.
 const CAMPAIGN_PATH := "res://data/campaign.json"
+const FACTIONS_PATH := "res://data/factions.json"
 ## Overridable so tests never touch the player's real campaign save.
 var save_path := "user://shadow_road.json"
 const SUPPORTED_POWERS := ["muster", "plunder", "bloodlust", "overgrowth", "hunger", "flamewave", "warding"]
-const OPENING_MONSTERS := 2
-const OPENING_ITEMS := 2
 
 var campaign: Dictionary = {}
+var factions: Array = []
+var faction_by_id: Dictionary = {}
 var cards: Dictionary = {}
 var run: Dictionary = {}
 var battle_active := false
@@ -18,13 +19,38 @@ var save_error := ""
 
 func _ready() -> void:
 	campaign = _read(CAMPAIGN_PATH)
+	_load_factions()
 	for path in ["res://data/cards_player.json", "res://data/cards_enemy.json"]:
 		for card in _read(path).get("cards", []):
 			cards[str(card.get("id", ""))] = card
 	if FileAccess.file_exists(save_path):
 		var saved := _read(save_path)
 		if int(saved.get("version", 0)) == 1 and saved.get("deck") is Dictionary:
-			run = saved
+			run = _upgrade_saved_run(saved)
+
+
+func _load_factions() -> void:
+	factions = []
+	faction_by_id = {}
+	for raw in _read(FACTIONS_PATH).get("factions", []):
+		if raw is Dictionary and not str(raw.get("id", "")).is_empty():
+			var entry: Dictionary = raw
+			factions.append(entry)
+			faction_by_id[str(entry["id"])] = entry
+
+
+func _upgrade_saved_run(saved: Dictionary) -> Dictionary:
+	if not saved.has("faction"):
+		saved["faction"] = ""
+	if str(saved.get("phase", "")) == "opening":
+		# Old opening-draft saves restart at the faction choice.
+		saved["phase"] = "faction"
+		saved["faction"] = ""
+		saved["deck"] = {"monsters": [], "items": []}
+		saved["draft"] = []
+		saved.erase("opening_hand")
+		saved.erase("opening_offers")
+	return saved
 
 
 func _read(path: String) -> Dictionary:
@@ -43,81 +69,42 @@ func _save() -> void:
 	save_error = ""
 
 
-func new_run(starter: Dictionary) -> void:
-	var deck := starter.duplicate(true)
-	deck["monsters"] = deck.get("monsters", []).slice(OPENING_MONSTERS)
-	deck["items"] = deck.get("items", []).slice(OPENING_ITEMS)
-	run = {"version": 1, "seed": randi_range(1, 2147483646), "node": 0,
-		"phase": "opening", "deck": deck, "draft": [], "opening_hand": {"monsters": [], "items": []},
-		"opening_offers": []}
+func new_run() -> void:
+	run = {
+		"version": 1, "seed": randi_range(1, 2147483646), "node": 0,
+		"phase": "faction", "faction": "",
+		"deck": {"monsters": [], "items": []}, "draft": [],
+	}
 	battle_active = false
 	return_to_route = false
-	_make_opening_offers()
 	_save()
 
 
-func opening_step() -> int:
-	var hand: Dictionary = run.get("opening_hand", {})
-	return hand.get("monsters", []).size() + hand.get("items", []).size()
+func faction_info(faction_id: String) -> Dictionary:
+	return faction_by_id.get(faction_id, {})
 
 
-func _make_opening_offers() -> void:
-	var step := opening_step()
-	if step >= OPENING_MONSTERS + OPENING_ITEMS:
-		run.opening_offers = []
+func choose_faction(faction_id: String) -> void:
+	if run.get("phase") != "faction" or not faction_by_id.has(faction_id):
 		return
-	var monsters := step < OPENING_MONSTERS
-	var excluded: Array = run.deck.monsters + run.deck.items
-	var choices: Array = []
-	for id in cards:
-		var card: Dictionary = cards[id]
-		if card.get("pool") != "player" or id in excluded:
-			continue
-		var type := str(card.get("type", ""))
-		if monsters:
-			if type == "monster" and int(card.get("cost", 0)) <= 3:
-				choices.append(id)
-		elif type in ["equip", "armor", "consume"] and int(card.get("cost", 0)) <= 3:
-			if _opening_item_usable(card):
-				choices.append(id)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(run.seed) + step * 3571
-	_shuffle(choices, rng)
-	# Offer an affordable first-turn creature when one is available.
-	if step == 0:
-		for i in range(choices.size()):
-			if int(cards[choices[i]].get("cost", 0)) <= 1:
-				var first = choices[i]
-				choices[i] = choices[0]
-				choices[0] = first
-				break
-	run.opening_offers = choices.slice(0, 3)
-
-
-func _opening_item_usable(card: Dictionary) -> bool:
-	if card.get("type") == "consume":
-		for power in card.get("power_list", []):
-			if power.get("target_type") in ["own", "enemy", "all"]:
-				return true
-		return false
-	var kind := int(card.get("kind", 0))
-	if (kind & 64) != 0:
-		return true
-	for id in run.opening_hand.monsters:
-		if (int(cards[id].get("kind", 0)) & kind) == kind:
-			return true
-	return false
-
-
-func choose_opening(id: String) -> void:
-	if run.get("phase") != "opening" or id not in run.get("opening_offers", []) or not cards.has(id):
+	var info: Dictionary = faction_by_id[faction_id]
+	var starter: Dictionary = info.get("starter", {})
+	var monsters: Array = []
+	var items: Array = []
+	for raw_id in starter.get("monsters", []):
+		var id := _id(raw_id)
+		if cards.has(id) and cards[id].get("pool") == "player" and str(cards[id].get("type", "")) == "monster":
+			monsters.append(id)
+	for raw_id in starter.get("items", []):
+		var id := _id(raw_id)
+		if cards.has(id) and cards[id].get("pool") == "player" and str(cards[id].get("type", "")) != "monster":
+			items.append(id)
+	if monsters.size() < 2 or items.size() < 2:
 		return
-	var pile := "monsters" if opening_step() < OPENING_MONSTERS else "items"
-	run.deck[pile].append(id)
-	run.opening_hand[pile].append(id)
-	if opening_step() >= OPENING_MONSTERS + OPENING_ITEMS:
-		run.phase = "route"
-	_make_opening_offers()
+	run["faction"] = faction_id
+	run["deck"] = {"monsters": monsters, "items": items}
+	run["opening_hand"] = {"monsters": monsters.slice(0, 2), "items": items.slice(0, 2)}
+	run["phase"] = "route"
 	_save()
 
 
