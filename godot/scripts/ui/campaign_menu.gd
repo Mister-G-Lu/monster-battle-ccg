@@ -113,7 +113,7 @@ func _show_home() -> void:
 	gap.custom_minimum_size.y = 16
 	intro.add_child(gap)
 	var first: Button
-	if not CampaignSession.run.is_empty() and CampaignSession.run.get("phase") in ["faction", "route", "draft", "failed"]:
+	if not CampaignSession.run.is_empty() and CampaignSession.run.get("phase") in ["faction", "route", "draft", "remove", "failed"]:
 		first = _title_action("Continue campaign", _show_route, true)
 		intro.add_child(first)
 	var new_button := _title_action("New campaign", _new_campaign, first == null)
@@ -140,7 +140,7 @@ func _title_action(caption: String, action: Callable, primary: bool) -> Button:
 
 
 func _new_campaign() -> void:
-	if not CampaignSession.run.is_empty() and CampaignSession.run.get("phase") in ["faction", "route", "draft"]:
+	if not CampaignSession.run.is_empty() and CampaignSession.run.get("phase") in ["faction", "route", "draft", "remove"]:
 		var confirm := ConfirmationDialog.new()
 		confirm.theme = UIFactory.dark_theme()
 		confirm.title = "Start a new campaign?"
@@ -179,6 +179,9 @@ func _show_route() -> void:
 		return
 	if phase == "draft":
 		_show_draft()
+		return
+	if phase == "remove":
+		_show_remove()
 		return
 	_clear()
 	title_backdrop.show()
@@ -353,8 +356,13 @@ func _show_draft() -> void:
 	title_backdrop.show()
 	veil.color = Color("#101c1c", 0.84)
 	body.alignment = BoxContainer.ALIGNMENT_CENTER
-	body.add_theme_constant_override("separation", 14)
+	body.add_theme_constant_override("separation", 12)
 	body.add_child(_center_label("VICTORY  /  RECRUIT", 18, GOLD, true))
+	var act: Dictionary = CampaignSession.current_act()
+	if not act.is_empty():
+		var act_faction := str(act.get("faction", ""))
+		var act_faction_name := str(CampaignSession.faction_info(act_faction).get("name", act_faction.capitalize()))
+		body.add_child(_center_label("NEXT ENCOUNTER  ·  %s  ·  %s" % [str(act.get("name", "")), act_faction_name.to_upper()], 14, GOLD, true))
 	var selected := str(CampaignSession.run.get("draft_faction", ""))
 	var info: Dictionary = CampaignSession.faction_info(selected)
 	if info.is_empty():
@@ -373,19 +381,74 @@ func _show_draft() -> void:
 	if info.is_empty():
 		body.add_child(_center_label("Pick a faction crest above to see its 3 cards.", 17, GOLD))
 	else:
-		var row := HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 20)
-		body.add_child(row)
-		for id in CampaignSession.run.get("draft", []):
-			var card: Dictionary = CampaignSession.cards.get(str(id), {})
-			if card.is_empty():
-				continue
-			_add_draft_card(row, card, _recruit.bind(str(id)), row.get_child_count())
-		body.add_child(_center_label("Right-click a card to see keyword details", 15, MUTED))
-	var skip := _title_action("Skip recruit", _recruit.bind(""), false)
+		var offers: Array = CampaignSession.run.get("draft", [])
+		if offers.is_empty():
+			body.add_child(_center_label("No cards left to offer from this faction. Use the skip button to remove a card instead.", 18, GOLD))
+		else:
+			var row := HBoxContainer.new()
+			row.alignment = BoxContainer.ALIGNMENT_CENTER
+			row.add_theme_constant_override("separation", 20)
+			body.add_child(row)
+			for id in offers:
+				var card: Dictionary = CampaignSession.cards.get(str(id), {})
+				if card.is_empty():
+					continue
+				_add_draft_card(row, card, _recruit.bind(str(id)), row.get_child_count())
+			body.add_child(_center_label("Right-click a card to see keyword details", 15, MUTED))
+	var skip := _title_action("Skip & remove a card", _skip_recruit, false)
 	skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	body.add_child(skip)
+
+
+func _show_remove() -> void:
+	_clear()
+	title_backdrop.show()
+	veil.color = Color("#101c1c", 0.84)
+	body.alignment = BoxContainer.ALIGNMENT_CENTER
+	body.add_theme_constant_override("separation", 12)
+	body.add_child(_center_label("SKIPPED RECRUIT  /  DECK THINNING", 18, GOLD, true))
+	body.add_child(_center_label("Remove one card from your warband", 38, TEXT, true))
+	body.add_child(_center_label("Skipping the recruit lets you cut one card from your deck.", 17, MUTED))
+	var deck: Dictionary = CampaignSession.run.get("deck", {})
+	var ids: Array = (deck.get("monsters", []) as Array).duplicate() + (deck.get("items", []) as Array).duplicate()
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(1320, 356)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	body.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	scroll.add_child(grid)
+	for index in range(ids.size()):
+		var id := str(ids[index])
+		var card: Dictionary = CampaignSession.cards.get(id, {})
+		if card.is_empty():
+			continue
+		_add_remove_card(grid, id, card, index)
+	body.add_child(_center_label("Click a card to remove it  ·  Right-click to inspect keywords", 15, MUTED))
+	var keep := _title_action("Keep warband", _cancel_remove, false)
+	keep.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	body.add_child(keep)
+
+
+func _add_remove_card(grid: GridContainer, id: String, card: Dictionary, index: int) -> void:
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(250, 350)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grid.add_child(holder)
+	var view := CardView.new()
+	view.size = Vector2(250, 350)
+	view.position = Vector2.ZERO
+	holder.add_child(view)
+	var data := card.duplicate(true)
+	data["uid"] = "%s_remove_%d" % [id, index]
+	view.configure(data, -1, false, true)
+	view.pressed.connect(func():
+		Sfx.play(self, "select", -4.0)
+		_remove_card(id))
+	view.inspect_requested.connect(_show_card_detail)
 
 
 func _add_faction_tab(row: HBoxContainer, info: Dictionary, selected: String) -> void:
@@ -424,6 +487,24 @@ func _choose_draft_faction(id: String) -> void:
 	CampaignSession.choose_draft_faction(id)
 	if str(CampaignSession.run.get("phase", "")) == "draft":
 		_show_draft()
+
+
+func _skip_recruit() -> void:
+	Sfx.play(self, "select", -4.0)
+	CampaignSession.skip_recruit()
+	_show_route()
+
+
+func _remove_card(id: String) -> void:
+	CampaignSession.remove_card(id)
+	if str(CampaignSession.run.get("phase", "")) == "route":
+		_show_route()
+
+
+func _cancel_remove() -> void:
+	Sfx.play(self, "select", -4.0)
+	CampaignSession.cancel_remove()
+	_show_route()
 
 
 func _recruit(id: String) -> void:

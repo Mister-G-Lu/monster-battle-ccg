@@ -158,10 +158,18 @@ func test_faction_pick_route_progress_and_reload() -> void:
 	_assert_offers(session, "nature")
 	var skipped_size: int = session.run.deck.monsters.size() + session.run.deck.items.size()
 	session.choose_recruit("")
-	assert_eq(str(session.run.phase), "route")
+	assert_eq(str(session.run.phase), "remove")
 	assert_true(session.run.draft.is_empty())
 	assert_eq(str(session.run.get("draft_faction", "")), "")
 	assert_eq(session.run.deck.monsters.size() + session.run.deck.items.size(), skipped_size)
+	session.remove_card("not_in_deck")
+	assert_eq(str(session.run.phase), "remove")
+	var remove_id := str(session.run.deck.monsters[0])
+	var monsters_before: int = session.run.deck.monsters.size()
+	session.remove_card(remove_id)
+	assert_eq(str(session.run.phase), "route")
+	assert_eq(session.run.deck.monsters.size(), monsters_before - 1)
+	assert_eq(session.run.deck.monsters.size() + session.run.deck.items.size(), skipped_size - 1)
 	session.choose_recruit("anything")
 	assert_eq(str(session.run.phase), "route")
 	# Retrying is a no-op on a healthy route.
@@ -239,6 +247,43 @@ func test_choose_faction_rejects_incomplete_starter() -> void:
 	assert_eq(str(session.run.get("phase", "")), "faction")
 	assert_true(session.run.deck.monsters.is_empty())
 	assert_true(session.run.deck.items.is_empty())
+	# A truncated but otherwise valid starter is rejected too.
+	var partial: Dictionary = session.faction_by_id["war"].duplicate(true)
+	partial["id"] = "partial"
+	partial["starter"]["monsters"] = partial["starter"]["monsters"].slice(0, 9)
+	session.faction_by_id["partial"] = partial
+	session.choose_faction("partial")
+	assert_eq(str(session.run.get("phase", "")), "faction")
+	assert_true(session.run.deck.monsters.is_empty())
+
+
+func test_skip_recruit_deck_thinning_removes_items_and_can_be_cancelled() -> void:
+	session.new_run()
+	session.choose_faction("chaos")
+	session.finish_battle(true)
+	session.skip_recruit()
+	assert_eq(str(session.run.phase), "remove")
+	var items_before: int = session.run.deck.items.size()
+	var item_id := str(session.run.deck.items[0])
+	session.remove_card(item_id)
+	assert_eq(str(session.run.phase), "route")
+	assert_eq(session.run.deck.items.size(), items_before - 1)
+	# Skipping via choose_recruit("") also opens thinning; cancelling keeps the deck.
+	session.finish_battle(true)
+	session.choose_draft_faction("war")
+	var total_before: int = session.run.deck.monsters.size() + session.run.deck.items.size()
+	session.choose_recruit("")
+	assert_eq(str(session.run.phase), "remove")
+	session.cancel_remove()
+	assert_eq(str(session.run.phase), "route")
+	assert_eq(session.run.deck.monsters.size() + session.run.deck.items.size(), total_before)
+	# Phase guards ignore thinning calls outside the remove step.
+	session.skip_recruit()
+	assert_eq(str(session.run.phase), "route")
+	session.remove_card("110011")
+	assert_eq(str(session.run.phase), "route")
+	session.cancel_remove()
+	assert_eq(str(session.run.phase), "route")
 
 
 func test_legacy_opening_save_restarts_at_faction_choice() -> void:

@@ -12,12 +12,12 @@ tier.** In plain terms, a cheap low-curve deck plays on 2-3 crystals per turn:
 saved-resources finisher tier. Cost 7 arrives too late for the current
 3-crystals-per-round economy and has no cost band in the exporter.
 
-## Current pool gap
+## Pool gap before this pass
 
-Only Nature has a cost-6 player monster. The top monster cost in the other
-four factions is 4 or 5:
+Before the four new cards, only Nature had a cost-6 player monster. The top
+monster cost in the other four factions was 4 or 5:
 
-| Faction | Top monster cost | Top-cost monsters |
+| Faction | Top monster cost before | Top-cost monsters before |
 |---|---:|---|
 | War | 4 | Triclops, Admiral Eagle, Red Dragon, Triglodite Marauders, Eagle Archer |
 | Fortune | 5 | Lazydragon (c5, 7/2 magic) |
@@ -25,8 +25,9 @@ four factions is 4 or 5:
 | Nature | 6 | Sabershark (c6, 9/5 melee, Thorns 2, Regenerate) |
 | Chaos | 5 | Blue Dragon (c5, 7/2 magic) |
 
-So the high-cost "boss" experience is uneven. War and Balance stop at cost 4;
-Fortune and Chaos stop at cost 5; Nature alone has the 6-cost payoff.
+The high-cost "boss" experience was uneven: War and Balance stopped at cost
+4, Fortune and Chaos at cost 5, and Nature alone had the 6-cost payoff. The
+implemented finishers in this document close that gap.
 
 ## What a cheap deck can afford
 

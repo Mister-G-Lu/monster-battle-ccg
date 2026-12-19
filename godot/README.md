@@ -15,7 +15,8 @@ crystal, but the +3 round income still applies.
 The campaign uses authored regions and bosses with a 3-card faction recruit
 draft after each victory: open the recruit screen, preview any of the five
 factions' three offers (crests and identity text included), then recruit one
-card or skip. See [`PVE_ROGUELITE_PLAN.md`](docs/PVE_ROGUELITE_PLAN.md).
+card or skip to remove a card from your deck. See
+[`PVE_ROGUELITE_PLAN.md`](docs/PVE_ROGUELITE_PLAN.md).
 
 ## Run
 
@@ -29,6 +30,8 @@ first two creatures and two items become your first battle hand. After a win,
 the recruit screen lets you switch between all five factions to compare their
 offer before taking a card; offers always include a creature and an item from
 that faction and never offer a third copy of a card already in your deck.
+Skipping the recruit lets you remove one card from your deck instead, and the
+recruit screen shows the next encounter's act and faction.
 The final boss's hero health phase remains planned. No external assets required: all card text is generated
 from `data/cards_player.json` + `data/cards_enemy.json`. The title landscape and
 the battle forest clearing are illustrated SVG backdrops painted by Python
@@ -117,7 +120,7 @@ godot/
       forces_bar.gd         # wipeout meter (forces remaining) per side
       crystal_gem.gd        # big blue hexagon crystal counter beside the hand
       battle_presenter.gd   # command playback -> animations, screen state
-      campaign_menu.gd      # title, opening draft, route map, recruit screens
+      campaign_menu.gd      # title, faction picker, route map, recruit and thinning screens
       route_map.gd          # animated act route with the ENTER prompt
       playback_settings.gd  # battle speed + sound toggle dialog
       sfx.gd                # procedural sound effects (no audio assets)

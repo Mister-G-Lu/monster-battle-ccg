@@ -105,7 +105,7 @@ func choose_faction(faction_id: String) -> void:
 		var id := _id(raw_id)
 		if cards.has(id) and cards[id].get("pool") == "player" and str(cards[id].get("type", "")) != "monster":
 			items.append(id)
-	if monsters.size() < 2 or items.size() < 2:
+	if monsters.size() != 10 or items.size() != 7:
 		return
 	run["faction"] = faction_id
 	run["deck"] = {"monsters": monsters, "items": items}
@@ -300,12 +300,50 @@ func retry_current() -> void:
 func choose_recruit(id: String) -> void:
 	if run.get("phase") != "draft":
 		return
-	if not id.is_empty():
-		if id not in run.get("draft", []) or not cards.has(id):
-			return
-		var pile := "monsters" if cards[id].get("type") == "monster" else "items"
-		run.deck[pile].append(id)
+	if id.is_empty():
+		skip_recruit()
+		return
+	if id not in run.get("draft", []) or not cards.has(id):
+		return
+	var pile := "monsters" if cards[id].get("type") == "monster" else "items"
+	run.deck[pile].append(id)
 	run["draft"] = []
 	run["draft_faction"] = ""
+	run["phase"] = "route"
+	_save()
+
+
+## Skipping the recruit earns a deck-thinning step instead of a card.
+func skip_recruit() -> void:
+	if run.get("phase") != "draft":
+		return
+	run["draft"] = []
+	run["draft_faction"] = ""
+	run["phase"] = "remove"
+	_save()
+
+
+func remove_card(card_id: String) -> void:
+	if run.get("phase") != "remove":
+		return
+	var removed := false
+	for pile in ["monsters", "items"]:
+		var pile_cards: Array = run.get("deck", {}).get(pile, [])
+		for i in range(pile_cards.size()):
+			if str(pile_cards[i]) == card_id:
+				pile_cards.remove_at(i)
+				removed = true
+				break
+		if removed:
+			break
+	if not removed:
+		return
+	run["phase"] = "route"
+	_save()
+
+
+func cancel_remove() -> void:
+	if run.get("phase") != "remove":
+		return
 	run["phase"] = "route"
 	_save()
