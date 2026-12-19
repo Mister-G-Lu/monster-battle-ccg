@@ -1,4 +1,4 @@
-extends GutTest
+extends "res://tests/content_test.gd"
 
 ## Headless regression suite for the Lua-faithful battle engine.
 ## Uses two content sources: the committed fixture (real CSV cards) for
@@ -7,18 +7,6 @@ extends GutTest
 
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const Model = preload("res://scripts/core/battle_model.gd")
-const Fixture = preload("res://tests/support.gd")
-
-var cards: Dictionary
-var setup: Dictionary
-
-
-func before_each() -> void:
-	var loaded: Dictionary = Fixture.load_fixture()
-	assert_true(loaded.ok, "starter content should load")
-	cards = loaded.cards
-	setup = loaded.setup
-
 
 # ------------------------------------------------------------------ helpers
 

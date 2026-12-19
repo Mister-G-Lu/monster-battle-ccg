@@ -5,10 +5,10 @@ Usage:
     python3 godot/tools/check_duplication.py            # scan the live tree
     python3 godot/tools/check_duplication.py --staged   # check staged changes
 
-Full scan checks byte-identical source files and top-level functions with the
-same body in two places. Staged mode checks only new/changed code against the
-existing tree: copied 4-line blocks, copied function bodies, and new production
-functions that reuse an existing function name.
+Full scan checks byte-identical source files, top-level functions with the same
+body, and 4-line code blocks copied between files. Staged mode checks only
+new/changed code against the staged index: copied 4-line blocks, copied
+function bodies, and new production functions that reuse an existing name.
 
 Intentional duplicates can be marked with a comment on the line above:
     # dup-ok: <reason>
@@ -49,7 +49,7 @@ PY_FUNC_RE = re.compile(r"^(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(")
 HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 DECL_RE = re.compile(
     r"^(?:extends |class_name |import |from \S+ import |use |require\(|"
-    r"const \w+(?:: [^=]+)? := (?:preload|load)\(|const \w+(?:: [^=]+)? := [A-Za-z_][\w.]*$)"
+    r"const \w+(?:: [^=]+)? :?= (?:preload|load)\(|const \w+(?:: [^=]+)? := [A-Za-z_][\w.]*$)"
 )
 
 
@@ -73,6 +73,11 @@ def tracked_source_files():
         if rel and is_source_path(rel) and (ROOT / rel).is_file():
             files.append(rel)
     return sorted(set(files))
+
+
+def index_source_files():
+    raw = git_bytes("ls-files", "-z", "--cached").decode("utf-8", errors="ignore")
+    return sorted({rel for rel in raw.split("\0") if rel and is_source_path(rel)})
 
 
 def read_worktree(rel):
@@ -193,6 +198,14 @@ def block_windows(rel, text, raw_lines=None):
             continue
         source_lines = tuple(item[0] for item in chunk)
         windows.append((normalized, start_line, source_lines))
+    suppressed = [
+        (fn["start"], fn["end"]) for fn in extract_functions(rel, text) if fn["suppressed"]
+    ]
+    if suppressed:
+        windows = [
+            window for window in windows
+            if not any(start <= window[1] <= end for start, end in suppressed)
+        ]
     return windows
 
 
@@ -257,6 +270,25 @@ def scan_all():
             continue
         issues.append("duplicate function body: " + format_functions(group))
 
+    windows = {}
+    for rel, text in contents.items():
+        for normalized, start_line, _source_lines in block_windows(rel, text):
+            windows.setdefault(normalized, []).append((rel, start_line))
+    block_pairs = {}
+    for group in windows.values():
+        by_file = {}
+        for rel, line in group:
+            by_file.setdefault(rel, []).append(line)
+        files = sorted(by_file)
+        for i in range(len(files)):
+            for j in range(i + 1, len(files)):
+                key = (files[i], files[j])
+                block_pairs.setdefault(key, set()).update(by_file[files[i]])
+    for (left, right), left_lines in sorted(block_pairs.items()):
+        issues.append(
+            f"duplicate code blocks: {left}:{min(left_lines)} copies {right}"
+        )
+
     print(f"Scanned {len(contents)} source files.")
     return issues
 
@@ -272,20 +304,19 @@ def scan_staged():
         print("No staged source changes to check.")
         return issues
 
-    all_files = tracked_source_files()
     staged_set = set(staged_files)
     added = added_lines_by_file(staged_files)
     head_contents = {rel: read_git("HEAD", rel) for rel in staged_files}
 
+    # Compare against the index tree, not the worktree, so partially staged
+    # changes are checked exactly as they will be committed.
     current = {}
-    for rel in all_files:
-        if rel in staged_set:
-            text = read_git(":", rel)
-        else:
-            text = read_worktree(rel)
+    for rel in index_source_files():
+        text = read_git("", rel)
         if text is not None:
             current[rel] = text
     staged = {rel: current[rel] for rel in staged_files if rel in current}
+    staged_files = sorted(staged)
 
     # 1. Exact file copies in the staged tree.
     current_digests = {}
@@ -331,7 +362,10 @@ def scan_staged():
                 )
                 break
         if is_production(fn["file"]) and fn["name"] not in LIFECYCLE_NAMES:
-            existing = [other for other in current_by_name.get(fn["name"], []) if other["file"] != fn["file"]]
+            existing = [
+                other for other in current_by_name.get(fn["name"], [])
+                if other["file"] != fn["file"] and is_production(other["file"])
+            ]
             if existing:
                 issues.append(
                     f"new function {fn['file']}:{fn['start']} reuses name '{fn['name']}' "
@@ -347,15 +381,10 @@ def scan_staged():
     # 3. New code blocks compared against the staged tree.
     current_windows = {}
     for rel, text in current.items():
-        existed = rel not in staged_set or head_contents.get(rel) is not None
-        file_added = added.get(rel, set())
-        for normalized, start_line, source_lines in block_windows(rel, text):
+        for normalized, start_line, _source_lines in block_windows(rel, text):
             current_windows.setdefault(normalized, []).append({
                 "file": rel,
                 "line": start_line,
-                "source_lines": source_lines,
-                "existed": existed,
-                "added": file_added,
             })
 
     last_reported = {}
@@ -377,10 +406,6 @@ def scan_staged():
             match = None
             for entry in current_windows.get(normalized, []):
                 if entry["file"] == rel and abs(entry["line"] - start_line) < BLOCK_LINES:
-                    continue
-                if entry["existed"] and any(line_no in entry["added"] for line_no in entry["source_lines"]):
-                    # Both copies were edited in this commit; do not flag a
-                    # pre-existing duplicate fragment that was only touched.
                     continue
                 match = entry
                 break

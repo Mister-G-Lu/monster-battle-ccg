@@ -17,6 +17,7 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from xxtea_decrypt import encrypt_file, decrypt_file
+from apk_common import changed_paths, copy_zip_entries, rebuild_project_src_mu
 
 WORK = os.path.dirname(os.path.abspath(__file__))
 ORIG_APK = r"C:\Users\gugig\Downloads\English.apk"
@@ -24,69 +25,21 @@ MU_SRC = os.path.join(WORK, "apk_contents", "assets", "src.mu")
 DECRYPTED = os.path.join(WORK, "decrypted", "src")
 JDK = "C:/Program Files/Java/jdk-17/bin"
 
-CHANGED = {
-    "src/manager/network.lua": os.path.join(DECRYPTED, "manager", "network.lua"),
-    "src/manager/offline_battle.lua": os.path.join(DECRYPTED, "manager", "offline_battle.lua"),
-    "src/manager/offline_battle_model.lua": os.path.join(DECRYPTED, "manager", "offline_battle_model.lua"),
-    "src/manager/offline_server.lua": os.path.join(DECRYPTED, "manager", "offline_server.lua"),
-    "src/logic/account/mu77_account.lua": os.path.join(DECRYPTED, "logic", "account", "mu77_account.lua"),
-    "src/scenes/login_scene.lua": os.path.join(DECRYPTED, "scenes", "login_scene.lua"),
-    "src/main.lua": os.path.join(DECRYPTED, "main.lua"),
-    "src/manager/global.lua": os.path.join(DECRYPTED, "manager", "global.lua"),
-    "src/logic/login.lua": os.path.join(DECRYPTED, "logic", "login.lua"),
-    "src/manager/data_template.lua": os.path.join(DECRYPTED, "manager", "data_template.lua"),
-    "src/logic/guide.lua": os.path.join(DECRYPTED, "logic", "guide.lua"),
-    "src/logic/battle.lua": os.path.join(DECRYPTED, "logic", "battle.lua"),
-    "src/modules/battle/match_panel.lua": os.path.join(DECRYPTED, "modules", "battle", "match_panel.lua"),
-    "src/modules/battle/battle_ui_panel.lua": os.path.join(DECRYPTED, "modules", "battle", "battle_ui_panel.lua"),
-    "src/manager/text_loader.lua": os.path.join(DECRYPTED, "manager", "text_loader.lua"),
-    "src/utils/csv.lua": os.path.join(DECRYPTED, "utils", "csv.lua"),
-    "src/manager/campaign_data.lua": os.path.join(DECRYPTED, "manager", "campaign_data.lua"),
-    "src/manager/campaign_data_generated.lua": os.path.join(DECRYPTED, "manager", "campaign_data_generated.lua"),
-    "src/manager/campaign_service.lua": os.path.join(DECRYPTED, "manager", "campaign_service.lua"),
-    "src/modules/world/system/campaign_panel.lua": os.path.join(DECRYPTED, "modules", "world", "system", "campaign_panel.lua"),
-}
+CHANGED = changed_paths(DECRYPTED, omit=(
+    "src/modules/battle/battle_result_panel.lua",
+    "src/modules/world/system/home_panel.lua",
+))
 
 # ---------------------------------------------------------------------------
 # 1. rebuild src.mu
 # ---------------------------------------------------------------------------
 def rebuild_mu():
-    out_mu = os.path.join(WORK, "build", "assets", "src.mu")
-    os.makedirs(os.path.dirname(out_mu), exist_ok=True)
-    src = zipfile.ZipFile(MU_SRC, "r")
-
-    for entry, plain_path in CHANGED.items():
-        plain = open(plain_path, "rb").read()
-        enc = encrypt_file(plain, with_magic=True)
-        dec = decrypt_file(enc)
-        assert dec == plain, "round-trip failed for %s" % entry
-        print("  round-trip OK:", entry, len(plain), "bytes")
-
-    written = set()
-    with zipfile.ZipFile(out_mu, "w") as zout:
-        for info in src.infolist():
-            data = src.read(info.filename)
-            if info.filename in CHANGED:
-                plain = open(CHANGED[info.filename], "rb").read()
-                data = encrypt_file(plain, with_magic=True)
-            zi = zipfile.ZipInfo(info.filename, date_time=info.date_time)
-            zi.compress_type = info.compress_type
-            zi.external_attr = info.external_attr
-            zi.create_system = info.create_system
-            zi.extra = info.extra
-            zout.writestr(zi, data)
-            written.add(info.filename)
-
-        for entry, plain_path in CHANGED.items():
-            if entry not in written:
-                plain = open(plain_path, "rb").read()
-                zi = zipfile.ZipInfo(entry, date_time=(2026, 8, 19, 12, 0, 0))
-                zi.compress_type = zipfile.ZIP_DEFLATED
-                zi.external_attr = 0o644 << 16
-                zout.writestr(zi, encrypt_file(plain, with_magic=True))
-                print("  added new entry:", entry)
-
-    src.close()
+    out_mu, results, added = rebuild_project_src_mu(WORK, MU_SRC, CHANGED, encrypt_file, decrypt_file)
+    for entry, size, passed in results:
+        assert passed, "round-trip failed for %s" % entry
+        print("  round-trip OK:", entry, size, "bytes")
+    for entry in added:
+        print("  added new entry:", entry)
     print("  src.mu:", os.path.getsize(out_mu), "bytes")
     return out_mu
 
@@ -97,22 +50,14 @@ def rebuild_mu():
 def repack_apk(new_mu):
     out_apk = os.path.join(WORK, "build", "English_offline_unsigned.apk")
     os.makedirs(os.path.dirname(out_apk), exist_ok=True)
-    src = zipfile.ZipFile(ORIG_APK, "r")
-    mu_data = open(new_mu, "rb").read()
+    with open(new_mu, "rb") as handle:
+        mu_data = handle.read()
 
-    with zipfile.ZipFile(out_apk, "w", allowZip64=True) as zout:
-        for info in src.infolist():
-            if info.filename.startswith("META-INF/"):
-                continue
-            data = mu_data if info.filename == "assets/src.mu" else src.read(info.filename)
-            zi = zipfile.ZipInfo(info.filename, date_time=info.date_time)
-            zi.compress_type = info.compress_type
-            zi.external_attr = info.external_attr
-            zi.create_system = info.create_system
-            zi.extra = info.extra
-            zout.writestr(zi, data)
+    with zipfile.ZipFile(ORIG_APK, "r") as src, \
+         zipfile.ZipFile(out_apk, "w", allowZip64=True) as zout:
+        copy_zip_entries(src, zout, skip_prefix="META-INF/",
+                         replacements={"assets/src.mu": mu_data})
 
-    src.close()
     print("  repacked:", os.path.getsize(out_apk), "bytes")
     return out_apk
 

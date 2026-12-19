@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 from . import props
-from .common import CREAM, Canvas, GOLD, INK, LEATHER, STEEL, WOOD, body_colors, darken, lighten, mix
+from .common import (
+    CREAM, Canvas, GOLD, INK, LEATHER, STEEL, WOOD, admiral_hat, body_colors,
+    darken, lighten, mix,
+)
 from .scaled import eye
 
 
@@ -48,11 +51,7 @@ def _headgear(g, pal, o, body, accent):
         g.circ(12, -102, 2.4, lighten(accent, 0.5))
         return
     if hg == "admiral":
-        g.ell(0, -62, 42, 9, "#27313f", INK, 2.6)
-        g.path("M -28 -64 Q -28 -88 0 -88 Q 28 -88 28 -64 Z", "#f0e9d8", INK, 2.8)
-        g.rect(-29, -70, 58, 8, "#27313f", 3, INK, 2.2)
-        g.circ(0, -78, 6.0, GOLD, INK, 1.8)
-        g.path("M 20 -84 Q 46 -100 58 -78 Q 40 -86 26 -74 Z", "#f7f0dc", INK, 2.0)
+        admiral_hat(g)
         return
     if hg in ("pith", "souwest"):
         khaki = o.get("hat_color", "#c9b27e")

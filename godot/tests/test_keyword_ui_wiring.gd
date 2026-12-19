@@ -43,6 +43,13 @@ func _player_monster_ids(count: int) -> Array:
 	return ids
 
 
+func _has_accept_dialog(node: Node) -> bool:
+	for child in node.get_children():
+		if child is AcceptDialog:
+			return true
+	return false
+
+
 func _has_hint(node: Node) -> bool:
 	for child in node.get_children():
 		if child is Label and (child as Label).text.contains("Right-click a card"):
@@ -75,6 +82,9 @@ func test_main_hand_inspect_and_detail_popup_lifecycle() -> void:
 	# An empty card is ignored and leaves the current popup open.
 	main._show_card_detail({})
 	assert_true(main._detail_popup.visible)
+	# The settings button opens the shared settings dialog.
+	main._open_settings()
+	assert_true(_has_accept_dialog(main), "settings dialog opens from battle")
 	# Starting a new battle closes the old popup.
 	main._start_battle()
 	assert_eq(main._detail_popup, null)
@@ -101,6 +111,8 @@ func test_campaign_draft_right_click_opens_detail_and_clear_frees_it() -> void:
 	var menu = CampaignMenu.new()
 	add_child(menu)
 	await get_tree().process_frame
+	menu._open_settings()
+	assert_true(_has_accept_dialog(menu), "settings dialog opens from campaign menu")
 	menu._show_draft()
 	assert_true(_has_hint(menu.body), "recruit draft shows the right-click hint")
 	var draft_view := _find_card_view(menu.body)

@@ -38,34 +38,12 @@ FINAL_APK = os.path.join(WORK, "..", "English_offline.apk")
 
 sys.path.insert(0, WORK)
 from xxtea_decrypt import encrypt_file, decrypt_file
+from apk_common import changed_paths, rebuild_project_src_mu, write_zip_entry
 
 # ---------------------------------------------------------------------------
 # Files to patch (zip entry name -> decrypted source path)
 # ---------------------------------------------------------------------------
-CHANGED = {
-    "src/manager/network.lua": os.path.join(DECRYPTED, "manager", "network.lua"),
-    "src/manager/offline_battle.lua": os.path.join(DECRYPTED, "manager", "offline_battle.lua"),
-    "src/manager/offline_server.lua": os.path.join(DECRYPTED, "manager", "offline_server.lua"),
-    "src/logic/account/mu77_account.lua": os.path.join(DECRYPTED, "logic", "account", "mu77_account.lua"),
-    "src/scenes/login_scene.lua": os.path.join(DECRYPTED, "scenes", "login_scene.lua"),
-    "src/main.lua": os.path.join(DECRYPTED, "main.lua"),
-    "src/manager/global.lua": os.path.join(DECRYPTED, "manager", "global.lua"),
-    "src/logic/login.lua": os.path.join(DECRYPTED, "logic", "login.lua"),
-    "src/manager/data_template.lua": os.path.join(DECRYPTED, "manager", "data_template.lua"),
-    "src/logic/guide.lua": os.path.join(DECRYPTED, "logic", "guide.lua"),
-    "src/logic/battle.lua": os.path.join(DECRYPTED, "logic", "battle.lua"),
-    "src/modules/battle/match_panel.lua": os.path.join(DECRYPTED, "modules", "battle", "match_panel.lua"),
-    "src/modules/battle/battle_ui_panel.lua": os.path.join(DECRYPTED, "modules", "battle", "battle_ui_panel.lua"),
-    "src/modules/battle/battle_result_panel.lua": os.path.join(DECRYPTED, "modules", "battle", "battle_result_panel.lua"),
-    "src/manager/text_loader.lua": os.path.join(DECRYPTED, "manager", "text_loader.lua"),
-    "src/utils/csv.lua": os.path.join(DECRYPTED, "utils", "csv.lua"),
-    "src/manager/campaign_data.lua": os.path.join(DECRYPTED, "manager", "campaign_data.lua"),
-    "src/manager/campaign_data_generated.lua": os.path.join(DECRYPTED, "manager", "campaign_data_generated.lua"),
-    "src/manager/campaign_service.lua": os.path.join(DECRYPTED, "manager", "campaign_service.lua"),
-    "src/manager/offline_battle_model.lua": os.path.join(DECRYPTED, "manager", "offline_battle_model.lua"),
-    "src/modules/world/system/campaign_panel.lua": os.path.join(DECRYPTED, "modules", "world", "system", "campaign_panel.lua"),
-    "src/modules/world/system/home_panel.lua": os.path.join(DECRYPTED, "modules", "world", "system", "home_panel.lua"),
-}
+CHANGED = changed_paths(DECRYPTED)
 
 errors = []
 warnings = []
@@ -104,46 +82,14 @@ def step_syntax_check():
 # ===========================================================================
 def step_rebuild_mu():
     print("\n[2/6] Rebuilding src.mu...")
-    out_mu = os.path.join(WORK, "build", "assets", "src.mu")
-    os.makedirs(os.path.dirname(out_mu), exist_ok=True)
-    src = zipfile.ZipFile(MU_SRC, "r")
-
-    # Round-trip verify
-    for entry, plain_path in CHANGED.items():
-        plain = open(plain_path, "rb").read()
-        enc = encrypt_file(plain, with_magic=True)
-        dec = decrypt_file(enc)
-        if dec != plain:
-            fail(f"Round-trip failed for {entry}")
+    out_mu, results, added = rebuild_project_src_mu(WORK, MU_SRC, CHANGED, encrypt_file, decrypt_file)
+    for entry, size, passed in results:
+        if passed:
+            ok(f"Round-trip OK: {entry} ({size} bytes)")
         else:
-            ok(f"Round-trip OK: {entry} ({len(plain)} bytes)")
-
-    # Build new src.mu
-    written = set()
-    with zipfile.ZipFile(out_mu, "w") as zout:
-        for info in src.infolist():
-            data = src.read(info.filename)
-            if info.filename in CHANGED:
-                plain = open(CHANGED[info.filename], "rb").read()
-                data = encrypt_file(plain, with_magic=True)
-            zi = zipfile.ZipInfo(info.filename, date_time=info.date_time)
-            zi.compress_type = info.compress_type
-            zi.external_attr = info.external_attr
-            zi.create_system = info.create_system
-            zi.extra = info.extra
-            zout.writestr(zi, data)
-            written.add(info.filename)
-
-        for entry, plain_path in CHANGED.items():
-            if entry not in written:
-                plain = open(plain_path, "rb").read()
-                zi = zipfile.ZipInfo(entry, date_time=(2026, 8, 19, 12, 0, 0))
-                zi.compress_type = zipfile.ZIP_DEFLATED
-                zi.external_attr = 0o644 << 16
-                zout.writestr(zi, encrypt_file(plain, with_magic=True))
-                print(f"  Added new entry: {entry}")
-
-    src.close()
+            fail(f"Round-trip failed for {entry}")
+    for entry in added:
+        print(f"  Added new entry: {entry}")
     ok(f"src.mu built: {os.path.getsize(out_mu)} bytes")
 
 

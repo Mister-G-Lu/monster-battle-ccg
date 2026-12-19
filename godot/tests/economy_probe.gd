@@ -194,9 +194,7 @@ func _play(
 	}
 	if force_opening and not track_id.is_empty():
 		setup["opening_hand"] = {"monsters": [track_id], "items": []}
-	var engine = BattleEngine.new(cards, setup, seed_value)
-	engine.start()
-	engine.take_commands()
+	var engine = Fixture.start_battle(cards, setup, seed_value)
 	var steps := 0
 	var played := false
 	while not engine.is_over and steps < MAX_STEPS:

@@ -15,6 +15,7 @@ so uninstall any previously installed original build before installing output.
 from __future__ import annotations
 
 import argparse
+import io
 import shutil
 import subprocess
 import sys
@@ -22,9 +23,11 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from xxtea_decrypt import decrypt_file, encrypt_file
+from apk_common import (
+    ROOT, build_src_mu_entries, copy_zip_entries, lua_sources, write_zip_entry,
+)
 
 
 def tool(name: str) -> str:
@@ -35,31 +38,14 @@ def tool(name: str) -> str:
 
 
 def patched_sources() -> dict[str, Path]:
-    files = {}
-    for path in (ROOT / "src").rglob("*.lua"):
-        # Archive paths are rooted at src/, while local files are rooted at repo.
-        files[str(path.relative_to(ROOT)).replace("\\", "/")] = path
-    return files
+    return lua_sources(ROOT)
 
 
-def build_src_mu(base_data: bytes, destination: Path) -> None:
+def write_src_mu(base_data: bytes, destination: Path) -> None:
     source_files = patched_sources()
-    with zipfile.ZipFile(__import__("io").BytesIO(base_data), "r") as old, \
+    with zipfile.ZipFile(io.BytesIO(base_data), "r") as old, \
          zipfile.ZipFile(destination, "w") as new:
-        seen = set()
-        for info in old.infolist():
-            data = old.read(info.filename)
-            if info.filename in source_files:
-                data = encrypt_file(source_files[info.filename].read_bytes(), with_magic=True)
-            copied = zipfile.ZipInfo(info.filename, date_time=info.date_time)
-            copied.compress_type = info.compress_type
-            copied.external_attr = info.external_attr
-            copied.create_system = info.create_system
-            new.writestr(copied, data)
-            seen.add(info.filename)
-        for arcname, source in source_files.items():
-            if arcname not in seen:
-                new.writestr(arcname, encrypt_file(source.read_bytes(), with_magic=True), zipfile.ZIP_DEFLATED)
+        build_src_mu_entries(old, new, source_files, encrypt_file)
 
 
 def make_keystore(path: Path) -> None:
@@ -92,17 +78,10 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="monster-battle-") as tmpdir:
         new_mu = Path(tmpdir) / "src.mu"
         unsigned = Path(tmpdir) / "unsigned.apk"
-        build_src_mu(mu, new_mu)
+        write_src_mu(mu, new_mu)
         with zipfile.ZipFile(args.base_apk) as old, zipfile.ZipFile(unsigned, "w") as new:
-            for info in old.infolist():
-                if info.filename.startswith("META-INF/"):
-                    continue
-                data = new_mu.read_bytes() if info.filename == "assets/src.mu" else old.read(info.filename)
-                copied = zipfile.ZipInfo(info.filename, date_time=info.date_time)
-                copied.compress_type = info.compress_type
-                copied.external_attr = info.external_attr
-                copied.create_system = info.create_system
-                new.writestr(copied, data)
+            copy_zip_entries(old, new, skip_prefix="META-INF/",
+                             replacements={"assets/src.mu": new_mu.read_bytes()})
         subprocess.run([
             tool("jarsigner"), "-keystore", str(keystore), "-storepass", "android",
             "-keypass", "android", "-sigalg", "SHA256withRSA", "-digestalg", "SHA-256",

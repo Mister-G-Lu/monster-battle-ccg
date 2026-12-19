@@ -41,3 +41,17 @@ func test_playback_settings_include_slow_and_fast_rates() -> void:
 	var dialog := PlaybackSettings.new()
 	add_child(dialog)
 	dialog.free()
+
+
+func test_playback_settings_open_dialog_connects_rate_callback() -> void:
+	var host := Node.new()
+	add_child(host)
+	var seen: Array = []
+	var dialog = PlaybackSettings.open_dialog(host, func(rate: float): seen.append(rate))
+	assert_true(dialog is AcceptDialog)
+	assert_eq(host.get_child_count(), 1)
+	dialog.emit_signal("rate_changed", 0.5)
+	assert_eq(seen.size(), 1)
+	assert_almost_eq(float(seen[0]), 0.5, 0.0001)
+	remove_child(host)
+	host.free()

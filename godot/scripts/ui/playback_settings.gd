@@ -28,6 +28,16 @@ static func save_rate(rate: float) -> Error:
 	return config.save(CONFIG_PATH)
 
 
+## Open the settings dialog under parent and optionally watch rate changes.
+static func open_dialog(parent: Node, on_rate_changed: Callable = Callable()) -> AcceptDialog:
+	var dialog: AcceptDialog = load("res://scripts/ui/playback_settings.gd").new()
+	if on_rate_changed.is_valid():
+		dialog.connect("rate_changed", on_rate_changed)
+	parent.add_child(dialog)
+	dialog.popup_centered(Vector2i(460, 260))
+	return dialog
+
+
 func _ready() -> void:
 	title = "Settings"
 	dialog_text = ""

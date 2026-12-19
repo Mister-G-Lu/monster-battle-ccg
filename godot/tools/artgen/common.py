@@ -62,6 +62,14 @@ def darken(color, amount):
     return mix(color, "#070a10", amount)
 
 
+def admiral_hat(g):
+    g.ell(0, -62, 42, 9, "#27313f", INK, 2.6)
+    g.path("M -28 -64 Q -28 -88 0 -88 Q 28 -88 28 -64 Z", "#f0e9d8", INK, 2.8)
+    g.rect(-29, -70, 58, 8, "#27313f", 3, INK, 2.2)
+    g.circ(0, -78, 6.0, GOLD, INK, 1.8)
+    g.path("M 20 -84 Q 46 -100 58 -78 Q 40 -86 26 -74 Z", "#f7f0dc", INK, 2.0)
+
+
 def body_colors(opts, pal, light_amount):
     """Return (body, accent, body highlight) from card options + palette."""
     body = opts.get("body", pal["body"])

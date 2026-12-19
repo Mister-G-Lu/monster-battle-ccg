@@ -35,10 +35,8 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from script_common import to_int
+from script_common import CARD_CSV, ROOT, to_int
 
-ROOT = Path(__file__).resolve().parents[1]
-CARD_CSV = ROOT / "csv_data" / "all_card_config.csv"
 AUDIT_DOC = ROOT / "docs" / "BALANCE_AUDIT.md"
 IDENTITY_DOC = ROOT / "docs" / "FACTION_IDENTITY.md"
 

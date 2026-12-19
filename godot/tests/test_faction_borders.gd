@@ -6,7 +6,7 @@ extends GutTest
 
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 const CardView = preload("res://scripts/ui/card_view.gd")
-const UnitView = preload("res://scripts/ui/unit_view.gd")
+const UiFixture = preload("res://tests/ui_support.gd")
 const BattleTable = preload("res://scripts/ui/battle_table.gd")
 
 
@@ -100,10 +100,7 @@ func test_card_view_border_uses_full_faction_color() -> void:
 
 
 func test_unit_and_equipment_use_faction_borders() -> void:
-	var unit = UnitView.new()
-	add_child(unit)
-	unit.size = Vector2(280, 106)
-	unit.configure(_war_card(), "player", 0, 4, 0)
+	var unit = UiFixture.add_unit(self, _war_card())
 	assert_eq(unit._style.border_color, Color("#e06c60"))
 	assert_eq(unit._style.border_width_left, 3)
 	assert_eq(unit._style.border_width_top, 3)

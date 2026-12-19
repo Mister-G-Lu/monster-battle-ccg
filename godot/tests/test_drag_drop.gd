@@ -1,19 +1,9 @@
-extends GutTest
+extends "res://tests/content_test.gd"
 
 ## Drag/drop payload contract between CardView and LaneSlot.
 
-const Fixture = preload("res://tests/support.gd")
 const CardView = preload("res://scripts/ui/card_view.gd")
 const LaneSlot = preload("res://scripts/ui/lane_slot.gd")
-
-var cards: Dictionary
-
-
-func before_each() -> void:
-	var loaded: Dictionary = Fixture.load_fixture()
-	assert_true(loaded.ok)
-	cards = loaded.cards
-
 
 func _card(id: String, uid: String) -> Dictionary:
 	var card: Dictionary = cards[id].duplicate(true)

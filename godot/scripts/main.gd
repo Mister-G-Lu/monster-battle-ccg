@@ -296,10 +296,7 @@ func _set_playback_rate(rate: float) -> void:
 
 
 func _open_settings() -> void:
-	var dialog := PlaybackSettings.new()
-	dialog.rate_changed.connect(_set_playback_rate)
-	add_child(dialog)
-	dialog.popup_centered(Vector2i(460, 260))
+	PlaybackSettings.open_dialog(self, _set_playback_rate)
 
 
 func _show_card_detail(card: Dictionary) -> void:

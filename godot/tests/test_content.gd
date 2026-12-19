@@ -1,22 +1,10 @@
-extends GutTest
+extends "res://tests/content_test.gd"
 
 ## Content loader + encounter validation coverage.
 
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const ContentLoader = preload("res://scripts/core/content_loader.gd")
 const KeywordSymbols = preload("res://scripts/ui/keyword_symbols.gd")
-const Fixture = preload("res://tests/support.gd")
-
-var cards: Dictionary
-var setup: Dictionary
-
-
-func before_each() -> void:
-	var loaded: Dictionary = Fixture.load_fixture()
-	assert_true(loaded.ok)
-	cards = loaded.cards
-	setup = loaded.setup
-
 
 func test_content_loader_rejects_bad_files_shapes_and_ids() -> void:
 	assert_false(ContentLoader.read_json("res://missing_test_file.json").ok)
@@ -223,6 +211,7 @@ func test_effect_cost_table_and_binary_cost_text() -> void:
 ## neutral), no clones, rarity = complexity (floor of 2 effects), and
 ## chassis bands inside each cost.
 func test_player_pool_design_rules() -> void:
+	# dup-ok: mirrors export_cards.py REAL_PASSIVES whitelist
 	var player: Dictionary = {}
 	for id in cards:
 		var card: Dictionary = cards[id]

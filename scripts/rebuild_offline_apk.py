@@ -39,10 +39,13 @@ import sys
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from xxtea_decrypt import encrypt_file, decrypt_file  # noqa: E402
 from archived_sources import is_archived  # noqa: E402
+from apk_common import (  # noqa: E402
+    ROOT, build_src_mu_entries, copy_zip_entries, lua_sources, write_new_zip_entry,
+    write_zip_entry,
+)
 
 MAGIC = b"gclR3cu9"
 BASE64_NAME = "META-INF/MANIFEST.MF"
@@ -62,13 +65,11 @@ def ok(msg: str) -> None:
 # ---------------------------------------------------------------------------
 
 def patched_sources() -> dict[str, Path]:
-    files = {}
-    for path in (ROOT / "src").rglob("*.lua"):
-        rel = str(path.relative_to(ROOT)).replace("\\", "/")
-        # src/ must never carry an archived module (they live under archive/)
+    files = lua_sources(ROOT)
+    # src/ must never carry an archived module (they live under archive/)
+    for rel in files:
         if is_archived(rel):
             fail(f"archived module must not live in src/: {rel}")
-        files[rel] = path
     return files
 
 
@@ -78,26 +79,16 @@ def build_src_mu(base_data: bytes, archived: list[str] | None = None) -> bytes:
         archived = []
     source_files = patched_sources()
     out = io.BytesIO()
+
+    def skip_archived(name: str) -> bool:
+        # archived modules are dropped from the APK, not just patched over
+        if is_archived(name):
+            archived.append(name)
+            return True
+        return False
+
     with zipfile.ZipFile(io.BytesIO(base_data), "r") as old, zipfile.ZipFile(out, "w") as new:
-        seen = set()
-        for info in old.infolist():
-            # archived modules are dropped from the APK, not just patched over
-            if is_archived(info.filename):
-                archived.append(info.filename)
-                continue
-            data = old.read(info.filename)
-            if info.filename in source_files:
-                data = encrypt_file(source_files[info.filename].read_bytes(), with_magic=True)
-            zi = zipfile.ZipInfo(info.filename, date_time=info.date_time)
-            zi.compress_type = info.compress_type
-            zi.external_attr = info.external_attr
-            zi.create_system = info.create_system
-            new.writestr(zi, data)
-            seen.add(info.filename)
-        for arcname, source in source_files.items():
-            if arcname not in seen:
-                new.writestr(arcname, encrypt_file(source.read_bytes(), with_magic=True),
-                             zipfile.ZIP_DEFLATED)
+        build_src_mu_entries(old, new, source_files, encrypt_file, skip=skip_archived)
     out.seek(0)
     return out.read()
 
@@ -118,11 +109,7 @@ def refresh_data_mu(base_data: bytes) -> tuple[bytes, list[str]]:
                 if src.is_file():
                     data = src.read_bytes()
                     replaced.append(info.filename)
-            zi = zipfile.ZipInfo(info.filename, date_time=info.date_time)
-            zi.compress_type = info.compress_type
-            zi.external_attr = info.external_attr
-            zi.create_system = info.create_system
-            new.writestr(zi, data)
+            write_zip_entry(new, info, data)
     out.seek(0)
     return out.read(), replaced
 
@@ -225,19 +212,11 @@ def sign_v1(unsigned_path: Path, key_path: Path, crt_path: Path) -> dict[str, by
     out_path = unsigned_path.with_name(unsigned_path.name + ".signed")
     with zipfile.ZipFile(unsigned_path, "r") as zin, zipfile.ZipFile(out_path, "w") as zout:
         def write(name, data, compress=zipfile.ZIP_DEFLATED):
-            zi = zipfile.ZipInfo(name, date_time=(2026, 8, 21, 0, 0, 0))
-            zi.compress_type = compress
-            zi.external_attr = 0o644 << 16
-            zout.writestr(zi, data)
+            write_new_zip_entry(zout, name, data, compress)
 
         write(BASE64_NAME, manifest_bytes, zipfile.ZIP_STORED)
         for info, data in entries:
-            zi = zipfile.ZipInfo(info.filename, date_time=info.date_time)
-            zi.compress_type = info.compress_type
-            zi.external_attr = info.external_attr
-            zi.create_system = info.create_system
-            zi.extra = info.extra
-            zout.writestr(zi, data)
+            write_zip_entry(zout, info, data)
         write("META-INF/OFFLINE.SF", sf_bytes, zipfile.ZIP_STORED)
         write("META-INF/OFFLINE.RSA", rsa_der, zipfile.ZIP_STORED)
 
@@ -357,34 +336,23 @@ def main() -> int:
     print("[2/5] Refreshing CSVs from csv_data/...")
     data_mu_new, replaced = refresh_data_mu(data_mu_old)
     ok(f"data.mu rebuilt, {len(replaced)} CSVs refreshed")
-    csv_assets = {}
+    csv_assets = set()
     with zipfile.ZipFile(args.base_apk) as apk:
         for name in apk.namelist():
             if name.startswith("assets/res/data/") and name.endswith(".csv"):
-                csv_assets[name] = apk.read(name)
+                csv_assets.add(name)
+    replacements = {"assets/src.mu": src_mu_new, "assets/data.mu": data_mu_new}
+    for name in csv_assets:
+        src = ROOT / "csv_data" / os.path.basename(name)
+        if src.is_file():
+            replacements[name] = src.read_bytes()
 
     print("[3/5] Repacking unsigned APK...")
     build_dir = ROOT / "build"
     build_dir.mkdir(exist_ok=True)
     unsigned = build_dir / "English_offline_unsigned_py.apk"
     with zipfile.ZipFile(args.base_apk) as old, zipfile.ZipFile(unsigned, "w") as new:
-        for info in old.infolist():
-            if info.filename.startswith("META-INF/"):
-                continue
-            data = old.read(info.filename)
-            if info.filename == "assets/src.mu":
-                data = src_mu_new
-            elif info.filename == "assets/data.mu":
-                data = data_mu_new
-            elif info.filename in csv_assets:
-                src = ROOT / "csv_data" / os.path.basename(info.filename)
-                if src.is_file():
-                    data = src.read_bytes()
-            zi = zipfile.ZipInfo(info.filename, date_time=info.date_time)
-            zi.compress_type = info.compress_type
-            zi.external_attr = info.external_attr
-            zi.create_system = info.create_system
-            new.writestr(zi, data)
+        copy_zip_entries(old, new, skip_prefix="META-INF/", replacements=replacements)
     ok(f"unsigned APK written ({unsigned.stat().st_size:,} bytes)")
 
     print("[4/5] Signing (v1 JAR signature)...")

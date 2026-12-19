@@ -4,10 +4,9 @@
 Usage (from the repo root, after a GUT run with GUTCheck enabled):
     python3 godot/tools/check_changed_coverage.py [--base COMMIT] [--threshold 80]
 
-The default base is the commit before the keyword-symbol feature. Pass
---base (or set COVERAGE_BASE for `make godot-coverage`) to measure a
-different change set. Every changed file with added lines must have an LCOV
-record, and each changed file plus the total must meet the threshold.
+The base is --base if given, else COVERAGE_BASE, else HEAD~1. Every changed
+file with added lines must have an LCOV record, and each changed file plus
+the total must meet the threshold.
 """
 
 import argparse
@@ -97,9 +96,24 @@ def changed_lines(root, base, paths):
     return added
 
 
+def resolve_base(root, explicit=None):
+    if explicit:
+        return explicit
+    env_base = os.environ.get("COVERAGE_BASE", "").strip()
+    if env_base:
+        return env_base
+    result = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", "HEAD~1"],
+        cwd=root, capture_output=True, text=True,
+    )
+    if result.returncode == 0 and result.stdout.strip():
+        return "HEAD~1"
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base", default="aafcaaf", help="Git commit to diff against")
+    parser.add_argument("--base", default=None, help="Git commit to diff against (default: COVERAGE_BASE, else HEAD~1)")
     parser.add_argument("--threshold", type=float, default=80.0, help="Minimum coverage percent")
     parser.add_argument("--lcov", default="godot/coverage.lcov", help="Path to the LCOV report")
     parser.add_argument("--paths", default="godot/scripts", help="Git paths to measure")
@@ -110,10 +124,14 @@ def main():
     if not os.path.exists(lcov_path):
         print(f"Coverage report not found: {lcov_path}", file=sys.stderr)
         return 1
+    base = resolve_base(root, args.base)
+    if not base:
+        print("No coverage base commit found (pass --base or set COVERAGE_BASE).", file=sys.stderr)
+        return 1
     try:
-        added = changed_lines(root, args.base, args.paths)
+        added = changed_lines(root, base, args.paths)
     except subprocess.CalledProcessError as error:
-        print(f"git diff failed for base {args.base}: {error}", file=sys.stderr)
+        print(f"git diff failed for base {base}: {error}", file=sys.stderr)
         return 1
     excluded = gutcheck_excluded_patterns(root)
     added = {path: lines for path, lines in added.items() if not is_excluded(path, excluded)}
