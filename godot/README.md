@@ -127,7 +127,7 @@ godot/
     test_keyword_symbols.gd # keyword symbols, explanations, popup, unit panel
     test_keyword_ui_wiring.gd # hand/draft right-click popup wiring
     support_draw_probe.gd   # test helper that draws every keyword symbol
-    balance_sim.gd          # headless AI-vs-AI mono-faction balance simulator
+    balance_sim.gd          # headless AI-vs-AI mono-faction and Mr. Pay to Win simulator
 ```
 
 Coverage: `.gutcheck.json` instruments `scripts/core/` plus the keyword UI
@@ -146,6 +146,14 @@ mono-faction decks (both sides use the battle AI). From `godot/` run:
 only, not a balance estimate). Mono decks use faction-specific gear only
 (neutral all-kind gear is excluded). The script prints faction win rates,
 head-to-head results, side bias, and the fixed deck lists.
+
+Mr. Pay to Win check: add `--deck-mode p2w --p2w-deck all --opponents random`
+(or `--opponents fixed`) to play the legendary two-faction decks against the
+mono field from both sides. Decks: `all_legendary` (Balance + War, only epic
+cards, up to 2 copies), `legendary_core` (one copy of each unique Balance + War
+legendary monster plus strong fillers), and `war_fortune` (all-legendary War +
+Fortune weapon deck). The report includes the same-seed mono baseline and
+non-timeout win rates; add `--baseline 0` to skip the baseline run.
 
 ## Design boundaries
 
