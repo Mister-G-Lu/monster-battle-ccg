@@ -78,7 +78,7 @@ engine + all 1,595 cards + the 19-node campaign load and execute.
 Reproduce:
 
 ```bash
-python3 scripts/setup_test_env.py         # produces decrypted/ + csv_plain/
+python3 archive/legacy_lua/scripts/setup_test_env.py  # fixtures under archive/legacy_lua/
 cd web-poc && npm install wasmoon
 node prove_engine.mjs
 ```

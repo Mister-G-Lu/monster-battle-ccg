@@ -1,10 +1,10 @@
-# Monster Battle CCG — Offline Single-Player Android Build
+# Monster Battle CCG — Legacy Lua Archive (Offline Android Build)
 
-A fully offline, single-player version of the English Card Battle game — originally an online-only Cocos2d-x Android title. This build runs entirely on-device with no Internet connection required, and the home bar's **Adventure** button opens **The Shadow Road** — a handcrafted 4-act campaign fought on the native battle engine. It is the only fight in the build: the hidden Battle compatibility door routes to the same campaign, and the stock PvE mode (Gerbip Tide) is [archived](archive/gerbip_tide/README.md).
+A fully offline, single-player version of the English Card Battle game — originally an online-only Cocos2d-x Android title. This build runs entirely on-device with no Internet connection required, and the home bar's **Adventure** button opens **The Shadow Road** — a handcrafted 4-act campaign fought on the native battle engine. It is the only fight in the build: the hidden Battle compatibility door routes to the same campaign, and the stock PvE mode (Gerbip Tide) is [archived](../gerbip_tide/README.md).
 
 ## Godot PVE client (full engine port)
 
-A separate, standalone Godot 4 project lives in [`godot/`](godot/README.md). It is not connected to the decompiled APK. It ports the **full battle engine** from `src/`: crystal economy with sacrifice/immolation, 4-slot hand with split monster/item decks, equip + consume cards with power lists, statuses, shifting slots, positional attacks (front melee / back ranged / magic), scripted enemy powers, and the stock PvE **deck-wipeout** win condition (wipe out the enemy's monsters everywhere — deck, hand, and board). Card content is exported from the CSVs into the level-1 player pool and the enemy/boss pool (`python3 godot/tools/export_cards.py`, balance rules in [`godot/docs/CARD_DESIGN.md`](godot/docs/CARD_DESIGN.md)). Open `godot/project.godot` in Godot 4.7+; run its tests with `make godot-test`. The campaign/roguelite design lives in [`godot/docs/PVE_ROGUELITE_PLAN.md`](godot/docs/PVE_ROGUELITE_PLAN.md).
+A separate, standalone Godot 4 project lives in [`godot/`](../../godot/README.md). It is not connected to the decompiled APK. It ports the **full battle engine** from `src/`: crystal economy with sacrifice/immolation, 4-slot hand with split monster/item decks, equip + consume cards with power lists, statuses, shifting slots, positional attacks (front melee / back ranged / magic), scripted enemy powers, and the stock PvE **deck-wipeout** win condition (wipe out the enemy's monsters everywhere — deck, hand, and board). Card content is exported from the CSVs into the level-1 player pool and the enemy/boss pool (`python3 godot/tools/export_cards.py`, balance rules in [`godot/docs/CARD_DESIGN.md`](../../godot/docs/CARD_DESIGN.md)). Open `godot/project.godot` in Godot 4.7+; run its tests with `make godot-test`. The campaign/roguelite design lives in [`godot/docs/PVE_ROGUELITE_PLAN.md`](../../godot/docs/PVE_ROGUELITE_PLAN.md).
 
 This sandbox is intentionally independent of the legacy Android build below. It is a starting point for iterating on a new design, not yet a replacement release.
 
@@ -17,21 +17,25 @@ This sandbox is intentionally independent of the legacy Android build below. It 
 - **Bypasses** all HTTP authentication, hot-update checks, and third-party SDK calls
 - **Patches** the Android manifest for modern devices (targetSdk 33, exported=true)
 - **Patches** Java-level SDK calls in smali to prevent crashes on Android 7+
-- **Archives** the stock Gerbip Tide PvE mode out of `src.mu` and the browser build (source kept under `archive/gerbip_tide/`)
+- **Archives** the stock Gerbip Tide PvE mode out of `src.mu` and the browser build (source kept under `../gerbip_tide/`)
 - **Adds** a splash/loading screen for immediate visual feedback
 
 > The earlier HTML prototype (web campaign + JS battle engine) was **scrapped**
-> because it reimplemented the rules. The current browser build in `web/` runs
-> the **actual Lua engine in WebAssembly**, so campaign battles and the 3-card
+> because it reimplemented the rules. The active browser build in `../../web/`
+> runs the **actual Lua engine in WebAssembly**, so campaign battles and the 3-card
 > recruit draft are the same source of truth as the APK. The repo-root
-> `index.html` (GitHub Pages) offers **Play in browser** plus the APK download.
+> `../../index.html` (GitHub Pages) offers **Play in browser** only; the legacy
+> APK is archived in this folder.
+>
+> Run the legacy commands below from `archive/legacy_lua/` (for example
+> `cd archive/legacy_lua` from the repo root).
 
 ## Quick Start
 
 ### Install on Android
 
 1. Uninstall the original game (different signing key required)
-2. Install `English_offline.apk` (repo root — the output of `scripts/rebuild_offline_apk.py`; rebuilt from the current `src/` sources)
+2. Install `English_offline.apk` (in this archive folder — the output of `scripts/rebuild_offline_apk.py`; rebuilt from the current `src/` sources)
 3. Launch — the game starts as a guest, fully offline
 
 > Rebuilding re-signs the APK with the build key. If you had an older build
@@ -88,7 +92,7 @@ The original Windows pipeline still works where Java is available:
 python scripts/build_and_verify.py
 ```
 
-The script rebuilds `src.mu`, patches the manifest and smali, signs the APK, and runs automated verification checks (Lua syntax, XXTEA round-trip, APK structure, src.mu content, manifest, and a full login → queries → battle → save → re-login cycle). The output lands at `English_offline.apk` in the project root.
+The script rebuilds `src.mu`, patches the manifest and smali, signs the APK, and runs automated verification checks (Lua syntax, XXTEA round-trip, APK structure, src.mu content, manifest, and a full login → queries → battle → save → re-login cycle). The output lands at `English_offline.apk` in this archive folder.
 
 ## Debug on BlueStacks
 
@@ -106,7 +110,7 @@ The game also writes startup breadcrumbs to `offline_debug.log` in its writable 
 ```bash
 python3 scripts/analyze_balance.py --markdown > docs/BALANCE_AUDIT.md
 python3 tests/static_checks.py   # includes refresh_campaign_data.py --verify
-make verify                      # static checks + Lua campaign tests
+make -C ../.. verify             # from the repo root: static checks + Lua campaign tests
 ```
 
 The balance audit is a heuristic design review for obvious CCG pitfalls: rarity-as-raw-power, strict same-cost upgrades, and tutorial/boss cards leaking into random pools.
@@ -145,8 +149,8 @@ luajit tests/guide_battle_test.lua    # tutorial battle end-to-end regression (c
 luajit tests/battle_stall_test.lua    # battle never freezes on the enemy's turn
 luajit tests/home_battle_button_test.lua  # home Adventure button -> campaign world system
 luajit tests/web_bridge_test.lua      # browser bridge: recruit-draft names, pick, skip
-cd web && npm test                    # UI chooser + luaList unit tests (node --test)
-cd web && npm run test:dist           # boots the SHIPPED web/dist in wasmoon
+(cd ../../web && npm test)            # UI chooser + luaList unit tests (node --test)
+(cd ../../web && npm run test:dist)   # boots the SHIPPED web/dist in wasmoon
 ```
 
 `tests/campaign_battle_test.lua` boots the real offline server and plays
@@ -186,7 +190,7 @@ This is an English-only offline build. The text loader always loads `client_lang
 ## File Structure
 
 ```
-monster-battle-ccg/
+archive/legacy_lua/
 ├── src/                          # Patched Lua source files
 │   ├── main.lua                  # Entry point (splash screen, offline bypass)
 │   ├── manager/
@@ -238,13 +242,13 @@ monster-battle-ccg/
 │   ├── guide_battle_test.lua     # Tutorial battle client-side end-to-end regression
 │   ├── campaign_data_test.py     # Canonical JSON vs generated module (python)
 │   └── static_checks.py          # Fast repo-wide checks (no LuaJIT needed)
-├── web/                          # Browser build (real Lua engine in WASM)
+├── web/                          # Archived legacy web bridge + dist Lua modules
 ├── csv_data/                     # Game configuration (plain CSV)
 ├── content/campaign_data.json    # Canonical Shadow Road campaign (single source)
-├── archive/gerbip_tide/          # Archived stock PvE mode (see its README.md)
-├── English_offline.apk           # Final installable APK (~55 MB) — install THIS one
-├── index.html                    # Landing page only (points at the APK)
-└── .gitignore
+├── data/                         # Legacy APK client language CSV
+├── docs/                         # Legacy design and strategy docs
+├── build/English_offline.apk     # Tracked copy of the installable APK
+└── English_offline.apk           # Final installable APK (~55 MB) — install THIS one
 ```
 
 ## Verification
