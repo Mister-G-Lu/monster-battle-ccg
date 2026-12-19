@@ -218,7 +218,7 @@ func test_player_pool_design_rules() -> void:
 		if str(card.get("pool", "player")) == "player":
 			player[id] = card
 	assert_true(player.size() >= 400, "expected the full level-1 player pool")
-	# flags=0 tutorial/boss cards (docs/BALANCE_AUDIT.md) stay enemy-side.
+	# flags=0 tutorial/boss cards (archive/legacy_lua/docs/BALANCE_AUDIT.md) stay enemy-side.
 	assert_false(player.has("119001"), "Triglodite Brute is a boss card")
 	assert_false(player.has("149018"), "Gerbip king is a boss card")
 	assert_false(player.has("21901"), "Vibranium Armor is a boss card")

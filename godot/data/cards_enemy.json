@@ -1,6 +1,6 @@
 {
  "schema_version": 3,
- "source": "csv_data/all_card_config.csv + csv_data/all_power_config.csv",
+ "source": "archive/legacy_lua/csv_data/all_card_config.csv + archive/legacy_lua/csv_data/all_power_config.csv",
  "pool": "enemy",
  "cards": [
   {

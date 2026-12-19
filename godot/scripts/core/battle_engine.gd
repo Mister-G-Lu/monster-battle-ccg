@@ -4,7 +4,7 @@ extends RefCounted
 ## the deck-wipeout win condition (a side loses when it has zero monsters
 ## left in hand, draw pile, and board).
 ##
-## Design contract (same as the Lua engine and docs/NEW_GAME_FRAMEWORK.md):
+## Design contract (same as the Lua engine and archive/legacy_lua/docs/NEW_GAME_FRAMEWORK.md):
 ##   * the engine is a plain object: no scene tree, no wall clock, no tweens;
 ##   * every mutation happens inside a handle_* call, which appends the same
 ##     cmd_battle_* command stream the UI animates (take_commands());
