@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "unit": "crystal",
+  "rounding": "ceil",
+  "presence_only": [
+    "aggro",
+    "breaker",
+    "cautious",
+    "counter",
+    "disease",
+    "disarm",
+    "drain_crystal",
+    "immunity",
+    "reach",
+    "regenerate",
+    "stealth"
+  ],
+  "chassis": {
+    "monster_hp": 0.5,
+    "monster_attack": 0.5,
+    "armor_durability": 0.5,
+    "equip_base": 1.5,
+    "equip_attack": 0.5
+  },
+  "legacy": {
+    "monster_discount": 1.5,
+    "over_tolerance": 1.5
+  },
+  "effects": {
+    "aggro": {
+      "cv": 0.5,
+      "scales": false
+    },
+    "antimagic": {
+      "cv": 0.5,
+      "scales": true
+    },
+    "boost": {
+      "cv": 0.5,
+      "scales": true
+    },
+    "breaker": {
+      "cv": 0.5,
+      "scales": false
+    },
+    "cautious": {
+      "cv": 0.0,
+      "scales": false
+    },
+    "charge": {
+      "cv": 0.5,
+      "scales": true
+    },
+    "counter": {
+      "cv": 1.0,
+      "scales": false
+    },
+    "demoralize": {
+      "cv": 0.5,
+      "scales": true
+    },
+    "disarm": {
+      "cv": 1.0,
+      "scales": false
+    },
+    "disease": {
+      "cv": 0.0,
+      "scales": false
+    },
+    "drain_crystal": {
+      "cv": 1.0,
+      "scales": false
+    },
+    "immunity": {
+      "cv": 1.0,
+      "scales": false
+    },
+    "mshield": {
+      "cv": 0.5,
+      "scales": true
+    },
+    "rally": {
+      "cv": 0.5,
+      "scales": true
+    },
+    "reach": {
+      "cv": 1.0,
+      "scales": false
+    },
+    "reflect": {
+      "cv": 1.0,
+      "scales": true
+    },
+    "regenerate": {
+      "cv": 1.0,
+      "scales": false
+    },
+    "shield": {
+      "cv": 0.5,
+      "scales": true
+    },
+    "stealth": {
+      "cv": 0.5,
+      "scales": false
+    },
+    "thorns": {
+      "cv": 0.5,
+      "scales": true
+    },
+    "thrash": {
+      "cv": 0.5,
+      "scales": true
+    },
+    "trample": {
+      "cv": 1.0,
+      "scales": true
+    }
+  }
+}

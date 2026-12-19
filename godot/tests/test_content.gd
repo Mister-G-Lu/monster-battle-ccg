@@ -4,6 +4,7 @@ extends GutTest
 
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const ContentLoader = preload("res://scripts/core/content_loader.gd")
+const KeywordSymbols = preload("res://scripts/ui/keyword_symbols.gd")
 const Fixture = preload("res://tests/support.gd")
 
 var cards: Dictionary
@@ -111,6 +112,109 @@ func test_card_pool_contains_tokens_and_real_csv_cards() -> void:
 	var triglodite: Dictionary = cards["110011"]
 	assert_eq(str(triglodite.type), "monster")
 	assert_true((triglodite.power_list as Array).size() >= 1)
+
+
+func test_effect_cost_table_and_binary_cost_text() -> void:
+	var parsed = JSON.parse_string(
+		FileAccess.get_file_as_string("res://data/effect_costs.json")
+	)
+	assert_true(parsed is Dictionary, "effect_costs.json must load")
+	var table: Dictionary = parsed
+	var effects: Dictionary = table.get("effects", {})
+	var chassis: Dictionary = table.get("chassis", {})
+	var legacy: Dictionary = table.get("legacy", {})
+	assert_gt(effects.size(), 20, "effect cost table should cover every keyword")
+	var tolerance := float(legacy.get("over_tolerance", 1.5))
+	var presence: Array = table.get("presence_only", [])
+	assert_gt(presence.size(), 0, "table must declare presence_only keywords")
+	var presence_cost_violations: Array = []
+	var presence_patterns: Dictionary = {}
+	for pname in presence:
+		if not effects.has(pname) or bool(effects[pname].get("scales", false)):
+			presence_cost_violations.append(pname)
+		var pattern := RegEx.new()
+		pattern.compile(KeywordSymbols.display_name(str(pname)) + " [0-9]")
+		presence_patterns[str(pname)] = pattern
+	assert_true(
+		presence_cost_violations.is_empty(),
+		"presence-only keywords must be flat-costed: %s" % str(presence_cost_violations)
+	)
+
+	var text_violations: Array = []
+	var cost_violations: Array = []
+	for id in cards:
+		var card: Dictionary = cards[id]
+		if str(card.get("pool", "player")) != "player":
+			continue
+		var card_type := str(card["type"])
+		if card_type == "consume":
+			continue
+		var description := str(card.get("description", ""))
+		var effect_cv := 0.0
+		for power in card["power_list"]:
+			var pname := str(power["name"])
+			if pname == "melee" or pname == "ranged" or pname == "magic":
+				continue
+			var value := int(power["value"])
+			assert_true(effects.has(pname), "missing effect cost entry: %s" % pname)
+			if not effects.has(pname):
+				continue
+			var row: Dictionary = effects[pname]
+			var amount := value if bool(row.get("scales", false)) else 1
+			effect_cv += float(row["cv"]) * amount
+			if presence.has(pname):
+				var label := KeywordSymbols.display_name(pname)
+				var pattern: RegEx = presence_patterns[pname]
+				if description.is_empty() or not description.contains(label):
+					text_violations.append("%s:%s missing" % [str(id), pname])
+				elif pattern.search(description) != null:
+					text_violations.append("%s:%s has number" % [str(id), pname])
+		var unit_stats := _stats(card)
+		var effective := effect_cv
+		if card_type == "monster":
+			effective += float(chassis["monster_hp"]) * int(unit_stats[0])
+			effective += float(chassis["monster_attack"]) * int(unit_stats[1])
+			effective -= float(legacy["monster_discount"])
+		elif card_type == "armor":
+			effective += float(chassis["armor_durability"]) * int(unit_stats[0])
+		elif card_type == "equip":
+			effective += float(chassis["equip_base"])
+			effective += float(chassis["equip_attack"]) * int(unit_stats[1])
+		var over := effective - float(int(card["cost"]))
+		if over > tolerance + 0.0001:
+			cost_violations.append("%s:%+.1f" % [str(id), over])
+
+	assert_true(
+		text_violations.is_empty(),
+		"non-scaling keywords must not print a number: %s" % str(text_violations)
+	)
+	assert_true(
+		cost_violations.is_empty(),
+		"cards over effect-cost tolerance: %s" % str(cost_violations)
+	)
+
+	# Worked example from EFFECT_COST_DESIGN.md: a 3/3 body is 3.0 CV.
+	var thorns_cv := float(effects["thorns"]["cv"])
+	var base_cv := float(chassis["monster_hp"]) * 3.0
+	base_cv += float(chassis["monster_attack"]) * 3.0
+	assert_almost_eq(base_cv, 3.0, 0.0001)
+	assert_eq(int(ceil(base_cv + thorns_cv)), 4)
+	assert_eq(int(ceil(base_cv + 2.0 * thorns_cv)), 4)
+	assert_eq(int(ceil(base_cv + 3.0 * thorns_cv)), 5)
+	# Dynamic upgrade deltas telescope and keep rounding headroom.
+	assert_eq(int(ceil(base_cv + thorns_cv)) - int(ceil(base_cv)), 1)
+	assert_eq(
+		int(ceil(base_cv + 2.0 * thorns_cv)) - int(ceil(base_cv + thorns_cv)), 0
+	)
+	assert_eq(
+		int(ceil(base_cv + 2.0 * thorns_cv)) - int(ceil(base_cv)),
+		(int(ceil(base_cv + thorns_cv)) - int(ceil(base_cv)))
+			+ (int(ceil(base_cv + 2.0 * thorns_cv)) - int(ceil(base_cv + thorns_cv)))
+	)
+	# Armor and equipment chassis spot checks.
+	assert_almost_eq(float(chassis["armor_durability"]) * 4.0, 2.0, 0.0001)
+	var equip_cv := float(chassis["equip_base"]) + float(chassis["equip_attack"]) + thorns_cv
+	assert_almost_eq(equip_cv, 2.5, 0.0001)
 
 
 ## The committed player pool must obey the design rules documented in

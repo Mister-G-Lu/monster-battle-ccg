@@ -34,10 +34,12 @@ Player-pool balance pass (rarity buys complexity, never raw power):
    re-picking effects from the faction kit (attack powers, hp and cost are
    never touched; starter-deck cards are never modified). Enforced pairs
    are same-faction or either side neutral; color-vs-color stays exempt.
-6. validation - bands, rarity floors, kits, dominance and clones must be
-   clean or the build fails. Hand fixes belong in
-   godot/tools/card_overrides.json (pool moves, full power rewrites,
-   hp/cost tweaks).
+6. validation - bands, rarity floors, kits, dominance, clones and effect
+   costs must be clean or the build fails. Effect costs come from
+   godot/data/effect_costs.json; non-scaling keywords count once,
+   whatever number is stored (see godot/docs/EFFECT_COST_DESIGN.md). Hand
+   fixes belong in godot/tools/card_overrides.json (pool moves, full power
+   rewrites, hp/cost tweaks).
 
 Run from the repository root:
 
@@ -50,6 +52,13 @@ import csv
 import json
 import pathlib
 import sys
+
+from effect_cost import (
+    EffectCostError,
+    effective_cost as shared_effective_cost,
+    load_table,
+    presence_only,
+)
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CSV_DIR = ROOT / "csv_data"
@@ -159,6 +168,14 @@ REAL_PASSIVES = {
     "shield", "stealth", "thorns", "thrash", "trample",
 }
 
+# Presence-only keywords are loaded from effect_costs.json (presence_only).
+# Their stored pNv number is legacy label data: it is hidden in player card
+# descriptions and costs once in the table, never value times CV.
+BINARY_PASSIVES: set[str] = set()
+
+# Machine-readable effect price table (see godot/docs/EFFECT_COST_DESIGN.md).
+EFFECT_COSTS: dict = {}
+
 # Keyword pools per (faction, card type) plus (faction, "*"), derived from
 # the official CSV before any pass runs. A player card may only carry
 # keywords its faction already uses on that card type somewhere in the data.
@@ -195,12 +212,16 @@ def tint_for(names: list[str]) -> str:
     return KIND_TINTS["all"]
 
 
-def power_summary(power_list: list[dict]) -> str:
+def power_summary(power_list: list[dict], omit_binary: bool = False) -> str:
     parts = []
     for power in power_list:
-        label = str(power["name"]).replace("_", " ").title()
+        name = str(power["name"])
+        label = name.replace("_", " ").title()
         value = int(power["value"])
-        parts.append(f"{label} {value}" if value else label)
+        if omit_binary and name in BINARY_PASSIVES:
+            parts.append(label)
+        else:
+            parts.append(f"{label} {value}" if value else label)
     return " · ".join(parts)
 
 
@@ -243,6 +264,19 @@ def attack_map(card: dict) -> dict[str, int]:
 
 def stats(card: dict) -> tuple[int, int]:
     return int(card["hp"]), sum(attack_map(card).values())
+
+
+def cost_effect_map(card: dict) -> dict[str, int]:
+    """Effect values used for cost math: binary keywords count once."""
+    return {
+        name: (1 if name in BINARY_PASSIVES else value)
+        for name, value in effect_map(card).items()
+    }
+
+
+def legacy_effective_cost(card: dict) -> float:
+    """Effective crystal cost used to audit the existing player pool."""
+    return shared_effective_cost(card, EFFECT_COSTS)
 
 
 def faction_key(card: dict) -> tuple[str, ...]:
@@ -795,6 +829,9 @@ def apply_overrides(pool_by_id: dict[str, dict], phase: str) -> int:
     phase "pool"  -> {"pool": "enemy"} moves (run before the balance pass)
     phase "cards" -> content fixes: powers/hp/cost/attack/quality (run before
     repair; overridden cards are protected so repair adapts the rest around them)
+    phase "post"  -> entries with "post": true, applied after repair. Use this
+    for cost/staleness fixes that would otherwise disturb repair's equilibrium
+    and rewrite unrelated cards; validation still runs on the result.
     """
     if not OVERRIDES_PATH.exists():
         return 0
@@ -807,7 +844,9 @@ def apply_overrides(pool_by_id: dict[str, dict], phase: str) -> int:
         if phase == "pool" and "pool" in ops:
             card["pool"] = str(ops["pool"])
             applied += 1
-        elif phase == "cards":
+        elif (phase == "cards" and not ops.get("post")) or (
+            phase == "post" and ops.get("post")
+        ):
             changed = False
             if "powers" in ops:
                 pairs = [(str(n), int(v)) for n, v in ops["powers"]]
@@ -902,11 +941,20 @@ def validate(pool: list[dict], starters: set[str]) -> list[str]:
                     f"0..{EQUIP_ATK_MAX}"
                 )
         eff_cap = max(4, int(card["cost"]) + 2)
-        eff_total = sum(effect_map(card).values())
+        eff_total = sum(cost_effect_map(card).values())
         if eff_total > eff_cap:
             errors.append(
                 f"[cap] {card_id} {card['name']} effect value {eff_total} "
                 f"exceeds {eff_cap} for cost {card['cost']}"
+            )
+        effective = legacy_effective_cost(card)
+        over = effective - int(card["cost"])
+        tolerance = float(EFFECT_COSTS["legacy"]["over_tolerance"])
+        if over > tolerance + 1e-9:
+            errors.append(
+                f"[cost] {card_id} {card['name']} effective cost "
+                f"{effective:.1f} exceeds printed {card['cost']} by "
+                f"{over:.1f} (max {tolerance:.1f})"
             )
         if card["type"] != "consume":
             kit = set(kit_for(card))
@@ -932,7 +980,20 @@ def validate(pool: list[dict], starters: set[str]) -> list[str]:
 
 
 def main() -> int:
-    global POWER_META
+    global POWER_META, EFFECT_COSTS, BINARY_PASSIVES
+    try:
+        EFFECT_COSTS = load_table()
+    except EffectCostError as exc:
+        print(f"effect cost table FAILED: {exc}", file=sys.stderr)
+        return 1
+    missing_costs = sorted(REAL_PASSIVES - set(EFFECT_COSTS["effects"]))
+    if missing_costs:
+        print(
+            f"effect cost table FAILED: missing keywords: {', '.join(missing_costs)}",
+            file=sys.stderr,
+        )
+        return 1
+    BINARY_PASSIVES = presence_only(EFFECT_COSTS)
     for row in read_csv("all_power_config.csv"):
         name = (row.get("name") or "").strip()
         if not name:
@@ -1055,14 +1116,23 @@ def main() -> int:
     content_overrides = apply_overrides(by_id, "cards")
     if OVERRIDES_PATH.exists():
         override_data = json.loads(OVERRIDES_PATH.read_text(encoding="utf-8"))
-        override_pinned = {cid for cid in override_data if cid in by_id}
+        override_pinned = {
+            cid
+            for cid, ops in override_data.items()
+            if cid in by_id and not ops.get("post")
+        }
     else:
         override_pinned = set()
     fixes, unsolvable = repair(player_pool, starters | neutral_pinned | override_pinned)
+    post_overrides = apply_overrides(by_id, "post")
+    content_overrides += post_overrides
 
-    # Descriptions follow the (possibly rewritten) power lists.
+    # Descriptions follow the (possibly rewritten) power lists. Player card
+    # text never prints a number for presence-only keywords.
     for card in cards:
-        card["description"] = power_summary(card["power_list"])
+        card["description"] = power_summary(
+            card["power_list"], omit_binary=(card["pool"] == "player")
+        )
 
     errors = validate(player_pool, starters)
     cross = scan_cross_faction(player_pool)

@@ -41,5 +41,10 @@
   "33025": {"powers": [["magic", 2], ["mshield", 1], ["shield", 1]]},
   "33029": {"powers": [["melee", 3], ["rally", 1], ["mshield", 1]]},
   "33030": {"powers": [["ranged", 3], ["counter", 1], ["mshield", 1]]},
-  "33031": {"powers": [["melee", 3], ["reach", 1], ["counter", 1]]}
+  "33031": {"powers": [["melee", 3], ["reach", 1], ["counter", 1]]},
+  "140131": {"post": true, "powers": [["thorns", 2], ["regenerate", 1]]},
+  "24028": {"post": true, "hp": 4, "powers": [["thorns", 3], ["regenerate", 1]]},
+  "31022": {"post": true, "powers": [["melee", 1], ["shield", 1], ["counter", 1]]},
+  "32030": {"post": true, "cost": 3},
+  "34030": {"post": true, "cost": 3}
 }
