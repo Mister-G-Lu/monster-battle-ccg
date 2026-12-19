@@ -218,7 +218,7 @@ func encounter(base: Dictionary) -> Dictionary:
 	if node.has("openingDeployLimit"):
 		result["enemy_opening_deploy_limit"] = int(node.openingDeployLimit)
 	var power: Dictionary = node.get("power", {})
-	result["enemy_power"] = power if str(power.get("id", "")) in SUPPORTED_POWERS else {}
+	result["enemy_power"] = power.duplicate(true) if str(power.get("id", "")) in SUPPORTED_POWERS else {}
 	return result
 
 

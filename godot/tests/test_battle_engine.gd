@@ -162,7 +162,7 @@ func _drain(engine) -> Array:
 ## Empty the enemy's hand/piles so the AI cannot act, while keeping its
 ## board monsters alive (so the wipeout check does not fire immediately).
 func _below_half_engine(power_id: String, enemy_id: String) -> BattleEngine:
-	var engine := _engine({"id": power_id, "start_total": 4})
+	var engine := _engine({"id": power_id})
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "tank", 0)
 	_place(engine, "enemy", enemy_id, 0)
@@ -1378,7 +1378,7 @@ func test_hunger_devours_every_weak_unit_when_the_front_dies() -> void:
 
 
 func test_toll_drains_the_front_creature_and_heals_a_wounded_enemy() -> void:
-	var engine := _engine({"id": "toll", "start_total": 99})
+	var engine := _engine({"id": "toll"})
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "tank", 0)  # hp 6, melee 1
 	_place(engine, "enemy", "tank2", 0)  # hp 5
@@ -1412,6 +1412,33 @@ func test_flamewave_enrages_once_below_half_strength() -> void:
 	engine.round = 4
 	engine._fire_enemy_power()
 	assert_eq(engine.enemy.get_battle_card(0).get_melee_strength(), before + 1, "enrage triggers only once")
+
+
+func test_below_half_threshold_uses_initial_enemy_deck_count() -> void:
+	var engine := _engine({"id": "toll"})
+	assert_eq(int(engine.enemy_power.get("start_total", 0)), 4)
+	_neutralize_enemy_turn(engine)
+	_place(engine, "enemy", "tank2", 0)
+	_place(engine, "enemy", "brute2", 1)
+	assert_false(engine._enemy_below_half(), "two of four is exactly half, not below half")
+	engine.enemy.battle_slot[1] = null
+	assert_true(engine._enemy_below_half(), "one of four is below half")
+
+
+func test_enemy_power_flags_do_not_leak_between_battles() -> void:
+	var shared_power := {"id": "toll"}
+	var first := BattleEngine.new(_mini_cards(), _mini_setup(shared_power), 7)
+	first.start()
+	first.take_commands()
+	first.enemy_power["eclipse_used"] = true
+	first.enemy_power["start_total"] = 99
+	var second := BattleEngine.new(_mini_cards(), _mini_setup(shared_power), 7)
+	second.start()
+	second.take_commands()
+	assert_eq(int(second.enemy_power.get("start_total", 0)), 4, "baseline comes from the new enemy deck")
+	assert_false(bool(second.enemy_power.get("eclipse_used", false)), "a new battle starts with clean one-shot flags")
+	assert_false(shared_power.has("eclipse_used"), "the authored power dictionary is not mutated")
+	assert_false(shared_power.has("start_total"), "runtime baseline stays out of authored data")
 
 
 # ------------------------------------------------------- skipped-turn penalty

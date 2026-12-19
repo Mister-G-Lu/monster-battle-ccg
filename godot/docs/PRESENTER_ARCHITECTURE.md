@@ -34,15 +34,17 @@ Godot documentation and community guidance reviewed for this refactor:
 | `scripts/ui/battle_presenter.gd` | Composition root and stable facade | Child nodes, input signal forwarding, `speed`, public HUD/board properties, `setup`, `enqueue`, `pause_playback` |
 | `scripts/ui/battle_playback.gd` | Sequential command player | Command queue, busy/playing state, `_returning` lunge state, handlers, engine catch-up sync, playback/battle-over signals |
 | `scripts/ui/battle_board_view.gd` | Board view model | `board_layer`, `frames`, `units`, unit spawn/kill/compact/shift, geometry helpers, `unit_shifted`/`unit_removed` signals |
-| `scripts/ui/battle_hud_view.gd` | HUD state and rendering | Hand cards, piles, totals, crystals, status/log widgets, hand/target rendering |
+| `scripts/ui/battle_hud_view.gd` | HUD state and rendering | Hand cards, totals, crystals, status/log widgets, hand/target rendering |
 | `scripts/ui/battle_effects.gd` | Feedback effects | Shake, particles, floaters, banner, ghosts, projectiles, its own `speed` scale |
 
 `main.gd` and existing tests keep the same presenter fields and signals
-(`hand_cards`, `piles`, `totals`, `crystals`, `units`, `board_layer`, `frames`,
+(`hand_cards`, `totals`, `crystals`, `units`, `board_layer`, `frames`,
 `hand_buttons`, `crystal_host`, labels, `setup`, `enqueue`, `render_hand`,
 `set_targets`, `set_status`). Those properties forward to the owning helper.
-Each property has one owner; for example `frames` updates both the board and
-HUD copies, and `speed` propagates to all four helpers.
+`frames` lives only in `BattleBoardView` and is passed into HUD render and
+target calls, so the board and HUD never hold divergent copies. HUD state
+changes go through HUD setters, board swaps and clears use board helpers,
+and `speed` propagates to all four helpers.
 
 ## Data flow
 
@@ -62,7 +64,9 @@ HUD copies, and `speed` propagates to all four helpers.
 - Add new battle visuals to `BattleBoardView`, `BattleHudView` or
   `BattleEffects` instead of growing `battle_presenter.gd`.
 - Add command handlers only to `BattlePlayback`; keep the one-sync-at-drain
-  catch-up rule.
+  catch-up rule. `BattlePlayback` is still the largest helper (queue,
+  handlers and event feedback); extract event feedback into its own helper
+  if new event types would keep growing it.
 - Do not add forwarding wrappers or compatibility aliases for effects. Call
   `effects.*` directly and give effects an explicit `speed` value.
 - Tests for new playback behavior should use the public presenter enqueue path

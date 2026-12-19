@@ -504,13 +504,10 @@ func test_playback_empty_board_skip_shows_penalty_and_removes_deck_card() -> voi
 	await _play(engine)
 	var top = engine.own.monster_card[0]
 	var deck_before: int = engine.own.monster_card.size()
-	var pile_before: int = int(_presenter.piles["player"]["monster"])
 	assert_null(engine.own.get_battle_card(0))
 	assert_eq(engine.handle_attack(), "")
 	await _play(engine)
 	assert_eq(engine.own.monster_card.size(), deck_before - 1)
-	assert_eq(int(_presenter.piles["player"]["monster"]), pile_before - 1)
-	assert_eq(int(_presenter.piles["player"]["monster"]), engine.own.monster_card.size())
 	assert_true(_log_contains("No creature on the field"), "log explains the skip penalty")
 	assert_true(_log_contains(str(top.name)), "log names the sacrificed card")
 	_assert_units_match_engine(engine)
@@ -554,7 +551,6 @@ func test_playback_empty_board_skip_falls_back_to_item_deck_then_hand() -> void:
 	assert_eq(engine.handle_attack(), "")
 	await _play(engine)
 	assert_eq(engine.own.item_card.size(), items_before - 1)
-	assert_eq(int(_presenter.piles["player"]["item"]), engine.own.item_card.size())
 	assert_true(_log_contains(str(item_top.name)), "log names the sacrificed item card")
 	# Both draw piles empty: the next skip takes a creature from hand.
 	engine.own.item_card = []
@@ -626,7 +622,6 @@ func test_presenter_facade_and_hud_edge_paths() -> void:
 	assert_eq(_presenter.log_box, _log_box)
 	assert_eq(_presenter.hand_buttons, _hand_buttons)
 	assert_eq(_presenter.units, _presenter.board_view.units)
-	assert_eq(_presenter.piles, _presenter.hud.piles)
 	assert_eq(_presenter.totals, _presenter.hud.totals)
 	assert_eq(_presenter.crystals, _presenter.hud.crystals)
 	_presenter.busy = false
@@ -741,8 +736,6 @@ func test_playback_move_attach_punish_and_discard_paths() -> void:
 	assert_true(_log_contains("equipped"))
 	assert_true(_log_contains("used"))
 	# Punish: item deck and a hand card found by uid without hand_pos.
-	_presenter.piles["enemy"] = {"monster": 2, "item": 2}
-	_presenter.piles["player"] = {"monster": 1, "item": 0}
 	_presenter.totals["player"] = 2
 	_presenter.hand_cards["player"][3] = {"uid": "lose_me", "name": "Lose Me", "type": "monster"}
 	await playback._apply_punish({
@@ -752,7 +745,6 @@ func test_playback_move_attach_punish_and_discard_paths() -> void:
 		"user_id": engine.own.user_id, "from": "hand",
 		"card": {"uid": "lose_me", "name": "Lose Me", "type": "monster"},
 	})
-	assert_eq(int(_presenter.piles["enemy"]["item"]), 1)
 	assert_null(_presenter.hand_cards["player"][3])
 	assert_eq(int(_presenter.totals["player"]), 1)
 	assert_true(_log_contains("Lose Me"))

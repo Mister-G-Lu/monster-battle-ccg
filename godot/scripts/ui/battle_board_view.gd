@@ -47,6 +47,27 @@ func spawn_unit(side: String, pos: int, card: Dictionary, hp: int, armor: int, i
 	return unit
 
 
+func clear_unit(side: String, pos: int) -> void:
+	if side not in units or pos < 0 or pos >= 3:
+		return
+	units[side][pos] = null
+
+
+## Swap two live views and keep each view's pos in step with the engine.
+func swap_unit_slots(side: String, pos_a: int, pos_b: int) -> bool:
+	if side not in units or pos_a < 0 or pos_a >= 3 or pos_b < 0 or pos_b >= 3:
+		return false
+	var a = units[side][pos_a]
+	var b = units[side][pos_b]
+	if a == null or b == null:
+		return false
+	units[side][pos_a] = b
+	units[side][pos_b] = a
+	a.pos = pos_b
+	b.pos = pos_a
+	return true
+
+
 func kill_unit(side: String, pos: int) -> void:
 	var unit = units[side][pos]
 	if unit == null:

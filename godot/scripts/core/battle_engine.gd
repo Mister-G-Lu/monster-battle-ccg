@@ -50,7 +50,8 @@ func _init(card_defs: Dictionary, battle_opts: Dictionary, seed_value: int) -> v
 	opts = battle_opts
 	rng.seed = seed_value
 	battle_id = str(opts.get("battle_id", "offline"))
-	enemy_power = opts.get("enemy_power", {}) if opts.get("enemy_power", {}) is Dictionary else {}
+	var power_opt = opts.get("enemy_power", {})
+	enemy_power = power_opt.duplicate(true) if power_opt is Dictionary else {}
 	own = Model.Actor.new()
 	own.user_id = str(opts.get("own_user_id", "player"))
 	own.user_name = str(opts.get("own_name", "You"))
@@ -63,6 +64,10 @@ func _init(card_defs: Dictionary, battle_opts: Dictionary, seed_value: int) -> v
 	own.strength = _calc_strength(own)
 	enemy.strength = _calc_strength(enemy)
 	enemy.arena_level = int(opts.get("enemy_arena_level", 1))
+	# Baseline for below-half powers comes from this battle's opening deck,
+	# never from a previous battle or a caller-provided override.
+	if not enemy_power.is_empty():
+		enemy_power["start_total"] = maxi(1, enemy.get_monster_total())
 
 
 ## ---------------------------------------------------------------- commands
@@ -851,6 +856,7 @@ func _apply_auras(actor: Model.Actor, foes: Model.Actor, activate_charge := true
 ## to the deck-wipeout mode. There is no hero HP: "below half HP" means the
 ## enemy holds fewer than half of its starting monsters (deck + hand + board).
 ## Configured per encounter as setup.enemy_power = {"id": "muster", ...}.
+## Runtime state (start_total and one-shot flags) lives on this copy only.
 func _fire_enemy_power() -> void:
 	if enemy_power.is_empty():
 		return
@@ -942,9 +948,8 @@ func _fire_enemy_power() -> void:
 
 ## True when the enemy holds fewer than half of its starting monsters.
 func _enemy_below_half() -> bool:
-	if not enemy_power.has("start_total"):
-		enemy_power["start_total"] = maxi(1, enemy.get_monster_total())
-	return enemy.get_monster_total() * 2 < int(enemy_power["start_total"])
+	var start_total := maxi(1, int(enemy_power.get("start_total", 1)))
+	return enemy.get_monster_total() * 2 < start_total
 
 
 ## Mark a one-shot below-half enemy power and return true only the first time.

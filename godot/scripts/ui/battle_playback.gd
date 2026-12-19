@@ -128,11 +128,11 @@ func _apply_init(data: Dictionary) -> void:
 			continue
 		var side := _side_of(str(info.get("user_id", "")))
 		var hand: Array = _hand_from_cards(info.get("hand_card", []), false)
-		_store_hand_and_piles(side, hand, info)
-		hud.totals[side] = int(info.get("monster_len", 0)) + _hand_monster_count(hand)
-		hud.crystals[side] = BattleEngine.STARTING_CRYSTALS
+		_store_hand(side, hand)
+		hud.set_monster_total(side, int(info.get("monster_len", 0)) + _hand_monster_count(hand))
+		hud.set_crystal_count(side, BattleEngine.STARTING_CRYSTALS)
 	hud.render_crystals()
-	hud.render_hand(engine, -1, {"own": [], "enemy": []}, not busy)
+	hud.render_hand(engine, -1, {"own": [], "enemy": []}, not busy, false, board.frames)
 
 
 func _apply_round(data: Dictionary) -> void:
@@ -143,7 +143,7 @@ func _apply_round(data: Dictionary) -> void:
 
 func _apply_prepa(data: Dictionary) -> void:
 	var side := _side_of(str(data.get("user_id", "")))
-	hud.crystals[side] = int(data.get("sync_crystal", hud.crystals[side]))
+	hud.set_crystal_count(side, int(data.get("sync_crystal", hud.crystal_count(side))))
 	hud.render_crystals()
 	if side == "player":
 		if engine.round == 1:
@@ -167,7 +167,7 @@ func _apply_move(data: Dictionary) -> void:
 	var target_pos := int(data.get("desc_slot_pos", -1))
 	var new_card = data.get("new_card", null)
 	var played = hud.hand_cards[src_side][src_pos] if src_pos >= 0 and src_pos < 4 else null
-	hud.crystals[src_side] = int(data.get("sync_crystal", hud.crystals[src_side]))
+	hud.set_crystal_count(src_side, int(data.get("sync_crystal", hud.crystal_count(src_side))))
 	hud.render_crystals()
 
 	if played is Dictionary and not played.is_empty():
@@ -248,7 +248,7 @@ func _animate_attach(
 
 
 ## Turn skipped with no creature on the board: the engine sacrificed one of
-## our cards (deck first, then hand). Show it and keep hud.piles/hud.totals in step.
+## our cards (deck first, then hand). Show it and keep hud totals in step.
 func _apply_punish(data: Dictionary) -> void:
 	var side := _side_of(str(data.get("user_id", "")))
 	var card = data.get("card", null)
@@ -256,10 +256,7 @@ func _apply_punish(data: Dictionary) -> void:
 	var card_name := str(card.get("name", "a card")) if card is Dictionary else "a card"
 	var place := "hand" if from == "hand" else "deck"
 	if from == "monster_deck":
-		hud.piles[side]["monster"] = maxi(0, int(hud.piles[side]["monster"]) - 1)
-		hud.totals[side] = maxi(0, int(hud.totals[side]) - 1)
-	elif from == "item_deck":
-		hud.piles[side]["item"] = maxi(0, int(hud.piles[side]["item"]) - 1)
+		hud.adjust_monster_total(side, -1)
 	elif from == "hand" and card is Dictionary:
 		var hand_pos := int(card.get("hand_pos", -1))
 		if hand_pos < 0 or hand_pos >= 4:
@@ -271,7 +268,7 @@ func _apply_punish(data: Dictionary) -> void:
 		if hand_pos >= 0 and hand_pos < 4:
 			hud.set_hand(side, hand_pos, null)
 		if str(card.get("type", "")) == "monster":
-			hud.totals[side] = maxi(0, int(hud.totals[side]) - 1)
+			hud.adjust_monster_total(side, -1)
 	var owner_word := "your" if side == "player" else "the enemy"
 	var notice := "NO CREATURE ON THE FIELD — %s was sacrificed from %s %s." % [card_name, owner_word, place]
 	hud.log_line("No creature on the field — %s was sacrificed from %s %s." % [card_name, owner_word, place])
@@ -285,7 +282,7 @@ func _apply_discard(data: Dictionary) -> void:
 	var src_side := _side_of(str(data.get("src_user_id", "")))
 	if src_side == "player":
 		hud.set_status("YOUR TURN — sacrifice complete")
-	hud.crystals[src_side] = int(data.get("sync_crystal", hud.crystals[src_side]))
+	hud.set_crystal_count(src_side, int(data.get("sync_crystal", hud.crystal_count(src_side))))
 	hud.render_crystals()
 	for info in data.get("discard_info_list", []):
 		if info is not Dictionary:
@@ -301,14 +298,14 @@ func _apply_discard(data: Dictionary) -> void:
 				)
 			hud.set_hand(src_side, pos, new_card)
 			if played is Dictionary and str(played.get("type", "")) == "monster":
-				hud.totals[src_side] = maxi(0, hud.totals[src_side] - 1)
+				hud.adjust_monster_total(src_side, -1)
 		else:
 			var unit = board.units[src_side][pos]
 			if unit != null:
 				hud.log_line("%s sacrificed %s on the field." % ["You" if src_side == "player" else "Enemy", str(unit.card.get("name", "a unit"))])
 				await board.kill_unit(src_side, pos)
 				# Board sacrifices always remove a monster (items never sit alone).
-				hud.totals[src_side] = maxi(0, hud.totals[src_side] - 1)
+				hud.adjust_monster_total(src_side, -1)
 			await board.compact(src_side)
 
 
@@ -473,7 +470,7 @@ func _apply_status(event: Dictionary) -> void:
 func _apply_crystal(event: Dictionary) -> void:
 	var side := _side_of(str(event.get("tar_user_id", "")))
 	var delta := int(event.get("value", 0))
-	hud.crystals[side] = maxi(0, hud.crystals[side] + delta)
+	hud.adjust_crystal_count(side, delta)
 	hud.render_crystals()
 	if side == "player":
 		effects.spawn_number(_crystal_float_anchor(), "%+d" % delta, Color("#7ee0ff"))
@@ -491,7 +488,7 @@ func _apply_dead(event: Dictionary) -> void:
 		Sfx.play(self, "death", -3.0, randf_range(0.92, 1.08))
 		effects.shake(6.0)
 	await board.kill_unit(side, pos)
-	hud.totals[side] = maxi(0, hud.totals[side] - 1)
+	hud.adjust_monster_total(side, -1)
 	await board.compact(side)
 
 
@@ -516,9 +513,8 @@ func _apply_unsummon(event: Dictionary) -> void:
 		tw.parallel().tween_property(unit, "position", unit.position + Vector2(0, 26), _dur(0.12))
 		tw.tween_callback(unit.queue_free)
 		await tw.finished
-		board.units[side][pos] = null
-	hud.piles[side]["monster"] = int(hud.piles[side]["monster"]) + 1
-	hud.totals[side] = hud.totals[side] + 1
+		board.clear_unit(side, pos)
+	hud.adjust_monster_total(side, 1)
 	await board.compact(side)
 
 
@@ -526,14 +522,10 @@ func _apply_swap(event: Dictionary) -> void:
 	var side := _side_of(str(event.get("tar_user_id", "")))
 	var src_pos := int(event.get("src_pos", -1))
 	var tar_pos := int(event.get("tar_pos", -1))
-	var a = board.units[side][src_pos]
-	var b = board.units[side][tar_pos]
-	if a == null or b == null:
+	if not board.swap_unit_slots(side, src_pos, tar_pos):
 		return
-	board.units[side][src_pos] = b
-	board.units[side][tar_pos] = a
-	a.pos = tar_pos
-	b.pos = src_pos
+	var a = board.units[side][tar_pos]
+	var b = board.units[side][src_pos]
 	var pos_a := board.unit_origin(side, src_pos)
 	var pos_b := board.unit_origin(side, tar_pos)
 	var tw := create_tween()
@@ -549,12 +541,12 @@ func _apply_sync(data: Dictionary) -> void:
 			continue
 		var side := _side_of(str(info.get("user_id", "")))
 		var hand: Array = _hand_from_cards(info.get("hand_card_list", []), true)
-		_store_hand_and_piles(side, hand, info)
+		_store_hand(side, hand)
 		var total := int(info.get("monster_len", 0)) + _hand_monster_count(hand)
 		for slot_info in info.get("battle_slot_list", []):
 			total += 1
-		hud.totals[side] = total
-		hud.crystals[side] = int(info.get("crystal", hud.crystals[side]))
+		hud.set_monster_total(side, total)
+		hud.set_crystal_count(side, int(info.get("crystal", hud.crystal_count(side))))
 		# Rebuild board.units authoritatively; pop new ones in.
 		var seen: Dictionary = {}
 		for slot_info in info.get("battle_slot_list", []):
@@ -571,7 +563,7 @@ func _apply_sync(data: Dictionary) -> void:
 			if unit == null or unit.uid != str(monster.get("uid", "")):
 				if unit != null:
 					unit.queue_free()
-					board.units[side][pos] = null
+					board.clear_unit(side, pos)
 				var fresh := board.spawn_unit(side, pos, monster, hp, armor, null)
 				fresh.modulate.a = 0.0
 				fresh.scale = Vector2(0.82, 0.82)
@@ -592,7 +584,7 @@ func _apply_sync(data: Dictionary) -> void:
 		for pos in range(3):
 			if not seen.has(pos) and board.units[side][pos] != null:
 				board.units[side][pos].queue_free()
-				board.units[side][pos] = null
+				board.clear_unit(side, pos)
 	hud.render_crystals()
 
 
@@ -693,20 +685,15 @@ func _reset_z(unit) -> void:
 func _sync_from_engine() -> void:
 	if engine == null:
 		return
-	if hud.enemy_info_label != null:
-		var equipment: int = engine.enemy.get_equipment_total()
-		hud.enemy_info_label.text = "ENEMY   ·   %d MONSTERS   ·   %d EQUIP   ·   %d OTHER" % [
-			engine.enemy.get_monster_total(), equipment, engine.enemy.get_item_total() - equipment
-		]
+	hud.update_enemy_info(engine)
 	for side in ["player", "enemy"]:
 		var actor = engine.own if side == "player" else engine.enemy
 		var hand: Array = [null, null, null, null]
 		for index in range(4):
 			hand[index] = actor.get_hand_card(index)
-		hud.hand_cards[side] = hand
-		hud.piles[side] = {"monster": actor.monster_card.size(), "item": actor.item_card.size()}
-		hud.totals[side] = actor.get_monster_total()
-		hud.crystals[side] = actor.cur_crystal
+		_store_hand(side, hand)
+		hud.set_monster_total(side, actor.get_monster_total())
+		hud.set_crystal_count(side, actor.cur_crystal)
 		for pos in range(3):
 			var slot = actor.get_battle_card(pos)
 			var unit = board.units[side][pos]
@@ -714,7 +701,7 @@ func _sync_from_engine() -> void:
 				if unit == null or unit.uid != str(slot.monster.get("uid", "")):
 					if unit != null:
 						unit.queue_free()
-					board.units[side][pos] = board.spawn_unit(side, pos, slot.monster, slot.cur_hp, slot.cur_ad, slot.item)
+					board.spawn_unit(side, pos, slot.monster, slot.cur_hp, slot.cur_ad, slot.item)
 				else:
 					unit.set_hp(slot.cur_hp)
 					unit.set_armor(slot.cur_ad)
@@ -729,7 +716,7 @@ func _sync_from_engine() -> void:
 						_returning.erase(unit)
 			elif unit != null:
 				unit.queue_free()
-				board.units[side][pos] = null
+				board.clear_unit(side, pos)
 	hud.render_crystals()
 	board.prune_orphans()
 	if hud.round_label != null:
@@ -779,12 +766,8 @@ func _hand_monster_count(hand: Array) -> int:
 	return count
 
 
-func _store_hand_and_piles(side: String, hand: Array, info: Dictionary) -> void:
-	hud.hand_cards[side] = hand
-	hud.piles[side] = {
-		"monster": int(info.get("monster_len", 0)),
-		"item": int(info.get("item_len", 0)),
-	}
+func _store_hand(side: String, hand: Array) -> void:
+	hud.set_hand_snapshot(side, hand)
 
 
 func _side_of(user_id: String) -> String:

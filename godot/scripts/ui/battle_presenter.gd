@@ -5,7 +5,7 @@ extends Node
 ## The engine mutates its state synchronously; this node forwards input
 ## signals and exposes a stable facade while focused helpers own the work:
 ##   board_view : BoardView - unit views, geometry, board tweens
-##   hud        : HudView   - hand, piles, crystals, log
+##   hud        : HudView   - hand, totals, crystals, log
 ##   effects    : BattleEffects   - feedback tweens and floating text
 ##   playback   : BattlePlayback  - command queue and command handlers
 ## Playback drains the engine command stream, then syncs from the engine when
@@ -54,7 +54,6 @@ var frames: Dictionary:
 		return board_view.frames
 	set(value):
 		board_view.frames = value
-		hud.frames = value
 var units: Dictionary:
 	get:
 		return board_view.units
@@ -96,9 +95,6 @@ var banner_host: Control:
 var hand_cards: Dictionary:
 	get:
 		return hud.hand_cards
-var piles: Dictionary:
-	get:
-		return hud.piles
 var totals: Dictionary:
 	get:
 		return hud.totals
@@ -120,7 +116,6 @@ func _init() -> void:
 	board_view.name = "BoardView"
 	add_child(board_view)
 	hud = HudView.new()
-	hud.frames = board_view.frames
 	playback.bind(board_view, hud, effects)
 	playback.battle_over.connect(_on_playback_battle_over)
 	playback.playback_finished.connect(_on_playback_finished)
@@ -203,11 +198,11 @@ func pause_playback() -> void:
 func render_hand(
 	selected: int, targets: Dictionary, interactive: bool, sacrifice_mode: bool = false
 ) -> void:
-	hud.render_hand(engine, selected, targets, interactive, sacrifice_mode)
+	hud.render_hand(engine, selected, targets, interactive, sacrifice_mode, board_view.frames)
 
 
 func set_targets(targets: Dictionary) -> void:
-	hud.set_targets(targets)
+	hud.set_targets(targets, board_view.frames)
 
 
 func set_status(text_value: String) -> void:

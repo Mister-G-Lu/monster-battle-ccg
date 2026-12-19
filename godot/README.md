@@ -193,7 +193,7 @@ godot/
       battle_presenter.gd   # composition root, public facade and input signal wiring
       battle_playback.gd    # queued engine command playback, handlers and sync
       battle_board_view.gd  # unit views, slot geometry and board tweens
-      battle_hud_view.gd    # hand, piles, totals, crystal and log HUD state
+      battle_hud_view.gd    # hand, totals, crystal and log HUD state
       battle_effects.gd     # shake, particles, floaters, banner, ghost/projectile helpers
       battle_hand_view.gd   # fanned hand layout, hover lift and inspect signal
       battle_result_overlay.gd # victory/defeat panel, stats and result buttons
@@ -305,7 +305,7 @@ logic already exists, call the existing helper instead of copying it.
 | Battle presentation facade, input signals, shared speed and public fields | `scripts/ui/battle_presenter.gd` |
 | Battle command queue, command handlers, lunge logic and event playback | `scripts/ui/battle_playback.gd` |
 | Battle board unit views, slot geometry, spawn/kill/compact/shift tweens | `scripts/ui/battle_board_view.gd` |
-| Battle HUD state/render: hand, piles, totals, crystals, status and log | `scripts/ui/battle_hud_view.gd` |
+| Battle HUD state/render: hand, totals, crystals, status and log | `scripts/ui/battle_hud_view.gd` |
 | Battle feedback: shake, particles, floaters, action cues, banner, ghost/projectile | `scripts/ui/battle_effects.gd` |
 | Result overlay, stats and primary/menu signals | `scripts/ui/battle_result_overlay.gd` |
 | Enemy/simulation preparation AI | `scripts/core/battle_ai.gd` (`prep`) |

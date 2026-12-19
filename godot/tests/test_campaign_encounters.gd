@@ -41,6 +41,32 @@ func test_early_encounters_respect_their_limits() -> void:
 	session.free()
 
 
+func test_boss_power_and_one_shot_flags_reset_after_retry() -> void:
+	var session := _session_with_campaign()
+	session.save_path = "user://test_campaign_retry_power.json"
+	session.run = {
+		"node": session.nodes().size() - 1, "seed": 42, "phase": "route",
+		"deck": {"monsters": [], "items": []},
+	}
+	var first: Dictionary = session.encounter({})
+	assert_eq(str(first.get("enemy_power", {}).get("id", "")), "toll")
+	var first_power: Dictionary = first.enemy_power
+	first_power["eclipse_used"] = true
+	first_power["start_total"] = 99
+	assert_false(session.current_node().power.has("eclipse_used"), "encounter returns a copy of authored power data")
+	session.finish_battle(false)
+	assert_eq(str(session.run.phase), "failed")
+	session.retry_current()
+	assert_eq(str(session.run.phase), "route")
+	assert_eq(int(session.run.node), session.nodes().size() - 1)
+	var second: Dictionary = session.encounter({})
+	assert_eq(str(second.get("enemy_power", {}).get("id", "")), "toll")
+	assert_false(second.enemy_power.has("eclipse_used"), "retry starts with clean one-shot flags")
+	assert_false(second.enemy_power.has("start_total"), "engine setup seeds the baseline, not the session")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(session.save_path))
+	session.free()
+
+
 func test_playback_settings_include_slow_and_fast_rates() -> void:
 	assert_true(0.5 in PlaybackSettings.RATES)
 	assert_true(1.0 in PlaybackSettings.RATES)

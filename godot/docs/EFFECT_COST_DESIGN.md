@@ -210,9 +210,11 @@ print a number).
 
 ### Under-budget cards fixed in the cost pass
 
-Thirteen cards were more than 1.5 CV below their printed cost. Their
-printed costs were lowered to fit the budget instead of adding new
-effects:
+Thirteen cards were more than 1.5 CV below their printed cost. Seven had
+their printed costs lowered. Five gained a small effect to use the unused
+budget (`26004`, `26016`, `36006`, `36013`, `35018`). `25015` both lowered
+its cost and normalized its stored Disease value from 2 to 1 so the
+dominance check stays valid:
 
 | Card | Type | Fix |
 |---|---|---|
@@ -266,7 +268,8 @@ Decisions for this pass:
   `Counter 2 · Shield`). The GUT test rejects any player description that
   prints a digit next to a presence-only keyword, or omits the keyword.
 - **Stored data:** existing player `power_list` values stay as legacy
-  label data (53 cards have a stored 2 or 3). Rewriting those numbers
+  label data (52 non-consume player cards have a stored 2 or 3; one
+  consume card does too). Rewriting those numbers
   would change dominance comparisons that use stored values and cascade
   into a large repair pass; the engine never reads the number, so there
   is no gameplay reason to do that migration now. Enemy-pool cards stay

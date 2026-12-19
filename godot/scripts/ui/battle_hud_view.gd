@@ -1,8 +1,8 @@
 extends RefCounted
 
-## Owns battle HUD state (hand, piles, totals, crystals) and small widgets.
-## It is a plain data/render helper; the presenter node owns tweens only
-## through the crystal widget itself.
+## Owns battle HUD state (hand, totals, crystals) and small widgets.
+## Playback updates state through its setters; only the crystal widget
+## owns its short scale tween, and the presenter injects widgets.
 
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
@@ -11,7 +11,6 @@ const CrystalGem = preload("res://scripts/ui/crystal_gem.gd")
 const MUTED := Color("#9aabc6")
 
 var hand_buttons: Array = []
-var frames: Dictionary = {"player": [], "enemy": []}
 var round_label: Label = null
 var status_label: Label = null
 var enemy_info_label: Label = null
@@ -19,7 +18,6 @@ var log_box: VBoxContainer = null
 var crystal_host: CrystalGem = null
 
 var hand_cards := {"player": [null, null, null, null], "enemy": [null, null, null, null]}
-var piles := {"player": {"monster": 0, "item": 0}, "enemy": {"monster": 0, "item": 0}}
 var totals := {"player": 0, "enemy": 0}
 var crystals := {"player": 0, "enemy": 0}
 
@@ -29,7 +27,6 @@ var _crystal_tween: Tween = null
 
 func reset_hud() -> void:
 	hand_cards = {"player": [null, null, null, null], "enemy": [null, null, null, null]}
-	piles = {"player": {"monster": 0, "item": 0}, "enemy": {"monster": 0, "item": 0}}
 	totals = {"player": 0, "enemy": 0}
 	crystals = {"player": 0, "enemy": 0}
 	if _crystal_tween != null and _crystal_tween.is_valid():
@@ -47,7 +44,8 @@ func render_hand(
 	selected: int,
 	targets: Dictionary,
 	interactive: bool,
-	sacrifice_mode: bool = false
+	sacrifice_mode: bool,
+	target_frames: Dictionary
 ) -> void:
 	var affordable_mask: Array = []
 	var playable_mask: Array = []
@@ -74,15 +72,15 @@ func render_hand(
 			playable_mask[index],
 			affordable_mask[index]
 		)
-	set_targets(targets if selected >= 0 else {"own": [], "enemy": []})
+	set_targets(targets if selected >= 0 else {"own": [], "enemy": []}, target_frames)
 
 
-func set_targets(targets: Dictionary) -> void:
+func set_targets(targets: Dictionary, target_frames: Dictionary) -> void:
 	var own_targets: Array = targets.get("own", [])
 	var enemy_targets: Array = targets.get("enemy", [])
 	for pos in range(3):
-		frames["player"][pos].set_targetable(pos in own_targets)
-		frames["enemy"][pos].set_targetable(pos in enemy_targets)
+		target_frames["player"][pos].set_targetable(pos in own_targets)
+		target_frames["enemy"][pos].set_targetable(pos in enemy_targets)
 
 
 func set_status(text_value: String) -> void:
@@ -112,6 +110,30 @@ func set_hand(side: String, pos: int, card) -> void:
 		# During playback show the incoming card non-interactively; main
 		# re-renders with full interaction once the queue drains.
 		view.configure(card if card is Dictionary else {}, pos, false, false, true)
+
+
+func set_hand_snapshot(side: String, cards: Array) -> void:
+	hand_cards[side] = cards
+
+
+func set_monster_total(side: String, value: int) -> void:
+	totals[side] = maxi(0, value)
+
+
+func adjust_monster_total(side: String, delta: int) -> void:
+	totals[side] = maxi(0, int(totals[side]) + delta)
+
+
+func set_crystal_count(side: String, value: int) -> void:
+	crystals[side] = maxi(0, value)
+
+
+func adjust_crystal_count(side: String, delta: int) -> void:
+	crystals[side] = maxi(0, int(crystals[side]) + delta)
+
+
+func crystal_count(side: String) -> int:
+	return int(crystals[side])
 
 
 func render_crystals() -> void:
