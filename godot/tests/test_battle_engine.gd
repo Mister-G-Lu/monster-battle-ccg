@@ -28,6 +28,18 @@ func _mini_cards() -> Dictionary:
 		"brute": _def("brute", "Brute", "monster", 1, 4, [{"name": "melee", "value": 2}], 2),
 		"archer": _def("archer", "Archer", "monster", 1, 3, [{"name": "ranged", "value": 2}], 4),
 		"wizard": _def("wizard", "Wizard", "monster", 1, 3, [{"name": "magic", "value": 2}], 8),
+		"mirror": _def(
+			"mirror", "Mirror", "monster", 1, 4,
+			[{"name": "magic", "value": 1}, {"name": "reflect", "value": 1}], 8
+		),
+		"mirror2": _def(
+			"mirror2", "Mirror II", "monster", 2, 5,
+			[{"name": "magic", "value": 1}, {"name": "reflect", "value": 2}], 8
+		),
+		"wizard3": _def(
+			"wizard3", "Wizard III", "monster", 2, 4,
+			[{"name": "magic", "value": 3}, {"name": "mshield", "value": 1}], 8
+		),
 		"tank": _def("tank", "Tank", "monster", 2, 6, [{"name": "melee", "value": 1}], 2),
 		"spiker": _def(
 			"spiker", "Spiker", "monster", 1, 3,
@@ -764,6 +776,54 @@ func test_magic_prefers_the_opposite_slot_then_front() -> void:
 	var front = engine.enemy.get_battle_card(0)
 	if front != null:
 		assert_eq(front.cur_hp, 2, "magic 2 falls back to the front-most foe")
+
+
+func test_reflect_reduces_magic_and_hits_the_caster() -> void:
+	var engine := _engine()
+	engine.round = 2
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "wizard", 0)  # magic 2, hp 3
+	_place(engine, "enemy", "mirror", 0)  # reflect 1, hp 4
+	_strip_attack(engine, "enemy", 0)
+	assert_eq(engine.handle_attack(), "")
+	var mirror = engine.enemy.get_battle_card(0)
+	assert_not_null(mirror)
+	assert_eq(mirror.cur_hp, 3, "reflect 1 should reduce magic 2 to 1")
+	var wizard = engine.own.get_battle_card(0)
+	assert_not_null(wizard)
+	assert_eq(wizard.cur_hp, 2, "reflect 1 should deal 1 back to the caster")
+
+
+func test_reflect_two_negates_magic_two_without_self_kill() -> void:
+	var engine := _engine()
+	engine.round = 2
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "wizard", 0)  # magic 2, hp 3
+	_place(engine, "enemy", "mirror2", 0)  # reflect 2, hp 5
+	_strip_attack(engine, "enemy", 0)
+	assert_eq(engine.handle_attack(), "")
+	var mirror = engine.enemy.get_battle_card(0)
+	assert_not_null(mirror)
+	assert_eq(mirror.cur_hp, 5, "reflect 2 should absorb magic 2")
+	var wizard = engine.own.get_battle_card(0)
+	assert_not_null(wizard)
+	assert_eq(wizard.cur_hp, 1, "reflect 2 should deal 2 back, not kill a 3 HP caster")
+
+
+func test_caster_mshield_reduces_reflected_damage() -> void:
+	var engine := _engine()
+	engine.round = 2
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "wizard3", 0)  # magic 3, mshield 1, hp 4
+	_place(engine, "enemy", "mirror2", 0)  # reflect 2, hp 5
+	_strip_attack(engine, "enemy", 0)
+	assert_eq(engine.handle_attack(), "")
+	var mirror = engine.enemy.get_battle_card(0)
+	assert_not_null(mirror)
+	assert_eq(mirror.cur_hp, 4, "reflect 2 should take 2 of the magic 3, leaving 1")
+	var wizard = engine.own.get_battle_card(0)
+	assert_not_null(wizard)
+	assert_eq(wizard.cur_hp, 3, "mshield 1 should reduce reflected 2 to 1")
 
 
 func test_attack_with_no_blocker_whiffs_in_deck_wipeout_mode() -> void:

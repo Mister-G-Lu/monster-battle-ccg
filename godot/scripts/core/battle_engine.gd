@@ -579,11 +579,13 @@ func _damage_slot(slot: Model.Slot, damage: int, events: Array, src_slot: Model.
 
 	if damage_type == "magic":
 		var reflect := slot.get_power_value("reflect")
-		if reflect > 0 and rng.randi_range(1, 100) <= 75 and src_slot != null:
-			events.append({"type": "anim", "tar_user_id": tid, "tar_pos": tpos, "power_name": "reflect", "src_user_id": src_slot.actor.user_id, "src_pos": src_slot.pos, "value": damage})
-			events.append({"type": "damage", "tar_user_id": src_slot.actor.user_id, "tar_pos": src_slot.pos, "value": damage})
-			_damage_slot(src_slot, damage, events, null, "magic")
-			return damage
+		if reflect > 0 and src_slot != null:
+			var reflected := mini(damage, reflect)
+			if reflected > 0:
+				events.append({"type": "anim", "tar_user_id": tid, "tar_pos": tpos, "power_name": "reflect", "src_user_id": src_slot.actor.user_id, "src_pos": src_slot.pos, "value": reflected})
+				events.append({"type": "damage", "tar_user_id": src_slot.actor.user_id, "tar_pos": src_slot.pos, "value": reflected})
+				_damage_slot(src_slot, reflected, events, null, "magic")
+				damage -= reflected
 		damage = maxi(0, damage - slot.get_power_value("mshield"))
 	elif damage_type == "melee" or damage_type == "ranged":
 		damage = maxi(0, damage - slot.get_power_value("shield"))

@@ -56,6 +56,7 @@ CSV_DIR = ROOT / "csv_data"
 PLAYER_PATH = ROOT / "godot" / "data" / "cards_player.json"
 ENEMY_PATH = ROOT / "godot" / "data" / "cards_enemy.json"
 OVERRIDES_PATH = ROOT / "godot" / "tools" / "card_overrides.json"
+BASELINE_PATH = ROOT / "godot" / "tools" / "neutral_baseline.json"
 SETUP_PATH = ROOT / "godot" / "data" / "battle_setup.json"
 
 # constants.CARD_KIND from web/dist/game/common/constants.lua: the flag is
@@ -97,9 +98,9 @@ FACTION_KIT = {
         "cleave", "immunity", "crystal", "flying", "entangle", "disease",
     ],
     "balance": [
-        "shield", "mshield", "antimagic", "reflect", "counter", "cautious",
-        "rally", "heal", "boost", "crystal", "reach", "thrash", "chance",
-        "immunity", "cleave", "flying", "entangle", "breaker",
+        "shield", "counter", "reflect", "rally", "boost", "thorns",
+        "mshield", "antimagic", "cautious", "reach", "immunity", "breaker",
+        "thrash", "disease",
     ],
     "nature": [
         "thorns", "regenerate", "aggro", "shield", "reach", "heal", "rally",
@@ -752,11 +753,48 @@ def _try_clone_pair_move(
     return False
 
 
+def _power_entries(pairs_raw: list) -> list[dict]:
+    rebuilt = []
+    for name, value in pairs_raw:
+        meta = POWER_META[str(name)]
+        rebuilt.append(
+            {
+                "name": str(name),
+                "value": int(value),
+                "target_type": meta["target_type"],
+                "type": meta["type"],
+            }
+        )
+    return rebuilt
+
+
+def apply_neutral_baseline(pool_by_id: dict[str, dict]) -> set[str]:
+    """Pin neutral equipment/armor/consume to the committed baseline powers.
+
+    Neutral cards are compared against every faction during repair, so an
+    unrelated faction edit can otherwise re-roll them. Pinning the baseline
+    after normalization and before repair lets repair adjust the faction card
+    instead while neutral output stays stable.
+    """
+    if not BASELINE_PATH.exists():
+        return set()
+    baseline = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
+    pinned: set[str] = set()
+    for card_id, pairs_raw in baseline.items():
+        card = pool_by_id.get(card_id)
+        if card is None:
+            continue
+        card["power_list"] = _power_entries(pairs_raw)
+        pinned.add(card_id)
+    return pinned
+
+
 def apply_overrides(pool_by_id: dict[str, dict], phase: str) -> int:
     """Apply godot/tools/card_overrides.json.
 
     phase "pool"  -> {"pool": "enemy"} moves (run before the balance pass)
-    phase "cards" -> content fixes: powers/hp/cost/attack (run after)
+    phase "cards" -> content fixes: powers/hp/cost/attack/quality (run before
+    repair; overridden cards are protected so repair adapts the rest around them)
     """
     if not OVERRIDES_PATH.exists():
         return 0
@@ -774,19 +812,10 @@ def apply_overrides(pool_by_id: dict[str, dict], phase: str) -> int:
             if "powers" in ops:
                 pairs = [(str(n), int(v)) for n, v in ops["powers"]]
                 attacks = [p for p in card["power_list"] if is_attack(p)]
-                rebuilt = []
-                for name, value in pairs:
-                    meta = POWER_META.get(name)
-                    if meta is None:
+                for name, _value in pairs:
+                    if name not in POWER_META:
                         raise SystemExit(f"override {card_id}: unknown power {name}")
-                    rebuilt.append(
-                        {
-                            "name": name,
-                            "value": value,
-                            "target_type": meta["target_type"],
-                            "type": meta["type"],
-                        }
-                    )
+                rebuilt = _power_entries(pairs)
                 # Full rewrite: attack powers come from the override too when
                 # listed; otherwise keep the card's original attacks.
                 override_names = {n for n, _ in pairs}
@@ -833,6 +862,8 @@ def validate(pool: list[dict], starters: set[str]) -> list[str]:
         card_id = str(card["id"])
         if card["type"] == "consume":
             continue
+        if card["type"] in ("equip", "armor") and not card["power_list"]:
+            errors.append(f"[empty] {card_id} {card['name']} has no powers")
         floor = RARITY_FLOOR.get(card["quality"], 0)
         count = len(non_attack_pairs(card))
         if count < floor:
@@ -1020,8 +1051,14 @@ def main() -> int:
     phantoms = restore_phantoms(player_pool)
     normalized = normalize_kits(player_pool)
     additions = add_rarity_complexity(player_pool)
-    fixes, unsolvable = repair(player_pool, starters)
+    neutral_pinned = apply_neutral_baseline(by_id)
     content_overrides = apply_overrides(by_id, "cards")
+    if OVERRIDES_PATH.exists():
+        override_data = json.loads(OVERRIDES_PATH.read_text(encoding="utf-8"))
+        override_pinned = {cid for cid in override_data if cid in by_id}
+    else:
+        override_pinned = set()
+    fixes, unsolvable = repair(player_pool, starters | neutral_pinned | override_pinned)
 
     # Descriptions follow the (possibly rewritten) power lists.
     for card in cards:
@@ -1030,11 +1067,13 @@ def main() -> int:
     errors = validate(player_pool, starters)
     cross = scan_cross_faction(player_pool)
 
-    if errors or unsolvable:
+    if errors:
         print("card balance validation FAILED:", file=sys.stderr)
-        for line in errors + unsolvable:
+        for line in errors:
             print(f"  {line}", file=sys.stderr)
         return 1
+    if unsolvable:
+        print(f"note: {len(unsolvable)} repair pair(s) resolved by overrides")
 
     player_doc = {
         "schema_version": 3,

@@ -77,11 +77,12 @@ const FIXED_DECKS := {
 	},
 }
 
-## Mr. Pay to Win: two-faction decks built from legendary (epic) cards.
-## Balance + War are the top two mono factions in the random baseline; War +
-## Fortune is the weapon-synergy pairing. `all_legendary` uses only epic cards
-## (up to 2 copies, the deck limit); `legendary_core` uses every unique epic
-## monster from Balance + War plus four strong non-epic monsters.
+## Mr. Pay to Win: two-faction showcase decks built from legendary (epic)
+## cards. These are hand-built examples, not an optimized list or a claim that
+## Balance + War are the top two factions. War + Fortune is the weapon-synergy
+## pairing. `all_legendary` uses only epic cards (up to 2 copies, the deck
+## limit); `legendary_core` uses every unique epic monster from Balance + War
+## plus four strong non-epic monsters.
 const P2W_ITEMS := ["33030", "31029", "31030", "23026", "21026", "40013", "40014"]
 const P2W_WAR_FORTUNE_ITEMS := ["31029", "31030", "32030", "21026", "22026", "40013", "40014"]
 const P2W_DECKS := {
@@ -94,7 +95,7 @@ const P2W_DECKS := {
 			"110111", "110111", "110141", "110141", "110091",
 		],
 		"items": P2W_ITEMS,
-		"notes": "Balance + War are the top two mono factions in the random baseline. Uses up to 2 copies per card (deck limit 2) because each faction has only 3 legendary monsters. Hand-built, not optimized; Balance magic monsters cannot use weapon attack, so only Rock Monster uses Balance Molten Crossbow's attack.",
+					"notes": "Hand-built Balance + War showcase deck, not optimized. Uses up to 2 copies per card (deck limit 2) because each faction has only 3 legendary monsters. Balance magic monsters cannot use weapon attack, so only Rock Monster uses Balance Molten Crossbow's attack.",
 	},
 	"legendary_core": {
 		"label": "Unique legendary core + strong fillers (Balance + War)",

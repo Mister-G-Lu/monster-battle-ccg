@@ -12,10 +12,11 @@ This is the "unique identities" pass. It rewrites ONLY the power columns
 * Equipment and armor share a base item identity but get a faction twist,
   so a War Short Sword is no longer identical to a Fortune Short Sword.
 
-ID, group, level, name, type, quality, kind, hp, cost, score, flags,
-res_path and deck_limit are all preserved verbatim. The only thing that
-changes is the keyword/ability list, plus the "attack" value implied by the
-primary melee/ranged/magic value.
+ID, group, level, name, type, quality, kind, score, flags, res_path and
+deck_limit are preserved verbatim. Keywords/abilities and HP come from the
+identity rules; cost changes only for the named entries in COST_OVERRIDES,
+and attack values can be raised by the MAGIC_ATTACK_FLOOR / ATTACK_FLOOR
+tables.
 
 Usage:
     python3 scripts/redesign_cards.py            # rewrite CSV + docs
@@ -71,6 +72,40 @@ ATK_BASE = {1: 1, 2: 2, 3: 2, 4: 3, 5: 4, 6: 6}
 # extra keywords. Attack never goes below 1.
 ATK_TAX = {"normal": 0, "rare": 0, "rarity": 1, "epic": 2}
 
+# Targeted cost changes for the faction curve pass. Applied to every level of
+# the named monster so the CSV stays internally consistent.
+COST_OVERRIDES = {
+    "Archmage": 3,
+    "Armor Spider": 4,
+    "Bookworm": 3,
+    "Cryeel": 4,
+    "Polar Lizard": 4,
+    "Sharp Flake": 3,
+    "Summitwitch": 3,
+}
+
+# Chaos magic units below the level-1 attack band floor are raised to 2 so
+# its nine magic users actually threaten shield walls.
+MAGIC_ATTACK_FLOOR = {
+    "Acolyte": 2,
+    "Aeon": 2,
+    "Demon Dwarf": 2,
+    "Dungeonmaster": 2,
+    "Whisp": 2,
+}
+
+# Low-attack Fortune rarity/epic units are raised to 2 so their keywords
+# actually get a chance to trigger.
+ATTACK_FLOOR = {
+    "Boocan": 2,
+    "Chimpbow": 2,
+    "Crocodime": 2,
+    "Griffin": 2,
+    "Ninjafox": 2,
+    "Pirate Lobster": 2,
+}
+
+
 # name -> (attack_keyword, [signature keywords])
 MONSTER_IDENTITY = {
     # --- WAR: aggro / tempo (win the fair fight) ---
@@ -96,22 +131,22 @@ MONSTER_IDENTITY = {
 
     # --- FORTUNE: fast / rush (blitz before the coin flips) ---
     "Lost Drums": ("ranged", ["stealth", "counter"]),
-    "Dust Maiden": ("ranged", ["reflect", "counter"]),
+    "Dust Maiden": ("magic", ["reflect", "counter"]),
     "Notarat": ("melee", ["counter", "drain_crystal"]),
     "Tux Shooter": ("ranged", ["charge", "stealth"]),
     "Leezard": ("melee", ["counter", "reflect"]),
     "Abobinable": ("melee", ["charge", "counter"]),
-    "Ninjafox": ("melee", ["stealth", "counter"]),
+    "Ninjafox": ("melee", ["charge", "stealth"]),
     "Ninjutsurtle": ("melee", ["shield", "counter"]),
     "Lazydragon": ("magic", ["reflect", "mshield"]),
     "Flying Carpet": ("ranged", ["stealth", "reach"]),
-    "Crocodime": ("melee", ["counter", "drain_crystal"]),
-    "Chimpbow": ("ranged", ["stealth", "breaker"]),
+    "Crocodime": ("melee", ["drain_crystal", "counter"]),
+    "Chimpbow": ("ranged", ["breaker", "stealth"]),
     "Griffin": ("melee", ["charge", "counter"]),
     "Pirate Lobster": ("melee", ["drain_crystal", "counter"]),
-    "Boocan": ("ranged", ["stealth", "counter"]),
-    "Magic Carpet": ("ranged", ["reach", "stealth"]),
-    "Qigong Leezard": ("melee", ["reflect", "counter"]),
+    "Boocan": ("ranged", ["drain_crystal", "stealth"]),
+    "Magic Carpet": ("ranged", ["stealth", "reach"]),
+    "Qigong Leezard": ("magic", ["reflect", "counter"]),
     "Mad Crocodime": ("melee", ["counter", "drain_crystal"]),
     "Breaker": ("ranged", ["breaker", "stealth"]),
 
@@ -120,19 +155,19 @@ MONSTER_IDENTITY = {
     "Ghostshield": ("magic", ["mshield", "counter"]),
     "Bookworm": ("magic", ["antimagic", "mshield"]),
     "Snakecharmer": ("magic", ["reflect", "mshield"]),
-    "Fishcat": ("magic", ["antimagic", "shield"]),
+    "Fishcat": ("melee", ["shield", "counter"]),
     "Frosty": ("magic", ["mshield", "counter"]),
-    "Snailmail": ("melee", ["shield", "mshield"]),
-    "Summitwitch": ("magic", ["antimagic", "reflect"]),
+    "Snailmail": ("melee", ["counter", "shield"]),
+    "Summitwitch": ("melee", ["shield", "mshield"]),
     "Rock Monster": ("melee", ["shield", "thorns"]),
     "Plaster": ("melee", ["shield", "mshield"]),
     "Murble": ("magic", ["reflect", "mshield"]),
-    "Moonkey": ("magic", ["antimagic", "counter"]),
-    "Cloudy": ("magic", ["mshield", "cautious"]),
-    "Calamity": ("magic", ["reflect", "mshield"]),
-    "Archmage": ("magic", ["antimagic", "mshield"]),
-    "Spiked Flake": ("melee", ["mshield", "shield"]),
-    "Magic Worm": ("magic", ["counter", "mshield"]),
+    "Moonkey": ("melee", ["counter", "shield"]),
+    "Cloudy": ("melee", ["cautious", "shield"]),
+    "Calamity": ("melee", ["reflect", "mshield"]),
+    "Archmage": ("magic", ["shield", "mshield"]),
+    "Spiked Flake": ("melee", ["shield", "mshield"]),
+    "Magic Worm": ("melee", ["counter", "shield"]),
     "Snail Garder": ("melee", ["shield", "boost"]),
     "Fishmon": ("magic", ["antimagic", "reflect"]),
 
@@ -142,20 +177,20 @@ MONSTER_IDENTITY = {
     "Turkey": ("melee", ["aggro", "counter"]),
     "Butterbat": ("melee", ["thorns", "reach"]),
     "Lapia": ("melee", ["regenerate", "shield"]),
-    "Furryspider": ("melee", ["thorns", "reach"]),
-    "Polar Lizard": ("melee", ["thorns", "shield"]),
-    "Frock": ("melee", ["shield", "boost"]),
-    "Flying Snake": ("melee", ["thorns", "counter"]),
-    "Eelectric": ("melee", ["counter", "thorns"]),
+    "Furryspider": ("magic", ["thorns", "reach"]),
+    "Polar Lizard": ("magic", ["mshield", "thorns"]),
+    "Frock": ("melee", ["mshield", "boost"]),
+    "Flying Snake": ("magic", ["regenerate", "aggro"]),
+    "Eelectric": ("magic", ["counter", "thorns"]),
     "Belican": ("melee", ["regenerate", "aggro"]),
     "Tiker": ("melee", ["thorns", "aggro"]),
     "Sabershark": ("melee", ["thorns", "counter"]),
     "Squidiver": ("melee", ["reach", "thorns"]),
     "Kingmushrhum": ("melee", ["regenerate", "aggro"]),
     "Armor Spider": ("melee", ["shield", "thorns"]),
-    "Healmushrhum": ("melee", ["regenerate", "shield"]),
+    "Healmushrhum": ("magic", ["regenerate", "shield"]),
     "Vigilant Turkey": ("melee", ["aggro", "counter"]),
-    "Cryeel": ("melee", ["thorns", "counter"]),
+    "Cryeel": ("magic", ["thorns", "aggro"]),
 
     # --- CHAOS: disruption (break the rules) ---
     "Staglamite": ("melee", ["thorns", "disease"]),
@@ -165,25 +200,25 @@ MONSTER_IDENTITY = {
     "Zombull": ("melee", ["disease", "drain_crystal"]),
     "Skeleton": ("melee", ["disarm", "disease"]),
     "Acolyte": ("magic", ["demoralize", "disease"]),
-    "Demon Dwarf": ("melee", ["demoralize", "disease"]),
+    "Demon Dwarf": ("magic", ["demoralize", "disease"]),
     "Musculard": ("melee", ["demoralize", "thorns"]),
-    "Sky Drake": ("melee", ["stealth", "demoralize"]),
+    "Sky Drake": ("magic", ["stealth", "demoralize"]),
     "Dungeonmaster": ("magic", ["disarm", "drain_crystal"]),
     "Giantrat": ("melee", ["disease", "demoralize"]),
     "Whisp": ("magic", ["stealth", "drain_crystal"]),
     "Blue Dragon": ("magic", ["demoralize", "disarm"]),
-    "Aeon": ("magic", ["demoralize", "stealth"]),
+    "Aeon": ("magic", ["mshield", "demoralize"]),
     "Arcane Garbage": ("magic", ["demoralize", "disease"]),
     "Big Pliers": ("melee", ["disarm", "demoralize"]),
-    "Naughty Imp": ("melee", ["stealth", "disarm"]),
+    "Naughty Imp": ("magic", ["stealth", "disarm"]),
     "Mad Dwarf": ("melee", ["demoralize", "counter"]),
 }
 
 # Faction twist keyword layered onto equipment/armor so faction variants differ.
 EQUIP_TWIST = {
     "war": "rally",
-    "fortune": "drain_crystal",
-    "balance": "mshield",
+    "fortune": "charge",
+    "balance": None,
     "nature": "thorns",
     "chaos": "disease",
 }
@@ -292,7 +327,18 @@ def equip_powers(card: dict) -> list[tuple[str, int]]:
         if name:
             existing.append((name, to_int(card.get(f"p{i}v"))))
 
+    if kind == "balance":
+        # Strip the original blanket mshield so the curated identity pieces in
+        # card_overrides.json decide where magic defense lives.
+        existing = [(n, v) for n, v in existing if n != "mshield"]
+    elif kind == "fortune":
+        # Replace the old ramp twist with charge so Fortune items help win
+        # the fights that trigger ramp in the first place.
+        existing = [(n, v) for n, v in existing if n != "drain_crystal"]
+
     twist = EQUIP_TWIST.get(kind)
+    if kind == "fortune" and card["type"] == "armor":
+        twist = "mshield"  # Fortune armor guards against magic; equips rush.
     if not twist:
         return existing  # 'all' = neutral baseline, untouched
 
@@ -302,9 +348,7 @@ def equip_powers(card: dict) -> list[tuple[str, int]]:
     new = (attack[:1] + utility[:1])[:2]
     names = [n for n, _ in new]
     twist_value = max(1, to_int(card["cost"]) // 2)
-    if twist in names:
-        new = [(n, v + 1 if n == twist else v) for n, v in new]
-    else:
+    if twist not in names:
         new.append((twist, twist_value))
     return new[:3]
 
@@ -402,9 +446,15 @@ def main() -> int:
         if not identity:
             print(f"WARNING: no identity for monster '{r['name']}' ({r['ID']})")
             continue
+        if r["name"] in COST_OVERRIDES:
+            r["cost"] = str(COST_OVERRIDES[r["name"]])
         attack, sigs = identity
         r["_n_levels"] = max(n_levels_by_group[r["group_id"]])
         set_powers(r, monster_powers(r, attack, sigs))
+        if r["name"] in MAGIC_ATTACK_FLOOR and r["p1n"] == "magic":
+            r["p1v"] = str(max(to_int(r["p1v"]), MAGIC_ATTACK_FLOOR[r["name"]]))
+        if r["name"] in ATTACK_FLOOR:
+            r["p1v"] = str(max(to_int(r["p1v"]), ATTACK_FLOOR[r["name"]]))
         r["hp"] = str(monster_hp(r))
         changed += 1
 
