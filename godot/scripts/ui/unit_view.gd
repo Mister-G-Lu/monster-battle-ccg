@@ -284,8 +284,4 @@ func _show_details(
 	status_data: Dictionary,
 	unit_state: Dictionary = {}
 ) -> void:
-	if card_data.is_empty():
-		return
-	if _detail_popup != null and is_instance_valid(_detail_popup):
-		_detail_popup.queue_free()
-	_detail_popup = CardDetailPopup.open(self, card_data, item_data, status_data, unit_state)
+	_detail_popup = CardDetailPopup.replace(_detail_popup, self, card_data, item_data, status_data, unit_state)

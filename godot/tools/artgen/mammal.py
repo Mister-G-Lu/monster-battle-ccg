@@ -1,16 +1,14 @@
 """Mammal and furry creature drawings."""
 from __future__ import annotations
 
-from .common import CREAM, GOLD, INK, LEATHER, STEEL, Canvas, darken, lighten, mix
+from .common import CREAM, Canvas, GOLD, INK, LEATHER, STEEL, body_colors, darken, lighten, mix
 from .scaled import eye
 
 
 def draw_mammal(g, rng, pal, opts=None):
     o = opts or {}
     kind = o.get("kind", "cat")
-    body = o.get("body", pal["body"])
-    accent = o.get("accent", pal["accent"])
-    light = lighten(body, 0.34)
+    body, accent, light = body_colors(o, pal, 0.34)
     belly = mix(light, CREAM, 0.55)
     g.ell(0, 42, 78, 68, lighten(accent, 0.3), op=0.12)
 

@@ -138,8 +138,7 @@ func _start_battle() -> void:
 	if _result_overlay != null and is_instance_valid(_result_overlay):
 		_result_overlay.queue_free()
 	_result_overlay = null
-	if _detail_popup != null and is_instance_valid(_detail_popup):
-		_detail_popup.queue_free()
+	CardDetailPopup.dismiss(_detail_popup)
 	_detail_popup = null
 	sacrifice_button.disabled = false
 	end_turn_button.disabled = false
@@ -304,11 +303,7 @@ func _open_settings() -> void:
 
 
 func _show_card_detail(card: Dictionary) -> void:
-	if card.is_empty():
-		return
-	if _detail_popup != null and is_instance_valid(_detail_popup):
-		_detail_popup.queue_free()
-	_detail_popup = CardDetailPopup.open(self, card)
+	_detail_popup = CardDetailPopup.replace(_detail_popup, self, card)
 
 
 func _playback_finished() -> void:

@@ -25,13 +25,12 @@ extends SceneTree
 
 const ContentLoader = preload("res://scripts/core/content_loader.gd")
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
+const Fixture = preload("res://tests/support.gd")
 
-const FACTIONS := ["war", "fortune", "balance", "nature", "chaos"]
 const MAX_STEPS := 80
 const DECK_MONSTERS := 10
 const DECK_ITEMS := 7
 const DECK_LIMIT := 2
-const NEUTRAL_CONSUMES := ["40003", "40012"]  # Potion, Dragon'S Tear
 
 ## One fixed, representative mono-faction deck per faction (10 monsters, 7
 ## items: 3 faction equips, 2 faction armors, 2 neutral consumes).
@@ -149,7 +148,7 @@ var errors: Array = []
 
 
 func _initialize() -> void:
-	args = _parse_args(OS.get_cmdline_user_args())
+	args = Fixture.parse_args(OS.get_cmdline_user_args())
 	var loaded: Dictionary = ContentLoader.load_game_content(
 		"res://data/cards_player.json",
 		"res://data/cards_enemy.json",
@@ -160,7 +159,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 	cards = loaded.cards
-	_build_pools()
+	pools = Fixture.build_pools(cards)
 	var seeds := maxi(1, int(args.get("seeds", "5")))
 	var base_seed := int(args.get("base-seed", "20261218"))
 	var deck_mode := str(args.get("deck-mode", "fixed"))
@@ -213,64 +212,15 @@ func _initialize() -> void:
 	quit(0 if errors.is_empty() else 1)
 
 
-func _parse_args(raw: Array) -> Dictionary:
-	var out: Dictionary = {}
-	var i := 0
-	while i < raw.size():
-		var token := str(raw[i])
-		if token.begins_with("--"):
-			var key := token.substr(2)
-			if i + 1 < raw.size() and not str(raw[i + 1]).begins_with("--"):
-				out[key] = str(raw[i + 1])
-				i += 2
-			else:
-				out[key] = "1"
-				i += 1
-		else:
-			i += 1
-	return out
-
-
-func _player_cards() -> Array:
-	var out: Array = []
-	for card in cards.values():
-		if str(card.get("pool", "")) == "player":
-			out.append(card)
-	return out
-
-
-func _has_kind(card: Dictionary, faction: String) -> bool:
-	for kind in card.get("kind_list", []):
-		if str(kind) == faction:
-			return true
-	return false
-
-
-func _build_pools() -> void:
-	for faction in FACTIONS:
-		pools[faction] = {"monsters": [], "equips": [], "armors": []}
-	for card in _player_cards():
-		var card_type := str(card.get("type", ""))
-		for faction in FACTIONS:
-			if not _has_kind(card, faction):
-				continue
-			match card_type:
-				"monster":
-					pools[faction].monsters.append(str(card.id))
-				"equip":
-					pools[faction].equips.append(str(card.id))
-				"armor":
-					pools[faction].armors.append(str(card.id))
-
 
 func _validate_fixed_decks() -> void:
-	for faction in FACTIONS:
+	for faction in Fixture.FACTIONS:
 		_validate_deck(FIXED_DECKS[faction], faction, [faction], false)
 
 
 func _validate_crafted_deck() -> void:
 	var faction := str(CRAFTED_DECK.get("faction", ""))
-	if not FACTIONS.has(faction):
+	if not Fixture.FACTIONS.has(faction):
 		errors.append("crafted deck has unknown faction %s" % faction)
 		return
 	_validate_deck(CRAFTED_DECK, "crafted", [faction], false)
@@ -288,7 +238,7 @@ func _validate_p2w_decks() -> void:
 		if factions.size() != 2:
 			errors.append("p2w %s must have exactly two factions" % key)
 		for faction in factions:
-			if not FACTIONS.has(str(faction)):
+			if not Fixture.FACTIONS.has(str(faction)):
 				errors.append("p2w %s has unknown faction %s" % [key, str(faction)])
 		_validate_deck(deck, "p2w %s" % key, factions, bool(deck.get("all_legendary", false)))
 
@@ -323,7 +273,7 @@ func _validate_deck(deck: Dictionary, label: String, factions: Array, all_legend
 			errors.append("%s card %s is not a monster" % [label, id])
 		var in_faction := false
 		for faction in factions:
-			if _has_kind(card, str(faction)):
+			if Fixture.has_kind(card, str(faction)):
 				in_faction = true
 		if not in_faction:
 			errors.append("%s monster %s is outside its factions" % [label, id])
@@ -338,7 +288,7 @@ func _validate_deck(deck: Dictionary, label: String, factions: Array, all_legend
 		elif card_type != "consume":
 			var attachable := false
 			for faction in factions:
-				if _has_kind(card, str(faction)):
+				if Fixture.has_kind(card, str(faction)):
 					attachable = true
 			if not attachable:
 				errors.append("%s item %s does not attach to its factions" % [label, id])
@@ -358,7 +308,7 @@ func _fresh_stats() -> Dictionary:
 
 func _run(seeds: int, base_seed: int, deck_mode: String, mirror: bool) -> Dictionary:
 	var overall: Dictionary = {}
-	for faction in FACTIONS:
+	for faction in Fixture.FACTIONS:
 		overall[faction] = _fresh_stats()
 	var matrix: Dictionary = {}
 	var pair_rows: Array = []
@@ -366,9 +316,9 @@ func _run(seeds: int, base_seed: int, deck_mode: String, mirror: bool) -> Dictio
 	var cross_side := {"games": 0, "own_wins": 0, "timeouts": 0, "timeout_own_wins": 0}
 	var pair_index := 0
 	var game_index := 0
-	for a in FACTIONS:
+	for a in Fixture.FACTIONS:
 		matrix[a] = {}
-		for b in FACTIONS:
+		for b in Fixture.FACTIONS:
 			if a == b and not mirror:
 				continue
 			var cell := _fresh_stats()
@@ -423,8 +373,8 @@ func _run(seeds: int, base_seed: int, deck_mode: String, mirror: bool) -> Dictio
 				if own_won:
 					cross_side.own_wins += 1
 			pair_index += 1
-	for a in FACTIONS:
-		for b in FACTIONS:
+	for a in Fixture.FACTIONS:
+		for b in Fixture.FACTIONS:
 			if a != b and a < b:
 				pair_rows.append(_pair_summary(a, b, matrix[a][b], matrix[b][a]))
 	return {
@@ -473,8 +423,8 @@ func _run_p2w(seeds: int, base_seed: int, p2w_key: String, opponents: String) ->
 		var deck_index := P2W_DECKS.keys().find(key)
 		var rows: Array = []
 		var total := _fresh_custom_stats()
-		for f_index in range(FACTIONS.size()):
-			var faction: String = FACTIONS[f_index]
+		for f_index in range(Fixture.FACTIONS.size()):
+			var faction: String = Fixture.FACTIONS[f_index]
 			var row := _fresh_custom_stats()
 			row["faction"] = faction
 			for side in range(2):
@@ -508,14 +458,14 @@ func _run_crafted(seeds: int, base_seed: int) -> Dictionary:
 	var rows: Array = []
 	var total := _fresh_custom_stats()
 	var game_index := 0
-	for f_index in range(FACTIONS.size()):
-		var faction: String = FACTIONS[f_index]
+	for f_index in range(Fixture.FACTIONS.size()):
+		var faction: String = Fixture.FACTIONS[f_index]
 		var row := _fresh_custom_stats()
 		row["faction"] = faction
 		for side in range(2):
 			for s in range(seeds):
 				var game_seed := base_seed + 90000 + f_index * 1009 + side * 503 + s * 37
-				var random_deck: Dictionary = _random_deck(faction, game_seed, game_index)
+				var random_deck: Dictionary = Fixture.random_deck(pools, faction, game_seed, game_index, DECK_MONSTERS)
 				game_index += 1
 				var result: Dictionary
 				var crafted_won := false
@@ -565,33 +515,7 @@ func _pair_summary(a: String, b: String, ab: Dictionary, ba: Dictionary) -> Dict
 func _deck_for(faction: String, mode: String, seed_value: int, salt: int) -> Dictionary:
 	if mode == "fixed":
 		return FIXED_DECKS[faction].duplicate(true)
-	return _random_deck(faction, seed_value, salt)
-
-
-func _random_deck(faction: String, seed_value: int, salt: int) -> Dictionary:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value * 31 + salt * 131 + FACTIONS.find(faction) * 17 + 1
-	var pool: Dictionary = pools[faction]
-	var monsters: Array = []
-	var items: Array = []
-	# Uniform sample from the faction pool: no forced top-end card and no
-	# per-faction curve assumption. Each game gets a fresh deck.
-	_take_random(pool.monsters, DECK_MONSTERS, rng, monsters)
-	_take_random(pool.equips, 3, rng, items)
-	_take_random(pool.armors, 2, rng, items)
-	items.append_array(NEUTRAL_CONSUMES)
-	return {"monsters": monsters, "items": items}
-
-
-func _take_random(source: Array, count: int, rng: RandomNumberGenerator, out: Array) -> void:
-	var copy := source.duplicate()
-	for i in range(copy.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp = copy[i]
-		copy[i] = copy[j]
-		copy[j] = tmp
-	for i in range(mini(count, copy.size())):
-		out.append(copy[i])
+	return Fixture.random_deck(pools, faction, seed_value, salt, DECK_MONSTERS)
 
 
 func _play_game(
@@ -656,7 +580,7 @@ func _print_report(report: Dictionary, seeds: int, base_seed: int, deck_mode: St
 		print("NOTE: each game draws a fresh random mono-faction deck (primary sample).")
 	print("seeds per ordered pair: %d, base seed: %d, mirror matches: %s" % [seeds, base_seed, "on" if mirror else "off"])
 	var total_games := 0
-	for faction in FACTIONS:
+	for faction in Fixture.FACTIONS:
 		var row: Dictionary = report.overall[faction]
 		total_games += int(row.games)
 	var cross_games := total_games / 2
@@ -664,7 +588,7 @@ func _print_report(report: Dictionary, seeds: int, base_seed: int, deck_mode: St
 	print("games: %d total (%d cross-faction, %d mirror)" % [cross_games + mirror_games, cross_games, mirror_games])
 	print("")
 	print("Overall cross-faction results (mirror matches excluded):")
-	for faction in FACTIONS:
+	for faction in Fixture.FACTIONS:
 		var row: Dictionary = report.overall[faction]
 		print("  %-8s %3dW-%3dL  %6s  avg rounds %.1f  timeouts %d" % [
 			faction, row.wins, row.losses, _pct(row.wins, row.games),
@@ -703,12 +627,12 @@ func _print_report(report: Dictionary, seeds: int, base_seed: int, deck_mode: St
 	print("")
 	print("Matchup matrix (row wins over column, ordered pairs):")
 	var header: Array = []
-	for faction in FACTIONS:
+	for faction in Fixture.FACTIONS:
 		header.append("%8s" % faction)
 	print("            " + "  ".join(PackedStringArray(header)))
-	for a in FACTIONS:
+	for a in Fixture.FACTIONS:
 		var cells: Array = []
-		for b in FACTIONS:
+		for b in Fixture.FACTIONS:
 			var cell = report.matrix[a].get(b, null)
 			if cell == null or int(cell.games) == 0:
 				cells.append("%8s" % "-")
@@ -718,7 +642,7 @@ func _print_report(report: Dictionary, seeds: int, base_seed: int, deck_mode: St
 	if deck_mode == "fixed":
 		print("")
 		print("Fixed decks (illustrative only):")
-		for faction in FACTIONS:
+		for faction in Fixture.FACTIONS:
 			var deck: Dictionary = FIXED_DECKS[faction]
 			var monster_names: Array = []
 			for card_id in deck.monsters:
@@ -804,7 +728,7 @@ func _print_p2w_report(report: Dictionary, seeds: int, base_seed: int, baseline:
 	if not baseline.is_empty():
 		print("")
 		print("Mono-field baseline (%s decks, same seeds, cross-faction only):" % str(report.opponents))
-		for faction in FACTIONS:
+		for faction in Fixture.FACTIONS:
 			var base_row: Dictionary = baseline.overall[faction]
 			print("  %-8s %3dW-%3dL %6s" % [
 				faction, base_row.wins, base_row.losses, _pct(base_row.wins, base_row.games),

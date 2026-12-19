@@ -63,8 +63,7 @@ func _ready() -> void:
 
 func _clear() -> void:
 	body.add_theme_constant_override("separation", 18)
-	if _detail_popup != null and is_instance_valid(_detail_popup):
-		_detail_popup.queue_free()
+	CardDetailPopup.dismiss(_detail_popup)
 	_detail_popup = null
 	if title_backdrop != null:
 		title_backdrop.hide()
@@ -338,11 +337,7 @@ func _add_draft_card(row: HBoxContainer, card: Dictionary, action: Callable, ind
 
 
 func _show_card_detail(card: Dictionary) -> void:
-	if card.is_empty():
-		return
-	if _detail_popup != null and is_instance_valid(_detail_popup):
-		_detail_popup.queue_free()
-	_detail_popup = CardDetailPopup.open(self, card)
+	_detail_popup = CardDetailPopup.replace(_detail_popup, self, card)
 
 
 func _draft_hover(view: Control, angle: float, entering: bool) -> void:

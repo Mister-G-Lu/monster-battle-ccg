@@ -21,12 +21,11 @@ extends SceneTree
 
 const ContentLoader = preload("res://scripts/core/content_loader.gd")
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
+const Fixture = preload("res://tests/support.gd")
 
-const FACTIONS := ["war", "fortune", "balance", "nature", "chaos"]
 const MAX_STEPS := 80
 const THRESHOLDS := [4, 5, 6, 7]
 const BUCKET_KEYS := ["1", "2", "3", "4", "5", "6-7", "8+"]
-const NEUTRAL_CONSUMES := ["40003", "40012"]  # Potion, Dragon'S Tear
 
 const TEST_BOSSES := {
 	"war": {"id": "990001", "base": "110031", "name": "Test Warlord", "powers": [["melee", 5], ["trample", 1], ["breaker", 1]]},
@@ -52,13 +51,13 @@ func _initialize() -> void:
 		quit(1)
 		return
 	cards = loaded.cards
-	_build_pools()
+	pools = Fixture.build_pools(cards)
 	_inject_test_bosses()
-	var seeds := maxi(1, int(_arg("seeds", "25")))
+	var seeds := maxi(1, int(Fixture.arg("seeds", "25")))
 	var cheap := _cheap_decks()
 
 	print("=== CHEAP FACTION DECKS (10 cheapest distinct monsters, cheapest gear) ===")
-	for faction in FACTIONS:
+	for faction in Fixture.FACTIONS:
 		var deck: Dictionary = cheap[faction]
 		var monster_cost := 0
 		for id in deck.monsters:
@@ -73,20 +72,20 @@ func _initialize() -> void:
 		])
 
 	var cheap_total := _fresh()
-	for fi in range(FACTIONS.size()):
-		for oi in range(FACTIONS.size()):
+	for fi in range(Fixture.FACTIONS.size()):
+		for oi in range(Fixture.FACTIONS.size()):
 			for s in range(seeds):
 				var game_seed: int = 400000 + fi * 10007 + oi * 1009 + s * 37
-				var opp_deck: Dictionary = _random_deck(FACTIONS[oi], game_seed, fi * 1000 + oi * 50 + s)
-				_play(cheap[FACTIONS[fi]], opp_deck, game_seed, cheap_total)
+				var opp_deck: Dictionary = Fixture.random_deck(pools, Fixture.FACTIONS[oi], game_seed, fi * 1000 + oi * 50 + s)
+				_play(cheap[Fixture.FACTIONS[fi]], opp_deck, game_seed, cheap_total)
 
 	var random_total := _fresh()
-	for fi in range(FACTIONS.size()):
-		for oi in range(FACTIONS.size()):
+	for fi in range(Fixture.FACTIONS.size()):
+		for oi in range(Fixture.FACTIONS.size()):
 			for s in range(seeds):
 				var game_seed: int = 600000 + fi * 10007 + oi * 1009 + s * 37
-				var own_deck: Dictionary = _random_deck(FACTIONS[fi], game_seed, fi * 500 + oi * 50 + s)
-				var opp_deck: Dictionary = _random_deck(FACTIONS[oi], game_seed + 7919, fi * 500 + oi * 50 + s + 1)
+				var own_deck: Dictionary = Fixture.random_deck(pools, Fixture.FACTIONS[fi], game_seed, fi * 500 + oi * 50 + s)
+				var opp_deck: Dictionary = Fixture.random_deck(pools, Fixture.FACTIONS[oi], game_seed + 7919, fi * 500 + oi * 50 + s + 1)
 				_play(own_deck, opp_deck, game_seed, random_total)
 
 	print("")
@@ -112,42 +111,9 @@ func _initialize() -> void:
 	quit(0)
 
 
-func _arg(key: String, fallback: String) -> String:
-	var raw: Array = OS.get_cmdline_user_args()
-	for i in range(raw.size() - 1):
-		if str(raw[i]) == "--" + key:
-			return str(raw[i + 1])
-	return fallback
-
-
-func _has_kind(card: Dictionary, faction: String) -> bool:
-	for kind in card.get("kind_list", []):
-		if str(kind) == faction:
-			return true
-	return false
-
-
-func _build_pools() -> void:
-	for faction in FACTIONS:
-		pools[faction] = {"monsters": [], "equips": [], "armors": []}
-	for card in cards.values():
-		if str(card.get("pool", "")) != "player":
-			continue
-		var card_type := str(card.get("type", ""))
-		for faction in FACTIONS:
-			if not _has_kind(card, faction):
-				continue
-			match card_type:
-				"monster":
-					pools[faction].monsters.append(str(card.id))
-				"equip":
-					pools[faction].equips.append(str(card.id))
-				"armor":
-					pools[faction].armors.append(str(card.id))
-
 
 func _inject_test_bosses() -> void:
-	for faction in FACTIONS:
+	for faction in Fixture.FACTIONS:
 		var spec: Dictionary = TEST_BOSSES[faction]
 		var template: Dictionary = cards[str(spec.base)].duplicate(true)
 		var powers: Array = []
@@ -167,7 +133,7 @@ func _inject_test_bosses() -> void:
 
 func _cheap_decks() -> Dictionary:
 	var out: Dictionary = {}
-	for faction in FACTIONS:
+	for faction in Fixture.FACTIONS:
 		var pool: Dictionary = pools[faction]
 		var monsters: Array = pool.monsters.duplicate()
 		monsters.sort_custom(func(a, b): return _cheaper(a, b))
@@ -177,7 +143,7 @@ func _cheap_decks() -> Dictionary:
 		armors.sort_custom(func(a, b): return _cheaper(a, b))
 		out[faction] = {
 			"monsters": monsters.slice(0, 10),
-			"items": equips.slice(0, 3) + armors.slice(0, 2) + NEUTRAL_CONSUMES,
+			"items": equips.slice(0, 3) + armors.slice(0, 2) + Fixture.NEUTRAL_CONSUMES,
 		}
 	return out
 
@@ -188,30 +154,6 @@ func _cheaper(a: String, b: String) -> bool:
 	if cost_a != cost_b:
 		return cost_a < cost_b
 	return a < b
-
-
-func _random_deck(faction: String, seed_value: int, salt: int) -> Dictionary:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value * 31 + salt * 131 + FACTIONS.find(faction) * 17 + 1
-	var pool: Dictionary = pools[faction]
-	var monsters: Array = []
-	var items: Array = []
-	_take_random(pool.monsters, 10, rng, monsters)
-	_take_random(pool.equips, 3, rng, items)
-	_take_random(pool.armors, 2, rng, items)
-	items.append_array(NEUTRAL_CONSUMES)
-	return {"monsters": monsters, "items": items}
-
-
-func _take_random(source: Array, count: int, rng: RandomNumberGenerator, out: Array) -> void:
-	var copy := source.duplicate()
-	for i in range(copy.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp = copy[i]
-		copy[i] = copy[j]
-		copy[j] = tmp
-	for i in range(mini(count, copy.size())):
-		out.append(copy[i])
 
 
 func _fresh() -> Dictionary:
@@ -364,13 +306,13 @@ func _saber_test(cheap: Dictionary, seeds: int) -> void:
 	for variant in ["no_saber", "saber_draw", "saber_opening"]:
 		var stats := _fresh()
 		var extra := _fresh_extra()
-		for oi in range(FACTIONS.size()):
+		for oi in range(Fixture.FACTIONS.size()):
 			for s in range(seeds):
 				var game_seed: int = 700000 + oi * 1009 + s * 37
 				var deck: Dictionary = cheap["nature"].duplicate(true)
 				if variant != "no_saber":
 					deck.monsters[deck.monsters.size() - 1] = "140131"
-				var opp_deck: Dictionary = _random_deck(FACTIONS[oi], game_seed, oi * 100 + s)
+				var opp_deck: Dictionary = Fixture.random_deck(pools, Fixture.FACTIONS[oi], game_seed, oi * 100 + s)
 				_play(deck, opp_deck, game_seed, stats, extra,
 					"" if variant == "no_saber" else "140131", variant == "saber_opening")
 		print("  %-14s games %3d win %5s played %3d/%3d median_first_round %2d" % [
@@ -380,18 +322,18 @@ func _saber_test(cheap: Dictionary, seeds: int) -> void:
 
 
 func _boss_cast_test(cheap: Dictionary, seeds: int) -> void:
-	for faction in FACTIONS:
+	for faction in Fixture.FACTIONS:
 		var boss_id := str(TEST_BOSSES[faction].id)
 		for cost in [5, 6, 7]:
 			cards[boss_id]["cost"] = cost
 			var stats := _fresh()
 			var extra := _fresh_extra()
-			for oi in range(FACTIONS.size()):
+			for oi in range(Fixture.FACTIONS.size()):
 				for s in range(seeds):
 					var game_seed: int = 800000 + oi * 1009 + s * 37
 					var deck: Dictionary = cheap[faction].duplicate(true)
 					deck.monsters[deck.monsters.size() - 1] = boss_id
-					var opp_deck: Dictionary = _random_deck(FACTIONS[oi], game_seed, oi * 100 + s)
+					var opp_deck: Dictionary = Fixture.random_deck(pools, Fixture.FACTIONS[oi], game_seed, oi * 100 + s)
 					_play(deck, opp_deck, game_seed, stats, extra, boss_id, true)
 			print("  %-8s c%d win %5s deployed %3d/%3d median_first_round %2d" % [
 				faction, cost, _pct(int(stats.wins), int(stats.games)),

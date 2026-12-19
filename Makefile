@@ -1,4 +1,4 @@
-.PHONY: verify static campaign-data lua-campaign web-ui godot-test godot-coverage
+.PHONY: verify static campaign-data lua-campaign web-ui godot-test godot-coverage godot-sanity godot-precommit hooks
 
 verify: static lua-campaign web-ui
 
@@ -28,7 +28,19 @@ web-ui:
 COVERAGE_BASE ?= aafcaaf
 
 godot-test:
-	godot --headless --path godot -s res://addons/gut/gut_cmdln.gd -gexit
+	python3 godot/tools/run_gut.py
+
+godot-sanity:
+	python3 godot/tools/check_duplication.py
+	python3 godot/tools/check_godot_sanity.py
+
+godot-precommit:
+	python3 godot/tools/check_duplication.py --staged
+	python3 godot/tools/check_godot_sanity.py
+
+hooks:
+	git config core.hooksPath .githooks
+	@echo "Git hooks enabled: pre-commit (duplicates + sanity) and pre-push (GUT + coverage)"
 
 godot-coverage: godot-test
 	python3 godot/tools/check_changed_coverage.py --base $(COVERAGE_BASE)

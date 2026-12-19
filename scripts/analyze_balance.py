@@ -16,6 +16,8 @@ import statistics
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from script_common import to_int
+
 ROOT = Path(__file__).resolve().parents[1]
 CARD_CSV = ROOT / "csv_data" / "all_card_config.csv"
 
@@ -56,14 +58,6 @@ UTILITY_WEIGHTS = {
     "thrash": 1.2,
 }
 
-
-def to_int(value: str | None, default: int = 0) -> int:
-    if value in (None, ""):
-        return default
-    try:
-        return int(float(value))
-    except ValueError:
-        return default
 
 
 def read_cards() -> list[dict]:

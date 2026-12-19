@@ -35,6 +35,8 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+from script_common import to_int
+
 ROOT = Path(__file__).resolve().parents[1]
 CARD_CSV = ROOT / "csv_data" / "all_card_config.csv"
 AUDIT_DOC = ROOT / "docs" / "BALANCE_AUDIT.md"
@@ -243,14 +245,6 @@ SIG1_STEP = {
 }
 SIG1_UNLOCK = {6: 3, 7: 3, 8: 2}  # first level at which the 2nd signature appears
 
-
-def to_int(value, default=0):
-    if value in (None, ""):
-        return default
-    try:
-        return int(float(value))
-    except ValueError:
-        return default
 
 
 def read_cards() -> tuple[list[dict], list[str]]:

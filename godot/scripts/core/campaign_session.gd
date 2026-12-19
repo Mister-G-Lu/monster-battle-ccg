@@ -1,6 +1,7 @@
 extends Node
 
 ## Owns the run between scenes. A saved encounter can be replayed after closing the game.
+const Model = preload("res://scripts/core/battle_model.gd")
 const CAMPAIGN_PATH := "res://data/campaign.json"
 const FACTIONS_PATH := "res://data/factions.json"
 ## Overridable so tests never touch the player's real campaign save.
@@ -148,18 +149,18 @@ func _make_draft_offers(faction_id: String) -> Array:
 	items.sort()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(run.get("seed", 0)) + int(run.get("node", 0)) * 7919 + _faction_index(faction_id) * 104729
-	_shuffle(monsters, rng)
-	_shuffle(items, rng)
+	Model.shuffle_in_place(monsters, rng)
+	Model.shuffle_in_place(items, rng)
 	var offers: Array = []
 	if not monsters.is_empty():
 		offers.append(monsters.pop_back())
 	if not items.is_empty():
 		offers.append(items.pop_back())
 	var rest: Array = monsters + items
-	_shuffle(rest, rng)
+	Model.shuffle_in_place(rest, rng)
 	while offers.size() < 3 and not rest.is_empty():
 		offers.append(rest.pop_back())
-	_shuffle(offers, rng)
+	Model.shuffle_in_place(offers, rng)
 	return offers
 
 
@@ -198,13 +199,6 @@ func current_act() -> Dictionary:
 func _id(value: Variant) -> String:
 	return str(int(value)) if value is float or value is int else str(value)
 
-
-func _shuffle(values: Array, rng: RandomNumberGenerator) -> void:
-	for i in range(values.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp = values[i]
-		values[i] = values[j]
-		values[j] = tmp
 
 
 func encounter(base: Dictionary) -> Dictionary:
@@ -253,7 +247,7 @@ func _enemy_deck(node: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 				if kind in pool.get("kinds", []):
 					choices.append(id)
 					break
-		_shuffle(choices, rng)
+		Model.shuffle_in_place(choices, rng)
 		if not choices.is_empty():
 			for i in range(int(pool.get("size", 9))):
 				monsters.append(choices[i % choices.size()])
@@ -265,7 +259,7 @@ func _enemy_deck(node: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 				and int(card.get("level", 1)) <= int(pool.get("itemMaxLevel", 999)) \
 				and int(card.get("cost", 0)) <= int(pool.get("itemMaxCost", 999)):
 				choices.append(id)
-		_shuffle(choices, rng)
+		Model.shuffle_in_place(choices, rng)
 		for i in range(mini(int(pool.get("itemCount", 6)), choices.size())):
 			items.append(choices[i])
 	return {"monsters": monsters, "items": items}

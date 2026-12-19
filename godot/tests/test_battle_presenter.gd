@@ -6,6 +6,7 @@ extends GutTest
 
 const Presenter = preload("res://scripts/ui/battle_presenter.gd")
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
+const Fixture = preload("res://tests/support.gd")
 const CardView = preload("res://scripts/ui/card_view.gd")
 const CrystalGem = preload("res://scripts/ui/crystal_gem.gd")
 const LaneSlot = preload("res://scripts/ui/lane_slot.gd")
@@ -36,56 +37,21 @@ func after_each() -> void:
 
 # ------------------------------------------------------------------ helpers
 
-func _def(
-	id: String,
-	display_name: String,
-	card_type: String,
-	cost: int,
-	hp: int,
-	powers: Array,
-	kind: int = 64
-) -> Dictionary:
-	var power_list: Array = []
-	for power in powers:
-		power_list.append(
-			{
-				"name": str(power.get("name", "")),
-				"value": int(power.get("value", 0)),
-				"target_type": str(power.get("target_type", "")),
-				"type": "passive",
-			}
-		)
-	return {
-		"id": id,
-		"name": display_name,
-		"type": card_type,
-		"quality": "normal",
-		"kind": kind,
-		"kind_list": [],
-		"level": 1,
-		"cost": cost,
-		"hp": hp,
-		"score": 10,
-		"art_key": id,
-		"tint": "#75839a",
-		"description": display_name,
-		"power_list": power_list,
-	}
 
 
 func _engine_cards() -> Dictionary:
 	return {
-		"grunt": _def("grunt", "Grunt", "monster", 1, 2, [{"name": "melee", "value": 1}]),
-		"tank": _def("tank", "Tank", "monster", 2, 6, [{"name": "melee", "value": 1}]),
-		"brute": _def("brute", "Brute", "monster", 1, 4, [{"name": "melee", "value": 2}]),
-		"fragile": _def("fragile", "Fragile", "monster", 1, 1, []),
-		"bolt": _def(
+		"grunt": Fixture.card_def("grunt", "Grunt", "monster", 1, 2, [{"name": "melee", "value": 1}]),
+		"tank": Fixture.card_def("tank", "Tank", "monster", 2, 6, [{"name": "melee", "value": 1}]),
+		"brute": Fixture.card_def("brute", "Brute", "monster", 1, 4, [{"name": "melee", "value": 2}]),
+		"fragile": Fixture.card_def("fragile", "Fragile", "monster", 1, 1, []),
+		"bolt": Fixture.card_def(
 			"bolt", "Bolt", "consume", 0, 0, [{"name": "damage", "value": 5, "target_type": "enemy"}]
 		),
-		"storm": _def(
+		"storm": Fixture.card_def(
 			"storm", "Storm", "consume", 0, 0, [{"name": "damage_all", "value": 1, "target_type": "enemy"}]
 		),
-		"recall": _def(
+		"recall": Fixture.card_def(
 			"recall", "Recall", "consume", 0, 0, [{"name": "unsummon", "value": 1, "target_type": "all"}]
 		),
 	}

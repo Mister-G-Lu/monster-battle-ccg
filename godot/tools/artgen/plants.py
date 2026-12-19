@@ -3,16 +3,14 @@ from __future__ import annotations
 
 import math
 
-from .common import CREAM, GOLD, INK, LEATHER, darken, lighten, mix
+from .common import CREAM, GOLD, INK, LEATHER, body_colors, darken, lighten, mix
 from .scaled import eye
 
 
 def draw_plant(g, rng, pal, opts=None):
     o = opts or {}
     kind = o.get("kind", "mushroom")
-    body = o.get("body", pal["body"])
-    accent = o.get("accent", pal["accent"])
-    light = lighten(body, 0.32)
+    body, accent, light = body_colors(o, pal, 0.32)
     g.ell(0, 46, 76, 66, lighten(accent, 0.3), op=0.14)
 
     if kind == "cactus":

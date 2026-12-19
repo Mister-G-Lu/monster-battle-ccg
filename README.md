@@ -11,6 +11,10 @@ These launchers keep Godot settings and logs in the ignored `godot/.userdata/` f
 
 In battle, open **Settings** to change battle speed and turn sound effects on or off. Training battles end with a **Rematch** button, and a lost campaign encounter can be retried from the route map. Each card, unit and equipment tab shows its faction colour around the whole border (war red, nature green, balance purple, chaos gold, fortune blue, neutral silver), and the battle backdrop is an illustrated forest clearing. Every card has an original generated SVG illustration in `godot/art/cards/`; the free-asset sourcing and licence plan is in [`godot/docs/ART_ASSET_PLAN.md`](godot/docs/ART_ASSET_PLAN.md).
 
+## Avoid duplicate code
+
+The shared-helper table, reuse rules, and local Git hooks are described in [`godot/README.md`](godot/README.md#reuse-before-you-write). Run `make hooks` once per clone to enable the pre-commit and pre-push checks.
+
 ## Archived Lua files
 
 Lua source and Lua tests are grouped under [`archive/legacy_lua/`](archive/legacy_lua/). The Godot client uses its own GDScript implementation and JSON card data.

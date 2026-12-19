@@ -1,16 +1,14 @@
 """Fish, shark and squid drawings."""
 from __future__ import annotations
 
-from .common import CREAM, GOLD, INK, STEEL, darken, lighten, mix
+from .common import CREAM, GOLD, INK, STEEL, body_colors, darken, lighten, mix
 from .scaled import eye
 
 
 def draw_fish(g, rng, pal, opts=None):
     o = opts or {}
     kind = o.get("kind", "fish")
-    body = o.get("body", pal["body"])
-    accent = o.get("accent", pal["accent"])
-    light = lighten(body, 0.34)
+    body, accent, light = body_colors(o, pal, 0.34)
     belly = mix(light, CREAM, 0.5)
     g.ell(0, 20, 82, 60, lighten(accent, 0.3), op=0.12)
 

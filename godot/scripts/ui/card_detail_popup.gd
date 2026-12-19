@@ -61,7 +61,7 @@ func build_details(
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_content.add_child(title)
 	var subtitle_parts: Array[String] = [
-		_type_name(str(card.get("type", "monster"))),
+		UIFactory.card_type_name(str(card.get("type", "monster"))),
 		UIFactory.faction_name(card),
 		str(card.get("quality", "normal")).capitalize(),
 	]
@@ -103,12 +103,8 @@ func build_details(
 			_add_keyword_row(power, _keyword_rows, card_type, has_item, false, lone_crystal)
 	if not statuses.is_empty():
 		_content.add_child(UIFactory.label("STATUSES", 11, MUTED, true, HORIZONTAL_ALIGNMENT_LEFT))
-		for name in statuses:
-			var value := 0
-			var entry = statuses[name]
-			if entry is Dictionary and str(name) in KeywordSymbols.VALUE_STATUSES:
-				value = int(entry.get("value", 0))
-			_add_keyword_row({"name": str(name), "value": value}, _status_rows, card_type, has_item, true)
+		for row in KeywordSymbols.status_items(statuses):
+			_add_keyword_row(row, _status_rows, card_type, has_item, true)
 	var close := Button.new()
 	close.text = "Close"
 	close.focus_mode = Control.FOCUS_NONE
@@ -143,6 +139,30 @@ static func open(
 	parent.add_child(popup)
 	popup.show_details(card, item, statuses, unit_state)
 	return popup
+
+
+## Free an existing detail popup if it is still alive.
+static func dismiss(existing: PopupPanel) -> void:
+	if existing != null and is_instance_valid(existing):
+		existing.queue_free()
+
+
+## Free the old popup, if any, and open a new detail popup under parent.
+## Empty cards are ignored, leaving a live popup open.
+static func replace(
+	existing: PopupPanel,
+	parent: Node,
+	card: Dictionary,
+	item: Dictionary = {},
+	statuses: Dictionary = {},
+	unit_state: Dictionary = {}
+) -> PopupPanel:
+	if card.is_empty():
+		if existing != null and is_instance_valid(existing):
+			return existing
+		return null
+	dismiss(existing)
+	return open(parent, card, item, statuses, unit_state)
 
 
 func _add_keyword_row(
@@ -185,11 +205,3 @@ func _clear() -> void:
 		_content.remove_child(child)
 		child.free()
 
-
-func _type_name(card_type: String) -> String:
-	match card_type:
-		"monster": return "Creature"
-		"equip": return "Weapon"
-		"armor": return "Armor"
-		"consume": return "Spell"
-	return card_type.capitalize()

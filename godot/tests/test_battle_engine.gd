@@ -25,132 +25,97 @@ func before_each() -> void:
 ## Minimal card pool covering the mechanics the engine implements.
 func _mini_cards() -> Dictionary:
 	return {
-		"brute": _def("brute", "Brute", "monster", 1, 4, [{"name": "melee", "value": 2}], 2),
-		"archer": _def("archer", "Archer", "monster", 1, 3, [{"name": "ranged", "value": 2}], 4),
-		"wizard": _def("wizard", "Wizard", "monster", 1, 3, [{"name": "magic", "value": 2}], 8),
-		"mirror": _def(
+		"brute": Fixture.card_def("brute", "Brute", "monster", 1, 4, [{"name": "melee", "value": 2}], 2),
+		"archer": Fixture.card_def("archer", "Archer", "monster", 1, 3, [{"name": "ranged", "value": 2}], 4),
+		"wizard": Fixture.card_def("wizard", "Wizard", "monster", 1, 3, [{"name": "magic", "value": 2}], 8),
+		"mirror": Fixture.card_def(
 			"mirror", "Mirror", "monster", 1, 4,
 			[{"name": "magic", "value": 1}, {"name": "reflect", "value": 1}], 8
 		),
-		"mirror2": _def(
+		"mirror2": Fixture.card_def(
 			"mirror2", "Mirror II", "monster", 2, 5,
 			[{"name": "magic", "value": 1}, {"name": "reflect", "value": 2}], 8
 		),
-		"wizard3": _def(
+		"wizard3": Fixture.card_def(
 			"wizard3", "Wizard III", "monster", 2, 4,
 			[{"name": "magic", "value": 3}, {"name": "mshield", "value": 1}], 8
 		),
-		"tank": _def("tank", "Tank", "monster", 2, 6, [{"name": "melee", "value": 1}], 2),
-		"spiker": _def(
+		"tank": Fixture.card_def("tank", "Tank", "monster", 2, 6, [{"name": "melee", "value": 1}], 2),
+		"spiker": Fixture.card_def(
 			"spiker", "Spiker", "monster", 1, 3,
 			[{"name": "melee", "value": 1}, {"name": "thorns", "value": 2}], 16
 		),
-		"brawler": _def(
+		"brawler": Fixture.card_def(
 			"brawler", "Brawler", "monster", 1, 4,
 			[{"name": "melee", "value": 2}, {"name": "counter", "value": 2}], 2
 		),
-		"guarded": _def(
+		"guarded": Fixture.card_def(
 			"guarded", "Guarded", "monster", 1, 3,
 			[{"name": "melee", "value": 1}, {"name": "immunity", "value": 1}], 2
 		),
-		"brute2": _def("brute2", "Brute II", "monster", 1, 4, [{"name": "melee", "value": 3}], 64),
-		"tank2": _def("tank2", "Tank II", "monster", 1, 5, [{"name": "melee", "value": 1}], 64),
-		"lancer": _def(
+		"brute2": Fixture.card_def("brute2", "Brute II", "monster", 1, 4, [{"name": "melee", "value": 3}], 64),
+		"tank2": Fixture.card_def("tank2", "Tank II", "monster", 1, 5, [{"name": "melee", "value": 1}], 64),
+		"lancer": Fixture.card_def(
 			"lancer", "Lancer", "monster", 2, 4,
 			[{"name": "melee", "value": 2}, {"name": "reach", "value": 1}, {"name": "thrash", "value": 1}], 2
 		),
-		"bulwark": _def(
+		"bulwark": Fixture.card_def(
 			"bulwark", "Bulwark", "monster", 2, 5,
 			[{"name": "melee", "value": 1}, {"name": "aggro", "value": 1}], 2
 		),
-		"warden": _def(
+		"warden": Fixture.card_def(
 			"warden", "Warden", "monster", 1, 4,
 			[{"name": "melee", "value": 1}, {"name": "shield", "value": 1}], 4
 		),
-		"phoenix": _def(
+		"phoenix": Fixture.card_def(
 			"phoenix", "Phoenix", "monster", 2, 2,
 			[{"name": "melee", "value": 2}, {"name": "regenerate", "value": 1}], 5
 		),
-		"leech": _def(
+		"leech": Fixture.card_def(
 			"leech", "Leech", "monster", 1, 3,
 			[{"name": "melee", "value": 2}, {"name": "drain_crystal", "value": 1}], 5
 		),
-		"plaguebearer": _def(
+		"plaguebearer": Fixture.card_def(
 			"plaguebearer", "Plaguebearer", "monster", 1, 3,
 			[{"name": "melee", "value": 1}, {"name": "disease", "value": 1}], 5
 		),
-		"banner": _def(
+		"banner": Fixture.card_def(
 			"banner", "War Banner", "monster", 1, 2, [{"name": "rally", "value": 1}], 2
 		),
-		"drummer": _def(
+		"drummer": Fixture.card_def(
 			"drummer", "Drummer", "monster", 1, 2, [{"name": "demoralize", "value": 1}], 5
 		),
-		"sword": _def("sword", "Sword", "equip", 1, 0, [{"name": "melee", "value": 1}], 2),
-		"coat": _def("coat", "Coat", "armor", 1, 2, [{"name": "rally", "value": 1}], 64),
-		"bolt": _def(
+		"sword": Fixture.card_def("sword", "Sword", "equip", 1, 0, [{"name": "melee", "value": 1}], 2),
+		"coat": Fixture.card_def("coat", "Coat", "armor", 1, 2, [{"name": "rally", "value": 1}], 64),
+		"bolt": Fixture.card_def(
 			"bolt", "Bolt", "consume", 1, 0, [{"name": "damage", "value": 2, "target_type": "enemy"}]
 		),
-		"storm": _def(
+		"storm": Fixture.card_def(
 			"storm", "Storm", "consume", 2, 0,
 			[{"name": "damage_all", "value": 1, "target_type": "enemy"}]
 		),
-		"potion": _def(
+		"potion": Fixture.card_def(
 			"potion", "Potion", "consume", 1, 0, [{"name": "heal", "value": 2, "target_type": "own"}]
 		),
-		"tear": _def("tear", "Tear", "consume", 1, 0, [{"name": "crystal", "value": 2}]),
-		"hex": _def(
+		"tear": Fixture.card_def("tear", "Tear", "consume", 1, 0, [{"name": "crystal", "value": 2}]),
+		"hex": Fixture.card_def(
 			"hex", "Hex", "consume", 1, 0, [{"name": "entangle", "value": 1, "target_type": "enemy"}]
 		),
-		"swap_rod": _def(
+		"swap_rod": Fixture.card_def(
 			"swap_rod", "Swap Rod", "consume", 1, 0, [{"name": "swap", "value": 1, "target_type": "enemy"}]
 		),
-		"recall": _def(
+		"recall": Fixture.card_def(
 			"recall", "Recall", "consume", 1, 0, [{"name": "unsummon", "value": 1, "target_type": "all"}]
 		),
-		"shatter": _def(
+		"shatter": Fixture.card_def(
 			"shatter", "Shatter", "consume", 1, 0, [{"name": "destroy", "value": 1, "target_type": "enemy"}]
 		),
-		"fragile": _def("fragile", "Fragile", "monster", 1, 1, [], 64),
-		"tok_whelp": _def("tok_whelp", "Whelp", "monster", 1, 2, [{"name": "melee", "value": 1}], 4),
-		"tok_sapling": _def("tok_sapling", "Sapling", "monster", 1, 1, [{"name": "melee", "value": 1}], 4),
+		"fragile": Fixture.card_def("fragile", "Fragile", "monster", 1, 1, [], 64),
+		"tok_whelp": Fixture.card_def("tok_whelp", "Whelp", "monster", 1, 2, [{"name": "melee", "value": 1}], 4),
+		"tok_sapling": Fixture.card_def("tok_sapling", "Sapling", "monster", 1, 1, [{"name": "melee", "value": 1}], 4),
 	}
 
 
-func _def(
-	id: String,
-	display_name: String,
-	card_type: String,
-	cost: int,
-	hp: int,
-	powers: Array,
-	kind: int = 64
-) -> Dictionary:
-	var power_list: Array = []
-	for power in powers:
-		power_list.append(
-			{
-				"name": str(power.get("name", "")),
-				"value": int(power.get("value", 0)),
-				"target_type": str(power.get("target_type", "")),
-				"type": "passive",
-			}
-		)
-	return {
-		"id": id,
-		"name": display_name,
-		"type": card_type,
-		"quality": "normal",
-		"kind": kind,
-		"kind_list": [],
-		"level": 1,
-		"cost": cost,
-		"hp": hp,
-		"score": 10,
-		"art_key": id,
-		"tint": "#75839a",
-		"description": display_name,
-		"power_list": power_list,
-	}
 
 
 func _mini_setup(power: Dictionary = {}) -> Dictionary:
@@ -1298,7 +1263,7 @@ func _scripted_play(engine) -> Array:
 func test_slot_power_merging_and_attack_type_priority() -> void:
 	var slot = Model.Slot.new()
 	slot.pos = 0
-	var monster: Dictionary = _def("m", "M", "monster", 1, 3, [
+	var monster: Dictionary = Fixture.card_def("m", "M", "monster", 1, 3, [
 		{"name": "melee", "value": 2}, {"name": "magic", "value": 1}
 	])
 	slot.monster = monster
@@ -1318,8 +1283,8 @@ func test_slot_power_merging_and_attack_type_priority() -> void:
 func test_actor_totals_and_compaction() -> void:
 	var actor = Model.Actor.new()
 	actor.user_id = "t"
-	var monster_a: Dictionary = _def("a", "A", "monster", 1, 3, [{"name": "melee", "value": 1}])
-	var item_b: Dictionary = _def("b", "B", "armor", 1, 2, [])
+	var monster_a: Dictionary = Fixture.card_def("a", "A", "monster", 1, 3, [{"name": "melee", "value": 1}])
+	var item_b: Dictionary = Fixture.card_def("b", "B", "armor", 1, 2, [])
 	actor.monster_card = [monster_a.duplicate(true)]
 	actor.item_card = [item_b.duplicate(true)]
 	actor.set_hand_card(0, monster_a.duplicate(true))

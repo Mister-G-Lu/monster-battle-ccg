@@ -8,25 +8,17 @@ const Main = preload("res://scripts/main.gd")
 const CampaignMenu = preload("res://scripts/ui/campaign_menu.gd")
 const CardView = preload("res://scripts/ui/card_view.gd")
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
+const CampaignFixture = preload("res://tests/campaign_support.gd")
 
-var _saved_run: Dictionary = {}
-var _saved_battle_active := false
-var _saved_return_to_route := false
-var _saved_save_error := ""
+var _saved_campaign: Dictionary = {}
 
 
 func before_each() -> void:
-	_saved_run = CampaignSession.run.duplicate(true)
-	_saved_battle_active = CampaignSession.battle_active
-	_saved_return_to_route = CampaignSession.return_to_route
-	_saved_save_error = CampaignSession.save_error
+	_saved_campaign = CampaignFixture.snapshot()
 
 
 func after_each() -> void:
-	CampaignSession.run = _saved_run
-	CampaignSession.battle_active = _saved_battle_active
-	CampaignSession.return_to_route = _saved_return_to_route
-	CampaignSession.save_error = _saved_save_error
+	CampaignFixture.restore(_saved_campaign)
 	UIFactory._dark_theme = null
 
 

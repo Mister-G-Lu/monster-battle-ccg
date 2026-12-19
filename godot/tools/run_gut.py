@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Run the headless GUT suite with the local or PATH Godot binary.
+
+Set GODOT_BIN to override the binary. Returns the GUT exit code (1 when no
+Godot binary is found).
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+GODOT_DIR = ROOT / "godot"
+
+
+def find_godot():
+    env_bin = os.environ.get("GODOT_BIN", "").strip()
+    candidates = []
+    if env_bin:
+        candidates.append(Path(env_bin))
+    tools = GODOT_DIR / "tools"
+    if tools.is_dir():
+        candidates.extend(sorted(tools.glob("Godot*_console.exe")))
+        candidates.extend(sorted(tools.glob("Godot*.exe")))
+    for name in ("godot", "godot4"):
+        found = shutil.which(name)
+        if found:
+            candidates.append(Path(found))
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+def main():
+    binary = find_godot()
+    if binary is None:
+        print("No Godot binary found. Set GODOT_BIN or put godot on PATH.", file=sys.stderr)
+        return 1
+    env = os.environ.copy()
+    userdata = GODOT_DIR / ".userdata"
+    for key, subdir in (
+        ("APPDATA", "roaming"),
+        ("LOCALAPPDATA", "local"),
+        ("TEMP", "temp"),
+        ("TMP", "temp"),
+    ):
+        target = userdata / subdir
+        target.mkdir(parents=True, exist_ok=True)
+        env[key] = str(target)
+    command = [
+        binary, "--headless", "--path", str(GODOT_DIR),
+        "-s", "res://addons/gut/gut_cmdln.gd", "-gexit",
+    ]
+    print("Running GUT:", " ".join(command), flush=True)
+    result = subprocess.run(command, cwd=GODOT_DIR, env=env)
+    return result.returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main())
