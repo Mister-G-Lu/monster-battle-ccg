@@ -11,6 +11,9 @@ extends SceneTree
 ## Dragon'S Tear). It is the primary faction-balance sample.
 ## `--deck-mode fixed` uses one hand-picked example deck per faction; treat those
 ## numbers as decklist examples, not as a faction balance estimate.
+## `--deck-mode p2w` runs the Mr. Pay to Win two-faction legendary decks against
+## the mono field (`--p2w-deck all|all_legendary|legendary_core|war_fortune`,
+## `--opponents random|fixed`, `--baseline 0` to skip the mono baseline).
 ##
 ## Mono decks use faction-specific gear only (neutral all-kind gear is excluded).
 ## Each ordered faction pair plays `seeds` games with the first faction on the
@@ -25,6 +28,7 @@ const FACTIONS := ["war", "fortune", "balance", "nature", "chaos"]
 const MAX_STEPS := 80
 const DECK_MONSTERS := 10
 const DECK_ITEMS := 7
+const DECK_LIMIT := 2
 const NEUTRAL_CONSUMES := ["40003", "40012"]  # Potion, Dragon'S Tear
 
 ## One fixed, representative mono-faction deck per faction (10 monsters, 7
@@ -73,6 +77,49 @@ const FIXED_DECKS := {
 	},
 }
 
+## Mr. Pay to Win: two-faction decks built from legendary (epic) cards.
+## Balance + War are the top two mono factions in the random baseline; War +
+## Fortune is the weapon-synergy pairing. `all_legendary` uses only epic cards
+## (up to 2 copies, the deck limit); `legendary_core` uses every unique epic
+## monster from Balance + War plus four strong non-epic monsters.
+const P2W_ITEMS := ["33030", "31029", "31030", "23026", "21026", "40013", "40014"]
+const P2W_WAR_FORTUNE_ITEMS := ["31029", "31030", "32030", "21026", "22026", "40013", "40014"]
+const P2W_DECKS := {
+	"all_legendary": {
+		"label": "All-legendary Balance + War",
+		"factions": ["balance", "war"],
+		"all_legendary": true,
+		"monsters": [
+			"130151", "130151", "130141", "130141", "130091",
+			"110111", "110111", "110141", "110141", "110091",
+		],
+		"items": P2W_ITEMS,
+		"notes": "Balance + War are the top two mono factions in the random baseline. Uses up to 2 copies per card (deck limit 2) because each faction has only 3 legendary monsters. Hand-built, not optimized; Balance magic monsters cannot use weapon attack, so only Rock Monster uses Balance Molten Crossbow's attack.",
+	},
+	"legendary_core": {
+		"label": "Unique legendary core + strong fillers (Balance + War)",
+		"factions": ["balance", "war"],
+		"all_legendary": false,
+		"monsters": [
+			"130151", "130141", "130091", "110111", "110141", "110091",
+			"130011", "130031", "110011", "110051",
+		],
+		"items": P2W_ITEMS,
+		"notes": "One copy of every unique legendary monster from Balance + War, plus four strong non-epic Balance/War monsters. Hand-built, not optimized.",
+	},
+	"war_fortune": {
+		"label": "All-legendary War + Fortune weapons",
+		"factions": ["war", "fortune"],
+		"all_legendary": true,
+		"monsters": [
+			"110111", "110111", "110141", "110141", "110091",
+			"120151", "120151", "120141", "120141", "120091",
+		],
+		"items": P2W_WAR_FORTUNE_ITEMS,
+		"notes": "All-legendary War + Fortune weapon deck: low-attack legendary monsters carry the legendary weapons. Uses up to 2 copies per card (deck limit 2). Hand-built, not optimized.",
+	},
+}
+
 var cards: Dictionary = {}
 var pools: Dictionary = {}
 var args: Dictionary = {}
@@ -96,8 +143,32 @@ func _initialize() -> void:
 	var base_seed := int(args.get("base-seed", "20261218"))
 	var deck_mode := str(args.get("deck-mode", "fixed"))
 	var mirror := str(args.get("mirror", "1")) != "0"
+	if deck_mode == "p2w":
+		var p2w_key := str(args.get("p2w-deck", "all"))
+		var opponents := str(args.get("opponents", "random"))
+		if p2w_key != "all" and not P2W_DECKS.has(p2w_key):
+			printerr("Unknown --p2w-deck '%s' (use all, all_legendary, legendary_core, or war_fortune)" % p2w_key)
+			quit(2)
+			return
+		if opponents != "random" and opponents != "fixed":
+			printerr("Unknown --opponents '%s' (use random or fixed)" % opponents)
+			quit(2)
+			return
+		_validate_fixed_decks()
+		_validate_p2w_decks()
+		if not errors.is_empty():
+			_report_errors()
+			quit(1)
+			return
+		var baseline_report: Dictionary = {}
+		if str(args.get("baseline", "1")) != "0":
+			baseline_report = _run(seeds, base_seed, opponents, false)
+		var p2w_report := _run_p2w(seeds, base_seed, p2w_key, opponents)
+		_print_p2w_report(p2w_report, seeds, base_seed, baseline_report)
+		quit(0 if errors.is_empty() else 1)
+		return
 	if deck_mode != "fixed" and deck_mode != "random":
-		printerr("Unknown --deck-mode '%s' (use fixed or random)" % deck_mode)
+		printerr("Unknown --deck-mode '%s' (use fixed, random, or p2w)" % deck_mode)
 		quit(2)
 		return
 	_validate_fixed_decks()
@@ -162,31 +233,70 @@ func _build_pools() -> void:
 
 func _validate_fixed_decks() -> void:
 	for faction in FACTIONS:
-		var deck: Dictionary = FIXED_DECKS[faction]
-		var monsters: Array = deck.monsters
-		var items: Array = deck.items
-		if monsters.size() != DECK_MONSTERS:
-			errors.append("%s deck has %d monsters, expected %d" % [faction, monsters.size(), DECK_MONSTERS])
-		if items.size() != DECK_ITEMS:
-			errors.append("%s deck has %d items, expected %d" % [faction, items.size(), DECK_ITEMS])
-		for card_id in monsters:
-			var card: Dictionary = cards.get(str(card_id), {})
-			if card.is_empty():
-				errors.append("%s deck unknown monster %s" % [faction, str(card_id)])
-				continue
-			if str(card.get("type", "")) != "monster" or str(card.get("pool", "")) != "player":
-				errors.append("%s deck card %s is not a player monster" % [faction, str(card_id)])
-			if not _has_kind(card, faction):
-				errors.append("%s deck monster %s is not %s" % [faction, str(card_id), faction])
-		for card_id in items:
-			var card: Dictionary = cards.get(str(card_id), {})
-			if card.is_empty():
-				errors.append("%s deck unknown item %s" % [faction, str(card_id)])
-				continue
-			if str(card.get("type", "")) == "monster" or str(card.get("pool", "")) != "player":
-				errors.append("%s deck card %s is not a player item" % [faction, str(card_id)])
-			if str(card.get("type", "")) != "consume" and not _has_kind(card, faction):
-				errors.append("%s deck item %s does not attach to %s monsters" % [faction, str(card_id), faction])
+		_validate_deck(FIXED_DECKS[faction], faction, [faction], false)
+
+
+func _validate_p2w_decks() -> void:
+	for key in P2W_DECKS:
+		var deck: Dictionary = P2W_DECKS[key]
+		var factions: Array = deck.get("factions", [])
+		if factions.size() != 2:
+			errors.append("p2w %s must have exactly two factions" % key)
+		for faction in factions:
+			if not FACTIONS.has(str(faction)):
+				errors.append("p2w %s has unknown faction %s" % [key, str(faction)])
+		_validate_deck(deck, "p2w %s" % key, factions, bool(deck.get("all_legendary", false)))
+
+
+func _validate_deck(deck: Dictionary, label: String, factions: Array, all_legendary: bool) -> void:
+	var monsters: Array = deck.get("monsters", [])
+	var items: Array = deck.get("items", [])
+	if monsters.size() != DECK_MONSTERS:
+		errors.append("%s has %d monsters, expected %d" % [label, monsters.size(), DECK_MONSTERS])
+	if items.size() != DECK_ITEMS:
+		errors.append("%s has %d items, expected %d" % [label, items.size(), DECK_ITEMS])
+	var counts := {}
+	for card_id in monsters + items:
+		var id := str(card_id)
+		counts[id] = int(counts.get(id, 0)) + 1
+		if int(counts[id]) > DECK_LIMIT:
+			errors.append("%s has more than %d copies of %s" % [label, DECK_LIMIT, id])
+		var card: Dictionary = cards.get(id, {})
+		if card.is_empty():
+			errors.append("%s unknown card %s" % [label, id])
+			continue
+		if str(card.get("pool", "")) != "player":
+			errors.append("%s card %s is not in the player pool" % [label, id])
+		if all_legendary and str(card.get("quality", "")) != "epic":
+			errors.append("%s card %s is not legendary" % [label, id])
+	for card_id in monsters:
+		var id := str(card_id)
+		var card: Dictionary = cards.get(id, {})
+		if card.is_empty():
+			continue
+		if str(card.get("type", "")) != "monster":
+			errors.append("%s card %s is not a monster" % [label, id])
+		var in_faction := false
+		for faction in factions:
+			if _has_kind(card, str(faction)):
+				in_faction = true
+		if not in_faction:
+			errors.append("%s monster %s is outside its factions" % [label, id])
+	for card_id in items:
+		var id := str(card_id)
+		var card: Dictionary = cards.get(id, {})
+		if card.is_empty():
+			continue
+		var card_type := str(card.get("type", ""))
+		if card_type == "monster":
+			errors.append("%s card %s is not an item" % [label, id])
+		elif card_type != "consume":
+			var attachable := false
+			for faction in factions:
+				if _has_kind(card, str(faction)):
+					attachable = true
+			if not attachable:
+				errors.append("%s item %s does not attach to its factions" % [label, id])
 
 
 func _fresh_stats() -> Dictionary:
@@ -279,6 +389,74 @@ func _run(seeds: int, base_seed: int, deck_mode: String, mirror: bool) -> Dictio
 		"mirror": mirror_stats,
 		"cross_side": cross_side,
 	}
+
+
+func _fresh_p2w_stats() -> Dictionary:
+	return {
+		"games": 0, "wins": 0, "rounds": 0, "timeouts": 0, "timeout_wins": 0,
+		"own_games": 0, "own_wins": 0, "enemy_games": 0, "enemy_wins": 0,
+	}
+
+
+func _run_p2w(seeds: int, base_seed: int, p2w_key: String, opponents: String) -> Dictionary:
+	var keys: Array = P2W_DECKS.keys() if p2w_key == "all" else [p2w_key]
+	var reports: Array = []
+	var game_index := 0
+	for key in keys:
+		var deck: Dictionary = P2W_DECKS[key].duplicate(true)
+		var deck_index := P2W_DECKS.keys().find(key)
+		var rows: Array = []
+		var total := _fresh_p2w_stats()
+		for f_index in range(FACTIONS.size()):
+			var faction: String = FACTIONS[f_index]
+			var row := _fresh_p2w_stats()
+			row["faction"] = faction
+			for side in range(2):
+				for s in range(seeds):
+					var game_seed := base_seed + 50000 + deck_index * 10007 + f_index * 1009 + side * 503 + s * 37
+					var mono_deck: Dictionary = _deck_for(faction, opponents, game_seed, game_index)
+					game_index += 1
+					var result: Dictionary
+					var p2w_won := false
+					if side == 0:
+						result = _play_game("p2w", deck, faction, mono_deck, game_seed)
+						p2w_won = bool(result.ok) and str(result.winner) == "player"
+					else:
+						result = _play_game(faction, mono_deck, "p2w", deck, game_seed)
+						p2w_won = bool(result.ok) and str(result.winner) == "enemy"
+					if not bool(result.ok):
+						errors.append("P2W %s vs %s seed %d: %s" % [key, faction, game_seed, str(result.error)])
+						continue
+					var rounds := int(result.rounds)
+					var timed_out := bool(result.timeout)
+					row.games += 1
+					row.rounds += rounds
+					total.games += 1
+					total.rounds += rounds
+					if timed_out:
+						row.timeouts += 1
+						total.timeouts += 1
+						if p2w_won:
+							row.timeout_wins += 1
+							total.timeout_wins += 1
+					if side == 0:
+						row.own_games += 1
+						total.own_games += 1
+						if p2w_won:
+							row.own_wins += 1
+							total.own_wins += 1
+					else:
+						row.enemy_games += 1
+						total.enemy_games += 1
+						if p2w_won:
+							row.enemy_wins += 1
+							total.enemy_wins += 1
+					if p2w_won:
+						row.wins += 1
+						total.wins += 1
+			rows.append(row)
+		reports.append({"key": key, "deck": deck, "rows": rows, "total": total})
+	return {"reports": reports, "opponents": opponents}
 
 
 func _pair_summary(a: String, b: String, ab: Dictionary, ba: Dictionary) -> Dictionary:
@@ -462,6 +640,69 @@ func _print_report(report: Dictionary, seeds: int, base_seed: int, deck_mode: St
 				item_names.append(str(cards[str(card_id)].name))
 			print("  %-8s monsters: %s" % [faction, ", ".join(monster_names)])
 			print("  %-8s items:    %s" % ["", ", ".join(item_names)])
+	if not errors.is_empty():
+		_report_errors()
+
+
+func _deck_names(ids: Array) -> String:
+	var counts := {}
+	var order: Array = []
+	for card_id in ids:
+		var id := str(card_id)
+		if not counts.has(id):
+			order.append(id)
+		counts[id] = int(counts.get(id, 0)) + 1
+	var parts: Array = []
+	for id in order:
+		var count := int(counts[id])
+		var label := "%s (%s)" % [str(cards[id].name), id]
+		parts.append(("%dx %s" % [count, label]) if count > 1 else label)
+	return ", ".join(PackedStringArray(parts))
+
+
+func _print_p2w_report(report: Dictionary, seeds: int, base_seed: int, baseline: Dictionary) -> void:
+	print("=== Mr. Pay to Win vibe check ===")
+	print("opponents: %s mono-faction decks; seeds per side pairing: %d; base seed: %d" % [
+		str(report.opponents), seeds, base_seed,
+	])
+	if not baseline.is_empty():
+		print("")
+		print("Mono-field baseline (%s decks, same seeds, cross-faction only):" % str(report.opponents))
+		for faction in FACTIONS:
+			var base_row: Dictionary = baseline.overall[faction]
+			print("  %-8s %3dW-%3dL %6s" % [
+				faction, base_row.wins, base_row.losses, _pct(base_row.wins, base_row.games),
+			])
+	for entry in report.reports:
+		var deck: Dictionary = entry.deck
+		var total: Dictionary = entry.total
+		print("")
+		print("Deck: %s (%s)" % [entry.key, deck.label])
+		print("  factions: %s; all cards legendary: %s" % [
+			", ".join(PackedStringArray(deck.factions)), "yes" if bool(deck.all_legendary) else "no",
+		])
+		print("  notes: %s" % str(deck.notes))
+		print("  monsters: %s" % _deck_names(deck.monsters))
+		print("  items:    %s" % _deck_names(deck.items))
+		var clean_wins := int(total.wins) - int(total.timeout_wins)
+		var clean_games := int(total.games) - int(total.timeouts)
+		print("  overall: %dW-%dL %s (avg rounds %.1f, timeouts %d, P2W won %d of them)" % [
+			total.wins, int(total.games) - int(total.wins), _pct(total.wins, total.games),
+			float(total.rounds) / maxf(1.0, float(total.games)), total.timeouts, total.timeout_wins,
+		])
+		print("  non-timeout: %dW-%dL %s" % [
+			clean_wins, clean_games - clean_wins, _pct(clean_wins, clean_games),
+		])
+		print("  as player side: %s (%d/%d); as enemy side: %s (%d/%d)" % [
+			_pct(total.own_wins, total.own_games), total.own_wins, total.own_games,
+			_pct(total.enemy_wins, total.enemy_games), total.enemy_wins, total.enemy_games,
+		])
+		print("  vs each mono faction:")
+		for row in entry.rows:
+			print("    %-8s %3dW-%3dL %6s (avg rounds %.1f, timeouts %d, won %d)" % [
+				row.faction, row.wins, int(row.games) - int(row.wins), _pct(row.wins, row.games),
+				float(row.rounds) / maxf(1.0, float(row.games)), row.timeouts, row.timeout_wins,
+			])
 	if not errors.is_empty():
 		_report_errors()
 
