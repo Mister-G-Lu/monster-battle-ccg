@@ -127,6 +127,7 @@ godot/
     test_keyword_symbols.gd # keyword symbols, explanations, popup, unit panel
     test_keyword_ui_wiring.gd # hand/draft right-click popup wiring
     support_draw_probe.gd   # test helper that draws every keyword symbol
+    balance_sim.gd          # headless AI-vs-AI mono-faction balance simulator
 ```
 
 Coverage: `.gutcheck.json` instruments `scripts/core/` plus the keyword UI
@@ -136,6 +137,15 @@ files (`keyword_symbols.gd`, `keyword_icon.gd`, `keyword_strip.gd`,
 `tools/check_changed_coverage.py` to check that at least 80% of changed
 executable lines are covered in every changed file and in total. Override the
 comparison base with `make godot-coverage COVERAGE_BASE=<commit>`.
+
+Balance simulation: `tests/balance_sim.gd` runs headless AI-vs-AI games with
+mono-faction decks (both sides use the battle AI). From `godot/` run:
+`./tools/Godot_v4.7.1-stable_win64_console.exe --headless --path . -s res://tests/balance_sim.gd -- --seeds 20 --deck-mode random`
+`random` draws a fresh deck each game and is the primary faction sample;
+`--deck-mode fixed` plays one hand-picked example deck per faction (illustrative
+only, not a balance estimate). Mono decks use faction-specific gear only
+(neutral all-kind gear is excluded). The script prints faction win rates,
+head-to-head results, side bias, and the fixed deck lists.
 
 ## Design boundaries
 

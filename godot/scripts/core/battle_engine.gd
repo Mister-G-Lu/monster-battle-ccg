@@ -969,16 +969,29 @@ func _actor_info(actor: Model.Actor) -> Dictionary:
 
 ## Choose useful plays and at most one sacrifice during enemy preparation.
 func _ai_do_prep() -> void:
-	var actor := enemy
-	var limit := int(opts.get("enemy_opening_deploy_limit", -1)) if round == 1 else -1
+	var limit := int(opts.get("enemy_opening_deploy_limit", -1))
+	_ai_prep(enemy, own, limit)
+
+
+## Let the same AI prepare one side. `actor` and `foe` must be this engine's
+## two actors (own and enemy), and this must run during `actor`'s prep phase.
+## Normal battles use `_ai_do_prep` for the enemy; balance simulation uses this
+## for the player side too.
+func ai_prep_for(actor: Model.Actor, foe: Model.Actor) -> void:
+	_ai_prep(actor, foe)
+
+
+## Choose useful plays and at most one sacrifice during one preparation.
+func _ai_prep(actor: Model.Actor, foe: Model.Actor, opening_limit := -1) -> void:
+	var limit := opening_limit if round == 1 else -1
 	var deployed := 0
 	# Use the same one-sacrifice limit as the player. Re-evaluate after each play
 	# because the replacement card and the board can change the best choice.
 	for _iteration in range(12):
 		var allow_monsters := limit < 0 or deployed < limit
-		var action := _ai_best_action(actor, actor.cur_crystal, -1, allow_monsters)
+		var action := _ai_best_action(actor, actor.cur_crystal, -1, allow_monsters, foe)
 		if actor.is_sacrifice:
-			var sacrifice := _ai_best_sacrifice(actor, float(action.get("score", 0.0)), allow_monsters)
+			var sacrifice := _ai_best_sacrifice(actor, float(action.get("score", 0.0)), allow_monsters, foe)
 			if sacrifice >= 0:
 				_ai_sacrifice(actor, sacrifice)
 				continue
@@ -986,7 +999,7 @@ func _ai_do_prep() -> void:
 			break
 		if action.type == "monster":
 			deployed += 1
-		_ai_play(actor, action)
+		_ai_play(actor, action, foe)
 		if check_game_over():
 			break
 
@@ -1095,7 +1108,8 @@ func _ai_spell_target_allowed(card: Dictionary, side: String) -> bool:
 	return true
 
 
-func _ai_best_action(actor: Model.Actor, crystal: int, excluded := -1, allow_monsters := true) -> Dictionary:
+func _ai_best_action(actor: Model.Actor, crystal: int, excluded := -1, allow_monsters := true, foe: Model.Actor = null) -> Dictionary:
+	var opponent := foe if foe != null else own
 	var best: Dictionary = {}
 	var best_score := 0.0
 	var empty := actor.get_cur_monster_slot_pos()
@@ -1135,7 +1149,7 @@ func _ai_best_action(actor: Model.Actor, crystal: int, excluded := -1, allow_mon
 					continue
 				if not _ai_spell_target_allowed(card, side):
 					continue
-				var target_actor := actor if side == "own" else own
+				var target_actor := actor if side == "own" else opponent
 				for slot in target_actor.battle_slot:
 					if slot == null or slot.has_power("immunity"):
 						continue
@@ -1151,7 +1165,7 @@ func _ai_sac_gain(card: Dictionary) -> int:
 	return gain + int(_ai_power(card, "crystal"))
 
 
-func _ai_best_sacrifice(actor: Model.Actor, current_score: float, allow_monsters := true) -> int:
+func _ai_best_sacrifice(actor: Model.Actor, current_score: float, allow_monsters := true, foe: Model.Actor = null) -> int:
 	var best := -1
 	var best_value := 0.0
 	var fallback := -1
@@ -1169,7 +1183,7 @@ func _ai_best_sacrifice(actor: Model.Actor, current_score: float, allow_monsters
 		if type != "monster" and opportunity < fallback_cost:
 			fallback = i
 			fallback_cost = opportunity
-		var next := _ai_best_action(actor, actor.cur_crystal + gain, i, allow_monsters)
+		var next := _ai_best_action(actor, actor.cur_crystal + gain, i, allow_monsters, foe)
 		var improvement := float(next.get("score", 0.0)) - current_score - opportunity
 		if improvement > best_value:
 			best_value = improvement
@@ -1193,12 +1207,13 @@ func _ai_sacrifice(actor: Model.Actor, index: int) -> void:
 	})
 
 
-func _ai_play(actor: Model.Actor, action: Dictionary) -> void:
+func _ai_play(actor: Model.Actor, action: Dictionary, foe: Model.Actor = null) -> void:
+	var opponent := foe if foe != null else own
 	var index := int(action.hand)
 	var pos := int(action.pos)
 	var card = actor.get_hand_card(index)
 	var type := str(action.type)
-	var target_actor := own if str(action.get("side", "own")) == "enemy" else actor
+	var target_actor := opponent if str(action.get("side", "own")) == "enemy" else actor
 	var effects: Array = []
 	if type == "monster":
 		_deploy_monster(actor, card, pos)
