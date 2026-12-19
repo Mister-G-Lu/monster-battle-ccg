@@ -10,6 +10,7 @@ const CardView = preload("res://scripts/ui/card_view.gd")
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 const CampaignFixture = preload("res://tests/campaign_support.gd")
 const Fixture = preload("res://tests/support.gd")
+const UiFixture = preload("res://tests/ui_support.gd")
 const Model = preload("res://scripts/core/battle_model.gd")
 
 var _saved_campaign: Dictionary = {}
@@ -69,7 +70,7 @@ func _find_confirmation_dialog(node: Node) -> ConfirmationDialog:
 
 
 func test_main_hand_inspect_and_detail_popup_lifecycle() -> void:
-	var main = await Fixture.open_training_battle(self)
+	var main = await UiFixture.open_training_battle(self)
 	assert_gt(main.hand_buttons.size(), 0, "training battle should fill the hand")
 	var view: CardView = main.hand_buttons[0]
 	view.inspect_requested.emit(view._data)
@@ -101,9 +102,9 @@ func test_main_hand_inspect_and_detail_popup_lifecycle() -> void:
 
 
 func test_equipping_over_an_item_confirms_before_replacing() -> void:
-	var main = await Fixture.open_training_battle(self)
+	var main = await UiFixture.open_training_battle(self)
 	# Stop the opening animation so the test can set up an item-over-item play.
-	Fixture.pause_battle_playback(main)
+	UiFixture.pause_battle_playback(main)
 	main.presenter.speed = 0.05
 	var engine = main.engine
 	var slot = Model.Slot.new()
@@ -155,7 +156,7 @@ func test_equipping_over_an_item_confirms_before_replacing() -> void:
 	await get_tree().process_frame
 	assert_false(is_instance_valid(confirm))
 	# Equipping onto an item-free monster commits without a prompt.
-	Fixture.pause_battle_playback(main)
+	UiFixture.pause_battle_playback(main)
 	var slot2 = Model.Slot.new()
 	slot2.actor = engine.own
 	slot2.pos = 1
@@ -169,7 +170,7 @@ func test_equipping_over_an_item_confirms_before_replacing() -> void:
 	assert_eq(engine.own.cur_crystal, 8)
 	assert_null(_find_confirmation_dialog(main))
 	# Starting a new battle also dismisses a pending replacement prompt.
-	Fixture.pause_battle_playback(main)
+	UiFixture.pause_battle_playback(main)
 	engine.own.cur_crystal = 9
 	engine.own.set_hand_card(1, engine._make_card_instance(main.cards["21001"], "new_item_2", "player"))
 	engine.emitted.clear()
@@ -180,7 +181,7 @@ func test_equipping_over_an_item_confirms_before_replacing() -> void:
 	assert_eq(main._equip_confirm, null)
 	await get_tree().process_frame
 	assert_false(is_instance_valid(pending), "battle restart frees the replacement prompt")
-	main.presenter._queue.clear()
+	main.presenter.playback.clear_pending()
 	remove_child(main)
 	main.free()
 

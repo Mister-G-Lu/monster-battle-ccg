@@ -63,7 +63,9 @@ make export                             # same as exporting both targets
 Builds are written to `dist/windows/MonsterBattleCCG.exe` and
 `dist/linux/MonsterBattleCCG.x86_64`; `dist/` is ignored by Git. Set
 `GODOT_BIN` if Godot is not found automatically. Exports are unsigned, and
-Android/APK packaging is not supported.
+Android/APK packaging is not supported. Future packaging ideas (icons,
+signing, archives, CI) are collected in
+[`godot/docs/RELEASE_PACKAGING.md`](godot/docs/RELEASE_PACKAGING.md).
 
 ## Checks and hooks
 

@@ -7,6 +7,7 @@ extends Control
 ## owns layout + input only: no rules decisions live here.
 
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
+const BattleContent = preload("res://scripts/core/battle_content.gd")
 const ContentLoader = preload("res://scripts/core/content_loader.gd")
 const Presenter = preload("res://scripts/ui/battle_presenter.gd")
 const BattleEffects = preload("res://scripts/ui/battle_effects.gd")
@@ -89,7 +90,7 @@ func _ready() -> void:
 	campaign_battle = CampaignSession.battle_active
 	if campaign_battle:
 		setup = CampaignSession.encounter(setup)
-	var content_errors: Array = BattleEngine.validate_content(cards, setup)
+	var content_errors: Array = BattleContent.validate_content(cards, setup)
 	if not content_errors.is_empty():
 		load_error = "Content validation failed:\n" + "\n".join(content_errors)
 		_build_error_screen()
@@ -101,6 +102,8 @@ func _ready() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if engine == null:
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_N:

@@ -2,7 +2,8 @@ extends RefCounted
 
 ## Reusable battle feedback: screen shake, particles, flashes, floating
 ## numbers, action cues, projectiles and the turn banner. The presenter owns
-## one instance and forwards its public helpers for call sites and tests.
+## one instance and calls it directly; speed is an explicit scale so the host
+## only has to provide a tree for tweens.
 
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 
@@ -15,6 +16,7 @@ const FX_PURPLE := Color("#c79bff")
 var host = null
 var board_layer: Control = null
 var banner_host: Control = null
+var speed := 1.0
 var _banner_tween: Tween = null
 var _shake_tween: Tween = null
 
@@ -35,9 +37,7 @@ func reset() -> void:
 
 
 func _dur(base: float) -> float:
-	if host == null:
-		return base
-	return float(host._dur(base))
+	return base * speed
 
 
 func _tween() -> Tween:

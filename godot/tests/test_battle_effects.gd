@@ -8,8 +8,7 @@ const Layout = preload("res://scripts/ui/battle_layout.gd")
 
 
 class FastHost extends Control:
-	func _dur(base: float) -> float:
-		return base * 0.01
+	pass
 
 
 func test_effects_guard_missing_bindings() -> void:
@@ -49,6 +48,7 @@ func test_effects_animate_board_and_banner() -> void:
 	assert_false(panel.visible)
 	var effects = BattleEffects.new()
 	effects.host = host
+	effects.speed = 0.01
 	effects.board_layer = board
 	effects.banner_host = banner
 	assert_almost_eq(effects._dur(0.2), 0.002, 0.0001)

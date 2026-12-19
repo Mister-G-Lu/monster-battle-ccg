@@ -67,7 +67,7 @@ faction identity and balance audit documents):
   out of the player pool.
 - The loader (`content_loader.gd::load_game_content`) reads `cards.json`
   into one id → card dictionary. Every card carries its `pool`, and
-  `BattleEngine.validate_content` rejects any player deck that references
+  `BattleContent.validate_content` rejects any player deck that references
   an enemy-pool card.
 - Tokens (`tok_sapling`, `tok_whelp`, `tok_wraith`) are enemy-pool; the
   engine summons them by id.

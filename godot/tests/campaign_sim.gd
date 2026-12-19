@@ -24,7 +24,7 @@ extends SceneTree
 ##
 ## Exits 0 only when every campaign reaches the complete phase with no errors.
 
-const BattleEngine = preload("res://scripts/core/battle_engine.gd")
+const BattleContent = preload("res://scripts/core/battle_content.gd")
 const Session = preload("res://scripts/core/campaign_session.gd")
 const Fixture = preload("res://tests/support.gd")
 
@@ -171,7 +171,7 @@ func _play_campaign(faction: String, seed_value: int) -> void:
 			break
 		var node_id := str(node.get("id", "?"))
 		var enc: Dictionary = session.encounter(base_setup)
-		var content_errors: Array = BattleEngine.validate_content(cards, enc)
+		var content_errors: Array = BattleContent.validate_content(cards, enc)
 		if not content_errors.is_empty():
 			failure = "%s encounter invalid: %s" % [node_id, "; ".join(PackedStringArray(content_errors))]
 			break

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Run the headless GUT suite with the local or PATH Godot binary.
 
-Set GODOT_BIN to override the binary. Returns the GUT exit code (1 when no
-Godot binary is found).
+Set GODOT_BIN to override the binary. Returns non-zero when GUT fails,
+finds no binary, or reports broken/ignored test scripts.
 """
 
 import os

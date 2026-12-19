@@ -17,11 +17,11 @@ const POWER_NOTES := {
 	"muster": "Muster summons a Beast Whelp on turns 3 and 4.",
 	"plunder": "Plunder steals one crystal from turn 2 onward.",
 	"bloodlust": "Bloodlust raises enemy attack on turn 4.",
-	"overgrowth": "Overgrowth summons Saplings while the enemy has cards left.",
+	"overgrowth": "Overgrowth grows up to two Saplings while the enemy has cards left.",
 	"hunger": "Hunger damages your creatures from turn 4 onward.",
-	"flamewave": "Flame Wave damages your creatures every third turn.",
+	"flamewave": "Flame Wave burns your creatures every third turn; the boss enrages below half strength.",
 	"warding": "Warding reduces enemy damage taken from strong attacks.",
-	"toll": "The final boss's special hero health rules are planned."
+	"toll": "Umbral Toll drains your front creature from turn 3 and summons Wraithguard below half strength."
 }
 
 var body: VBoxContainer

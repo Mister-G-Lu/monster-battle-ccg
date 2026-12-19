@@ -5,7 +5,9 @@ extends "res://tests/content_test.gd"
 ## content/integration checks, and tiny synthetic definitions for precise
 ## mechanic assertions.
 
+const BattleAI = preload("res://scripts/core/battle_ai.gd")
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
+const BattleContent = preload("res://scripts/core/battle_content.gd")
 const Model = preload("res://scripts/core/battle_model.gd")
 
 # ------------------------------------------------------------------ helpers
@@ -101,6 +103,7 @@ func _mini_cards() -> Dictionary:
 		"fragile": Fixture.card_def("fragile", "Fragile", "monster", 1, 1, [], 64),
 		"tok_whelp": Fixture.card_def("tok_whelp", "Whelp", "monster", 1, 2, [{"name": "melee", "value": 1}], 4),
 		"tok_sapling": Fixture.card_def("tok_sapling", "Sapling", "monster", 1, 1, [{"name": "melee", "value": 1}], 4),
+		"tok_wraith": Fixture.card_def("tok_wraith", "Wraithguard", "monster", 3, 2, [{"name": "melee", "value": 2}], 8),
 	}
 
 
@@ -158,6 +161,14 @@ func _drain(engine) -> Array:
 
 ## Empty the enemy's hand/piles so the AI cannot act, while keeping its
 ## board monsters alive (so the wipeout check does not fire immediately).
+func _below_half_engine(power_id: String, enemy_id: String) -> BattleEngine:
+	var engine := _engine({"id": power_id, "start_total": 4})
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "tank", 0)
+	_place(engine, "enemy", enemy_id, 0)
+	return engine
+
+
 func _neutralize_enemy_turn(engine) -> void:
 	engine.enemy.hand_card = [null, null, null, null]
 	engine.enemy.monster_card = []
@@ -181,11 +192,11 @@ func _strip_attack(engine, side: String, pos: int) -> void:
 # ------------------------------------------------------------------ content
 
 func test_fixture_content_validates() -> void:
-	assert_eq(BattleEngine.validate_content(cards, setup).size(), 0)
+	assert_eq(BattleContent.validate_content(cards, setup).size(), 0)
 
 
 func test_validation_reports_independent_errors() -> void:
-	assert_true(BattleEngine.validate_content({}, setup).size() > 0)
+	assert_true(BattleContent.validate_content({}, setup).size() > 0)
 	var bad_cards: Dictionary = cards.duplicate(true)
 	var any_id: String = str(bad_cards.keys()[0])
 	bad_cards[any_id]["id"] = "wrong_key"
@@ -195,7 +206,7 @@ func test_validation_reports_independent_errors() -> void:
 	bad_setup.erase("player_deck")
 	bad_setup["enemy_deck"] = {"monsters": [], "items": []}
 	bad_setup["max_rounds"] = 0
-	var errors: Array = BattleEngine.validate_content(bad_cards, bad_setup)
+	var errors: Array = BattleContent.validate_content(bad_cards, bad_setup)
 	assert_true(errors.size() >= 6, "expected many errors, got %d" % errors.size())
 
 
@@ -203,7 +214,7 @@ func test_validation_rejects_wrong_pile_types() -> void:
 	var bad := _mini_setup()
 	bad["player_deck"]["monsters"] = ["sword"]
 	bad["enemy_deck"]["items"] = ["brute2"]
-	var errors: Array = BattleEngine.validate_content(_mini_cards(), bad)
+	var errors: Array = BattleContent.validate_content(_mini_cards(), bad)
 	assert_true(errors.size() >= 2)
 
 
@@ -1054,11 +1065,11 @@ func test_ai_places_melee_front_and_ranged_behind() -> void:
 	engine.enemy.battle_slot = [null, null, null]
 	engine.enemy.hand_card = [null, null, null, null]
 	_give(engine, "enemy", "brute2", 0)
-	var action := engine._ai_best_action(engine.enemy, 9)
+	var action := BattleAI.new(engine)._ai_best_action(engine.enemy, 9)
 	assert_eq(int(action.pos), 0)
 	_place(engine, "enemy", "brute2", 0)
 	_give(engine, "enemy", "archer", 0)
-	action = engine._ai_best_action(engine.enemy, 9)
+	action = BattleAI.new(engine)._ai_best_action(engine.enemy, 9)
 	assert_eq(int(action.pos), 1)
 
 
@@ -1068,7 +1079,7 @@ func test_ai_uses_damage_spell_on_opponent() -> void:
 	_give(engine, "enemy", "bolt", 0)
 	_place(engine, "player", "brute", 0)
 	engine.own.get_battle_card(0).cur_hp = 2
-	var action := engine._ai_best_action(engine.enemy, 9)
+	var action := BattleAI.new(engine)._ai_best_action(engine.enemy, 9)
 	assert_eq(str(action.type), "consume")
 	assert_eq(str(action.side), "enemy")
 	assert_eq(int(action.pos), 0)
@@ -1080,7 +1091,7 @@ func test_ai_values_healing_even_when_current_hp_exceeds_heal_amount() -> void:
 	_give(engine, "enemy", "potion", 0)
 	_place(engine, "enemy", "tank2", 0)
 	engine.enemy.get_battle_card(0).cur_hp = 3
-	var action := engine._ai_best_action(engine.enemy, 9)
+	var action := BattleAI.new(engine)._ai_best_action(engine.enemy, 9)
 	assert_eq(str(action.type), "consume")
 	assert_eq(str(action.side), "own")
 
@@ -1091,7 +1102,7 @@ func test_ai_prep_for_player_casts_damage_on_opponent() -> void:
 	_give(engine, "player", "bolt", 0)
 	_place(engine, "enemy", "brute2", 0)
 	engine.enemy.get_battle_card(0).cur_hp = 2
-	engine.ai_prep_for(engine.own, engine.enemy)
+	BattleAI.new(engine).prep(engine.own, engine.enemy)
 	assert_null(engine.enemy.get_battle_card(0), "player AI should damage the enemy")
 
 
@@ -1101,7 +1112,7 @@ func test_ai_prep_for_player_heals_own_unit() -> void:
 	_give(engine, "player", "potion", 0)
 	_place(engine, "player", "tank", 0)
 	engine.own.get_battle_card(0).cur_hp = 1
-	engine.ai_prep_for(engine.own, engine.enemy)
+	BattleAI.new(engine).prep(engine.own, engine.enemy)
 	assert_gt(engine.own.get_battle_card(0).cur_hp, 1)
 
 
@@ -1115,7 +1126,7 @@ func test_ai_prep_for_player_sacrifices_unaffordable_card() -> void:
 	_give(engine, "player", "storm", 0)
 	_place(engine, "player", "tank", 0)
 	_place(engine, "enemy", "brute2", 0)
-	engine.ai_prep_for(engine.own, engine.enemy)
+	BattleAI.new(engine).prep(engine.own, engine.enemy)
 	assert_eq(engine.own.cur_crystal, 1, "player AI should sacrifice an unaffordable card")
 	assert_null(engine.own.get_hand_card(0))
 
@@ -1165,8 +1176,9 @@ func test_plunder_steals_a_crystal_each_enemy_turn() -> void:
 	engine.own.cur_crystal = 4
 	engine.round = 2
 	assert_eq(engine.handle_attack(), "")
-	# 4 - 1 stolen + 3 round income = 6
+	# 4 - 1 stolen + 3 round income = 6; the enemy keeps the stolen crystal.
 	assert_eq(engine.own.cur_crystal, 6)
+	assert_eq(engine.enemy.cur_crystal, 7)
 
 
 func test_overgrowth_summons_saplings_from_round_five() -> void:
@@ -1183,6 +1195,19 @@ func test_overgrowth_summons_saplings_from_round_five() -> void:
 		if slot != null and str(slot.monster.id) == "tok_sapling":
 			saplings += 1
 	assert_true(saplings >= 1, "overgrowth should summon saplings while still fed")
+
+
+func test_overgrowth_grows_at_most_two_saplings_per_battle() -> void:
+	var engine := _engine({"id": "overgrowth"})
+	_place(engine, "enemy", "brute2", 0)
+	engine.round = 5
+	engine._fire_enemy_power()
+	assert_eq(engine._count_tokens(engine.enemy, "tok_sapling"), 2, "overgrowth grows at most two Saplings")
+	engine.enemy.battle_slot[1] = null
+	engine.enemy.battle_slot[2] = null
+	engine.enemy.compact_slots()
+	engine._fire_enemy_power()
+	assert_eq(engine._count_tokens(engine.enemy, "tok_sapling"), 0, "overgrowth cannot replace dead Saplings")
 
 
 func test_hunger_devours_the_player_board_from_round_four() -> void:
@@ -1350,6 +1375,43 @@ func test_hunger_devours_every_weak_unit_when_the_front_dies() -> void:
 	for pos in range(3):
 		assert_null(engine.own.get_battle_card(pos), "hunger must hit slot %d" % pos)
 	assert_eq(engine.own.dead_num, 3)
+
+
+func test_toll_drains_the_front_creature_and_heals_a_wounded_enemy() -> void:
+	var engine := _engine({"id": "toll", "start_total": 99})
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "tank", 0)  # hp 6, melee 1
+	_place(engine, "enemy", "tank2", 0)  # hp 5
+	_strip_attack(engine, "enemy", 0)
+	engine.enemy.get_battle_card(0).cur_hp = 2
+	engine.round = 3
+	assert_eq(engine.handle_attack(), "")
+	# Player tank chips the enemy to 1, then the toll drains 1 HP and heals 1.
+	assert_eq(engine.own.get_battle_card(0).cur_hp, 5, "toll drains the player front creature")
+	assert_eq(engine.enemy.get_battle_card(0).cur_hp, 2, "toll heals the most wounded enemy creature")
+
+
+func test_toll_eclipse_summons_two_wraithguards_below_half_strength() -> void:
+	var engine := _below_half_engine("toll", "tank2")
+	_strip_attack(engine, "enemy", 0)
+	engine.round = 1
+	assert_eq(engine.handle_attack(), "")
+	assert_true(bool(engine.enemy_power.get("eclipse_used", false)))
+	assert_eq(engine._count_tokens(engine.enemy, "tok_wraith"), 2, "ECLIPSE summons two Wraithguard")
+	engine.round = 4
+	engine._fire_enemy_power()
+	assert_eq(engine._count_tokens(engine.enemy, "tok_wraith"), 2, "ECLIPSE triggers only once")
+
+
+func test_flamewave_enrages_once_below_half_strength() -> void:
+	var engine := _below_half_engine("flamewave", "brute2")
+	var before: int = engine.enemy.get_battle_card(0).get_melee_strength()
+	engine.round = 1
+	assert_eq(engine.handle_attack(), "")
+	assert_eq(engine.enemy.get_battle_card(0).get_melee_strength(), before + 1, "flamewave enrages below half strength")
+	engine.round = 4
+	engine._fire_enemy_power()
+	assert_eq(engine.enemy.get_battle_card(0).get_melee_strength(), before + 1, "enrage triggers only once")
 
 
 # ------------------------------------------------------- skipped-turn penalty

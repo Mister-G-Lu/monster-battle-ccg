@@ -21,6 +21,7 @@ extends SceneTree
 
 const ContentLoader = preload("res://scripts/core/content_loader.gd")
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
+const BattleAI = preload("res://scripts/core/battle_ai.gd")
 const Fixture = preload("res://tests/support.gd")
 
 const MAX_STEPS := 80
@@ -204,7 +205,7 @@ func _play(
 				extra.seen_afford += 1
 				if engine.own.get_cur_monster_slot_pos() >= 0:
 					extra.seen_afford_slot += 1
-		engine.ai_prep_for(engine.own, engine.enemy)
+		BattleAI.new(engine).prep(engine.own, engine.enemy)
 		var cmds: Array = engine.take_commands()
 		var after := int(engine.own.cur_crystal)
 		var prev := before

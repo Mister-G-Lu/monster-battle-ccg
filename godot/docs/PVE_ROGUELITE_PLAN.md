@@ -97,17 +97,27 @@ loads a run; `test_campaign_session.gd`, `test_campaign_encounters.gd`,
 | **M1 — Battle feel** | Done | Presenter animations, sound hooks, shake, log, fast mode, settings dialog, hand fan layout. |
 | **M2 — Run scaffold** | Done | `campaign.json`, route map, encounter launch, five-faction starter picker, recruit draft, deck thinning, save/reload, retry. |
 | **M3 — Encounter variety** | Partial | Implemented: seeded pools, fixed elite/boss decks, scripted powers (muster, plunder, bloodlust, overgrowth, hunger, flamewave, warding, toll), opening-deploy limits. Not yet: camp nodes, run boons. |
-| **M4 — Boss climax** | Decision pending | Current final boss uses the wipeout rules plus `toll` (Umbral Toll drain and ECLIPSE wraiths). The hero-health phase is not implemented; see the decision gate below. |
+| **M4 — Boss climax** | Done (option A) | `s4` uses the wipeout-compatible `toll` power: Umbral Toll drain from enemy turn 3 and ECLIPSE Wraithguard below half starting monsters. Hero-health phase B remains deferred behind the gate below. |
 
 ## 6. Final boss decision: hero-health phase
 
-The open question for M4 is whether the final boss should stay on the
-wipeout rules or add a separate hero-health phase. Decide this with explicit
-criteria instead of adding rules by default.
+The current release uses **option A: wipeout-only final boss**. `s4` keeps
+the wipeout win condition and uses a wipeout-compatible `toll` power adapted
+from the old hero-duel draft:
+
+- **Umbral Toll:** from enemy turn 3, drains 1 HP from the player's front
+  creature and heals the enemy's most wounded creature 1 HP.
+- **ECLIPSE:** once the enemy holds fewer than half of its starting
+  monsters (deck + hand + board), it summons up to two Wraithguard (2/2).
+
+Because wipeout mode has no hero HP, "below half HP" means fewer than
+half of the starting monster count for both `toll` and `flamewave`. The
+hero-health phase remains deferred; revisit option B only if the gate
+below passes.
 
 | Option | What it means | Cost | Recommendation |
 |---|---|---|---|
-| **A. Wipeout-only final boss** | Keep the current `s4` encounter: fixed deck, `toll` scripted power, wipeout win condition | Low; already implemented | **Default for the next release** |
+| **A. Wipeout-only final boss** | Keep the current `s4` encounter with the wipeout-compatible `toll` power (drain + ECLIPSE), with wipeout as the win condition | Done; reuses the deck, Wraithguard token and ECLIPSE trigger | **Current release** |
 | **B. Boss-only hero-health phase** | Add a boss-only phase with hero HP, overkill carry-through and scripted boss triggers, switched on by a node flag | Medium: new win-condition state, presenter HUD, save/result handling, dedicated tests | **Prototype only after the gate below passes** |
 | **C. Full hero-duel campaign rules** | Replace wipeout with hero duels across the campaign | High; breaks the game's core identity | Not recommended |
 
@@ -128,13 +138,12 @@ Keep option A unless **both** product and technical conditions are met:
    add engine tests for hero damage, overkill carry-through, ECLIPSE and a
    save/reload result before any presenter work.
 
-If the gate passes, build option B behind a `hero_phase` node flag so
-non-boss encounters and all existing wipeout tests stay unchanged. Acceptance
-for option B: a full campaign simulation reaches the final boss and resolves
-it; unit tests cover hero HP, carry-through, the phase transition and the
-wipeout fallback; the result screen reports the same fields for both
-variants. If the gate does not pass, keep option A and close M4 as
-"wipeout-only final boss" with the `toll` power as the climax.
+Option B stays deferred for this release. If the gate passes later, build
+it behind a `hero_phase` node flag so non-boss encounters and all existing
+wipeout tests stay unchanged. Acceptance for option B: a full campaign
+simulation reaches the final boss and resolves it; unit tests cover hero
+HP, carry-through, the phase transition and the wipeout fallback; the
+result screen reports the same fields for both variants.
 
 ## 7. Balance levers
 
@@ -142,7 +151,9 @@ variants. If the gate does not pass, keep option A and close M4 as
   12, boss 9–10 fixed cards + scripted summons).
 - **Level/cost bands** keep early nodes winnable with a faction starter deck.
 - **Scripted powers** are the difficulty dial: one per elite/boss, none on
-  skirmishes (except the tutorial training battle's muster).
+  skirmishes (except the tutorial training battle's muster). Overgrowth
+  grows at most two Saplings per battle; Flamewave and Toll trigger their
+  phase change when the enemy holds fewer than half its starting monsters.
 - Measure before tuning: `make godot-campaign-sim ARGS="--mode full --runs 5"`
   and the `tests/campaign_sim.gd` report (battles, wins, losses, rounds).
 

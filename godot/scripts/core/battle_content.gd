@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Content validation shared by the battle engine and content tests.
+## Content validation used at battle startup and by content tests.
 
 ## Validate card definitions + an encounter setup before a battle starts.
 static func validate_content(cards: Dictionary, setup: Dictionary) -> Array:

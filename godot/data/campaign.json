@@ -175,7 +175,7 @@
           "power": {
             "id": "overgrowth",
             "name": "Overgrowth",
-            "desc": "While the Tyrant still holds cards it grows a Sapling (1/1) in an empty lane each enemy turn (two per turn from round 5). It heals 1 HP while any Sapling lives: cut them down (the blow carries through!) to starve it."
+            "desc": "While the Tyrant still holds cards it grows a Sapling (1/1) in an empty lane each enemy turn (two at once from round 5), up to two Saplings in total. Cut them down: it cannot replace them."
           }
         }
       ]
@@ -295,7 +295,7 @@
           "power": {
             "id": "hunger",
             "name": "Hungering Dark",
-            "desc": "From enemy turn 4, the dark wakes: ALL of your creatures lose 1 HP each enemy turn, and for each one devoured the Hollow King heals 1 HP. Keep your creatures alive and it stays hungry."
+            "desc": "From enemy turn 4, the dark wakes: ALL of your creatures lose 1 HP each enemy turn. Keep your creatures alive so it stays hungry."
           }
         }
       ]
@@ -415,7 +415,7 @@
           "power": {
             "id": "flamewave",
             "name": "Molten Core",
-            "desc": "Every 3rd enemy turn, a Flame Wave burns ALL your creatures for 2 — keep something in hand to refill. Below half HP the Colossus ENRAGES: all its creatures permanently gain +1 ATK."
+            "desc": "Every 3rd enemy turn, a Flame Wave burns ALL your creatures for 2 — keep something in hand to refill. When the Colossus has lost half its starting creatures it ENRAGES: all its creatures permanently gain +1 ATK."
           }
         }
       ]
@@ -518,7 +518,7 @@
           "power": {
             "id": "toll",
             "name": "Umbral Toll",
-            "desc": "From enemy turn 3, the Sovereign drains 1 HP from you each turn and heals itself the same. Below half HP the sky goes dark: ECLIPSE — it summons two Wraithguard (2/2)."
+            "desc": "From enemy turn 3, the Sovereign drains 1 HP from your front creature and heals its most wounded creature 1 HP. When it has lost half its starting creatures the sky goes dark: ECLIPSE — it summons up to two Wraithguard (2/2)."
           }
         }
       ]

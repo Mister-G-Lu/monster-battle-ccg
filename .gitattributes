@@ -1,3 +1,5 @@
+# Windows launchers keep CRLF; shell scripts keep LF on every checkout.
+*.bat text eol=crlf
+*.sh text eol=lf
 # Shell hooks must keep LF endings on Windows checkouts.
 .githooks/* text eol=lf
-godot/tools/export_builds.sh text eol=lf

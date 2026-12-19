@@ -45,6 +45,9 @@ jobs:
           python3 -m pip install --user --quiet gdtoolkit
           export PATH="$HOME/.local/bin:$PATH"
           gdparse godot/scripts/core/*.gd godot/scripts/ui/*.gd godot/scripts/main.gd godot/tests/*.gd
+          for script in godot/tools/export_builds.sh .githooks/pre-commit .githooks/pre-push; do
+            sh -n "$script"
+          done
 
       - name: Check duplicated code and Godot sanity
         run: |
@@ -58,12 +61,12 @@ jobs:
             echo "::error::Godot import failed"; tail -n 100 /tmp/import.log; exit 1; }
 
       - name: Run GUT test suite
+        env:
+          GODOT_BIN: ${{ steps.bin.outputs.bin }}
         run: |
           set -uo pipefail
-          BIN="${{ steps.bin.outputs.bin }}"
           set +e
-          "$BIN" --headless --path godot \
-            -s res://addons/gut/gut_cmdln.gd -gexit 2>&1 | tee /tmp/gut.log
+          python3 godot/tools/run_gut.py 2>&1 | tee /tmp/gut.log
           EXIT="${PIPESTATUS[0]}"
           set -e
           # Surface failures as annotations: Actions log download is not
@@ -81,6 +84,15 @@ jobs:
             echo "::error::GUT run exited with code $EXIT"
           fi
           exit "$EXIT"
+
+      - name: Headless simulator smoke tests
+        env:
+          GODOT_BIN: ${{ steps.bin.outputs.bin }}
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path godot -s res://tests/campaign_sim.gd -- --mode smoke --runs 1
+          "$GODOT_BIN" --headless --path godot -s res://tests/economy_probe.gd -- --seeds 1
+          "$GODOT_BIN" --headless --path godot -s res://tests/balance_sim.gd -- --seeds 1 --deck-mode fixed
 
       - name: Check changed-line coverage
         run: |

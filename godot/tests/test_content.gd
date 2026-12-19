@@ -2,7 +2,7 @@ extends "res://tests/content_test.gd"
 
 ## Content loader + encounter validation coverage.
 
-const BattleEngine = preload("res://scripts/core/battle_engine.gd")
+const BattleContent = preload("res://scripts/core/battle_content.gd")
 const ContentLoader = preload("res://scripts/core/content_loader.gd")
 const KeywordSymbols = preload("res://scripts/ui/keyword_symbols.gd")
 
@@ -67,7 +67,7 @@ func test_player_deck_must_use_player_pool() -> void:
 	var bad_deck = setup["player_deck"].duplicate(true)
 	bad_deck["monsters"] = ["140013"]  # level-3 enemy card
 	bad_setup["player_deck"] = bad_deck
-	var errors: Array = BattleEngine.validate_content(cards, bad_setup)
+	var errors: Array = BattleContent.validate_content(cards, bad_setup)
 	assert_true(
 		errors.size() >= 1,
 		"enemy-pool card in a player deck must fail validation"
@@ -116,6 +116,7 @@ func test_effect_cost_table_and_binary_cost_text() -> void:
 
 	var text_violations: Array = []
 	var cost_violations: Array = []
+	var under_violations: Array = []
 	for id in cards:
 		var card: Dictionary = cards[id]
 		if str(card.get("pool", "player")) != "player":
@@ -157,6 +158,8 @@ func test_effect_cost_table_and_binary_cost_text() -> void:
 		var over := effective - float(int(card["cost"]))
 		if over > tolerance + 0.0001:
 			cost_violations.append("%s:%+.1f" % [str(id), over])
+		if over < -tolerance - 0.0001:
+			under_violations.append("%s:%+.1f" % [str(id), over])
 
 	assert_true(
 		text_violations.is_empty(),
@@ -165,6 +168,10 @@ func test_effect_cost_table_and_binary_cost_text() -> void:
 	assert_true(
 		cost_violations.is_empty(),
 		"cards over effect-cost tolerance: %s" % str(cost_violations)
+	)
+	assert_true(
+		under_violations.is_empty(),
+		"cards under effect-cost tolerance: %s" % str(under_violations)
 	)
 
 	# Worked example from EFFECT_COST_DESIGN.md: a 3/3 body is 3.0 CV.

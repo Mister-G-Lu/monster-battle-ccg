@@ -16,7 +16,6 @@ extends RefCounted
 
 const Model = preload("res://scripts/core/battle_model.gd")
 const BattleAI = preload("res://scripts/core/battle_ai.gd")
-const BattleContent = preload("res://scripts/core/battle_content.gd")
 
 const MAX_ROUNDS := 50
 const STARTING_CRYSTALS := 3
@@ -849,9 +848,9 @@ func _apply_auras(actor: Model.Actor, foes: Model.Actor, activate_charge := true
 # ============================================== enemy scripted encounter power
 
 ## Board-only subset of the Lua campaign powers (FireCampaignPower), adapted
-## to the deck-wipeout mode: no hero HP, so Gathering Power / Overgrowth's
-## hero heal / Umbral Toll are left to the hero-duel milestone. Configured
-## per encounter as setup.enemy_power = {"id": "muster", ...}.
+## to the deck-wipeout mode. There is no hero HP: "below half HP" means the
+## enemy holds fewer than half of its starting monsters (deck + hand + board).
+## Configured per encounter as setup.enemy_power = {"id": "muster", ...}.
 func _fire_enemy_power() -> void:
 	if enemy_power.is_empty():
 		return
@@ -865,6 +864,7 @@ func _fire_enemy_power() -> void:
 		"plunder":
 			if round >= 2 and own.cur_crystal > 0:
 				own.cur_crystal -= 1
+				enemy.cur_crystal += 1
 				_push("cmd_battle_attack", {
 					"event_list": [{"type": "crystal", "tar_user_id": own.user_id, "value": -1}],
 					"is_fight_stage": false,
@@ -874,7 +874,8 @@ func _fire_enemy_power() -> void:
 				enemy_power["used"] = true
 				board_changed = _add_enemy_board_attack(1)
 		"overgrowth":
-			# "still fed" = the enemy has any cards left in deck OR hand.
+			# "Still fed" = the enemy has cards left in deck or hand. Cap total
+			# Saplings per battle so tokens cannot stall the enemy deck forever.
 			var hand_count := 0
 			for card in enemy.hand_card:
 				if card != null:
@@ -883,11 +884,15 @@ func _fire_enemy_power() -> void:
 			var count := 0
 			if still_fed:
 				count = 2 if round >= 5 else 1
+			var grown := int(enemy_power.get("saplings_grown", 0))
 			var summoned := false
 			for _i in range(count):
-				if not _summon_token(enemy, "sapling"):
+				if grown >= 2 or not _summon_token(enemy, "sapling"):
 					break
+				grown += 1
 				summoned = true
+			if summoned:
+				enemy_power["saplings_grown"] = grown
 			board_changed = summoned
 		"hunger":
 			if round >= 4:
@@ -908,8 +913,67 @@ func _fire_enemy_power() -> void:
 						_damage_slot(slot, 2, events)
 				if not events.is_empty():
 					_push("cmd_battle_attack", {"event_list": events, "is_fight_stage": false})
+			if _mark_below_half_once("enraged") and _add_enemy_board_attack(1):
+				board_changed = true
+		"toll":
+			if round >= 3:
+				var events: Array = []
+				var front := _get_front_slot(own)
+				var drained := 0
+				if front != null and front.monster != null:
+					drained = _damage_slot(front, 1, events)
+				if drained > 0:
+					var wounded := _most_wounded_slot(enemy)
+					if wounded != null:
+						_heal_slot(wounded, 1, events)
+				if not events.is_empty():
+					_push("cmd_battle_attack", {"event_list": events, "is_fight_stage": false})
+			if _mark_below_half_once("eclipse_used"):
+				var summoned := 0
+				for _i in range(2):
+					if not _summon_token(enemy, "wraith"):
+						break
+					summoned += 1
+				if summoned > 0:
+					board_changed = true
 	if board_changed:
 		_push_board_sync()
+
+
+## True when the enemy holds fewer than half of its starting monsters.
+func _enemy_below_half() -> bool:
+	if not enemy_power.has("start_total"):
+		enemy_power["start_total"] = maxi(1, enemy.get_monster_total())
+	return enemy.get_monster_total() * 2 < int(enemy_power["start_total"])
+
+
+## Mark a one-shot below-half enemy power and return true only the first time.
+func _mark_below_half_once(key: String) -> bool:
+	if bool(enemy_power.get(key, false)) or not _enemy_below_half():
+		return false
+	enemy_power[key] = true
+	return true
+
+
+func _count_tokens(actor: Model.Actor, card_id: String) -> int:
+	var count := 0
+	for slot in actor.battle_slot:
+		if slot != null and slot.monster != null and str(slot.monster.get("id", "")) == card_id:
+			count += 1
+	return count
+
+
+func _most_wounded_slot(actor: Model.Actor) -> Model.Slot:
+	var best: Model.Slot = null
+	var missing := 0
+	for slot in actor.battle_slot:
+		if slot == null or slot.monster == null:
+			continue
+		var gap: int = int(slot.monster.get("hp", 1)) - int(slot.cur_hp)
+		if gap > missing:
+			missing = gap
+			best = slot
+	return best
 
 
 ## Summon a scripted token (Sapling / Beast Whelp / Wraithguard) into the
@@ -976,19 +1040,6 @@ func _actor_info(actor: Model.Actor) -> Dictionary:
 func _ai_do_prep() -> void:
 	var limit := int(opts.get("enemy_opening_deploy_limit", -1))
 	_ai_helper().prep(enemy, own, limit)
-
-
-## Let the same AI prepare one side. `actor` and `foe` must be this engine's
-## two actors (own and enemy), and this must run during `actor`'s prep phase.
-## Normal battles use `_ai_do_prep` for the enemy; balance simulation uses this
-## for the player side too.
-func ai_prep_for(actor: Model.Actor, foe: Model.Actor) -> void:
-	_ai_helper().prep(actor, foe)
-
-
-## Kept as a public-to-engine helper for AI tests: returns the best action.
-func _ai_best_action(actor: Model.Actor, crystal: int, excluded := -1, allow_monsters := true, foe: Model.Actor = null) -> Dictionary:
-	return _ai_helper()._ai_best_action(actor, crystal, excluded, allow_monsters, foe)
 
 
 func _ai_helper() -> BattleAI:
@@ -1091,10 +1142,3 @@ func _build_actor_message(actor) -> Dictionary:
 		"item_len": actor.item_card.size(),
 		"hand_card": hand,
 	}
-
-
-# ================================================================= content ===
-
-## Validate card definitions + an encounter setup before a battle starts.
-static func validate_content(cards: Dictionary, setup: Dictionary) -> Array:
-	return BattleContent.validate_content(cards, setup)

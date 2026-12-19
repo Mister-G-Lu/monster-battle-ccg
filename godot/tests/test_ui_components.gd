@@ -17,6 +17,20 @@ const Sfx = preload("res://scripts/ui/sfx.gd")
 const TitleBackdrop = preload("res://scripts/ui/title_backdrop.gd")
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 const Fixture = preload("res://tests/support.gd")
+const UiFixture = preload("res://tests/ui_support.gd")
+
+
+class CampaignResultStub extends Main:
+	var left_to: Array = []
+	var rematched := 0
+
+
+	func _leave_battle(scene_path: String) -> void:
+		left_to.append(scene_path)
+
+
+	func _rematch() -> void:
+		rematched += 1
 
 
 func _find_label(root: Node, needle: String) -> Label:
@@ -323,15 +337,37 @@ func test_main_error_screen_builds() -> void:
 	main.free()
 
 
+func test_main_error_screen_ignores_battle_shortcuts() -> void:
+	var main = Main.new()
+	main.load_error = "Content validation failed:\nBad card"
+	main._build_error_screen()
+	for keycode in [KEY_N, KEY_F, KEY_SPACE, KEY_ESCAPE]:
+		var event := InputEventKey.new()
+		event.keycode = keycode
+		event.pressed = true
+		main._unhandled_key_input(event)
+	assert_eq(main.get_child_count(), 1, "error screen stays in place")
+	main.presenter.free()
+	main.free()
+
+
+func test_main_result_primary_routes_campaign_and_training() -> void:
+	var stub = CampaignResultStub.new()
+	stub.campaign_battle = true
+	stub._on_result_primary()
+	assert_eq(stub.left_to, ["res://scenes/menu.tscn"])
+	stub.campaign_battle = false
+	stub._on_result_primary()
+	assert_eq(stub.rematched, 1)
+	stub.presenter.free()
+	stub.free()
+
+
 func test_main_training_result_overlay() -> void:
-	var main = await Fixture.open_training_battle(self)
-	Fixture.pause_battle_playback(main)
-	# Compatibility tween aliases and delegated effect wrappers.
-	main.presenter._banner_tween = null
-	assert_null(main.presenter._banner_tween)
-	main.presenter._shake_tween = null
-	assert_null(main.presenter._shake_tween)
-	await main.presenter._projectile(null, null, Color.WHITE)
+	var main = await UiFixture.open_training_battle(self)
+	UiFixture.pause_battle_playback(main)
+	# Effects are a public collaborator; ensure a null projectile is safe.
+	await main.presenter.effects.projectile(null, null, Color.WHITE)
 	# Action cleanup lowers hovered hand cards; pose and hover helpers work.
 	main._update_hand_card_pose(0)
 	main.hand_view.hovered_card = 1

@@ -180,10 +180,10 @@ a card fails the audit; the effect-cost audit and GUT test enforce the same limi
 
 Audit result after the fixes below (player pool, non-consume):
 
-- Monsters: 95 cards, mean +0.01 CV, median 0.00, 0 over tolerance.
-- Armor: 157 cards, mean -0.11 CV, median 0.00, 0 over tolerance.
-- Equipment: 169 cards, mean -0.10 CV, median 0.00, 0 over tolerance.
-- All player cards are within +1.5 CV of printed cost.
+- Monsters: 99 cards, mean +0.04 CV, median 0.00, 0 over, 0 under tolerance.
+- Armor: 157 cards, mean -0.06 CV, median 0.00, 0 over, 0 under tolerance.
+- Equipment: 169 cards, mean -0.07 CV, median 0.00, 0 over, 0 under tolerance.
+- All player cards are within ±1.5 CV of printed cost.
 
 ### Five cards fixed because they exceeded the tolerance
 
@@ -208,17 +208,37 @@ non-consume player cards changed stats or effects in that pass; other
 player card changes were descriptions (presence-only keywords no longer
 print a number).
 
+### Under-budget cards fixed in the cost pass
+
+Thirteen cards were more than 1.5 CV below their printed cost. Their
+printed costs were lowered to fit the budget instead of adding new
+effects:
+
+| Card | Type | Fix |
+|---|---|---|
+| `26004` Heavy Gloves | armor | c5, add Shield 2 |
+| `25015` Spiked Helmet | armor | c4 -> c3, Disease stored value 2 -> 1 |
+| `26015` Spiked Helmet | armor | c5 -> c4 |
+| `26016` Fighting Gloves | armor | c4, add Regenerate 1 |
+| `22022` Medusa Shield | armor | c5 -> c4 |
+| `23022` Medusa Shield | armor | c5 -> c4 |
+| `26022` Medusa Shield | armor | c6 -> c4 |
+| `36006` Ring Of Poison | equip | c5, add Thorns 2 |
+| `36012` Ebony Staff | equip | c5 -> c4 |
+| `36013` Combat Staff | equip | c5, add Shield 1 |
+| `35018` Poison Shot | equip | c4, add Ranged 1 |
+| `36018` Poison Shot | equip | c5 -> c4 |
+| `36021` Ring Of Mages | equip | c5 -> c4 |
+
+The audit now reports `under=0` and `over=0` for every player type, and
+`test_effect_cost_table_and_binary_cost_text` checks both limits.
+
 ### Reviewed and left alone on purpose
 
-- **Disease cards** are under-budget at 0 CV because Disease does nothing
-  yet. They stay in the data for faction identity and future use; delete
-  or buff them only when Disease gets a real effect and a price.
-- **Overcosted utility equipment and armor** (7 armors and 6 equips more
-  than 1.5 CV under model): examples are `26004 Heavy Gloves` (c5,
-  Immunity only), `36006 Ring of Poison` (c5, Reach only) and `36018
-  Poison Shot` (c5, Counter only). They carry one low-impact or
-  presence-only effect at a high cost. Changing them would be a broad
-  buff pass; the audit's `--list-weak` output ranks them for future work.
+- **Disease cards** price Disease at 0 CV because Disease does nothing
+  yet. They stay in the data for faction identity and future use; lower
+  costs keep them within tolerance until Disease gets a real effect and
+  a price.
 - **Rarity/complexity**: rarity buys a second keyword, but it still pays
   CV. Cards already at the +1.5 tolerance should not get a third effect
   without raising cost or trimming another effect. The effect-budget rule

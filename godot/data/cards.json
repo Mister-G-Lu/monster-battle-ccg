@@ -3961,9 +3961,15 @@
      "value": 2,
      "target_type": "",
      "type": "passive"
+    },
+    {
+     "name": "shield",
+     "value": 2,
+     "target_type": "own",
+     "type": "passive"
     }
    ],
-   "description": "Immunity",
+   "description": "Immunity · Shield 2",
    "pool": "player"
   },
   {
@@ -5778,7 +5784,7 @@
     "chaos"
    ],
    "level": 1,
-   "cost": 4,
+   "cost": 3,
    "hp": 3,
    "score": 140,
    "art_key": "spiked_helmet",
@@ -5792,7 +5798,7 @@
     },
     {
      "name": "disease",
-     "value": 2,
+     "value": 1,
      "target_type": "",
      "type": "passive"
     }
@@ -5810,7 +5816,7 @@
     "all"
    ],
    "level": 1,
-   "cost": 5,
+   "cost": 4,
    "hp": 3,
    "score": 140,
    "art_key": "spiked_helmet",
@@ -5987,9 +5993,15 @@
      "value": 1,
      "target_type": "own",
      "type": "passive"
+    },
+    {
+     "name": "regenerate",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
     }
    ],
-   "description": "Melee 2 · Shield 1",
+   "description": "Melee 2 · Shield 1 · Regenerate",
    "pool": "player"
   },
   {
@@ -6798,7 +6810,7 @@
     "fortune"
    ],
    "level": 1,
-   "cost": 5,
+   "cost": 4,
    "hp": 3,
    "score": 210,
    "art_key": "medusa_shield",
@@ -6830,7 +6842,7 @@
     "balance"
    ],
    "level": 1,
-   "cost": 5,
+   "cost": 4,
    "hp": 3,
    "score": 210,
    "art_key": "medusa_shield",
@@ -6894,7 +6906,7 @@
     "all"
    ],
    "level": 1,
-   "cost": 6,
+   "cost": 4,
    "hp": 3,
    "score": 210,
    "art_key": "medusa_shield",
@@ -9101,9 +9113,15 @@
      "value": 3,
      "target_type": "own",
      "type": "passive"
+    },
+    {
+     "name": "thorns",
+     "value": 2,
+     "target_type": "own",
+     "type": "passive"
     }
    ],
-   "description": "Reach",
+   "description": "Reach · Thorns 2",
    "pool": "player"
   },
   {
@@ -10146,7 +10164,7 @@
     "all"
    ],
    "level": 1,
-   "cost": 5,
+   "cost": 4,
    "hp": 0,
    "score": 140,
    "art_key": "ebony_staff",
@@ -10379,9 +10397,15 @@
      "value": 2,
      "target_type": "",
      "type": "passive"
+    },
+    {
+     "name": "shield",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
     }
    ],
-   "description": "Magic 1 · Immunity",
+   "description": "Magic 1 · Immunity · Shield 1",
    "pool": "player"
   },
   {
@@ -11119,6 +11143,12 @@
    "tint": "#e0a458",
    "power_list": [
     {
+     "name": "ranged",
+     "value": 1,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
      "name": "stealth",
      "value": 1,
      "target_type": "own",
@@ -11131,7 +11161,7 @@
      "type": "passive"
     }
    ],
-   "description": "Stealth · Disease",
+   "description": "Ranged 1 · Stealth · Disease",
    "pool": "player"
   },
   {
@@ -11144,7 +11174,7 @@
     "all"
    ],
    "level": 1,
-   "cost": 5,
+   "cost": 4,
    "hp": 0,
    "score": 140,
    "art_key": "poison_shot",
@@ -11730,7 +11760,7 @@
     "all"
    ],
    "level": 1,
-   "cost": 5,
+   "cost": 4,
    "hp": 0,
    "score": 140,
    "art_key": "ring_of_mages",

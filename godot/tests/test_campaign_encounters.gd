@@ -5,11 +5,18 @@ const Fixture = preload("res://tests/support.gd")
 const PlaybackSettings = preload("res://scripts/ui/playback_settings.gd")
 
 
-func test_early_encounters_respect_their_limits() -> void:
+func _session_with_campaign() -> Session:
 	var session := Session.new()
 	var loaded := Fixture.load_fixture()
 	session.cards = loaded.cards
 	var campaign: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
+	session.campaign = campaign
+	return session
+
+
+func test_early_encounters_respect_their_limits() -> void:
+	var session := _session_with_campaign()
+	var campaign: Dictionary = session.campaign
 	var nodes: Array = campaign.regions[0].nodes
 	for index in range(3):
 		var node: Dictionary = nodes[index]
@@ -55,3 +62,23 @@ func test_playback_settings_open_dialog_connects_rate_callback() -> void:
 	assert_almost_eq(float(seen[0]), 0.5, 0.0001)
 	remove_child(host)
 	host.free()
+
+func test_every_declared_campaign_power_is_supported() -> void:
+	var session := _session_with_campaign()
+	var campaign: Dictionary = session.campaign
+	var saw_toll := false
+	var node_index := 0
+	for region in campaign.regions:
+		for node in region.nodes:
+			var power: Dictionary = node.get("power", {})
+			if not power.is_empty():
+				var power_id := str(power.get("id", ""))
+				assert_true(power_id in Session.SUPPORTED_POWERS, "campaign power must be supported: %s" % power_id)
+				if power_id == "toll":
+					saw_toll = true
+					session.run = {"node": node_index, "seed": 42, "deck": {"monsters": [], "items": []}}
+					var enc: Dictionary = session.encounter({})
+					assert_eq(str(enc.get("enemy_power", {}).get("id", "")), "toll")
+			node_index += 1
+	assert_true(saw_toll, "campaign data should declare the final boss toll power")
+	session.free()

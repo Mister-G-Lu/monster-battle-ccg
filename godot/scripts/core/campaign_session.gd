@@ -6,7 +6,7 @@ const CAMPAIGN_PATH := "res://data/campaign.json"
 const FACTIONS_PATH := "res://data/factions.json"
 ## Overridable so tests never touch the player's real campaign save.
 var save_path := "user://shadow_road.json"
-const SUPPORTED_POWERS := ["muster", "plunder", "bloodlust", "overgrowth", "hunger", "flamewave", "warding"]
+const SUPPORTED_POWERS := ["muster", "plunder", "bloodlust", "overgrowth", "hunger", "flamewave", "warding", "toll"]
 
 var campaign: Dictionary = {}
 var factions: Array = []
