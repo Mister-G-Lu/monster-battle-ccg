@@ -123,6 +123,13 @@ func _ai_spell_value(card: Dictionary, target: Model.Slot) -> float:
 				value += float(v) * 0.9
 			"swap":
 				if target.pos == 0: value += 0.5
+			"disease":
+				if not target.is_status(Model.ST_DISEASED) and not target.has_power("immunity"):
+					value += 2.0
+			"disease_all":
+				for s in eng._all_slots(target.actor):
+					if not s.is_status(Model.ST_DISEASED) and not s.has_power("immunity"):
+						value += 1.5
 	return maxf(0.0, value)
 
 
@@ -133,7 +140,7 @@ func _ai_spell_target_allowed(card: Dictionary, side: String) -> bool:
 		if power is not Dictionary:
 			continue
 		var name := str(power.get("name", ""))
-		if name in ["damage", "damage_all", "chance", "entangle", "silence", "swap", "destroy", "disarm", "unsummon"] and side != "enemy":
+		if name in ["damage", "damage_all", "chance", "entangle", "silence", "swap", "destroy", "disarm", "unsummon", "disease", "disease_all"] and side != "enemy":
 			return false
 		if name in ["heal", "heal_all", "armor", "boost"] and side != "own":
 			return false

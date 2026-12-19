@@ -85,13 +85,19 @@ func test_every_card_keyword_and_status_has_symbol_and_explanation() -> void:
 
 
 func test_explanations_and_values_match_card_type() -> void:
+	# dup-ok: uniform keyword explanation assertions share one table shape
 	assert_true(KeywordSymbols.explanation("crystal", "consume", false, true).contains("Sacrificing"))
 	assert_true(KeywordSymbols.explanation("crystal", "armor").contains("sacrificed from hand"))
 	assert_true(KeywordSymbols.explanation("crystal", "unit").contains("No effect while equipped"))
 	assert_true(KeywordSymbols.explanation("draft", "armor").contains("Not active"))
 	assert_true(KeywordSymbols.explanation("heal", "armor").contains("Not active"))
 	assert_true(KeywordSymbols.explanation("heal", "consume").contains("Heals"))
-	assert_true(KeywordSymbols.explanation("disease", "consume").contains("Not active"))
+	var disease_consume: String = KeywordSymbols.explanation("disease", "consume")
+	assert_true(disease_consume.contains("Applies Diseased"))
+	assert_false(disease_consume.contains("Melee and ranged hits"))
+	assert_true(KeywordSymbols.explanation("disease", "monster").contains("Melee and ranged hits"))
+	assert_true(KeywordSymbols.explanation("disease_all", "consume").contains("Diseased"))
+	assert_true(KeywordSymbols.explanation("disease_all", "monster").contains("Not active"))
 	assert_true(KeywordSymbols.explanation("boost", "monster").contains("equipped"))
 	assert_true(KeywordSymbols.explanation("boost", "unit", true).contains("equipped unit"))
 	assert_true(KeywordSymbols.explanation("cleave", "monster").contains("No extra effect"))

@@ -5,7 +5,8 @@ extends Node
 ## The engine mutates its state synchronously; this node forwards input
 ## signals and exposes a stable facade while focused helpers own the work:
 ##   board_view : BoardView - unit views, geometry, board tweens
-##   hud        : HudView   - hand, totals, crystals, log
+##   hud        : HudView   - hand, totals, crystals, status
+##   battle_log : BattleLog - combat log widget and line wording
 ##   effects    : BattleEffects   - feedback tweens and floating text
 ##   playback   : BattlePlayback  - command queue and command handlers
 ## Playback drains the engine command stream, then syncs from the engine when
@@ -23,6 +24,7 @@ const BoardView = preload("res://scripts/ui/battle_board_view.gd")
 const HudView = preload("res://scripts/ui/battle_hud_view.gd")
 const BattlePlayback = preload("res://scripts/ui/battle_playback.gd")
 const BattleEffects = preload("res://scripts/ui/battle_effects.gd")
+const BattleLog = preload("res://scripts/ui/battle_log.gd")
 const CrystalGem = preload("res://scripts/ui/crystal_gem.gd")
 
 var engine: BattleEngine = null
@@ -41,6 +43,7 @@ var speed: float = 1.0:
 var board_view: BoardView
 var hud: HudView
 var effects: BattleEffects = BattleEffects.new()
+var battle_log: BattleLog = BattleLog.new()
 var playback: BattlePlayback
 
 # Facade properties keep main.gd and tests on one stable presenter API.
@@ -84,9 +87,9 @@ var enemy_info_label: Label:
 		hud.enemy_info_label = value
 var log_box: VBoxContainer:
 	get:
-		return hud.log_box
+		return battle_log.log_box
 	set(value):
-		hud.log_box = value
+		battle_log.log_box = value
 var banner_host: Control:
 	get:
 		return effects.banner_host
@@ -116,7 +119,7 @@ func _init() -> void:
 	board_view.name = "BoardView"
 	add_child(board_view)
 	hud = HudView.new()
-	playback.bind(board_view, hud, effects)
+	playback.bind(board_view, hud, effects, battle_log)
 	playback.battle_over.connect(_on_playback_battle_over)
 	playback.playback_finished.connect(_on_playback_finished)
 	playback.speed = speed

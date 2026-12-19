@@ -550,6 +550,15 @@ func _apply_card_powers(card: Dictionary, target_slot: Model.Slot, caster_actor:
 				if target_slot.cur_ad > 0:
 					target_slot.clean_item()
 					events.append({"type": "destroy", "tar_user_id": tid, "tar_pos": tpos})
+			"disease":
+				if not target_slot.has_power("immunity"):
+					target_slot.set_status(Model.ST_DISEASED, 2, 1)
+					events.append({"type": "status", "tar_user_id": tid, "tar_pos": tpos, "power_name": Model.ST_DISEASED, "round": 2, "value": 1})
+			"disease_all":
+				for ts in _all_slots(target_slot.actor):
+					if not ts.has_power("immunity"):
+						ts.set_status(Model.ST_DISEASED, 2, 1)
+						events.append({"type": "status", "tar_user_id": ts.actor.user_id, "tar_pos": ts.pos, "power_name": Model.ST_DISEASED, "round": 2, "value": 1})
 			"boost", "armor":
 				target_slot.cur_ad += value
 				events.append({"type": "armor", "tar_user_id": tid, "tar_pos": tpos, "value": value})

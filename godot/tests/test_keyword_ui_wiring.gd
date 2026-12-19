@@ -53,6 +53,13 @@ func _has_accept_dialog(node: Node) -> bool:
 	return false
 
 
+func _has_label_containing(node: Node, needle: String) -> bool:
+	for child in node.get_children():
+		if child is Label and (child as Label).text.contains(needle):
+			return true
+	return false
+
+
 func _has_hint(node: Node) -> bool:
 	for child in node.get_children():
 		if child is Label and (child as Label).text.contains("Right-click a card"):
@@ -67,6 +74,15 @@ func _find_confirmation_dialog(node: Node) -> ConfirmationDialog:
 	return null
 
 
+
+
+func test_training_battle_builds_visible_battle_log_panel() -> void:
+	var main = await UiFixture.open_training_battle(self)
+	assert_not_null(main.log_box, "main layout must host the battle log widget")
+	assert_true(main.log_box.get_parent() is PanelContainer)
+	assert_eq(main.presenter.log_box, main.log_box)
+	main.presenter.battle_log.line("log probe")
+	assert_true(_has_label_containing(main.log_box, "log probe"))
 
 
 func test_main_hand_inspect_and_detail_popup_lifecycle() -> void:

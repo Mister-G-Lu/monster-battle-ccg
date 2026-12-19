@@ -183,28 +183,29 @@ class Slot:
 	func is_cautious() -> bool:
 		return is_status("cautious")
 
-	## Melee attack strength (rally/demoralize/charge adjust it).
+	## Melee/ranged strength (rally/demoralize/charge/disease adjust it).
 	func get_melee_strength() -> int:
-		var value := get_power_value("melee")
-		if value <= 0:
-			return 0
-		value += get_status_value("rallied")
-		value -= get_status_value("demoralized")
-		value += get_status_value("charged")
-		return maxi(0, value)
+		return _physical_strength("melee")
 
 	func get_ranged_strength() -> int:
-		var value := get_power_value("ranged")
+		return _physical_strength("ranged")
+
+	func _physical_strength(power_name: String) -> int:
+		var value := get_power_value(power_name)
 		if value <= 0:
 			return 0
 		value += get_status_value("rallied")
 		value -= get_status_value("demoralized")
 		value += get_status_value("charged")
+		if is_diseased():
+			value -= 1
 		return maxi(0, value)
 
 	func get_magic_strength() -> int:
 		var value := get_power_value("magic")
 		value -= get_status_value("antimagicd")
+		if is_diseased():
+			value -= 1
 		return maxi(0, value)
 
 	func can_attack() -> bool:

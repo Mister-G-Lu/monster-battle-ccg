@@ -1,7 +1,7 @@
 # PVE Plan — The Shadow Road (Godot)
 
-Status: **M0–M2 implemented; M3 partly implemented; M4 (final boss phase) is
-behind a decision gate.**
+Status: **M0–M4 implemented (M4 uses option A, the wipeout-only final boss);
+M3 is partly implemented (camp nodes and run boons remain planned).**
 
 Goal: an exciting PVE campaign whose encounter goal is **wipe out the enemy
 deck**, with authored acts and a recruit draft after every victory.
@@ -12,8 +12,10 @@ The hybrid structure below is live in `godot/` and covered by the GUT suite:
 
 - **Authored acts and nodes** in `godot/data/campaign.json`: four regions
   (Whispering Woods, Sunken Caverns, Emberpeak, Shadowspire), nineteen nodes.
-  Skirmish nodes generate a seeded faction deck from a level/cost band; elite
-  and boss nodes use fixed `deckIds`; tokens live in the same file.
+  Skirmish nodes generate a seeded faction deck from a level/cost/score band
+  with capped items; elite and boss nodes use fixed `deckIds` (including any
+  authored item cards, with no random item fallback); tokens live in the same
+  file.
 - **Route map** (`scripts/ui/route_map.gd`): beat-by-beat act path with the
   active node, cleared nodes and an ENTER prompt.
 - **Faction starter decks** (`data/factions.json`): pick one of five factions,
@@ -26,8 +28,10 @@ The hybrid structure below is live in `godot/` and covered by the GUT suite:
 - **Scripted encounter powers** in `battle_engine.gd`: `muster`, `plunder`,
   `bloodlust`, `overgrowth`, `hunger`, `flamewave`, `warding` and `toll`.
 - **Content**: 440 player cards and 1,145 enemy cards in a single canonical
-  `godot/data/cards.json`. Enemy non-consume cards carry only active keywords;
-  see `CARD_DESIGN.md`.
+  `godot/data/cards.json`. Enemy non-consume cards carry only active keywords.
+  Disease is live: Diseased units get -1 Melee, Ranged and Magic strength for
+  2 rounds; consume `Disease` and `Disease All` apply it too. See
+  `CARD_DESIGN.md`.
 
 ## 2. Encounter goal: deck wipeout
 
@@ -58,8 +62,13 @@ ACT IV  Shadowspire       (balance pool, 2 skirmish -> elite -> final boss)
 Implemented node types:
 
 - **Skirmish** — seeded faction deck from `pool` (`kinds`, level band, cost
-  cap, size, item count), with an optional opening-deploy limit.
-- **Elite** — fixed deck plus one scripted power.
+  cap, optional `maxScore` outlier cap, size, and item caps/count), with an
+  optional opening-deploy limit. Pools draw monsters and capped items that
+  fit the pool faction; neutral `all` items and consume cards are always
+  legal, but equip/armor must match a pool monster kind.
+- **Elite** — fixed deck (monsters plus any authored items in `deckIds`,
+  each equip/armor matching a deck monster faction) and one scripted power;
+  no random items are added.
 - **Boss** — fixed deck, scripted power and boss card; the final node has
   `final: true`.
 - **Recruit draft** — after every victory, with deterministic offers and the
@@ -147,15 +156,40 @@ result screen reports the same fields for both variants.
 
 ## 7. Balance levers
 
-- **Deck size** under wipeout controls fight length (skirmish ~5–9, elite
-  12, boss 9–10 fixed cards + scripted summons).
-- **Level/cost bands** keep early nodes winnable with a faction starter deck.
+- **Deck size** under wipeout controls fight length (skirmish 6–8 monsters
+  plus 3–5 capped items; fixed elites/bosses 8–20 monsters plus authored
+  items and scripted summons).
+- **Level/cost/score bands** keep early nodes winnable with a faction starter
+  deck; `maxScore` keeps 640–800-score outlier monsters out of regular
+  skirmish pools.
 - **Scripted powers** are the difficulty dial: one per elite/boss, none on
   skirmishes (except the tutorial training battle's muster). Overgrowth
   grows at most two Saplings per battle; Flamewave and Toll trigger their
   phase change when the enemy holds fewer than half its starting monsters.
 - Measure before tuning: `make godot-campaign-sim ARGS="--mode full --runs 5"`
   and the `tests/campaign_sim.gd` report (battles, wins, losses, rounds).
+
+**Balance baseline (2026-12-19):** `tests/campaign_sim.gd --mode full --runs 20`
+(20 campaigns per faction, 100 total, default seed; the bot stops at the first
+loss and does not use retry) cleared 27/100 campaigns and won 1182/1255
+battles (94.2%, 73 losses), 17,436 rounds total. Clears by faction: war 10,
+balance 9, nature 4, fortune 3, chaos 1. Before this pass the same bot cleared
+1/50 campaigns (282/331 battles won, 10 runs per faction); skipping every draft
+gave 0/50 clears. That pointed at encounters, not reward generosity, so the
+draft stayed at three offers across all five factions while the encounter side
+was fixed: Act II–IV pools had been missing cost/item caps, fixed-deck
+encounters were silently drawing 6 uncapped random items, pooled and fixed
+items ignored faction legality, and several fixed decks were too large or too
+strong. Pool items now respect their caps, `maxScore` and monster-kind
+legality; fixed decks keep authored items only and every authored equip/armor
+matches a deck monster. Act III pools/decks were retuned (e1–e2 war pools at
+lv3–4, upgraded e4 items and a larger e4/e5 monster core) and one weak Chaos
+starter card was swapped to Aeon (150151). Most Act II–IV nodes now sit around
+86–95% on the bot's path; Act III's e2/e3/e5 checkpoints sit at 89–91%, while
+e1/e4 remain retry-light, and the final boss was won 27 of 29 times reached.
+Drafts remain strong: skip-and-thin still trades a card for deck thinning. The
+option B gate stays unmet: most losses happen before the final boss, and the
+bot won 27 of 29 final-boss fights it reached.
 
 ## 8. Guardrails
 

@@ -52,7 +52,7 @@
       "identity": "Disruption and sudden combos. Demoralize, Disarm and Disease weaken the enemy while Stealth sets up a swing from nowhere.",
       "keywords": ["Demoralize", "Disarm", "Disease"],
       "starter": {
-        "monsters": ["150011", "150021", "150161", "150041", "150031", "150051", "150061", "150101", "150071", "150131"],
+        "monsters": ["150151", "150021", "150161", "150041", "150031", "150051", "150061", "150101", "150071", "150131"],
         "items": ["35001", "25001", "35017", "25010", "35007", "40003", "40012"]
       }
     }

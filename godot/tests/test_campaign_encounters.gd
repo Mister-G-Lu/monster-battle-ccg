@@ -108,3 +108,74 @@ func test_every_declared_campaign_power_is_supported() -> void:
 			node_index += 1
 	assert_true(saw_toll, "campaign data should declare the final boss toll power")
 	session.free()
+
+func test_skirmish_pools_cap_score_and_fixed_decks_keep_items() -> void:
+	var session := _session_with_campaign()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var pool_node := {"pool": {
+		"kinds": ["nature"], "lvMin": 1, "lvMax": 4, "maxCost": 4,
+		"maxScore": 200, "size": 6, "itemCount": 3,
+		"itemMaxLevel": 2, "itemMaxCost": 3,
+	}}
+	var deck: Dictionary = session._enemy_deck(pool_node, rng)
+	assert_eq(deck.monsters.size(), 6)
+	assert_eq(deck.items.size(), 3)
+	for id in deck.monsters:
+		var card: Dictionary = session.cards[str(id)]
+		assert_lte(int(card.score), 200, "pool monsters respect maxScore")
+	for id in deck.items:
+		var card: Dictionary = session.cards[str(id)]
+		assert_lte(int(card.level), 2)
+		assert_lte(int(card.cost), 3)
+		assert_true(Session.item_fits_kinds(card, ["nature"]), "pool items must fit the pool kinds")
+	# Fixed decks fill only from deckIds: no random fallback items.
+	var fixed: Dictionary = session._enemy_deck({"deckIds": [120023, 120023]}, rng)
+	assert_eq(fixed.monsters, ["120023", "120023"])
+	assert_true(fixed.items.is_empty(), "fixed decks get no random items")
+	var fixed_items: Dictionary = session._enemy_deck({"deckIds": [120023, 210021]}, rng)
+	assert_eq(fixed_items.monsters, ["120023"])
+	assert_eq(fixed_items.items, ["210021"])
+	session.free()
+
+
+func test_item_kind_legality_covers_helpers_pools_and_fixed_decks() -> void:
+	assert_true(Session.item_fits_kinds({"type": "consume", "kind_list": []}, ["war"]))
+	assert_true(Session.item_fits_kinds({"type": "armor", "kind_list": ["all"]}, ["war"]))
+	assert_true(Session.item_fits_kinds({"type": "equip", "kind_list": ["war"]}, ["war", "nature"]))
+	assert_false(Session.item_fits_kinds({"type": "armor", "kind_list": ["fortune"]}, ["war"]))
+	var session := _session_with_campaign()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 17
+	for region in session.campaign.regions:
+		for node in region.nodes:
+			var node_id := str(node.get("id", "?"))
+			var pool: Dictionary = node.get("pool", {})
+			if not pool.is_empty():
+				for _roll in range(3):
+					var deck: Dictionary = session._enemy_deck(node, rng)
+					for id in deck.items:
+						var item: Dictionary = session.cards[str(id)]
+						assert_true(
+							Session.item_fits_kinds(item, pool.get("kinds", [])),
+							"%s pool item %s must fit %s" % [node_id, id, pool.get("kinds", [])]
+						)
+			var deck_ids: Array = node.get("deckIds", [])
+			if deck_ids.is_empty():
+				continue
+			var monster_kinds: Array = []
+			for raw_id in deck_ids:
+				var card: Dictionary = session.cards[session._id(raw_id)]
+				if card.get("type") != "monster":
+					continue
+				for kind in card.get("kind_list", []):
+					if not kind in monster_kinds:
+						monster_kinds.append(kind)
+			for raw_id in deck_ids:
+				var card: Dictionary = session.cards[session._id(raw_id)]
+				if card.get("type") in ["equip", "armor"]:
+					assert_true(
+						Session.item_fits_kinds(card, monster_kinds),
+						"%s fixed item %s must fit %s" % [node_id, raw_id, monster_kinds]
+					)
+	session.free()

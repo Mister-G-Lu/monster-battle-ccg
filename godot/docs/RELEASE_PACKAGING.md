@@ -1,7 +1,8 @@
 # Release Packaging — Future Ideas
 
-This note records release-packaging work for later. It is a plan, not a
-finished release process. The current export helper is
+This note records release-packaging work. The local export pipeline now runs
+for both desktop targets; signing, metadata, archives and CI release
+automation remain plans. The current export helper is
 `godot/tools/export_builds.sh`; presets live in `godot/export_presets.cfg`.
 
 ## Current state
@@ -14,7 +15,18 @@ finished release process. The current export helper is
 - Windows signing is disabled, the Windows icon fields are empty, and builds
   are unsigned. There is no APK target.
 - Export templates for the matching Godot 4.7.x version must be installed
-  locally before `export_builds.sh` can run.
+  locally before `export_builds.sh` can run. Godot 4.7.1 templates are
+  installed in the ignored
+  `godot/tools/editor_data/export_templates/4.7.1.stable/` folder for local
+  builds.
+- **Last local export attempt (2026-12-19):** `./godot/tools/export_builds.sh`
+  exited 0 and wrote both builds: `dist/windows/MonsterBattleCCG.exe`
+  (109,212,160 bytes) plus `MonsterBattleCCG.pck` (12,783,236 bytes), and
+  `dist/linux/MonsterBattleCCG.x86_64` (73,470,264 bytes) plus the same
+  `.pck`. The exported Windows binary started headlessly
+  (`--headless --quit`, exit 0) and reported `4.7.1.stable.official.a13da4feb`
+  for `--version`. The Linux binary was not launched, and neither build was
+  play-tested in a window.
 
 ## Ideas to review before a public release
 

@@ -44,12 +44,14 @@ faction identity and balance audit documents):
    comparisons are identity comparisons, not pick-abilities — enforced
    rules stop at same-faction plus neutral.
 5. **Text must be real.** Every non-consume card (player and enemy) only
-   carries keywords the engine can resolve for its card type. `cleave`,
-   `flying` and `disease_all` are inactive; `heal`, `heal_all`, `chance`,
-   `draft`, `silence`, `entangle`, `swap`, `damage*`, `destroy` and
-   `unsummon` only resolve on the **consume** path. Player units/equipment
-   never carry them (`REAL_PASSIVES` whitelist), and the enemy pool was
-   cleaned of phantom consume-only/inactive keywords too (see below).
+   carries keywords the engine can resolve for its card type. `cleave` and
+   `flying` are inactive; `heal`, `heal_all`, `chance`, `draft`, `silence`,
+   `entangle`, `swap`, `damage*`, `destroy`, `unsummon` and `disease_all`
+   only resolve on the **consume** path. Disease is live: Diseased units
+   get -1 Melee, Ranged and Magic strength for 2 rounds (`immunity` blocks
+   it). Player units/equipment never carry consume-only keywords
+   (`REAL_PASSIVES` whitelist), and the enemy pool was cleaned of phantom
+   consume-only/inactive keywords too (see below).
 6. **Enemies and bosses may break the balance rules.** Enemy cards stay
    outside the player dominance, clone, rarity-floor, kit and cost checks,
    so encounters can be unfair. Their keywords must still be active on the
@@ -116,7 +118,8 @@ Checked by `test_player_pool_design_rules` in CI:
 `godot/data/cards.json` is canonical: edit it directly. The player pool was
 built once from the original legacy CSV with a documented balance pass
 (phantom passives restored, out-of-kit keywords re-picked, rarity floor
-filled, dominance/clone repairs, and five hand-curated cost fixes). That
+filled, dominance/clone repairs, and the documented cost-fix pass: five
+over-budget and thirteen under-budget cards). That
 one-time exporter and its override files are gone; do not add a second
 source or regenerate cards from legacy CSVs.
 
@@ -140,7 +143,7 @@ do not re-add consume-only or inactive keywords to non-consume cards.
   across colors with the color's own keyword — that *is* the faction
   rule, not a clone (clones are same-faction only).
 - **Consume values** are exempt from the effect budget: one-shots are
-  tuned as whole packages (`Shuriken` = Silence 2 + Disease All 3).
+  tuned as whole packages (`Shuriken` = Silence 2 + Disease All 1).
 - **Enemy pool**: outside the player balance rules — boss cards included —
   but every non-consume keyword must be active for the card type and every
   equip must keep at least one usable power.

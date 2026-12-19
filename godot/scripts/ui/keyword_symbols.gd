@@ -81,11 +81,11 @@ const KEYWORDS := {
 	},
 	"disease": {
 		"name": "Disease",
-		"desc": "Melee and ranged hits apply Diseased for 2 rounds.",
+		"desc": "Melee and ranged hits apply Diseased for 2 rounds. Diseased units get -1 Melee, Ranged and Magic strength.",
 	},
 	"disease_all": {
 		"name": "Disease All",
-		"desc": "Not active in battles yet.",
+		"desc": "Applies Diseased for 2 rounds to every enemy unit.",
 	},
 	"demoralize": {
 		"name": "Demoralize",
@@ -176,7 +176,7 @@ const KEYWORDS := {
 const STATUS_INFO := {
 	"entangled": {"name": "Entangled", "desc": "Cannot attack."},
 	"silenced": {"name": "Silenced", "desc": "Cannot use magic attacks."},
-	"diseased": {"name": "Diseased", "desc": "Marked by Disease for 2 rounds. No extra effect yet."},
+	"diseased": {"name": "Diseased", "desc": "Diseased for 2 rounds: -1 Melee, Ranged and Magic strength."},  # dup-ok: status metadata rows share one shape
 	"rallied": {"name": "Rallied", "desc": "+value Melee and Ranged strength this round."},
 	"demoralized": {"name": "Demoralized", "desc": "-value Melee and Ranged strength this round."},
 	"antimagicd": {"name": "Antimagic", "desc": "-value Magic strength this round."},
@@ -190,7 +190,7 @@ const VALUE_STATUSES := ["rallied", "demoralized", "antimagicd", "charged"]
 ## Keywords the engine only reads from consume-card powers.
 const CONSUME_ONLY := [
 	"heal", "heal_all", "silence", "entangle", "swap", "chance", "draft",
-	"destroy", "unsummon", "damage", "damage_all",
+	"destroy", "unsummon", "damage", "damage_all", "disease_all",
 ]
 
 ## Keywords the engine only reads from a deployed unit's merged powers.
@@ -201,7 +201,7 @@ const UNIT_ONLY := [
 ]
 
 ## Keywords with no battle effect in the current engine.
-const INACTIVE := ["cleave", "flying", "disease_all"]
+const INACTIVE := ["cleave", "flying"]
 
 ## Keywords whose value is ignored by the engine (presence is enough).
 const NON_SCALING := [
@@ -255,7 +255,7 @@ static func is_active(keyword: String, card_type: String = "", has_item: bool = 
 		return true
 	if keyword == "boost":
 		return card_type != "consume"
-	if keyword in ["disease", "breaker"]:
+	if keyword == "breaker":
 		return card_type != "consume"
 	if keyword in CONSUME_ONLY:
 		return card_type == "consume"
@@ -307,6 +307,8 @@ static func explanation(
 		return "Adds its value to the equipped unit's armor."
 	if keyword == "disarm" and card_type == "consume":
 		return "Destroys the target's armor and removes its equipment."
+	if keyword == "disease" and card_type == "consume":
+		return "Applies Diseased for 2 rounds: the target gets -1 Melee, Ranged and Magic strength."
 	if not is_active(keyword, card_type, has_item):
 		return "Not active on this card type yet."
 	return str(KEYWORDS[keyword].get("desc", ""))

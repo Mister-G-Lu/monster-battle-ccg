@@ -642,11 +642,11 @@ func test_presenter_facade_and_hud_edge_paths() -> void:
 	_presenter.hud.status_label = null
 	_presenter.set_status("ignored")
 	_presenter.status_label = _status_label
-	_presenter.hud.log_box = null
-	_presenter.hud.log_line("ignored")
+	_presenter.log_box = null
+	_presenter.battle_log.line("ignored")
 	_presenter.log_box = _log_box
 	for index in range(10):
-		_presenter.hud.log_line("line %d" % index)
+		_presenter.battle_log.line("line %d" % index)
 	assert_eq(_log_box.get_child_count(), 8, "battle log keeps the newest 8 lines")
 	assert_true(_log_contains("line 9"))
 	assert_true(_log_contains("line 2"))
@@ -937,4 +937,5 @@ func test_playback_lifecycle_commands_empty_queue_busy_and_over() -> void:
 	assert_true(_status_label.text.contains("Defeat"))
 	assert_true(_log_contains("Draw."))
 	assert_true(_log_contains("Victory"))
+	assert_true(_log_contains("Defeat"))
 	assert_true(round_label.text.begins_with("ROUND"))

@@ -25,7 +25,8 @@ Godot documentation and community guidance reviewed for this refactor:
   the existing scene so the layout math stays unchanged.
 - **Testing**: test public contracts and collaborator boundaries, not private
   fields buried in a monolith. Tests now drive `presenter.playback`,
-  `presenter.board_view`, `presenter.hud` and `presenter.effects` directly.
+  `presenter.board_view`, `presenter.hud`, `presenter.effects` and
+  `presenter.battle_log` directly.
 
 ## Current structure
 
@@ -34,7 +35,8 @@ Godot documentation and community guidance reviewed for this refactor:
 | `scripts/ui/battle_presenter.gd` | Composition root and stable facade | Child nodes, input signal forwarding, `speed`, public HUD/board properties, `setup`, `enqueue`, `pause_playback` |
 | `scripts/ui/battle_playback.gd` | Sequential command player | Command queue, busy/playing state, `_returning` lunge state, handlers, engine catch-up sync, playback/battle-over signals |
 | `scripts/ui/battle_board_view.gd` | Board view model | `board_layer`, `frames`, `units`, unit spawn/kill/compact/shift, geometry helpers, `unit_shifted`/`unit_removed` signals |
-| `scripts/ui/battle_hud_view.gd` | HUD state and rendering | Hand cards, totals, crystals, status/log widgets, hand/target rendering |
+| `scripts/ui/battle_hud_view.gd` | HUD state and rendering | Hand cards, totals, crystals, status widgets, hand/target rendering |
+| `scripts/ui/battle_log.gd` | Battle log widget and wording | `log_box`, 8-line cap, log formatters (`line`, `turn`, `card_played`, `attack`, `result`, ...) |
 | `scripts/ui/battle_effects.gd` | Feedback effects | Shake, particles, floaters, banner, ghosts, projectiles, its own `speed` scale |
 
 `main.gd` and existing tests keep the same presenter fields and signals
@@ -44,14 +46,17 @@ Godot documentation and community guidance reviewed for this refactor:
 `frames` lives only in `BattleBoardView` and is passed into HUD render and
 target calls, so the board and HUD never hold divergent copies. HUD state
 changes go through HUD setters, board swaps and clears use board helpers,
-and `speed` propagates to all four helpers.
+and `speed` propagates to playback, board view, HUD and effects. `main.gd`
+builds the visible `BattleLogPanel` in the right strip beside the board and
+clears it between battles; `presenter.log_box` forwards to `battle_log`.
+The log is plain text state with no speed scale.
 
 ## Data flow
 
 1. `main.gd` sends player intents to the engine and passes engine commands to
    `presenter.enqueue()`.
 2. `BattlePlayback` drains the queue one command at a time. It calls board,
-   HUD and effects helpers directly. Board movement emits `unit_shifted` or
+   HUD, effects and log helpers directly. Board movement emits `unit_shifted` or
    `unit_removed`; playback uses those signals to keep lunge return targets in
    step without reaching into the board node.
 3. When the queue empties, playback runs `_sync_from_engine()` once. Engine
@@ -62,7 +67,8 @@ and `speed` propagates to all four helpers.
 ## Rules for future changes
 
 - Add new battle visuals to `BattleBoardView`, `BattleHudView` or
-  `BattleEffects` instead of growing `battle_presenter.gd`.
+  `BattleEffects`, and log wording (including result lines) or log-box
+  changes to `BattleLog`, instead of growing `battle_presenter.gd`.
 - Add command handlers only to `BattlePlayback`; keep the one-sync-at-drain
   catch-up rule. `BattlePlayback` is still the largest helper (queue,
   handlers and event feedback); extract event feedback into its own helper
@@ -71,7 +77,7 @@ and `speed` propagates to all four helpers.
   `effects.*` directly and give effects an explicit `speed` value.
 - Tests for new playback behavior should use the public presenter enqueue path
   where possible, or the owning collaborator (`playback`, `board_view`, `hud`,
-  `effects`) for isolated visual assertions.
+  `effects`, `battle_log`) for isolated visual assertions.
 - Keep runtime tweens in code. Introduce Resources or AnimationPlayer only if
   motion or presenter configuration becomes authored data, not for ad-hoc
   state.

@@ -30,10 +30,10 @@ math lives in `godot/tools/effect_cost.py` (`build_cv`, `effective_cost`,
   math, and player card text prints no number next to them. A stored value
   of 2 or 3 is legacy label data that the engine ignores; it must not look
   like extra value.
-- **Dead or negative effects cost 0 CV until they become real.** `disease`
-  is 0 (the engine only marks Diseased; the status has no gameplay effect
-  yet) and `cautious` is 0 (a drawback). Re-price them when they gain a
-  real effect or change.
+- **Dead or negative effects cost 0 CV until they become real.** `cautious`
+  is 0 (a drawback). `disease` is implemented and costs 0.5 CV
+  (presence-only): Diseased units get -1 Melee, Ranged and Magic strength
+  for 2 rounds.
 - **Dynamic upgrades pay `ceil(new CV) - ceil(old CV)`.** This telescopes,
   so upgrading Thorns 1 → 2 then 2 → 3 costs the same as jumping to 3
   directly. Rounding headroom is kept; there is no sequential-upgrade
@@ -70,7 +70,7 @@ payment of `CV` when present, whatever the stored number says.
 | `drain_crystal` | 1.0 flat | no | +1 crystal per kill; snowballs if unanswered. |
 | `immunity` | 1.0 flat | no | Blanket protection from consume targeting and four statuses. |
 | `regenerate` | 1.0 flat | no | Survives one lethal hit at 1 HP per battle; once only and still removable. |
-| `disease` | 0.0 flat | no | No gameplay effect yet (`Diseased` only marks the unit). Pay 0 until implemented, then re-price. |
+| `disease` | 0.5 flat | no | Diseased units get -1 Melee, Ranged and Magic strength for 2 rounds. |
 | `cautious` | 0.0 flat | no | Drawback: turns off the holder's own Thorns and Counter for the round. |
 
 Notes:
@@ -173,16 +173,16 @@ Migration plan when dynamic upgrading is implemented:
 Legacy cards predate this table. To audit them without rewriting the
 whole pool, the audit subtracts a **1.5 CV legacy monster discount** from
 monster build CV (the old pool priced monster bodies about 1.5 CV below
-the raw stat formula; average difference is now +0.01 CV). Armor and
+the raw stat formula; average difference is now +0.06 CV). Armor and
 equipment use the formulas above unchanged. The table's
 `legacy.over_tolerance` allows up to **+1.5 CV** over printed cost before
 a card fails the audit; the effect-cost audit and GUT test enforce the same limit.
 
 Audit result after the fixes below (player pool, non-consume):
 
-- Monsters: 99 cards, mean +0.04 CV, median 0.00, 0 over, 0 under tolerance.
-- Armor: 157 cards, mean -0.06 CV, median 0.00, 0 over, 0 under tolerance.
-- Equipment: 169 cards, mean -0.07 CV, median 0.00, 0 over, 0 under tolerance.
+- Monsters: 99 cards, mean +0.06 CV, median 0.00, 0 over, 0 under tolerance.
+- Armor: 157 cards, mean +0.01 CV, median 0.00, 0 over, 0 under tolerance.
+- Equipment: 169 cards, mean +0.03 CV, median 0.00, 0 over, 0 under tolerance.
 - All player cards are within ±1.5 CV of printed cost.
 
 ### Five cards fixed because they exceeded the tolerance
@@ -237,10 +237,10 @@ The audit now reports `under=0` and `over=0` for every player type, and
 
 ### Reviewed and left alone on purpose
 
-- **Disease cards** price Disease at 0 CV because Disease does nothing
-  yet. They stay in the data for faction identity and future use; lower
-  costs keep them within tolerance until Disease gets a real effect and
-  a price.
+- **Disease cards** now use the live Disease effect at 0.5 CV
+  presence-only: Diseased units get -1 Melee, Ranged and Magic strength
+  for 2 rounds. The audit prices them with the other presence-only
+  keywords.
 - **Rarity/complexity**: rarity buys a second keyword, but it still pays
   CV. Cards already at the +1.5 tolerance should not get a third effect
   without raising cost or trimming another effect. The effect-budget rule

@@ -132,13 +132,9 @@
             140013,
             140023,
             140023,
-            140033,
-            140033,
-            140053,
-            140053,
             140042,
             140042,
-            140072,
+            140053,
             140072
           ],
           "hp": 30,
@@ -158,12 +154,10 @@
           "enemyName": "Verdant Tyrant",
           "bossTitle": "BOSS — Warden of the Woods",
           "deckIds": [
-            140024,
+            140023,
             140024,
             140034,
             140043,
-            140073,
-            140153,
             140153,
             140173,
             140163,
@@ -199,7 +193,12 @@
             ],
             "lvMin": 2,
             "lvMax": 3,
-            "size": 9
+            "maxCost": 3,
+            "size": 7,
+            "itemCount": 3,
+            "itemMaxLevel": 2,
+            "itemMaxCost": 3,
+            "maxScore": 320
           },
           "hp": 20,
           "exp": 14,
@@ -216,8 +215,13 @@
               "chaos"
             ],
             "lvMin": 3,
-            "lvMax": 4,
-            "size": 9
+            "lvMax": 3,
+            "maxCost": 4,
+            "size": 6,
+            "itemCount": 3,
+            "itemMaxLevel": 2,
+            "itemMaxCost": 3,
+            "maxScore": 320
           },
           "hp": 22,
           "exp": 16,
@@ -235,7 +239,12 @@
             ],
             "lvMin": 3,
             "lvMax": 4,
-            "size": 9
+            "maxCost": 4,
+            "size": 8,
+            "itemCount": 4,
+            "itemMaxLevel": 2,
+            "itemMaxCost": 4,
+            "maxScore": 320
           },
           "hp": 24,
           "exp": 18,
@@ -257,8 +266,6 @@
             120103,
             120103,
             120053,
-            120053,
-            120061,
             120061
           ],
           "hp": 32,
@@ -284,7 +291,6 @@
             150063,
             150053,
             150053,
-            150103,
             150103,
             150033,
             150173
@@ -318,8 +324,13 @@
               "war"
             ],
             "lvMin": 3,
-            "lvMax": 3,
-            "size": 9
+            "lvMax": 4,
+            "maxCost": 3,
+            "size": 7,
+            "itemCount": 4,
+            "itemMaxLevel": 3,
+            "itemMaxCost": 4,
+            "maxScore": 320
           },
           "hp": 26,
           "exp": 18,
@@ -337,7 +348,12 @@
             ],
             "lvMin": 3,
             "lvMax": 4,
-            "size": 9
+            "maxCost": 3,
+            "size": 8,
+            "itemCount": 5,
+            "itemMaxLevel": 3,
+            "itemMaxCost": 4,
+            "maxScore": 400
           },
           "hp": 28,
           "exp": 20,
@@ -355,7 +371,12 @@
             ],
             "lvMin": 4,
             "lvMax": 4,
-            "size": 9
+            "maxCost": 3,
+            "size": 8,
+            "itemCount": 5,
+            "itemMaxLevel": 3,
+            "itemMaxCost": 4,
+            "maxScore": 400
           },
           "hp": 30,
           "exp": 22,
@@ -379,7 +400,19 @@
             110063,
             110063,
             110031,
-            110031
+            110031,
+            110063,
+            110063,
+            110054,
+            110054,
+            110054,
+            110054,
+            110063,
+            110063,
+            210072,
+            210052,
+            210022,
+            210032
           ],
           "hp": 34,
           "exp": 34,
@@ -404,10 +437,20 @@
             110103,
             110063,
             110063,
+            110044,
+            110044,
             110031,
             110031,
-            110171,
-            110171
+            110014,
+            110014,
+            110103,
+            110103,
+            110054,
+            110054,
+            210072,
+            210022,
+            210032,
+            210052
           ],
           "hp": 27,
           "exp": 70,
@@ -439,7 +482,12 @@
             ],
             "lvMin": 4,
             "lvMax": 4,
-            "size": 9
+            "maxCost": 4,
+            "size": 7,
+            "itemCount": 3,
+            "itemMaxLevel": 3,
+            "itemMaxCost": 4,
+            "maxScore": 400
           },
           "hp": 30,
           "exp": 22,
@@ -458,7 +506,12 @@
             ],
             "lvMin": 4,
             "lvMax": 4,
-            "size": 9
+            "maxCost": 4,
+            "size": 8,
+            "itemCount": 4,
+            "itemMaxLevel": 3,
+            "itemMaxCost": 4,
+            "maxScore": 400
           },
           "hp": 32,
           "exp": 25,
@@ -510,7 +563,10 @@
             140155,
             130092,
             150023,
-            150172
+            150172,
+            230032,
+            210052,
+            230082
           ],
           "hp": 34,
           "exp": 120,

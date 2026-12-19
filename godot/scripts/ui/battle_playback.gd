@@ -11,6 +11,7 @@ const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const BattleBoardView = preload("res://scripts/ui/battle_board_view.gd")
 const BattleHudView = preload("res://scripts/ui/battle_hud_view.gd")
 const BattleEffects = preload("res://scripts/ui/battle_effects.gd")
+const BattleLog = preload("res://scripts/ui/battle_log.gd")
 const Sfx = preload("res://scripts/ui/sfx.gd")
 
 const MUTED := Color("#9aabc6")
@@ -24,6 +25,7 @@ var engine: BattleEngine = null
 var board: BattleBoardView = null
 var hud: BattleHudView = null
 var effects: BattleEffects = null
+var battle_log: BattleLog = null
 var speed := 1.0
 var busy := false
 
@@ -32,10 +34,11 @@ var _playing := false
 var _returning: Dictionary = {}
 
 
-func bind(new_board: BattleBoardView, new_hud: BattleHudView, new_effects: BattleEffects) -> void:
+func bind(new_board: BattleBoardView, new_hud: BattleHudView, new_effects: BattleEffects, new_log: BattleLog) -> void:
 	board = new_board
 	hud = new_hud
 	effects = new_effects
+	battle_log = new_log
 	board.unit_shifted.connect(_on_unit_shifted)
 	board.unit_removed.connect(_on_unit_removed)
 
@@ -150,12 +153,12 @@ func _apply_prepa(data: Dictionary) -> void:
 			hud.set_status("Deploy or equip, then end the turn. The enemy attacks first.")
 		else:
 			hud.set_status("Play cards, then end the turn to auto-attack.")
-		hud.log_line("— Your turn · %d crystal —" % hud.crystals["player"])
+		battle_log.turn("player", int(hud.crystals["player"]))
 		Sfx.play(self, "turn", -8.0, 1.05)
 		await effects.show_banner("YOUR TURN", C_BLUE, 0.08)
 	else:
 		hud.set_status("Enemy turn…")
-		hud.log_line("— Enemy turn —")
+		battle_log.turn("enemy")
 		Sfx.play(self, "turn", -8.0, 0.92)
 		await effects.show_banner("ENEMY TURN", C_RED, 0.08)
 
@@ -171,16 +174,7 @@ func _apply_move(data: Dictionary) -> void:
 	hud.render_crystals()
 
 	if played is Dictionary and not played.is_empty():
-		var verb := "deployed"
-		match str(played.get("type", "")):
-			"equip", "armor":
-				verb = "equipped"
-			"consume":
-				verb = "used"
-		hud.log_line(
-			"%s %s %s."
-			% ["You" if src_side == "player" else "Enemy", verb, str(played.get("name", "a card"))]
-		)
+		battle_log.card_played(src_side, played)
 		if str(played.get("type", "")) == "monster":
 			await _animate_deploy(src_side, desc_side, src_pos, target_pos, played)
 		else:
@@ -271,7 +265,7 @@ func _apply_punish(data: Dictionary) -> void:
 			hud.adjust_monster_total(side, -1)
 	var owner_word := "your" if side == "player" else "the enemy"
 	var notice := "NO CREATURE ON THE FIELD — %s was sacrificed from %s %s." % [card_name, owner_word, place]
-	hud.log_line("No creature on the field — %s was sacrificed from %s %s." % [card_name, owner_word, place])
+	battle_log.no_creature(card_name, owner_word, place)
 	hud.set_status(notice)
 	effects.spawn_number(_crystal_float_anchor(), "-1 CARD", C_RED, true)
 	Sfx.play(self, "error", -4.0)
@@ -292,17 +286,14 @@ func _apply_discard(data: Dictionary) -> void:
 		if bool(info.get("is_hand", true)):
 			var played = hud.hand_cards[src_side][pos] if pos >= 0 and pos < 4 else null
 			if played is Dictionary:
-				hud.log_line(
-					"%s sacrificed %s."
-					% ["You" if src_side == "player" else "Enemy", str(played.get("name", "a card"))]
-				)
+				battle_log.sacrificed_card(src_side, str(played.get("name", "a card")))
 			hud.set_hand(src_side, pos, new_card)
 			if played is Dictionary and str(played.get("type", "")) == "monster":
 				hud.adjust_monster_total(src_side, -1)
 		else:
 			var unit = board.units[src_side][pos]
 			if unit != null:
-				hud.log_line("%s sacrificed %s on the field." % ["You" if src_side == "player" else "Enemy", str(unit.card.get("name", "a unit"))])
+				battle_log.sacrificed_unit(src_side, str(unit.card.get("name", "a unit")))
 				await board.kill_unit(src_side, pos)
 				# Board sacrifices always remove a monster (items never sit alone).
 				hud.adjust_monster_total(src_side, -1)
@@ -377,14 +368,11 @@ func _play_anim(event: Dictionary) -> void:
 			cue_at = board.board_layer.get_global_transform().affine_inverse() * attacker.get_global_rect().get_center()
 		effects.action_cue(cue_at, power, int(event.get("value", 0)))
 	if attacker != null and target != null and power in ["melee", "ranged", "magic"]:
-		hud.log_line(
-			"%s → %s · %s %d"
-			% [
-				str(attacker.card.get("name", "?")),
-				str(target.card.get("name", "?")),
-				power.to_upper(),
-				int(event.get("value", 0)),
-			]
+		battle_log.attack(
+			str(attacker.card.get("name", "?")),
+			str(target.card.get("name", "?")),
+			power,
+			int(event.get("value", 0))
 		)
 	match power:
 		"melee":
@@ -482,7 +470,7 @@ func _apply_dead(event: Dictionary) -> void:
 	var pos := int(event.get("tar_pos", -1))
 	var unit = board.units[side][pos] if pos >= 0 and pos < 3 else null
 	if unit != null:
-		hud.log_line("%s was destroyed." % str(unit.card.get("name", "A unit")))
+		battle_log.destroyed(str(unit.card.get("name", "A unit")))
 		var tint := Color(str(unit.card.get("tint", "#d8aa5c")))
 		effects.burst(board.unit_position(side, pos), tint.lerp(C_GOLD, 0.4), 9, 62.0)
 		Sfx.play(self, "death", -3.0, randf_range(0.92, 1.08))
@@ -593,20 +581,18 @@ func _apply_over(data: Dictionary) -> void:
 	var winner := str(data.get("win_user_id", ""))
 	var text := "DEFEAT"
 	var color := C_RED
-	var log_line := "Defeat — your forces are wiped out."
+	var log_line := battle_log.result(winner, engine.own.user_id)
 	if winner == engine.own.user_id:
 		text = "VICTORY"
 		color = C_GOLD
-		log_line = "Victory — the enemy deck is wiped out!"
 		Sfx.play(self, "victory", -3.0)
 	elif winner == "draw":
 		text = "DRAW"
 		color = MUTED
-		log_line = "Draw."
 	else:
 		Sfx.play(self, "defeat", -3.0)
 	hud.set_status(log_line)
-	hud.log_line(log_line)
+	battle_log.line(log_line)
 	await effects.show_banner(text, color, 0.42)
 	battle_over.emit(winner)
 
@@ -624,13 +610,11 @@ func _begin_lunge(attacker: Control, target: Control, event: Dictionary) -> void
 	_returning[attacker] = {"from": from}
 	var cue_at := board.board_layer.get_global_transform().affine_inverse() * attacker.get_global_rect().get_center()
 	effects.action_cue(cue_at, "melee", int(event.get("value", 0)))
-	hud.log_line(
-		"%s → %s · MELEE %d"
-		% [
-			str(attacker.card.get("name", "?")),
-			str(target.card.get("name", "?")),
-			int(event.get("value", 0)),
-		]
+	battle_log.attack(
+		str(attacker.card.get("name", "?")),
+		str(target.card.get("name", "?")),
+		"melee",
+		int(event.get("value", 0))
 	)
 	Sfx.play(self, "melee", -4.0, randf_range(0.94, 1.06))
 	var tw := create_tween()

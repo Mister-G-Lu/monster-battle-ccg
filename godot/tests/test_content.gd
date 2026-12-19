@@ -200,7 +200,7 @@ func test_effect_cost_table_and_binary_cost_text() -> void:
 
 ## Every non-consume card carries only keywords the engine can resolve for its
 ## card type. Consume-only keywords belong on consume cards, and inactive
-## keywords (cleave, flying, disease_all) stay out of card data.
+## keywords (cleave, flying) stay out of card data.
 func test_all_non_consume_cards_use_active_keywords() -> void:
 	var violations: Array = []
 	var dead_labels: Array = []

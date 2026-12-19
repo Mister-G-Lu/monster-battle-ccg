@@ -13897,7 +13897,7 @@
     {
      "name": "disease",
      "value": 1,
-     "target_type": "",
+     "target_type": "enemy",
      "type": "passive"
     }
    ],
@@ -14007,7 +14007,7 @@
     {
      "name": "disease",
      "value": 1,
-     "target_type": "",
+     "target_type": "enemy",
      "type": "passive"
     }
    ],
@@ -14148,12 +14148,12 @@
     },
     {
      "name": "disease_all",
-     "value": 3,
+     "value": 1,
      "target_type": "enemy",
      "type": "passive"
     }
    ],
-   "description": "Silence 2 · Disease All 3",
+   "description": "Silence 2 · Disease All",
    "pool": "player"
   },
   {

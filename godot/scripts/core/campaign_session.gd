@@ -222,6 +222,20 @@ func encounter(base: Dictionary) -> Dictionary:
 	return result
 
 
+## Equip and armor only make sense on a monster of a matching faction (or any
+## monster for neutral "all" items); consume cards are cast by any faction.
+static func item_fits_kinds(card: Dictionary, kinds: Array) -> bool:
+	if str(card.get("type", "")) not in ["equip", "armor"]:
+		return true
+	var item_kinds: Array = card.get("kind_list", [])
+	if "all" in item_kinds:
+		return true
+	for kind in kinds:
+		if kind in item_kinds:
+			return true
+	return false
+
+
 func _enemy_deck(node: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var monsters: Array = []
 	var items: Array = []
@@ -242,6 +256,8 @@ func _enemy_deck(node: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 				continue
 			if int(card.get("cost", 0)) > int(pool.get("maxCost", 999)):
 				continue
+			if int(card.get("score", 0)) > int(pool.get("maxScore", 999999)):
+				continue
 			for kind in card.get("kind_list", []):
 				if kind in pool.get("kinds", []):
 					choices.append(id)
@@ -250,13 +266,16 @@ func _enemy_deck(node: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 		if not choices.is_empty():
 			for i in range(int(pool.get("size", 9))):
 				monsters.append(choices[i % choices.size()])
-	if items.is_empty():
+	# Fixed-deck encounters (deckIds) keep their exact deck, with no random
+	# items. Only pool-based skirmishes draw items from their caps.
+	if items.is_empty() and not pool.is_empty():
 		var choices: Array = []
 		for id in cards:
 			var card: Dictionary = cards[id]
 			if card.get("type") in ["equip", "armor", "consume"] \
 				and int(card.get("level", 1)) <= int(pool.get("itemMaxLevel", 999)) \
-				and int(card.get("cost", 0)) <= int(pool.get("itemMaxCost", 999)):
+				and int(card.get("cost", 0)) <= int(pool.get("itemMaxCost", 999)) \
+				and item_fits_kinds(card, pool.get("kinds", [])):
 				choices.append(id)
 		Model.shuffle_in_place(choices, rng)
 		for i in range(mini(int(pool.get("itemCount", 6)), choices.size())):

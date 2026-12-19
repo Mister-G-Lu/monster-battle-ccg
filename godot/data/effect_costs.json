@@ -64,7 +64,7 @@
       "scales": false
     },
     "disease": {
-      "cv": 0.0,
+      "cv": 0.5,
       "scales": false
     },
     "drain_crystal": {

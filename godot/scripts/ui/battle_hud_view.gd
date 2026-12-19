@@ -4,17 +4,13 @@ extends RefCounted
 ## Playback updates state through its setters; only the crystal widget
 ## owns its short scale tween, and the presenter injects widgets.
 
-const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const CrystalGem = preload("res://scripts/ui/crystal_gem.gd")
-
-const MUTED := Color("#9aabc6")
 
 var hand_buttons: Array = []
 var round_label: Label = null
 var status_label: Label = null
 var enemy_info_label: Label = null
-var log_box: VBoxContainer = null
 var crystal_host: CrystalGem = null
 
 var hand_cards := {"player": [null, null, null, null], "enemy": [null, null, null, null]}
@@ -86,19 +82,6 @@ func set_targets(targets: Dictionary, target_frames: Dictionary) -> void:
 func set_status(text_value: String) -> void:
 	if status_label != null:
 		status_label.text = text_value
-
-
-## Append one battle log line (newest on top, clipped to 8 lines).
-func log_line(line: String) -> void:
-	if log_box == null:
-		return
-	var label := UIFactory.label(line, 9, MUTED)
-	log_box.add_child(label)
-	log_box.move_child(label, 0)
-	while log_box.get_child_count() > 8:
-		var oldest := log_box.get_child(log_box.get_child_count() - 1)
-		log_box.remove_child(oldest)
-		oldest.queue_free()
 
 
 func set_hand(side: String, pos: int, card) -> void:

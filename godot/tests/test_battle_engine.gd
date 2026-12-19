@@ -69,6 +69,14 @@ func _mini_cards() -> Dictionary:
 			"plaguebearer", "Plaguebearer", "monster", 1, 3,
 			[{"name": "melee", "value": 1}, {"name": "disease", "value": 1}], 5
 		),
+		"plague": Fixture.card_def(
+			"plague", "Plague", "consume", 1, 0,
+			[{"name": "disease", "value": 1, "target_type": "enemy"}]
+		),
+		"blight": Fixture.card_def(
+			"blight", "Blight", "consume", 2, 0,
+			[{"name": "disease_all", "value": 1, "target_type": "enemy"}]
+		),
 		"banner": Fixture.card_def(
 			"banner", "War Banner", "monster", 1, 2, [{"name": "rally", "value": 1}], 2
 		),
@@ -927,11 +935,78 @@ func test_disease_lands_on_physical_hits() -> void:
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "plaguebearer", 0)
 	_place(engine, "enemy", "tank2", 0)
-	_strip_attack(engine, "enemy", 0)
 	assert_eq(engine.handle_attack(), "")
 	var tank = engine.enemy.get_battle_card(0)
-	if tank != null:
-		assert_true(tank.is_status("diseased"))
+	assert_not_null(tank)
+	assert_true(tank.is_status("diseased"), "physical hit applies Diseased")
+	assert_eq(tank.get_melee_strength(), 0, "Diseased removes 1 Melee strength")
+
+
+func test_disease_reduces_every_attack_type() -> void:
+	# dup-ok: focused Disease test reuses the standard battle setup
+	var engine := _engine()
+	_place(engine, "enemy", "archer", 0)
+	_place(engine, "enemy", "wizard", 1)
+	_place(engine, "enemy", "tank2", 2)
+	for pos in range(3):
+		engine.enemy.get_battle_card(pos).set_status(Model.ST_DISEASED, 2, 1)
+	assert_eq(engine.enemy.get_battle_card(0).get_ranged_strength(), 1)
+	assert_eq(engine.enemy.get_battle_card(1).get_magic_strength(), 1)
+	assert_eq(engine.enemy.get_battle_card(2).get_melee_strength(), 0)
+
+
+
+func test_disease_wears_off_after_two_enemy_attacks() -> void:
+	# dup-ok: focused Disease expiry test reuses the standard battle setup
+	var engine := _engine()
+	engine.round = 2
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "tank", 0)
+	_place(engine, "enemy", "tank2", 0)
+	engine.enemy.get_battle_card(0).set_status(Model.ST_DISEASED, 2, 1)
+	assert_eq(engine.handle_attack(), "")
+	var diseased = engine.enemy.get_battle_card(0)
+	assert_not_null(diseased)
+	assert_true(diseased.is_status(Model.ST_DISEASED))
+	assert_eq(engine.own.get_battle_card(0).cur_hp, 6, "Diseased unit deals no damage at 0 strength")
+	assert_eq(engine.handle_attack(), "")
+	diseased = engine.enemy.get_battle_card(0)
+	assert_not_null(diseased)
+	assert_false(diseased.is_status(Model.ST_DISEASED), "Disease expires after two rounds")
+	assert_eq(diseased.get_melee_strength(), 1)
+	assert_eq(engine.handle_attack(), "")
+	assert_eq(engine.own.get_battle_card(0).cur_hp, 5, "A healed unit attacks normally again")
+
+
+func test_disease_consumes_apply_diseased_to_targets() -> void:
+	# dup-ok: focused Disease consume test reuses the standard battle setup
+	var engine := _engine()
+	_place(engine, "enemy", "guarded", 0)
+	_place(engine, "enemy", "tank2", 1)
+	_place(engine, "enemy", "brute2", 2)
+	var single: Array = engine._apply_card_powers(
+		engine.cards["plague"], engine.enemy.get_battle_card(1), engine.own, "enemy"
+	)
+	assert_false(engine.enemy.get_battle_card(0).is_status(Model.ST_DISEASED), "Immunity blocks Disease")
+	assert_true(engine.enemy.get_battle_card(1).is_status(Model.ST_DISEASED), "Disease marks its target")
+	assert_false(engine.enemy.get_battle_card(2).is_status(Model.ST_DISEASED), "Disease is single-target")
+	var single_events := 0
+	for event in single:
+		if str(event.get("type", "")) == "status" and str(event.get("power_name", "")) == Model.ST_DISEASED:
+			single_events += 1
+	assert_eq(single_events, 1)
+	engine.enemy.get_battle_card(1).del_status(Model.ST_DISEASED)
+	var area: Array = engine._apply_card_powers(
+		engine.cards["blight"], engine.enemy.get_battle_card(1), engine.own, "enemy"
+	)
+	assert_false(engine.enemy.get_battle_card(0).is_status(Model.ST_DISEASED), "Immunity blocks Disease All")
+	assert_true(engine.enemy.get_battle_card(1).is_status(Model.ST_DISEASED), "Disease All marks its target")
+	assert_true(engine.enemy.get_battle_card(2).is_status(Model.ST_DISEASED), "Disease All marks every enemy")
+	var area_events := 0
+	for event in area:
+		if str(event.get("type", "")) == "status" and str(event.get("power_name", "")) == Model.ST_DISEASED:
+			area_events += 1
+	assert_eq(area_events, 2)
 
 
 func test_rally_and_demoralize_auras_apply_at_combat_start() -> void:
@@ -1083,6 +1158,25 @@ func test_ai_uses_damage_spell_on_opponent() -> void:
 	assert_eq(str(action.type), "consume")
 	assert_eq(str(action.side), "enemy")
 	assert_eq(int(action.pos), 0)
+
+
+func test_ai_values_disease_spells_and_targets_only_enemies() -> void:
+	var engine := _engine()
+	_place(engine, "player", "brute2", 0)
+	_place(engine, "player", "brute", 1)
+	var ai := BattleAI.new(engine)
+	var target = engine.own.get_battle_card(0)
+	assert_almost_eq(ai._ai_spell_value(engine.cards["plague"], target), 2.0, 0.001)
+	assert_almost_eq(ai._ai_spell_value(engine.cards["blight"], target), 3.0, 0.001)
+	# Immunity and an existing Disease status both stop the value.
+	_place(engine, "player", "guarded", 2)
+	assert_almost_eq(ai._ai_spell_value(engine.cards["blight"], target), 3.0, 0.001)
+	target.set_status(Model.ST_DISEASED, 2)
+	assert_almost_eq(ai._ai_spell_value(engine.cards["plague"], target), 0.0, 0.001)
+	assert_almost_eq(ai._ai_spell_value(engine.cards["blight"], target), 1.5, 0.001)
+	for id in ["plague", "blight"]:
+		assert_false(ai._ai_spell_target_allowed(engine.cards[id], "own"))
+		assert_true(ai._ai_spell_target_allowed(engine.cards[id], "enemy"))
 
 
 func test_ai_values_healing_even_when_current_hp_exceeds_heal_amount() -> void:
