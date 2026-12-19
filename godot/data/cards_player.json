@@ -682,13 +682,13 @@
      "type": "active"
     },
     {
-     "name": "stealth",
+     "name": "counter",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Stealth 1",
+   "description": "Ranged 2 · Counter 1",
    "pool": "player"
   },
   {
@@ -708,7 +708,7 @@
    "tint": "#5aa7e8",
    "power_list": [
     {
-     "name": "ranged",
+     "name": "magic",
      "value": 2,
      "target_type": "enemy",
      "type": "active"
@@ -720,7 +720,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Reflect 1",
+   "description": "Magic 2 · Reflect 1",
    "pool": "player"
   },
   {
@@ -869,24 +869,24 @@
    "power_list": [
     {
      "name": "melee",
-     "value": 1,
+     "value": 2,
      "target_type": "enemy",
      "type": "active"
+    },
+    {
+     "name": "reach",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
     },
     {
      "name": "stealth",
      "value": 1,
      "target_type": "own",
      "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
     }
    ],
-   "description": "Melee 1 · Stealth 1 · Counter 1",
+   "description": "Melee 2 · Reach 1 · Stealth 1",
    "pool": "player"
   },
   {
@@ -988,13 +988,13 @@
      "type": "active"
     },
     {
-     "name": "stealth",
+     "name": "counter",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Stealth 1",
+   "description": "Ranged 2 · Counter 1",
    "pool": "player"
   },
   {
@@ -1015,14 +1015,14 @@
    "power_list": [
     {
      "name": "melee",
-     "value": 1,
+     "value": 2,
      "target_type": "enemy",
      "type": "active"
     },
     {
-     "name": "reflect",
+     "name": "drain_crystal",
      "value": 1,
-     "target_type": "own",
+     "target_type": "enemy",
      "type": "passive"
     },
     {
@@ -1032,7 +1032,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Reflect 1 · Stealth 1",
+   "description": "Melee 2 · Drain Crystal 1 · Stealth 1",
    "pool": "player"
   },
   {
@@ -1053,24 +1053,24 @@
    "power_list": [
     {
      "name": "ranged",
-     "value": 1,
+     "value": 2,
      "target_type": "enemy",
      "type": "active"
+    },
+    {
+     "name": "breaker",
+     "value": 1,
+     "target_type": "",
+     "type": "passive"
     },
     {
      "name": "stealth",
      "value": 1,
      "target_type": "own",
      "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
     }
    ],
-   "description": "Ranged 1 · Stealth 1 · Counter 1",
+   "description": "Ranged 2 · Breaker 1 · Stealth 1",
    "pool": "player"
   },
   {
@@ -1091,7 +1091,7 @@
    "power_list": [
     {
      "name": "melee",
-     "value": 1,
+     "value": 2,
      "target_type": "enemy",
      "type": "active"
     },
@@ -1108,7 +1108,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Charge 1 · Stealth 1",
+   "description": "Melee 2 · Charge 1 · Stealth 1",
    "pool": "player"
   },
   {
@@ -1129,7 +1129,7 @@
    "power_list": [
     {
      "name": "melee",
-     "value": 1,
+     "value": 2,
      "target_type": "enemy",
      "type": "active"
     },
@@ -1146,7 +1146,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Drain Crystal 2 · Stealth 1",
+   "description": "Melee 2 · Drain Crystal 2 · Stealth 1",
    "pool": "player"
   },
   {
@@ -1167,24 +1167,24 @@
    "power_list": [
     {
      "name": "ranged",
-     "value": 1,
+     "value": 2,
      "target_type": "enemy",
      "type": "active"
+    },
+    {
+     "name": "drain_crystal",
+     "value": 1,
+     "target_type": "enemy",
+     "type": "passive"
     },
     {
      "name": "stealth",
      "value": 1,
      "target_type": "own",
      "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
     }
    ],
-   "description": "Ranged 1 · Stealth 1 · Counter 1",
+   "description": "Ranged 2 · Drain Crystal 1 · Stealth 1",
    "pool": "player"
   },
   {
@@ -1210,13 +1210,13 @@
      "type": "active"
     },
     {
-     "name": "reach",
+     "name": "reflect",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Reach 1",
+   "description": "Ranged 2 · Reflect 1",
    "pool": "player"
   },
   {
@@ -1236,7 +1236,7 @@
    "tint": "#5aa7e8",
    "power_list": [
     {
-     "name": "melee",
+     "name": "magic",
      "value": 2,
      "target_type": "enemy",
      "type": "active"
@@ -1248,7 +1248,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Reflect 1",
+   "description": "Magic 2 · Reflect 1",
    "pool": "player"
   },
   {
@@ -1274,13 +1274,13 @@
      "type": "active"
     },
     {
-     "name": "stealth",
+     "name": "reflect",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Stealth 1",
+   "description": "Melee 2 · Reflect 1",
    "pool": "player"
   },
   {
@@ -1325,8 +1325,8 @@
     "balance"
    ],
    "level": 1,
-   "cost": 2,
-   "hp": 4,
+   "cost": 3,
+   "hp": 5,
    "score": 40,
    "art_key": "sharp_flake",
    "tint": "#b48ae0",
@@ -1389,8 +1389,8 @@
     "balance"
    ],
    "level": 1,
-   "cost": 2,
-   "hp": 4,
+   "cost": 3,
+   "hp": 5,
    "score": 40,
    "art_key": "bookworm",
    "tint": "#b48ae0",
@@ -1460,19 +1460,19 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "magic",
+     "name": "melee",
      "value": 2,
      "target_type": "enemy",
      "type": "active"
     },
     {
-     "name": "antimagic",
+     "name": "shield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Antimagic 1",
+   "description": "Melee 2 · Shield 1",
    "pool": "player"
   },
   {
@@ -1530,19 +1530,19 @@
      "type": "active"
     },
     {
-     "name": "shield",
+     "name": "counter",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     },
     {
-     "name": "mshield",
+     "name": "shield",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Shield 1 · Mshield 1",
+   "description": "Melee 1 · Counter 1 · Shield 1",
    "pool": "player"
   },
   {
@@ -1555,32 +1555,32 @@
     "balance"
    ],
    "level": 1,
-   "cost": 2,
-   "hp": 4,
+   "cost": 3,
+   "hp": 5,
    "score": 160,
    "art_key": "summitwitch",
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "magic",
+     "name": "melee",
      "value": 1,
      "target_type": "enemy",
      "type": "active"
     },
     {
-     "name": "antimagic",
+     "name": "reflect",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     },
     {
-     "name": "shield",
+     "name": "counter",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Antimagic 1 · Shield 1",
+   "description": "Melee 1 · Reflect 1 · Counter 1",
    "pool": "player"
   },
   {
@@ -1612,13 +1612,13 @@
      "type": "passive"
     },
     {
-     "name": "mshield",
+     "name": "counter",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Shield 2 · Mshield 1",
+   "description": "Melee 1 · Shield 2 · Counter 1",
    "pool": "player"
   },
   {
@@ -1644,13 +1644,13 @@
      "type": "active"
     },
     {
-     "name": "shield",
+     "name": "counter",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Shield 1",
+   "description": "Melee 2 · Counter 1",
    "pool": "player"
   },
   {
@@ -1702,21 +1702,21 @@
    ],
    "level": 1,
    "cost": 2,
-   "hp": 4,
+   "hp": 3,
    "score": 160,
    "art_key": "moonkey",
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "magic",
+     "name": "melee",
      "value": 1,
      "target_type": "enemy",
      "type": "active"
     },
     {
-     "name": "mshield",
+     "name": "counter",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     },
     {
@@ -1726,7 +1726,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Mshield 1 · Shield 1",
+   "description": "Melee 1 · Counter 1 · Shield 1",
    "pool": "player"
   },
   {
@@ -1740,19 +1740,19 @@
    ],
    "level": 1,
    "cost": 2,
-   "hp": 4,
+   "hp": 3,
    "score": 160,
    "art_key": "cloudy",
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "magic",
+     "name": "melee",
      "value": 1,
      "target_type": "enemy",
      "type": "active"
     },
     {
-     "name": "reflect",
+     "name": "cautious",
      "value": 1,
      "target_type": "own",
      "type": "passive"
@@ -1764,7 +1764,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Reflect 1 · Shield 1",
+   "description": "Melee 1 · Cautious 1 · Shield 1",
    "pool": "player"
   },
   {
@@ -1784,7 +1784,7 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "magic",
+     "name": "melee",
      "value": 1,
      "target_type": "enemy",
      "type": "active"
@@ -1802,7 +1802,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Reflect 1 · Shield 1",
+   "description": "Melee 1 · Reflect 1 · Shield 1",
    "pool": "player"
   },
   {
@@ -1815,8 +1815,8 @@
     "balance"
    ],
    "level": 1,
-   "cost": 2,
-   "hp": 4,
+   "cost": 3,
+   "hp": 5,
    "score": 320,
    "art_key": "archmage",
    "tint": "#b48ae0",
@@ -1828,19 +1828,19 @@
      "type": "active"
     },
     {
-     "name": "counter",
+     "name": "shield",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     },
     {
-     "name": "shield",
+     "name": "counter",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Counter 1 · Shield 1",
+   "description": "Magic 1 · Shield 1 · Counter 1",
    "pool": "player"
   },
   {
@@ -1854,7 +1854,7 @@
    ],
    "level": 1,
    "cost": 2,
-   "hp": 4,
+   "hp": 3,
    "score": 40,
    "art_key": "spiked_flake",
    "tint": "#b48ae0",
@@ -1866,13 +1866,13 @@
      "type": "active"
     },
     {
-     "name": "mshield",
+     "name": "shield",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Mshield 1",
+   "description": "Melee 2 · Shield 1",
    "pool": "player"
   },
   {
@@ -1892,19 +1892,19 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "magic",
+     "name": "melee",
      "value": 2,
      "target_type": "enemy",
      "type": "active"
     },
     {
-     "name": "counter",
+     "name": "reflect",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Counter 1",
+   "description": "Melee 2 · Reflect 1",
    "pool": "player"
   },
   {
@@ -1930,13 +1930,13 @@
      "type": "active"
     },
     {
-     "name": "mshield",
+     "name": "boost",
      "value": 1,
      "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Mshield 1",
+   "description": "Melee 2 · Boost 1",
    "pool": "player"
   },
   {
@@ -1963,12 +1963,12 @@
     },
     {
      "name": "antimagic",
-     "value": 2,
+     "value": 1,
      "target_type": "enemy",
      "type": "passive"
     }
    ],
-   "description": "Magic 3 · Antimagic 2",
+   "description": "Magic 3 · Antimagic 1",
    "pool": "player"
   },
   {
@@ -2148,7 +2148,7 @@
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "melee",
+     "name": "magic",
      "value": 1,
      "target_type": "enemy",
      "type": "active"
@@ -2160,7 +2160,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Thorns 1",
+   "description": "Magic 1 · Thorns 1",
    "pool": "player"
   },
   {
@@ -2173,32 +2173,32 @@
     "nature"
    ],
    "level": 1,
-   "cost": 3,
-   "hp": 5,
+   "cost": 4,
+   "hp": 6,
    "score": 160,
    "art_key": "polar_lizard",
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "melee",
-     "value": 1,
+     "name": "magic",
+     "value": 2,
      "target_type": "enemy",
      "type": "active"
+    },
+    {
+     "name": "mshield",
+     "value": 2,
+     "target_type": "",
+     "type": "passive"
     },
     {
      "name": "thorns",
      "value": 1,
      "target_type": "own",
      "type": "passive"
-    },
-    {
-     "name": "regenerate",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
     }
    ],
-   "description": "Melee 1 · Thorns 1 · Regenerate 1",
+   "description": "Magic 2 · Mshield 2 · Thorns 1",
    "pool": "player"
   },
   {
@@ -2224,9 +2224,9 @@
      "type": "active"
     },
     {
-     "name": "shield",
-     "value": 1,
-     "target_type": "own",
+     "name": "mshield",
+     "value": 2,
+     "target_type": "",
      "type": "passive"
     },
     {
@@ -2236,7 +2236,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Shield 1 · Thorns 1",
+   "description": "Melee 1 · Mshield 2 · Thorns 1",
    "pool": "player"
   },
   {
@@ -2256,25 +2256,25 @@
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "melee",
+     "name": "magic",
      "value": 1,
      "target_type": "enemy",
      "type": "active"
-    },
-    {
-     "name": "aggro",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
     },
     {
      "name": "regenerate",
      "value": 1,
      "target_type": "own",
      "type": "passive"
+    },
+    {
+     "name": "thorns",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
     }
    ],
-   "description": "Melee 1 · Aggro 1 · Regenerate 1",
+   "description": "Magic 1 · Regenerate 1 · Thorns 1",
    "pool": "player"
   },
   {
@@ -2294,7 +2294,7 @@
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "melee",
+     "name": "magic",
      "value": 2,
      "target_type": "enemy",
      "type": "active"
@@ -2306,7 +2306,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Counter 1",
+   "description": "Magic 2 · Counter 1",
    "pool": "player"
   },
   {
@@ -2509,26 +2509,32 @@
     "nature"
    ],
    "level": 1,
-   "cost": 3,
-   "hp": 5,
+   "cost": 4,
+   "hp": 6,
    "score": 40,
    "art_key": "armor_spider",
    "tint": "#58c78a",
    "power_list": [
     {
      "name": "melee",
-     "value": 2,
+     "value": 3,
      "target_type": "enemy",
      "type": "active"
     },
     {
      "name": "shield",
+     "value": 2,
+     "target_type": "own",
+     "type": "passive"
+    },
+    {
+     "name": "thorns",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Shield 1",
+   "description": "Melee 3 · Shield 2 · Thorns 1",
    "pool": "player"
   },
   {
@@ -2548,7 +2554,7 @@
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "melee",
+     "name": "magic",
      "value": 2,
      "target_type": "enemy",
      "type": "active"
@@ -2560,7 +2566,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Regenerate 1",
+   "description": "Magic 2 · Regenerate 1",
    "pool": "player"
   },
   {
@@ -2605,26 +2611,26 @@
     "nature"
    ],
    "level": 1,
-   "cost": 3,
-   "hp": 5,
+   "cost": 4,
+   "hp": 6,
    "score": 80,
    "art_key": "cryeel",
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "melee",
-     "value": 2,
+     "name": "magic",
+     "value": 3,
      "target_type": "enemy",
      "type": "active"
     },
     {
-     "name": "aggro",
-     "value": 1,
+     "name": "thorns",
+     "value": 2,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Aggro 1",
+   "description": "Magic 3 · Thorns 2",
    "pool": "player"
   },
   {
@@ -2746,13 +2752,13 @@
      "type": "active"
     },
     {
-     "name": "disarm",
+     "name": "drain_crystal",
      "value": 1,
      "target_type": "enemy",
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Disarm 1",
+   "description": "Melee 2 · Drain Crystal 1",
    "pool": "player"
   },
   {
@@ -2778,13 +2784,13 @@
      "type": "active"
     },
     {
-     "name": "disease",
+     "name": "thorns",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Disease 1",
+   "description": "Melee 2 · Thorns 1",
    "pool": "player"
   },
   {
@@ -2837,7 +2843,7 @@
    "power_list": [
     {
      "name": "magic",
-     "value": 1,
+     "value": 2,
      "target_type": "enemy",
      "type": "active"
     },
@@ -2854,7 +2860,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Demoralize 1 · Disease 1",
+   "description": "Magic 2 · Demoralize 1 · Disease 1",
    "pool": "player"
   },
   {
@@ -2874,15 +2880,15 @@
    "tint": "#e0a458",
    "power_list": [
     {
-     "name": "melee",
-     "value": 1,
+     "name": "magic",
+     "value": 2,
      "target_type": "enemy",
      "type": "active"
     },
     {
-     "name": "demoralize",
+     "name": "stealth",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     },
     {
@@ -2892,7 +2898,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Demoralize 1 · Disease 1",
+   "description": "Magic 2 · Stealth 1 · Disease 1",
    "pool": "player"
   },
   {
@@ -2950,19 +2956,19 @@
    "tint": "#e0a458",
    "power_list": [
     {
-     "name": "melee",
+     "name": "magic",
      "value": 2,
      "target_type": "enemy",
      "type": "active"
     },
     {
-     "name": "stealth",
+     "name": "disarm",
      "value": 1,
-     "target_type": "own",
+     "target_type": "enemy",
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Stealth 1",
+   "description": "Magic 2 · Disarm 1",
    "pool": "player"
   },
   {
@@ -2983,7 +2989,7 @@
    "power_list": [
     {
      "name": "magic",
-     "value": 1,
+     "value": 2,
      "target_type": "enemy",
      "type": "active"
     },
@@ -3000,7 +3006,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Disarm 1 · Demoralize 1",
+   "description": "Magic 2 · Disarm 1 · Demoralize 1",
    "pool": "player"
   },
   {
@@ -3059,7 +3065,7 @@
    "power_list": [
     {
      "name": "magic",
-     "value": 1,
+     "value": 2,
      "target_type": "enemy",
      "type": "active"
     },
@@ -3076,7 +3082,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Stealth 1 · Demoralize 1",
+   "description": "Magic 2 · Stealth 1 · Demoralize 1",
    "pool": "player"
   },
   {
@@ -3108,13 +3114,13 @@
      "type": "passive"
     },
     {
-     "name": "disease",
+     "name": "mshield",
      "value": 1,
      "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Demoralize 2 · Disease 1",
+   "description": "Magic 2 · Demoralize 2 · Mshield 1",
    "pool": "player"
   },
   {
@@ -3135,24 +3141,24 @@
    "power_list": [
     {
      "name": "magic",
-     "value": 1,
+     "value": 2,
      "target_type": "enemy",
      "type": "active"
+    },
+    {
+     "name": "mshield",
+     "value": 1,
+     "target_type": "",
+     "type": "passive"
     },
     {
      "name": "demoralize",
      "value": 1,
      "target_type": "enemy",
      "type": "passive"
-    },
-    {
-     "name": "disease",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
     }
    ],
-   "description": "Magic 1 · Demoralize 1 · Disease 1",
+   "description": "Magic 2 · Mshield 1 · Demoralize 1",
    "pool": "player"
   },
   {
@@ -3178,13 +3184,13 @@
      "type": "active"
     },
     {
-     "name": "demoralize",
+     "name": "disease",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Demoralize 1",
+   "description": "Magic 2 · Disease 1",
    "pool": "player"
   },
   {
@@ -3210,13 +3216,13 @@
      "type": "active"
     },
     {
-     "name": "demoralize",
+     "name": "counter",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Demoralize 1",
+   "description": "Melee 2 · Counter 1",
    "pool": "player"
   },
   {
@@ -3236,7 +3242,7 @@
    "tint": "#e0a458",
    "power_list": [
     {
-     "name": "melee",
+     "name": "magic",
      "value": 2,
      "target_type": "enemy",
      "type": "active"
@@ -3248,7 +3254,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Stealth 1",
+   "description": "Magic 2 · Stealth 1",
    "pool": "player"
   },
   {
@@ -3274,13 +3280,13 @@
      "type": "active"
     },
     {
-     "name": "demoralize",
+     "name": "stealth",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Demoralize 1",
+   "description": "Melee 2 · Stealth 1",
    "pool": "player"
   },
   {
@@ -3326,13 +3332,13 @@
    "tint": "#5aa7e8",
    "power_list": [
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Drain Crystal 1",
+   "description": "Mshield 1",
    "pool": "player"
   },
   {
@@ -3509,12 +3515,12 @@
    "power_list": [
     {
      "name": "antimagic",
-     "value": 1,
+     "value": 2,
      "target_type": "enemy",
      "type": "passive"
     }
    ],
-   "description": "Antimagic 1",
+   "description": "Antimagic 2",
    "pool": "player"
   },
   {
@@ -3534,13 +3540,13 @@
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "boost",
+     "name": "shield",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Boost 1",
+   "description": "Shield 1",
    "pool": "player"
   },
   {
@@ -3650,13 +3656,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Thorns 1 · Drain Crystal 1",
+   "description": "Thorns 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -3676,19 +3682,19 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "antimagic",
+     "name": "thorns",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     },
     {
-     "name": "mshield",
+     "name": "counter",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Antimagic 1 · Mshield 1",
+   "description": "Thorns 1 · Counter 1",
    "pool": "player"
   },
   {
@@ -3830,13 +3836,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 2,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Reach 1 · Drain Crystal 2",
+   "description": "Reach 1 · Mshield 2",
    "pool": "player"
   },
   {
@@ -3862,13 +3868,13 @@
      "type": "passive"
     },
     {
-     "name": "mshield",
-     "value": 2,
-     "target_type": "",
+     "name": "counter",
+     "value": 1,
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Reach 1 · Mshield 2",
+   "description": "Reach 1 · Counter 1",
    "pool": "player"
   },
   {
@@ -4016,13 +4022,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Stealth 1 · Drain Crystal 1",
+   "description": "Stealth 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -4074,13 +4080,13 @@
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "shield",
+     "name": "reach",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Shield 1",
+   "description": "Reach 1",
    "pool": "player"
   },
   {
@@ -4164,19 +4170,19 @@
    "tint": "#5aa7e8",
    "power_list": [
     {
-     "name": "reflect",
+     "name": "charge",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Reflect 1 · Drain Crystal 1",
+   "description": "Charge 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -4196,19 +4202,19 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "antimagic",
+     "name": "counter",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     },
     {
-     "name": "mshield",
+     "name": "boost",
      "value": 1,
      "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Antimagic 1 · Mshield 1",
+   "description": "Counter 1 · Boost 1",
    "pool": "player"
   },
   {
@@ -4344,19 +4350,19 @@
    "tint": "#5aa7e8",
    "power_list": [
     {
-     "name": "charge",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
      "name": "drain_crystal",
      "value": 1,
      "target_type": "enemy",
      "type": "passive"
+    },
+    {
+     "name": "mshield",
+     "value": 1,
+     "target_type": "",
+     "type": "passive"
     }
    ],
-   "description": "Charge 1 · Drain Crystal 1",
+   "description": "Drain Crystal 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -4376,19 +4382,13 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "cautious",
+     "name": "thorns",
      "value": 1,
      "target_type": "own",
      "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
     }
    ],
-   "description": "Cautious 1 · Mshield 1",
+   "description": "Thorns 1",
    "pool": "player"
   },
   {
@@ -4408,7 +4408,7 @@
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "rally",
+     "name": "reach",
      "value": 1,
      "target_type": "own",
      "type": "passive"
@@ -4420,7 +4420,7 @@
      "type": "passive"
     }
    ],
-   "description": "Rally 1 · Thorns 1",
+   "description": "Reach 1 · Thorns 1",
    "pool": "player"
   },
   {
@@ -4510,13 +4510,13 @@
      "type": "active"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Ranged 1 · Drain Crystal 1",
+   "description": "Ranged 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -4540,15 +4540,9 @@
      "value": 1,
      "target_type": "enemy",
      "type": "active"
-    },
-    {
-     "name": "mshield",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
     }
    ],
-   "description": "Ranged 1 · Mshield 1",
+   "description": "Ranged 1",
    "pool": "player"
   },
   {
@@ -4814,13 +4808,13 @@
    "tint": "#5aa7e8",
    "power_list": [
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Drain Crystal 1",
+   "description": "Mshield 1",
    "pool": "player"
   },
   {
@@ -4840,13 +4834,13 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "mshield",
-     "value": 1,
+     "name": "boost",
+     "value": 2,
      "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Mshield 1",
+   "description": "Boost 2",
    "pool": "player"
   },
   {
@@ -4982,13 +4976,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Counter 1 · Drain Crystal 1",
+   "description": "Counter 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -5008,19 +5002,13 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "counter",
+     "name": "reflect",
      "value": 1,
      "target_type": "own",
      "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
     }
    ],
-   "description": "Counter 1 · Mshield 1",
+   "description": "Reflect 1",
    "pool": "player"
   },
   {
@@ -5168,13 +5156,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Stealth 2 · Drain Crystal 1",
+   "description": "Stealth 2 · Mshield 1",
    "pool": "player"
   },
   {
@@ -5194,19 +5182,13 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "shield",
+     "name": "counter",
      "value": 2,
      "target_type": "own",
      "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
     }
    ],
-   "description": "Shield 2 · Mshield 1",
+   "description": "Counter 2",
    "pool": "player"
   },
   {
@@ -5226,7 +5208,7 @@
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "rally",
+     "name": "shield",
      "value": 2,
      "target_type": "own",
      "type": "passive"
@@ -5238,7 +5220,7 @@
      "type": "passive"
     }
    ],
-   "description": "Rally 2 · Thorns 1",
+   "description": "Shield 2 · Thorns 1",
    "pool": "player"
   },
   {
@@ -5348,19 +5330,19 @@
    "tint": "#5aa7e8",
    "power_list": [
     {
-     "name": "rally",
+     "name": "reach",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Rally 1 · Drain Crystal 1",
+   "description": "Reach 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -5380,19 +5362,19 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "boost",
-     "value": 1,
-     "target_type": "",
+     "name": "shield",
+     "value": 2,
+     "target_type": "own",
      "type": "passive"
     },
     {
-     "name": "mshield",
+     "name": "boost",
      "value": 1,
      "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Boost 1 · Mshield 1",
+   "description": "Shield 2 · Boost 1",
    "pool": "player"
   },
   {
@@ -5528,19 +5510,19 @@
    "tint": "#5aa7e8",
    "power_list": [
     {
-     "name": "thrash",
+     "name": "reflect",
      "value": 1,
-     "target_type": "enemy",
-     "type": "active"
+     "target_type": "own",
+     "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Thrash 1 · Drain Crystal 1",
+   "description": "Reflect 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -5566,13 +5548,13 @@
      "type": "passive"
     },
     {
-     "name": "mshield",
+     "name": "boost",
      "value": 1,
      "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Reflect 1 · Mshield 1",
+   "description": "Reflect 1 · Boost 1",
    "pool": "player"
   },
   {
@@ -5720,13 +5702,13 @@
      "type": "active"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 2,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Drain Crystal 2",
+   "description": "Magic 2 · Mshield 2",
    "pool": "player"
   },
   {
@@ -5750,15 +5732,9 @@
      "value": 2,
      "target_type": "enemy",
      "type": "active"
-    },
-    {
-     "name": "mshield",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
     }
    ],
-   "description": "Magic 2 · Mshield 1",
+   "description": "Magic 2",
    "pool": "player"
   },
   {
@@ -5912,13 +5888,13 @@
      "type": "active"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Drain Crystal 1",
+   "description": "Melee 2 · Mshield 1",
    "pool": "player"
   },
   {
@@ -6072,13 +6048,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Shield 1 · Drain Crystal 1",
+   "description": "Shield 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -6098,19 +6074,13 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "rally",
-     "value": 1,
+     "name": "shield",
+     "value": 2,
      "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 1,
-     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Rally 1 · Mshield 1",
+   "description": "Shield 2",
    "pool": "player"
   },
   {
@@ -6194,19 +6164,19 @@
    "tint": "#5aa7e8",
    "power_list": [
     {
+     "name": "rally",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    },
+    {
      "name": "mshield",
      "value": 1,
      "target_type": "",
      "type": "passive"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "passive"
     }
    ],
-   "description": "Mshield 1 · Drain Crystal 1",
+   "description": "Rally 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -6232,13 +6202,13 @@
      "type": "passive"
     },
     {
-     "name": "mshield",
+     "name": "rally",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Boost 1 · Mshield 1",
+   "description": "Boost 1 · Rally 1",
    "pool": "player"
   },
   {
@@ -6258,13 +6228,13 @@
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "immunity",
+     "name": "rally",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Immunity 1",
+   "description": "Rally 1",
    "pool": "player"
   },
   {
@@ -6348,9 +6318,9 @@
    "tint": "#e06c60",
    "power_list": [
     {
-     "name": "demoralize",
+     "name": "shield",
      "value": 2,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     },
     {
@@ -6360,7 +6330,7 @@
      "type": "passive"
     }
    ],
-   "description": "Demoralize 2 · Rally 1",
+   "description": "Shield 2 · Rally 1",
    "pool": "player"
   },
   {
@@ -6380,19 +6350,13 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "cautious",
+     "name": "shield",
      "value": 2,
      "target_type": "own",
      "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
     }
    ],
-   "description": "Cautious 2 · Mshield 1",
+   "description": "Shield 2",
    "pool": "player"
   },
   {
@@ -6534,13 +6498,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Reflect 1 · Drain Crystal 1",
+   "description": "Reflect 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -6688,13 +6652,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Rally 1 · Drain Crystal 1",
+   "description": "Rally 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -6720,13 +6684,13 @@
      "type": "passive"
     },
     {
-     "name": "mshield",
+     "name": "shield",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Rally 1 · Mshield 1",
+   "description": "Rally 1 · Shield 1",
    "pool": "player"
   },
   {
@@ -6848,13 +6812,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 2,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Stealth 1 · Drain Crystal 2",
+   "description": "Stealth 1 · Mshield 2",
    "pool": "player"
   },
   {
@@ -6881,12 +6845,12 @@
     },
     {
      "name": "mshield",
-     "value": 2,
+     "value": 1,
      "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Antimagic 1 · Mshield 2",
+   "description": "Antimagic 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -6970,19 +6934,19 @@
    "tint": "#5aa7e8",
    "power_list": [
     {
-     "name": "reach",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "drain_crystal",
+     "name": "thrash",
      "value": 1,
      "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "mshield",
+     "value": 1,
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Reach 1 · Drain Crystal 1",
+   "description": "Thrash 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -7002,19 +6966,19 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "reach",
+     "name": "rally",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     },
     {
-     "name": "mshield",
+     "name": "counter",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Reach 1 · Mshield 1",
+   "description": "Rally 1 · Counter 1",
    "pool": "player"
   },
   {
@@ -7104,13 +7068,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Stealth 1 · Drain Crystal 1",
+   "description": "Stealth 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -7163,7 +7127,7 @@
    "power_list": [
     {
      "name": "shield",
-     "value": 1,
+     "value": 2,
      "target_type": "own",
      "type": "passive"
     },
@@ -7172,9 +7136,15 @@
      "value": 1,
      "target_type": "own",
      "type": "passive"
+    },
+    {
+     "name": "mshield",
+     "value": 1,
+     "target_type": "",
+     "type": "passive"
     }
    ],
-   "description": "Shield 1 · Regenerate 1",
+   "description": "Shield 2 · Regenerate 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -7296,13 +7266,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Shield 1 · Drain Crystal 1",
+   "description": "Shield 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -7322,19 +7292,19 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "shield",
+     "name": "rally",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     },
     {
-     "name": "mshield",
+     "name": "reflect",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Shield 1 · Mshield 1",
+   "description": "Rally 1 · Reflect 1",
    "pool": "player"
   },
   {
@@ -7456,13 +7426,13 @@
      "type": "active"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Thrash 2 · Drain Crystal 1",
+   "description": "Thrash 2 · Mshield 1",
    "pool": "player"
   },
   {
@@ -7482,19 +7452,19 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "thrash",
+     "name": "boost",
      "value": 2,
-     "target_type": "enemy",
-     "type": "active"
+     "target_type": "",
+     "type": "passive"
     },
     {
-     "name": "mshield",
+     "name": "shield",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Thrash 2 · Mshield 1",
+   "description": "Boost 2 · Shield 1",
    "pool": "player"
   },
   {
@@ -7648,13 +7618,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 2,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Shield 3 · Drain Crystal 2",
+   "description": "Shield 3 · Mshield 2",
    "pool": "player"
   },
   {
@@ -7681,12 +7651,12 @@
     },
     {
      "name": "mshield",
-     "value": 2,
+     "value": 1,
      "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Shield 3 · Mshield 2",
+   "description": "Shield 3 · Mshield 1",
    "pool": "player"
   },
   {
@@ -7716,9 +7686,15 @@
      "value": 2,
      "target_type": "own",
      "type": "passive"
+    },
+    {
+     "name": "mshield",
+     "value": 1,
+     "target_type": "",
+     "type": "passive"
     }
    ],
-   "description": "Shield 3 · Thorns 2",
+   "description": "Shield 3 · Thorns 2 · Mshield 1",
    "pool": "player"
   },
   {
@@ -7808,13 +7784,13 @@
      "type": "passive"
     },
     {
-     "name": "mshield",
+     "name": "disease",
      "value": 1,
      "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Thorns 3 · Mshield 1",
+   "description": "Thorns 3 · Disease 1",
    "pool": "player"
   },
   {
@@ -7942,13 +7918,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "mshield",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Breaker 2 · Drain Crystal 1",
+   "description": "Breaker 2 · Mshield 1",
    "pool": "player"
   },
   {
@@ -7972,15 +7948,9 @@
      "value": 2,
      "target_type": "",
      "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
     }
    ],
-   "description": "Breaker 2 · Mshield 1",
+   "description": "Breaker 2",
    "pool": "player"
   },
   {
@@ -8128,13 +8098,13 @@
      "type": "active"
     },
     {
-     "name": "charge",
+     "name": "reflect",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Charge 1",
+   "description": "Melee 1 · Reflect 1",
    "pool": "player"
   },
   {
@@ -8256,13 +8226,13 @@
      "type": "active"
     },
     {
-     "name": "thrash",
+     "name": "thorns",
      "value": 1,
-     "target_type": "enemy",
-     "type": "active"
+     "target_type": "own",
+     "type": "passive"
     }
    ],
-   "description": "Ranged 1 · Thrash 1",
+   "description": "Ranged 1 · Thorns 1",
    "pool": "player"
   },
   {
@@ -8288,13 +8258,13 @@
      "type": "active"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Ranged 1 · Drain Crystal 1",
+   "description": "Ranged 1 · Charge 1",
    "pool": "player"
   },
   {
@@ -8320,13 +8290,13 @@
      "type": "active"
     },
     {
-     "name": "rally",
+     "name": "reflect",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Ranged 1 · Rally 1",
+   "description": "Ranged 1 · Reflect 1",
    "pool": "player"
   },
   {
@@ -8448,13 +8418,13 @@
      "type": "active"
     },
     {
-     "name": "thrash",
+     "name": "thorns",
      "value": 1,
-     "target_type": "enemy",
-     "type": "active"
+     "target_type": "own",
+     "type": "passive"
     }
    ],
-   "description": "Magic 1 · Thrash 1",
+   "description": "Magic 1 · Thorns 1",
    "pool": "player"
   },
   {
@@ -8480,13 +8450,13 @@
      "type": "active"
     },
     {
-     "name": "rally",
+     "name": "drain_crystal",
      "value": 1,
-     "target_type": "own",
+     "target_type": "enemy",
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Rally 1",
+   "description": "Magic 1 · Drain Crystal 1",
    "pool": "player"
   },
   {
@@ -8512,13 +8482,13 @@
      "type": "active"
     },
     {
-     "name": "cautious",
+     "name": "rally",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Cautious 1",
+   "description": "Magic 1 · Rally 1",
    "pool": "player"
   },
   {
@@ -8544,13 +8514,13 @@
      "type": "active"
     },
     {
-     "name": "shield",
+     "name": "boost",
      "value": 1,
-     "target_type": "own",
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Shield 1",
+   "description": "Magic 1 · Boost 1",
    "pool": "player"
   },
   {
@@ -8666,19 +8636,19 @@
    "tint": "#5aa7e8",
    "power_list": [
     {
-     "name": "charge",
+     "name": "reflect",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Charge 1 · Drain Crystal 1",
+   "description": "Reflect 1 · Charge 1",
    "pool": "player"
   },
   {
@@ -8698,19 +8668,19 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "antimagic",
+     "name": "rally",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     },
     {
-     "name": "mshield",
+     "name": "reflect",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Antimagic 1 · Mshield 1",
+   "description": "Rally 1 · Reflect 1",
    "pool": "player"
   },
   {
@@ -8730,9 +8700,9 @@
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "shield",
+     "name": "boost",
      "value": 1,
-     "target_type": "own",
+     "target_type": "",
      "type": "passive"
     },
     {
@@ -8742,7 +8712,7 @@
      "type": "passive"
     }
    ],
-   "description": "Shield 1 · Thorns 1",
+   "description": "Boost 1 · Thorns 1",
    "pool": "player"
   },
   {
@@ -8820,19 +8790,19 @@
    "tint": "#5aa7e8",
    "power_list": [
     {
-     "name": "reflect",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
      "name": "drain_crystal",
      "value": 1,
      "target_type": "enemy",
      "type": "passive"
+    },
+    {
+     "name": "charge",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
     }
    ],
-   "description": "Reflect 1 · Drain Crystal 1",
+   "description": "Drain Crystal 1 · Charge 1",
    "pool": "player"
   },
   {
@@ -8852,19 +8822,19 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "reach",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
+     "name": "boost",
      "value": 1,
      "target_type": "",
      "type": "passive"
+    },
+    {
+     "name": "rally",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
     }
    ],
-   "description": "Reach 1 · Mshield 1",
+   "description": "Boost 1 · Rally 1",
    "pool": "player"
   },
   {
@@ -8884,19 +8854,13 @@
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "boost",
-     "value": 1,
+     "name": "immunity",
+     "value": 2,
      "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 1,
-     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Boost 1 · Thorns 1",
+   "description": "Immunity 2",
    "pool": "player"
   },
   {
@@ -9018,13 +8982,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 2,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Stealth 1 · Drain Crystal 2",
+   "description": "Stealth 1 · Charge 2",
    "pool": "player"
   },
   {
@@ -9044,19 +9008,19 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "shield",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
      "name": "mshield",
      "value": 2,
      "target_type": "",
      "type": "passive"
+    },
+    {
+     "name": "disease",
+     "value": 1,
+     "target_type": "",
+     "type": "passive"
     }
    ],
-   "description": "Shield 1 · Mshield 2",
+   "description": "Mshield 2 · Disease 1",
    "pool": "player"
   },
   {
@@ -9076,19 +9040,13 @@
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "boost",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "regenerate",
+     "name": "reflect",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Boost 1 · Regenerate 1",
+   "description": "Reflect 1",
    "pool": "player"
   },
   {
@@ -9172,13 +9130,13 @@
      "type": "active"
     },
     {
-     "name": "thorns",
+     "name": "charge",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Thorns 1",
+   "description": "Melee 2 · Charge 1",
    "pool": "player"
   },
   {
@@ -9204,13 +9162,13 @@
      "type": "active"
     },
     {
-     "name": "charge",
+     "name": "reflect",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Charge 1",
+   "description": "Melee 2 · Reflect 1",
    "pool": "player"
   },
   {
@@ -9236,13 +9194,13 @@
      "type": "active"
     },
     {
-     "name": "rally",
-     "value": 2,
+     "name": "counter",
+     "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Rally 2",
+   "description": "Melee 2 · Counter 1",
    "pool": "player"
   },
   {
@@ -9332,13 +9290,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Stealth 1 · Drain Crystal 1",
+   "description": "Stealth 1 · Charge 1",
    "pool": "player"
   },
   {
@@ -9358,19 +9316,19 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "thorns",
+     "name": "counter",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     },
     {
-     "name": "mshield",
+     "name": "rally",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Thorns 1 · Mshield 1",
+   "description": "Counter 1 · Rally 1",
    "pool": "player"
   },
   {
@@ -9394,9 +9352,15 @@
      "value": 1,
      "target_type": "",
      "type": "passive"
+    },
+    {
+     "name": "thorns",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
     }
    ],
-   "description": "Immunity 1",
+   "description": "Immunity 1 · Thorns 1",
    "pool": "player"
   },
   {
@@ -9530,13 +9494,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Ranged 1 · Breaker 2 · Drain Crystal 1",
+   "description": "Ranged 1 · Breaker 2 · Charge 1",
    "pool": "player"
   },
   {
@@ -9566,15 +9530,9 @@
      "value": 2,
      "target_type": "",
      "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
     }
    ],
-   "description": "Ranged 1 · Breaker 2 · Mshield 1",
+   "description": "Ranged 1 · Breaker 2",
    "pool": "player"
   },
   {
@@ -9606,13 +9564,13 @@
      "type": "passive"
     },
     {
-     "name": "regenerate",
+     "name": "aggro",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Ranged 1 · Breaker 2 · Regenerate 1",
+   "description": "Ranged 1 · Breaker 2 · Aggro 1",
    "pool": "player"
   },
   {
@@ -9702,13 +9660,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Counter 1 · Drain Crystal 1",
+   "description": "Counter 1 · Charge 1",
    "pool": "player"
   },
   {
@@ -9888,13 +9846,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Rally 1 · Drain Crystal 1",
+   "description": "Rally 1 · Charge 1",
    "pool": "player"
   },
   {
@@ -9914,19 +9872,19 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "rally",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
+     "name": "boost",
      "value": 1,
      "target_type": "",
      "type": "passive"
+    },
+    {
+     "name": "counter",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
     }
    ],
-   "description": "Rally 1 · Mshield 1",
+   "description": "Boost 1 · Counter 1",
    "pool": "player"
   },
   {
@@ -9946,9 +9904,9 @@
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "breaker",
+     "name": "aggro",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     },
     {
@@ -9958,7 +9916,7 @@
      "type": "passive"
     }
    ],
-   "description": "Breaker 1 · Thorns 1",
+   "description": "Aggro 1 · Thorns 1",
    "pool": "player"
   },
   {
@@ -10042,13 +10000,13 @@
      "type": "active"
     },
     {
-     "name": "thorns",
+     "name": "counter",
      "value": 2,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Thorns 2",
+   "description": "Magic 2 · Counter 2",
    "pool": "player"
   },
   {
@@ -10278,13 +10236,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 2,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Counter 1 · Drain Crystal 2",
+   "description": "Magic 1 · Counter 1 · Charge 2",
    "pool": "player"
   },
   {
@@ -10310,19 +10268,13 @@
      "type": "active"
     },
     {
-     "name": "counter",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
+     "name": "boost",
      "value": 1,
      "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Counter 1 · Mshield 1",
+   "description": "Magic 1 · Boost 1",
    "pool": "player"
   },
   {
@@ -10456,13 +10408,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Reach 1 · Drain Crystal 1",
+   "description": "Reach 1 · Charge 1",
    "pool": "player"
   },
   {
@@ -10514,13 +10466,13 @@
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "shield",
+     "name": "reach",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Shield 1",
+   "description": "Reach 1",
    "pool": "player"
   },
   {
@@ -10572,19 +10524,19 @@
    "tint": "#5aa7e8",
    "power_list": [
     {
-     "name": "mshield",
+     "name": "immunity",
      "value": 1,
      "target_type": "",
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Mshield 1 · Drain Crystal 1",
+   "description": "Immunity 1 · Charge 1",
    "pool": "player"
   },
   {
@@ -10610,13 +10562,13 @@
      "type": "passive"
     },
     {
-     "name": "mshield",
+     "name": "rally",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Immunity 1 · Mshield 1",
+   "description": "Immunity 1 · Rally 1",
    "pool": "player"
   },
   {
@@ -10636,13 +10588,13 @@
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "reflect",
-     "value": 1,
-     "target_type": "own",
+     "name": "mshield",
+     "value": 2,
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Reflect 1",
+   "description": "Mshield 2",
    "pool": "player"
   },
   {
@@ -10726,13 +10678,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Disease 2 · Drain Crystal 1",
+   "description": "Disease 2 · Charge 1",
    "pool": "player"
   },
   {
@@ -10756,15 +10708,9 @@
      "value": 2,
      "target_type": "",
      "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
     }
    ],
-   "description": "Disease 2 · Mshield 1",
+   "description": "Disease 2",
    "pool": "player"
   },
   {
@@ -10880,13 +10826,13 @@
      "type": "passive"
     },
     {
-     "name": "thorns",
+     "name": "counter",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Disease 1 · Thorns 1",
+   "description": "Melee 1 · Disease 1 · Counter 1",
    "pool": "player"
   },
   {
@@ -10918,13 +10864,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Counter 1 · Drain Crystal 1",
+   "description": "Melee 1 · Counter 1 · Charge 1",
    "pool": "player"
   },
   {
@@ -10950,19 +10896,13 @@
      "type": "active"
     },
     {
-     "name": "counter",
+     "name": "reflect",
      "value": 1,
      "target_type": "own",
      "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
     }
    ],
-   "description": "Melee 1 · Counter 1 · Mshield 1",
+   "description": "Melee 1 · Reflect 1",
    "pool": "player"
   },
   {
@@ -11084,19 +11024,19 @@
    "tint": "#5aa7e8",
    "power_list": [
     {
-     "name": "immunity",
+     "name": "mshield",
      "value": 1,
      "target_type": "",
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Immunity 1 · Drain Crystal 1",
+   "description": "Mshield 1 · Charge 1",
    "pool": "player"
   },
   {
@@ -11148,13 +11088,19 @@
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "boost",
+     "name": "mshield",
      "value": 2,
      "target_type": "",
      "type": "passive"
+    },
+    {
+     "name": "thorns",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
     }
    ],
-   "description": "Boost 2",
+   "description": "Mshield 2 · Thorns 1",
    "pool": "player"
   },
   {
@@ -11270,13 +11216,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Shield 1 · Drain Crystal 1",
+   "description": "Shield 1 · Charge 1",
    "pool": "player"
   },
   {
@@ -11296,7 +11242,7 @@
    "tint": "#58c78a",
    "power_list": [
     {
-     "name": "aggro",
+     "name": "shield",
      "value": 1,
      "target_type": "own",
      "type": "passive"
@@ -11308,7 +11254,7 @@
      "type": "passive"
     }
    ],
-   "description": "Aggro 1 · Thorns 1",
+   "description": "Shield 1 · Thorns 1",
    "pool": "player"
   },
   {
@@ -11442,13 +11388,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Breaker 2 · Drain Crystal 1",
+   "description": "Melee 1 · Breaker 2 · Charge 1",
    "pool": "player"
   },
   {
@@ -11478,15 +11424,9 @@
      "value": 2,
      "target_type": "",
      "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
     }
    ],
-   "description": "Melee 1 · Breaker 2 · Mshield 1",
+   "description": "Melee 1 · Breaker 2",
    "pool": "player"
   },
   {
@@ -11664,13 +11604,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 2,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Reflect 1 · Drain Crystal 2",
+   "description": "Magic 1 · Reflect 1 · Charge 2",
    "pool": "player"
   },
   {
@@ -11696,19 +11636,13 @@
      "type": "active"
     },
     {
-     "name": "cautious",
+     "name": "reflect",
      "value": 1,
      "target_type": "own",
      "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
     }
    ],
-   "description": "Magic 1 · Cautious 1 · Mshield 1",
+   "description": "Magic 1 · Reflect 1",
    "pool": "player"
   },
   {
@@ -11886,13 +11820,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Stealth 1 · Drain Crystal 1",
+   "description": "Melee 2 · Stealth 1 · Charge 1",
    "pool": "player"
   },
   {
@@ -11918,19 +11852,19 @@
      "type": "active"
     },
     {
-     "name": "reflect",
+     "name": "shield",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     },
     {
-     "name": "mshield",
+     "name": "counter",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Reflect 1 · Mshield 1",
+   "description": "Melee 2 · Shield 1 · Counter 1",
    "pool": "player"
   },
   {
@@ -12108,19 +12042,19 @@
      "type": "active"
     },
     {
-     "name": "charge",
+     "name": "drain_crystal",
      "value": 1,
-     "target_type": "own",
+     "target_type": "enemy",
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 2,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Charge 1 · Drain Crystal 2",
+   "description": "Ranged 2 · Drain Crystal 1 · Charge 2",
    "pool": "player"
   },
   {
@@ -12146,19 +12080,19 @@
      "type": "active"
     },
     {
-     "name": "antimagic",
+     "name": "rally",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     },
     {
-     "name": "mshield",
-     "value": 2,
-     "target_type": "",
+     "name": "counter",
+     "value": 1,
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Antimagic 1 · Mshield 2",
+   "description": "Ranged 2 · Rally 1 · Counter 1",
    "pool": "player"
   },
   {
@@ -12342,13 +12276,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Disease 1 · Drain Crystal 1",
+   "description": "Ranged 2 · Disease 1 · Charge 1",
    "pool": "player"
   },
   {
@@ -12380,13 +12314,13 @@
      "type": "passive"
     },
     {
-     "name": "mshield",
+     "name": "shield",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Disease 1 · Mshield 1",
+   "description": "Ranged 2 · Disease 1 · Shield 1",
    "pool": "player"
   },
   {
@@ -12640,13 +12574,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Thorns 1 · Drain Crystal 1",
+   "description": "Thorns 1 · Charge 1",
    "pool": "player"
   },
   {
@@ -12666,19 +12600,19 @@
    "tint": "#b48ae0",
    "power_list": [
     {
-     "name": "boost",
+     "name": "reflect",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     },
     {
-     "name": "mshield",
+     "name": "counter",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Boost 1 · Mshield 1",
+   "description": "Reflect 1 · Counter 1",
    "pool": "player"
   },
   {
@@ -12768,9 +12702,9 @@
      "type": "active"
     },
     {
-     "name": "charge",
+     "name": "trample",
      "value": 1,
-     "target_type": "own",
+     "target_type": "enemy",
      "type": "passive"
     },
     {
@@ -12780,7 +12714,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Charge 1 · Rally 1",
+   "description": "Melee 2 · Trample 1 · Rally 1",
    "pool": "player"
   },
   {
@@ -12812,13 +12746,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Reach 1 · Drain Crystal 1",
+   "description": "Melee 2 · Reach 1 · Charge 1",
    "pool": "player"
   },
   {
@@ -12844,9 +12778,9 @@
      "type": "active"
     },
     {
-     "name": "counter",
+     "name": "disease",
      "value": 1,
-     "target_type": "own",
+     "target_type": "",
      "type": "passive"
     },
     {
@@ -12856,7 +12790,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 2 · Counter 1 · Thorns 1",
+   "description": "Melee 2 · Disease 1 · Thorns 1",
    "pool": "player"
   },
   {
@@ -12990,13 +12924,13 @@
      "type": "active"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 1,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Thrash 2 · Drain Crystal 1",
+   "description": "Thrash 2 · Charge 1",
    "pool": "player"
   },
   {
@@ -13022,13 +12956,13 @@
      "type": "active"
     },
     {
-     "name": "mshield",
+     "name": "shield",
      "value": 1,
-     "target_type": "",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Thrash 2 · Mshield 1",
+   "description": "Thrash 2 · Shield 1",
    "pool": "player"
   },
   {
@@ -13194,13 +13128,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 2,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 3 · Rally 1 · Drain Crystal 2",
+   "description": "Melee 3 · Rally 1 · Charge 2",
    "pool": "player"
   },
   {
@@ -13233,12 +13167,12 @@
     },
     {
      "name": "mshield",
-     "value": 2,
+     "value": 1,
      "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Melee 3 · Rally 1 · Mshield 2",
+   "description": "Melee 3 · Rally 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -13416,7 +13350,7 @@
      "type": "active"
     },
     {
-     "name": "reflect",
+     "name": "counter",
      "value": 1,
      "target_type": "own",
      "type": "passive"
@@ -13428,7 +13362,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 3 · Reflect 1 · Stealth 1",
+   "description": "Ranged 3 · Counter 1 · Stealth 1",
    "pool": "player"
   },
   {
@@ -13454,19 +13388,19 @@
      "type": "active"
     },
     {
+     "name": "counter",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    },
+    {
      "name": "mshield",
      "value": 1,
      "target_type": "",
      "type": "passive"
-    },
-    {
-     "name": "shield",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
     }
    ],
-   "description": "Ranged 3 · Mshield 1 · Shield 1",
+   "description": "Ranged 3 · Counter 1 · Mshield 1",
    "pool": "player"
   },
   {
@@ -13650,13 +13584,13 @@
      "type": "passive"
     },
     {
-     "name": "drain_crystal",
+     "name": "charge",
      "value": 2,
-     "target_type": "enemy",
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 3 · Reach 1 · Drain Crystal 2",
+   "description": "Melee 3 · Reach 1 · Charge 2",
    "pool": "player"
   },
   {
@@ -13688,13 +13622,13 @@
      "type": "passive"
     },
     {
-     "name": "mshield",
-     "value": 2,
-     "target_type": "",
+     "name": "counter",
+     "value": 1,
+     "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 3 · Reach 1 · Mshield 2",
+   "description": "Melee 3 · Reach 1 · Counter 1",
    "pool": "player"
   },
   {

@@ -21,7 +21,7 @@ const KEYWORDS := {
 	},
 	"magic": {
 		"name": "Magic",
-		"desc": "Attacks the enemy unit opposite it, or the front-most unit. Deals its value as damage. Ignores Shield; Mshield reduces it; Reflect can send it back; Silence stops it.",
+		"desc": "Attacks the enemy unit opposite it, or the front-most unit. Deals its value as damage. Ignores Shield; Mshield reduces it; Reflect reduces it and hurts the caster; Silence stops it.",
 	},
 	"reach": {
 		"name": "Reach",
@@ -61,7 +61,7 @@ const KEYWORDS := {
 	},
 	"reflect": {
 		"name": "Reflect",
-		"desc": "When hit by magic, 75% chance to send the magic damage back to the caster instead.",
+		"desc": "When hit by magic, reduces the damage by its value and deals that much damage back to the caster.",
 	},
 	"shield": {
 		"name": "Shield",
@@ -205,7 +205,7 @@ const INACTIVE := ["cleave", "flying", "disease_all"]
 
 ## Keywords whose value is ignored by the engine (presence is enough).
 const NON_SCALING := [
-	"counter", "reflect", "breaker", "drain_crystal", "aggro", "reach", "stealth",
+	"counter", "breaker", "drain_crystal", "aggro", "reach", "stealth",
 	"regenerate", "immunity", "cautious", "disarm", "silence", "entangle", "swap",
 	"disease", "cleave", "flying", "disease_all", "destroy", "unsummon",
 ]
