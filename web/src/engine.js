@@ -25,7 +25,7 @@ async function fetchText(url) {
   return r.text();
 }
 
-// The platform stubs (mirrors tests/campaign_battle_test.lua — the "device").
+// The platform stubs (mirrors archive/legacy_lua/tests/campaign_battle_test.lua — the "device").
 // Shared with tests/bridge_recruit.mjs so headless and browser stubs match.
 const PLATFORM_STUBS = LUA_STUBS_PRE + WEB_USER_DEFAULT_STUB + LUA_STUBS_TAIL;
 

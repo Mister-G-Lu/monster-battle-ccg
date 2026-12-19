@@ -5,7 +5,7 @@
 // Guards two things the fixture-based tests cannot:
 //   * every file game-manifest.json lists actually exists in dist
 //   * the engine boots and a campaign battle starts from the shipped tree,
-//     i.e. nothing archived (see scripts/archived_sources.py) is still
+//     i.e. nothing archived (see archive/legacy_lua/scripts/archived_sources.py) is still
 //     required at runtime
 //
 // Skips when dist or wasmoon is missing (run `npm run build` and
@@ -53,7 +53,7 @@ check(missing.length === 0, `every manifest entry exists in dist (${missing.leng
 // ask the single source of truth rather than keeping a second list here
 let archived = [];
 try {
-  archived = execFileSync('python3', [path.join(ROOT, 'scripts', 'archived_sources.py')],
+  archived = execFileSync('python3', [path.join(ROOT, 'archive', 'legacy_lua', 'scripts', 'archived_sources.py')],
     { encoding: 'utf8' }).split('\n').map((l) => l.trim()).filter(Boolean);
 } catch {
   archived = [];

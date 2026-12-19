@@ -10,10 +10,10 @@ presentation layer (campaign map + battle screen) is new (HTML/DOM).
 ┌─────────────────────────────────────────────┐
 │  UI  (src/ui.js)         HTML/DOM screens     │
 ├─────────────────────────────────────────────┤
-│  Bridge (lua/web_bridge.lua)  clean snapshots │
+│  Bridge (legacy web_bridge) clean snapshots   │
 │         + player actions -> engine handlers   │
 ├─────────────────────────────────────────────┤
-│  REAL engine (decrypted/*.lua) in WASM        │
+│  REAL engine (legacy Lua) in WASM             │
 │  offline_server · offline_battle · campaign_* │
 ├─────────────────────────────────────────────┤
 │  Platform shim (src/engine.js PLATFORM_STUBS) │
@@ -30,13 +30,14 @@ npm run dev        # prepares assets, then starts Vite on 0.0.0.0:5173
 ```
 
 `npm run dev` first runs `scripts/prepare_web.py`, which:
-1. runs `../scripts/setup_test_env.py` if needed (decrypts the APK's Lua +
-   makes plain CSVs), then
-2. copies the decrypted Lua tree + CSVs + `lua/web_bridge.lua` into `public/`
-   and writes `public/game-manifest.json`.
+1. runs `../archive/legacy_lua/scripts/setup_test_env.py` if needed (decrypts
+   the archived APK's Lua under `archive/legacy_lua/` and makes plain CSVs), then
+2. copies the decrypted Lua tree + CSVs + the archived
+   `archive/legacy_lua/web/lua/web_bridge.lua` into `public/` and writes
+   `public/game-manifest.json`.
 
-Those copied assets are gitignored (generated from the APK, like the existing
-`decrypted/` / `csv_plain/` test fixtures).
+Those copied assets are gitignored (generated from the archived APK, like the
+`archive/legacy_lua/decrypted/` / `archive/legacy_lua/csv_plain/` test fixtures).
 
 ## Build
 
@@ -62,7 +63,8 @@ npm run preview
 
 ```bash
 npm test                 # UI chooser + luaList (node --test, no WASM)
-npm run test:bridge      # real engine in WASM (needs setup_test_env.py fixtures)
+# from web/, first run: python3 ../archive/legacy_lua/scripts/setup_test_env.py
+npm run test:bridge      # real engine in WASM
 ```
 
 From the repo root, `make verify` runs the static checks, the UI tests, and the

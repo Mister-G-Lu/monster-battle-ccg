@@ -5,6 +5,7 @@ import fs from 'fs';
 import path from 'path';
 
 const ROOT = path.resolve('..');
+const LEGACY = path.join(ROOT, 'archive', 'legacy_lua');
 const factory = new LuaFactory();
 
 // Mount the decrypted Lua source + plain CSVs into the WASM virtual filesystem.
@@ -20,8 +21,8 @@ async function mountDir(srcAbs, dstVfs) {
 }
 
 const lua = await factory.createEngine();
-await mountDir(path.join(ROOT, 'decrypted'), '/game');
-await mountDir(path.join(ROOT, 'csv_plain'), '/csv');
+await mountDir(path.join(LEGACY, 'decrypted'), '/game');
+await mountDir(path.join(LEGACY, 'csv_plain'), '/csv');
 
 // The platform-stub bootstrap (mirrors tests/campaign_battle_test.lua — the "device")
 const bootstrap = `

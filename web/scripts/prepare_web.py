@@ -13,24 +13,25 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parents[1]          # web/
 ROOT = WEB.parent                                  # repo root
-DECRYPTED = ROOT / "decrypted"
-CSV_PLAIN = ROOT / "csv_plain"
+LEGACY = ROOT / "archive" / "legacy_lua"
+DECRYPTED = LEGACY / "decrypted"
+CSV_PLAIN = LEGACY / "csv_plain"
 PUBLIC = WEB / "public"
 GAME_OUT = PUBLIC / "game"
 CSV_OUT = PUBLIC / "csv"
-BRIDGE = WEB / "lua" / "web_bridge.lua"
+BRIDGE = LEGACY / "web" / "lua" / "web_bridge.lua"
 
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(LEGACY / "scripts"))
 from archived_sources import is_archived  # noqa: E402
 
 
 def ensure_decrypted() -> None:
     if DECRYPTED.exists() and CSV_PLAIN.exists():
         return
-    print("decrypted/ or csv_plain/ missing — running setup_test_env.py …")
+    print("legacy fixtures missing — running archive/legacy_lua/scripts/setup_test_env.py …")
     subprocess.run(
-        [sys.executable, str(ROOT / "scripts" / "setup_test_env.py")],
-        cwd=ROOT, check=True,
+        [sys.executable, str(LEGACY / "scripts" / "setup_test_env.py")],
+        cwd=LEGACY, check=True,
     )
 
 

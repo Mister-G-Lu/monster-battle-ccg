@@ -13,7 +13,7 @@ See `web/README.md` for architecture and how to run it.
 ```bash
 cd web
 npm install
-npm run dev        # prepares assets from the APK, starts Vite on 0.0.0.0:5173
+npm run dev        # prepares assets from the archived APK, starts Vite on 0.0.0.0:5173
 ```
 
 Progress persists to `localStorage`. To reset: clear site data, or in the
@@ -29,7 +29,7 @@ screen (and the map, if a draft is still pending) renders the chooser:
 `engine.recruitOffers(node.id)` → pick `engine.recruit(node.id, card.id)` or
 `Skip (+15 EXP)` → `engine.skipRecruit()`. Card names resolve from
 `data_template.card_config`. Covered by `web/tests/ui.test.mjs`,
-`tests/web_bridge_test.lua`, and `web/tests/bridge_recruit.mjs`.
+`archive/legacy_lua/tests/web_bridge_test.lua`, and `web/tests/bridge_recruit.mjs`.
 
 ---
 
@@ -86,11 +86,11 @@ doesn't surface them, and combat currently "snaps" between states.
 
 **Done so far:** `web/tests/bridge_recruit.mjs` boots the real engine in WASM and
 asserts the recruit-draft API (real card names, pick grows the collection, skip
-via the server handler, invalid picks rejected). `tests/web_bridge_test.lua`
+via the server handler, invalid picks rejected). `archive/legacy_lua/tests/web_bridge_test.lua`
 covers the same path under LuaJIT. `make verify` runs the WASM harness.
 
 **Still to do:**
-1. Reuse the existing Lua tests (`tests/campaign_*_test.lua`) as the oracle.
+1. Reuse the existing Lua tests (`archive/legacy_lua/tests/campaign_*_test.lua`) as the oracle.
 2. Assert the same battle invariants in WASM: 19 nodes, 30/14 hero HP on w1,
    deterministic battle outcome for a fixed RNG seed + scripted moves.
 3. Wire a full CI job so a broken bridge/shim fails the build.
@@ -105,8 +105,8 @@ covers the same path under LuaJIT. `make verify` runs the WASM harness.
 1. Host `web/dist/` on any static host (GitHub Pages, Netlify, Cloudflare Pages).
 2. Ensure the host serves `.wasm` with `application/wasm` and (ideally) the Lua
    files with long-cache headers + a content hash.
-3. Point the repo's landing `index.html` at the hosted web build alongside the
-   APK download, so there's a real "Play in browser" option.
+3. Point the repo's landing `index.html` at the hosted web build, so there's a
+   real "Play in browser" option. The legacy APK is archived under `archive/legacy_lua/`.
 
 ---
 
@@ -114,7 +114,7 @@ covers the same path under LuaJIT. `make verify` runs the WASM harness.
 
 - **Generated assets are gitignored.** `web/public/game`, `web/public/csv`, the
   manifest, and the copied bridge are produced by `prepare_web.py` from the
-  decrypted APK (same policy as `decrypted/` / `csv_plain/`). Run
+  archived APK fixtures under `archive/legacy_lua/`. Run
   `npm run dev`/`build` to regenerate — a fresh checkout has no `public/game`
   until then.
 - **Greedy fallback in `play_card`.** The bridge deploys to the current free
