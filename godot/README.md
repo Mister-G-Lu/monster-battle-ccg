@@ -147,6 +147,19 @@ only, not a balance estimate). Mono decks use faction-specific gear only
 (neutral all-kind gear is excluded). The script prints faction win rates,
 head-to-head results, side bias, and the fixed deck lists.
 
+Deck-building check: `--deck-mode crafted` plays the hand-built `CRAFTED_DECK`
+(Balance magic core: two copies each of its five chosen monsters, Staff Of
+Flight x2, Ebony Staff, Armor Of Darkness x2, Potion and Dragon'S Tear) against
+fresh random mono-faction decks from both side assignments. Random decks sample
+10 distinct monsters, 3 random equips and 2 random armors from the faction
+pool, so crafted's 2-copy limit and chosen gear are the deckbuilding edge. Run:
+`./tools/Godot_v4.7.1-stable_win64_console.exe --headless --path . -s res://tests/balance_sim.gd -- --seeds 100 --deck-mode crafted`.
+On the current card data and default base seed, `--seeds 100` gives 94.0%
+same-faction (188W-12L) and 92.1% against all random mono-factions (921W-79L);
+the mode exits non-zero if the same-faction winrate is not above 50%. The fixed
+example decks are not optimized lists; crafted mode is the hand-built-vs-random
+check.
+
 Mr. Pay to Win check: add `--deck-mode p2w --p2w-deck all --opponents random`
 (or `--opponents fixed`) to play the legendary two-faction decks against the
 mono field from both sides. Decks: `all_legendary` (Balance + War, only epic
