@@ -39,6 +39,16 @@ func _has_label(node: Node, fragment: String) -> bool:
 	return false
 
 
+func _find_label(node: Node, fragment: String) -> Label:
+	if node is Label and (node as Label).text.contains(fragment):
+		return node
+	for child in node.get_children():
+		var found := _find_label(child, fragment)
+		if found != null:
+			return found
+	return null
+
+
 func _find_meta(node: Node, key: String, out: Array) -> void:
 	if node.has_meta(key):
 		out.append(node)
@@ -246,9 +256,12 @@ func test_draft_screen_previews_faction_offers_then_recruits_or_skips() -> void:
 	menu._choose_draft_faction("not_a_faction")
 	assert_eq(str(CampaignSession.run.phase), "draft")
 	assert_true(CampaignSession.run.draft.is_empty())
-	assert_true(_has_label(menu.body, "NEXT ENCOUNTER"), "recruit screen shows the next act")
-	assert_true(_has_label(menu.body, "Act I"))
-	assert_true(_has_label(menu.body, "NATURE"))
+	var header := _find_label(menu.body, "NEXT ENCOUNTER")
+	assert_not_null(header, "recruit screen shows the next encounter")
+	if header != null:
+		assert_true(header.text.contains("Wolf Den"), "header names the next encounter")
+		assert_true(header.text.contains("Act I"))
+		assert_false(header.text.contains("NATURE"), "draft header must not imply a single faction")
 	# Pressing the Chaos tab shows its three faction cards and identity.
 	tabs["chaos"].pressed.emit()
 	assert_eq(str(CampaignSession.run.draft_faction), "chaos")

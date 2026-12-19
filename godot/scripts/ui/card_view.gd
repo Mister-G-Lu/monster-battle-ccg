@@ -59,6 +59,7 @@ func _resize_surface() -> void:
 	_viewport.size = Vector2i(ceili(size.x), ceili(size.y))
 	_surface.size = size
 	_material.set_shader_parameter("dimensions", size)
+	_fit_title_label()
 
 
 func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool, affordable := true) -> void:
@@ -118,6 +119,7 @@ func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool
 		_type_label.add_theme_color_override("font_color", _accent.darkened(0.52))
 	_title_label.add_theme_color_override("font_color", Color("#382b22"))
 	_description_label.add_theme_color_override("font_color", Color("#55493c"))
+	_fit_title_label()
 	_footer_label.add_theme_color_override("font_color", _accent.darkened(0.52))
 	_art.queue_redraw()
 	var paper := Color("#ead9b5") if not disabled else Color("#bcb69f")
@@ -177,15 +179,14 @@ func _make_face() -> void:
 	content.add_child(top)
 	_gem = PanelContainer.new()
 	_gem.custom_minimum_size = Vector2(34, 34)
+	_gem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_gem.add_theme_stylebox_override("panel", UIFactory.flat_style(Color("#285b60"), Color("#d3b16f"), 18, 2, 0, 0))
 	_cost_label = UIFactory.label("0", 17, Color("#fff4d4"), true, HORIZONTAL_ALIGNMENT_CENTER, Control.MOUSE_FILTER_IGNORE)
 	_gem.add_child(_cost_label)
 	top.add_child(_gem)
 	_title_label = UIFactory.label("Creature", 20, Color("#382b22"), true, HORIZONTAL_ALIGNMENT_LEFT, Control.MOUSE_FILTER_IGNORE)
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_label.clip_text = true
-	_title_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	top.add_child(_title_label)
 	_art = CardIllustration.new()
 	_art.custom_minimum_size = Vector2(0, 111)
@@ -237,6 +238,18 @@ func _get_drag_data(at_position: Vector2) -> Variant:
 	card_drag_started.emit(_hand_index)
 	set_drag_preview(_make_drag_preview(at_position))
 	return payload
+
+
+## Shrink long names slightly so they stay on one line at every card size.
+func _fit_title_label() -> void:
+	if _title_label == null or size.x < 2.0:
+		return
+	var available := maxf(40.0, size.x - 63.0)
+	var title_font: Font = _title_label.get_theme_font("font")
+	var font_size := 20
+	while font_size > 12 and title_font.get_string_size(_title_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > available:
+		font_size -= 1
+	_title_label.add_theme_font_size_override("font_size", font_size)
 
 
 func _make_drag_preview(at_position: Vector2) -> Control:
