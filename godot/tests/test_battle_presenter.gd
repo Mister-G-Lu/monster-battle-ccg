@@ -643,6 +643,7 @@ func test_presenter_facade_and_hud_edge_paths() -> void:
 	_presenter.set_status("ignored")
 	_presenter.status_label = _status_label
 	_presenter.log_box = null
+	_presenter.battle_log.clear()
 	_presenter.battle_log.line("ignored")
 	_presenter.log_box = _log_box
 	for index in range(10):

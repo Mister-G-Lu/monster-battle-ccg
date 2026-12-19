@@ -155,10 +155,7 @@ func _start_battle() -> void:
 	presenter.setup(engine)
 	_reset_hand_pose()
 	status_label.text = "Battle joined — wipe out the enemy deck."
-	if log_box != null:
-		for child in log_box.get_children():
-			log_box.remove_child(child)
-			child.queue_free()
+	presenter.battle_log.clear()
 	_render_ui(false)
 	presenter.enqueue(engine.take_commands())
 
@@ -509,19 +506,9 @@ func _build_layout() -> void:
 	_place(crystal_host, CRYSTAL_ANCHOR, CRYSTAL_SPAN)
 
 	# Scroll of the latest battle events, tucked right of the board rows.
-	var log_panel := PanelContainer.new()
-	log_panel.name = "BattleLogPanel"
-	log_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	log_panel.add_theme_stylebox_override(
-		"panel",
-		UIFactory.flat_style(Color("#101c1c", 0.7), Color("#46574d", 0.6), 8, 1, 7, 7)
-	)
+	var log_panel: PanelContainer = presenter.battle_log.build_panel()
 	_place(log_panel, Vector2(0.9, 0.105), Vector2(0.095, 0.575))
-	log_box = VBoxContainer.new()
-	log_box.name = "BattleLog"
-	log_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	log_box.add_theme_constant_override("separation", 2)
-	log_panel.add_child(log_box)
+	log_box = presenter.battle_log.log_box
 
 	# Keep the two essential action controls tucked beside the floating hand.
 	sacrifice_button = _button("SACRIFICE", Color("#34352d"))

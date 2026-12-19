@@ -36,7 +36,7 @@ Godot documentation and community guidance reviewed for this refactor:
 | `scripts/ui/battle_playback.gd` | Sequential command player | Command queue, busy/playing state, `_returning` lunge state, handlers, engine catch-up sync, playback/battle-over signals |
 | `scripts/ui/battle_board_view.gd` | Board view model | `board_layer`, `frames`, `units`, unit spawn/kill/compact/shift, geometry helpers, `unit_shifted`/`unit_removed` signals |
 | `scripts/ui/battle_hud_view.gd` | HUD state and rendering | Hand cards, totals, crystals, status widgets, hand/target rendering |
-| `scripts/ui/battle_log.gd` | Battle log widget and wording | `log_box`, 8-line cap, log formatters (`line`, `turn`, `card_played`, `attack`, `result`, ...) |
+| `scripts/ui/battle_log.gd` | Battle log widget and wording | panel builder, `log_box`, clear, 8-line cap, log formatters (`line`, `turn`, `card_played`, `attack`, `result`, ...) |
 | `scripts/ui/battle_effects.gd` | Feedback effects | Shake, particles, floaters, banner, ghosts, projectiles, its own `speed` scale |
 
 `main.gd` and existing tests keep the same presenter fields and signals
@@ -46,10 +46,11 @@ Godot documentation and community guidance reviewed for this refactor:
 `frames` lives only in `BattleBoardView` and is passed into HUD render and
 target calls, so the board and HUD never hold divergent copies. HUD state
 changes go through HUD setters, board swaps and clears use board helpers,
-and `speed` propagates to playback, board view, HUD and effects. `main.gd`
-builds the visible `BattleLogPanel` in the right strip beside the board and
-clears it between battles; `presenter.log_box` forwards to `battle_log`.
-The log is plain text state with no speed scale.
+and `speed` propagates to playback, board view, HUD and effects. `BattleLog`
+builds the visible `BattleLogPanel`, clears it between battles and formats
+the outcome banner/log line; `main.gd` places the panel in the right strip
+beside the board, and `presenter.log_box` forwards to `battle_log`. The log
+is plain text state with no speed scale.
 
 ## Data flow
 

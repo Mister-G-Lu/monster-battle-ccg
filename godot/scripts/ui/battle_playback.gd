@@ -579,21 +579,15 @@ func _apply_sync(data: Dictionary) -> void:
 func _apply_over(data: Dictionary) -> void:
 	await _wait(0.12)
 	var winner := str(data.get("win_user_id", ""))
-	var text := "DEFEAT"
-	var color := C_RED
-	var log_line := battle_log.result(winner, engine.own.user_id)
-	if winner == engine.own.user_id:
-		text = "VICTORY"
-		color = C_GOLD
-		Sfx.play(self, "victory", -3.0)
-	elif winner == "draw":
-		text = "DRAW"
-		color = MUTED
-	else:
-		Sfx.play(self, "defeat", -3.0)
+	var outcome := battle_log.result(winner, engine.own.user_id)
+	var log_line := str(outcome.get("log", ""))
+	var sound := str(outcome.get("sound", ""))
+	if not sound.is_empty():
+		Sfx.play(self, sound, -3.0)
 	hud.set_status(log_line)
 	battle_log.line(log_line)
-	await effects.show_banner(text, color, 0.42)
+	var banner_color: Color = outcome.get("color", MUTED)
+	await effects.show_banner(str(outcome.get("banner", "DEFEAT")), banner_color, 0.42)
 	battle_over.emit(winner)
 
 

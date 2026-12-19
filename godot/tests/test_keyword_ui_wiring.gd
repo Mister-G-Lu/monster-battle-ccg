@@ -83,6 +83,8 @@ func test_training_battle_builds_visible_battle_log_panel() -> void:
 	assert_eq(main.presenter.log_box, main.log_box)
 	main.presenter.battle_log.line("log probe")
 	assert_true(_has_label_containing(main.log_box, "log probe"))
+	main.presenter.battle_log.clear()
+	assert_eq(main.log_box.get_child_count(), 0, "BattleLog.clear removes every line")
 
 
 func test_main_hand_inspect_and_detail_popup_lifecycle() -> void:
