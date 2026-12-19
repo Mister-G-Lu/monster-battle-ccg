@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Headless WASM parity: boot the real engine + web_bridge and exercise the
 // recruit-draft API the browser chooser calls. Skips when fixtures / wasmoon
-// are missing (run `python3 scripts/setup_test_env.py` and `npm install` in web/).
+// are missing (run `python3 archive/legacy_lua/scripts/setup_test_env.py` from the
+// repo root and `npm install` in web/).
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -9,9 +10,10 @@ import { LUA_STUBS_PRE, LUA_STUBS_TAIL, HEADLESS_USER_DEFAULT_STUB, BOOT_LUA } f
 
 const WEB = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const ROOT = path.dirname(WEB);
-const DECRYPTED = path.join(ROOT, 'decrypted');
-const CSV = path.join(ROOT, 'csv_plain');
-const BRIDGE = path.join(WEB, 'lua', 'web_bridge.lua');
+const LEGACY = path.join(ROOT, 'archive', 'legacy_lua');
+const DECRYPTED = path.join(LEGACY, 'decrypted');
+const CSV = path.join(LEGACY, 'csv_plain');
+const BRIDGE = path.join(LEGACY, 'web', 'lua', 'web_bridge.lua');
 
 function skip(why) {
   console.log(`SKIP bridge_recruit.mjs (${why})`);
@@ -19,7 +21,7 @@ function skip(why) {
 }
 
 if (!fs.existsSync(DECRYPTED) || !fs.existsSync(CSV)) {
-  skip('no fixtures; run scripts/setup_test_env.py');
+  skip('no fixtures; run archive/legacy_lua/scripts/setup_test_env.py');
 }
 
 let LuaFactory;
