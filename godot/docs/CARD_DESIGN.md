@@ -20,6 +20,8 @@ Tools:
   committed JSON and card text in CI, independently of the exporter.
 - `godot/docs/EFFECT_COST_DESIGN.md` — the effect price table, chassis
   values, dynamic-upgrade formula, and audit decisions.
+- `godot/docs/FINISHER_DESIGN.md` — crystal-economy probe, why the player
+  finisher tier is cost 6 (not 7), and proposed per-faction 6-cost bosses.
 
 ## The design principles
 
