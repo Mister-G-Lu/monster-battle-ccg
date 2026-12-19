@@ -55,7 +55,7 @@ var log_box: VBoxContainer
 var sacrifice_button: Button
 var end_turn_button: Button
 var surrender_button: Button
-var fast_button: Button
+var speed_label: Label
 var hand_buttons: Array = []
 var hand_rest_positions: Array[Vector2] = []
 var hand_rest_rotations: Array[float] = []
@@ -94,7 +94,7 @@ func _ready() -> void:
 		_build_error_screen()
 		return
 	_build_layout()
-	presenter.speed = 1.0 / PlaybackSettings.load_rate()
+	_set_playback_rate(PlaybackSettings.load_rate())
 	add_child(presenter)
 	_start_battle.call_deferred()
 
@@ -278,21 +278,31 @@ func _toggle_sacrifice() -> void:
 func _toggle_fast() -> void:
 	Sfx.play(self, "click", -6.0)
 	var current := 1.0 / presenter.speed if presenter.speed > 0.0 else 1.0
-	var next_rate: float = PlaybackSettings.RATES[0]
-	for candidate in PlaybackSettings.RATES:
-		if current < float(candidate) - 0.01:
-			next_rate = float(candidate)
-			break
+	var next_rate := next_playback_rate(current)
 	_set_playback_rate(next_rate)
 	PlaybackSettings.save_rate(next_rate)
 
 
+## Returns the next battle speed in the F-key cycle, wrapping to the slowest.
+static func next_playback_rate(current: float) -> float:
+	for candidate in PlaybackSettings.RATES:
+		if current < float(candidate) - 0.01:
+			return float(candidate)
+	return float(PlaybackSettings.RATES[0])
+
+
 func _set_playback_rate(rate: float) -> void:
 	presenter.speed = 1.0 / rate
-	fast_button.text = "FAST  ×%.1f" % (1.0 / presenter.speed)
-	fast_button.add_theme_color_override(
-		"font_color", C_GOLD if presenter.speed < 1.0 else C_TEXT
-	)
+	_show_speed_indicator(rate)
+
+
+## Keeps the current battle speed on screen, gold when it is not normal.
+func _show_speed_indicator(rate: float) -> void:
+	if speed_label == null:
+		return
+	speed_label.text = "SPEED  ×%.1f" % rate
+	var normal := is_equal_approx(rate, 1.0)
+	speed_label.add_theme_color_override("font_color", C_MUTED if normal else C_GOLD)
 
 
 func _open_settings() -> void:
@@ -467,7 +477,6 @@ func _render_ui(interactive: bool) -> void:
 	sacrifice_button.add_theme_color_override("font_color", C_GOLD if sacrifice_armed else C_TEXT)
 	end_turn_button.disabled = locked
 	surrender_button.disabled = locked or bool(engine.is_over)
-	fast_button.disabled = false
 
 
 # ------------------------------------------------------------------ layout
@@ -498,6 +507,10 @@ func _build_layout() -> void:
 	var settings_button := _button("SETTINGS", C_PANEL_ALT)
 	settings_button.pressed.connect(_open_settings)
 	_place(settings_button, Vector2(0.615, 0.025), Vector2(0.10, 0.045))
+	speed_label = _quiet_label("SPEED  ×1.0", 11, C_MUTED, true)
+	speed_label.name = "SpeedBadge"
+	speed_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_place(speed_label, Vector2(0.725, 0.025), Vector2(0.15, 0.045))
 	status_label = _quiet_label("", 11, Color("#e4dfc8"))
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place(status_label, Vector2(0.28, 0.075), Vector2(0.44, 0.03))
@@ -519,12 +532,8 @@ func _build_layout() -> void:
 	end_turn_button.pressed.connect(_end_turn)
 	_place(end_turn_button, END_TURN_ANCHOR, END_TURN_SPAN)
 	# Keyboard shortcuts remain available without a row of toolbar buttons.
-	fast_button = Button.new()
-	fast_button.text = "FAST  ×1.0"
-	fast_button.visible = false
 	surrender_button = Button.new()
 	surrender_button.visible = false
-	add_child(fast_button)
 	add_child(surrender_button)
 
 	# Overlay: unit cards and the turn banner float above the rows.

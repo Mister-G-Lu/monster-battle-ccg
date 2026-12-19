@@ -52,7 +52,8 @@ the powers line, and attached equipment colours its tab by the item's faction.
 
 Controls: click a hand card to select it, then click a glowing slot, or drag
 the card from hand to a glowing slot · **Settings** sets battle speed and
-toggles sound effects · **Space** ends the turn · **F** cycles battle speed ·
+toggles sound effects · **Space** ends the turn · **F** cycles battle speed
+(the speed badge at the top shows the current rate) ·
 **Sacrifice** arm-then-pick for immolation (pick a hand card or one of your
 creatures) · **Esc** clears a selection · **N** starts a new training battle
 and rematches from the result screen. After a campaign win, **Continue

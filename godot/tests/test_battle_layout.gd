@@ -5,6 +5,7 @@ extends GutTest
 
 const Main = preload("res://scripts/main.gd")
 const RouteMap = preload("res://scripts/ui/route_map.gd")
+const PlaybackSettings = preload("res://scripts/ui/playback_settings.gd")
 
 
 func test_hand_stays_on_screen_and_hover_clears_player_units() -> void:
@@ -99,6 +100,43 @@ func test_error_message_capitalizes_and_adds_one_period() -> void:
 	assert_eq(Main.error_message("That is not a legal target for this card."), "That is not a legal target for this card.")
 	assert_eq(Main.error_message("battle_deploy_slot_full."), "Battle deploy slot full.")
 	assert_eq(Main.error_message("  "), "")
+
+
+func test_speed_cycle_steps_through_rates_and_wraps() -> void:
+	assert_almost_eq(Main.next_playback_rate(0.5), 0.75, 0.0001)
+	assert_almost_eq(Main.next_playback_rate(1.0), 1.5, 0.0001)
+	assert_almost_eq(Main.next_playback_rate(2.5), 0.5, 0.0001)
+
+
+func test_speed_change_updates_visible_battle_indicator() -> void:
+	var main = Main.new()
+	main._set_playback_rate(1.0)
+	main.speed_label = Label.new()
+	main.add_child(main.speed_label)
+	main._set_playback_rate(1.5)
+	assert_almost_eq(main.presenter.speed, 1.0 / 1.5, 0.0001)
+	assert_true(main.speed_label.visible)
+	assert_eq(main.speed_label.text, "SPEED  ×1.5")
+	assert_eq(main.speed_label.get_theme_color("font_color"), Main.C_GOLD)
+	main._set_playback_rate(1.0)
+	assert_eq(main.speed_label.text, "SPEED  ×1.0")
+	assert_eq(main.speed_label.get_theme_color("font_color"), Main.C_MUTED)
+	main.presenter.free()
+	main.free()
+
+
+func test_toggle_fast_moves_to_next_rate_and_updates_badge() -> void:
+	var main = Main.new()
+	main.speed_label = Label.new()
+	main.add_child(main.speed_label)
+	main.presenter.speed = 1.0
+	var previous_rate := PlaybackSettings.load_rate()
+	main._toggle_fast()
+	assert_almost_eq(main.presenter.speed, 1.0 / 1.5, 0.0001)
+	assert_eq(main.speed_label.text, "SPEED  ×1.5")
+	PlaybackSettings.save_rate(previous_rate)
+	main.presenter.free()
+	main.free()
 
 
 func test_action_error_popup_is_debug_only() -> void:
