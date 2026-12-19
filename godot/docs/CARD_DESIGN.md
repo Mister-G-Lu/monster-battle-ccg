@@ -21,7 +21,8 @@ Tools:
 - `godot/docs/EFFECT_COST_DESIGN.md` — the effect price table, chassis
   values, dynamic-upgrade formula, and audit decisions.
 - `godot/docs/FINISHER_DESIGN.md` — crystal-economy probe, why the player
-  finisher tier is cost 6 (not 7), and proposed per-faction 6-cost bosses.
+  finisher tier is cost 6 (not 7), and the implemented per-faction 6-cost
+  finishers with their distinct stat spreads.
 
 ## The design principles
 
@@ -59,7 +60,7 @@ These came out of the design review (user requirements + the repo's own
 
 | File | Contents |
 |---|---|
-| `godot/data/cards_player.json` | level-1 cards with `flags=1` — the draftable player pool (436 cards) |
+| `godot/data/cards_player.json` | level-1 cards with `flags=1` — the draftable player pool (440 cards) |
 | `godot/data/cards_enemy.json` | every level > 1 card, the three scripted tokens, and the three `flags=0` tutorial/boss cards (1,162 cards) |
 
 - `flags=0` cards — Triglodite Brute `119001`, Gerbip king `149018`,
@@ -85,9 +86,10 @@ Checked by the exporter **and** `test_player_pool_design_rules` in CI:
   attack powers and effect map.
 - **Rarity floor**: `rarity`/`epic` monsters, equips and armors carry ≥ 2
   non-attack effects. Consumes are exempt (one-shot identity).
-- **Chassis bands** (player monsters): hp exactly `(4,4) (3,4) (5,5)
-  (6,6) (7,7) (9,9)` for cost 1–6; attack within `1 / 1–3 / 1–2 / 1–3 /
-  1–2 / 1–5`. Armor durability 1–6; equip attack 0–3.
+- **Chassis bands** (player monsters): hp within `(4,4) (3,4) (5,5)
+  (6,6) (7,7) (8,10)` for cost 1–6; attack within `1 / 1–3 / 1–2 / 1–3 /
+  1–2 / 1–5`. The cost-6 HP range is 8–10 so the five faction finishers can
+  each have their own stat spread. Armor durability 1–6; equip attack 0–3.
 - **Effect budget**: Σ canonical effect values ≤ `max(4, cost + 2)`
   (non-consumes). Presence-only keywords count once, whatever number is
   stored.

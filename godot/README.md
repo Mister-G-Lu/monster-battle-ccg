@@ -80,7 +80,7 @@ CI runs the same headless test suite and the changed-line coverage check via `.g
 ```text
 godot/
   scenes/main.tscn          # single scene; root node has the script below
-  data/cards_player.json    # 436 level-1 cards: the draftable player pool — generated
+  data/cards_player.json    # 440 level-1 cards: the draftable player pool — generated
   data/cards_enemy.json     # 1,162 cards: levels 2+, tokens, flags=0 bosses — generated
   data/battle_setup.json    # encounter config: decks, enemy scripted power
   art/                      # generated illustrated SVG backdrops (title + battle)
@@ -164,7 +164,8 @@ check.
 Crystal-economy probe: run `tests/economy_probe.gd` with
 `-- --seeds 25` to print per-round crystal buckets for cheap and random decks,
 the Sabershark comparison, and cost-5/6/7 boss castability. See
-`docs/FINISHER_DESIGN.md` for the results and proposed 6-cost finishers.
+`docs/FINISHER_DESIGN.md` for the results and the implemented per-faction
+6-cost finishers.
 
 Mr. Pay to Win check: add `--deck-mode p2w --p2w-deck all --opponents random`
 (or `--opponents fixed`) to play the legendary two-faction decks against the
