@@ -103,7 +103,11 @@ binary or `godot` on `PATH` (override with `GODOT_BIN`). CI runs the
 duplicate check, Godot sanity checks, the same headless test suite, and the
 changed-line coverage check via `.github/workflows/godot-test.yml`.
 `check_changed_coverage.py` diffs against `--base`, else `COVERAGE_BASE`,
-else `HEAD~1`; the pre-push hook uses the pushed range when Git provides it.
+else `HEAD~1`. When the checked-out branch is pushed, the pre-push hook
+uses the pushed range when Git provides it; if that range is more than
+`COVERAGE_MAX_COMMITS` (default 10) commits, the hook checks only the last
+commit plus working-tree changes (`HEAD~1`) and prints a note. Set
+`COVERAGE_BASE=<commit>` to choose the base yourself.
 
 ## Layout
 
@@ -251,9 +255,11 @@ Rules:
 - Keep content values in JSON/CSV, not copied into GDScript.
 - `make hooks` enables `.githooks/pre-commit` (staged duplicate check +
   Godot sanity via `tools/run_checks.py`) and `.githooks/pre-push` (full
-  scan + GUT + changed-line coverage for the pushed range, or for
-  `COVERAGE_BASE=<commit>`). Set `PYTHON` or `GODOT_BIN` if the binaries
-  live elsewhere.
+  scan + GUT + changed-line coverage). When the checked-out branch is
+  pushed, a long range (more than `COVERAGE_MAX_COMMITS`, default 10,
+  commits) checks only the last commit plus working-tree changes
+  (`HEAD~1`). Override the base with `COVERAGE_BASE=<commit>`. Set
+  `PYTHON` or `GODOT_BIN` if the binaries live elsewhere.
 - New code that copies an existing block, function body, or production
   function name fails pre-commit, and the full scan also rejects copied
   4-line blocks across files. Mark a real intentional duplicate with

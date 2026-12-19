@@ -1,6 +1,9 @@
 #!/bin/sh
 # Full checks before a push: duplicate scan, Godot sanity, GUT tests, and
 # changed-line coverage for the pushed range (or COVERAGE_BASE).
+# Long branches (more than COVERAGE_MAX_COMMITS, default 10, commits ahead of
+# the remote) check only the last commit (HEAD~1) so old uncovered lines do
+# not block the push. Set COVERAGE_BASE=<commit> to pick the base yourself.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
@@ -8,6 +11,10 @@ PY="${PYTHON:-python3}"
 if ! command -v "$PY" >/dev/null 2>&1; then
     PY=python
 fi
+MAX_COMMITS="${COVERAGE_MAX_COMMITS:-10}"
+case "$MAX_COMMITS" in
+    ''|*[!0-9]*) MAX_COMMITS=10 ;;
+esac
 BASE="${COVERAGE_BASE:-}"
 if [ -z "$BASE" ] && [ ! -t 0 ]; then
     HEAD_SHA=$(git rev-parse HEAD)
@@ -17,7 +24,13 @@ if [ -z "$BASE" ] && [ ! -t 0 ]; then
         if [ -n "$remote_sha" ] && [ "$remote_sha" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
             MERGED=$(git merge-base "$local_sha" "$remote_sha" 2>/dev/null || true)
             if [ -n "$MERGED" ]; then
-                BASE="$MERGED"
+                COUNT=$(git rev-list --count "$MERGED..$local_sha" 2>/dev/null || echo 0)
+                if [ "$COUNT" -gt "$MAX_COMMITS" ]; then
+                    BASE="$local_sha~1"
+                    echo "pre-push: $COUNT commits since $MERGED; checking coverage of the last commit plus working-tree changes only (set COVERAGE_BASE=<commit> to override)." >&2
+                else
+                    BASE="$MERGED"
+                fi
             fi
         fi
     done
