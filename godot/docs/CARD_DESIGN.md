@@ -2,7 +2,7 @@
 
 How the card pools are built, what "balanced" means here, and which rules
 the tools enforce. Source of truth for stats remains
-`csv_data/all_card_config.csv`; this document describes the Godot-side
+`archive/legacy_lua/csv_data/all_card_config.csv`; this document describes the Godot-side
 export that turns it into playable pools.
 
 Tools:
@@ -27,7 +27,7 @@ Tools:
 ## The design principles
 
 These came out of the design review (user requirements + the repo's own
-`docs/FACTION_IDENTITY.md` / `docs/BALANCE_AUDIT.md`):
+`archive/legacy_lua/docs/FACTION_IDENTITY.md` / `archive/legacy_lua/docs/BALANCE_AUDIT.md`):
 
 1. **Rarity buys complexity, never raw power.** A `rarity`/`epic` card is
    never a bigger number than a `normal`/`rare` card at the same cost — it
@@ -42,7 +42,7 @@ These came out of the design review (user requirements + the repo's own
    a faction share chassis, cost and effects (clones are violations).
 4. **Faction color is the rule system.** Each faction only rolls keywords
    its own cards already use (see the keyword pools in
-   `docs/FACTION_IDENTITY.md`), so decks read as colors. Cross-color
+   `archive/legacy_lua/docs/FACTION_IDENTITY.md`), so decks read as colors. Cross-color
    comparisons are identity comparisons, not pick-abilities — enforced
    rules stop at same-faction plus neutral.
 5. **Text must be real.** A player card only ever prints keywords the
@@ -65,7 +65,7 @@ These came out of the design review (user requirements + the repo's own
 
 - `flags=0` cards — Triglodite Brute `119001`, Gerbip king `149018`,
   Vibranium Armor `21901` — are the designed rule-breakers
-  (`docs/BALANCE_AUDIT.md`): glass cannon, multi-attack boss, dur-99
+  (`archive/legacy_lua/docs/BALANCE_AUDIT.md`): glass cannon, multi-attack boss, dur-99
   armor. They stay out of the player pool.
 - The loader (`content_loader.gd::load_game_content`) merges both files
   into one id → card dictionary and tags every card with `pool`.

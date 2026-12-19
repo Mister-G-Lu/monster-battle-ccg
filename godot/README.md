@@ -262,9 +262,9 @@ logic already exists, call the existing helper instead of copying it.
 | Save/restore campaign autoload state in UI tests | `tests/campaign_support.gd` |
 | Effective cost math; art palette/geometry helpers | `tools/effect_cost.py`; `tools/artgen/common.py` |
 | GUT suite content base; unit panel test setup | `tests/content_test.gd`; `tests/ui_support.gd` |
-| Legacy APK overlay/zips; repo Lua source map | `scripts/apk_common.py` |
+| Legacy APK overlay/zips; legacy Lua source map | `archive/legacy_lua/scripts/apk_common.py` |
 | Browser and headless Lua platform stubs | `web/src/lua_platform.js` |
-| Python script root/card CSV paths and int parsing | `scripts/script_common.py` |
+| Legacy Python script root/card CSV paths and int parsing | `archive/legacy_lua/scripts/script_common.py` |
 
 Rules:
 - Run `git grep "func name"` or read the table before writing a helper that

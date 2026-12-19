@@ -125,7 +125,7 @@ Why cost 6:
 
 ## Implemented finishers
 
-All five are live level-1 player cards in `csv_data/all_card_config.csv` and
+All five are live level-1 player cards in `archive/legacy_lua/csv_data/all_card_config.csv` and
 `data/cards_player.json`. Each has its own stat spread and two non-attack
 effects (the rarity floor). Every keyword already exists in that faction's
 monster kit.

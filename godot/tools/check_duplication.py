@@ -29,7 +29,7 @@ EXCLUDED_PARTS = {
     "node_modules", "web-poc", "data", "art", "csv_data", "editor_data",
     "__pycache__", "_sc_",
 }
-PRODUCTION_PREFIXES = ("godot/scripts/", "godot/tools/", "scripts/", "web/src/", "web/lua/")
+PRODUCTION_PREFIXES = ("godot/scripts/", "godot/tools/", "web/src/")
 MIN_FUNC_LINES = 3
 MIN_FUNC_CHARS = 90
 BLOCK_LINES = 4

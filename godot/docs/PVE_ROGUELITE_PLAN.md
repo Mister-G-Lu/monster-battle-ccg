@@ -13,7 +13,7 @@ Three structures were considered:
 |---|---|
 | Pure roguelite run (branching map, permadeath, relics) | Great excitement, but throws away the authored pacing the Lua campaign already proves |
 | Pure handcrafted campaign (fixed nodes, fixed rewards) | Easiest, but rewards feel solved after one clear |
-| **Hybrid: authored acts/nodes + 3-card recruit draft after each win** | **Chosen** — easiest to build *because* `content/campaign_data.json` already models acts, node pools, scripted powers and recruit rewards, and the draft is the fun part of the Lua campaign |
+| **Hybrid: authored acts/nodes + 3-card recruit draft after each win** | **Chosen** — easiest to build *because* `archive/legacy_lua/content/campaign_data.json` already models acts, node pools, scripted powers and recruit rewards, and the draft is the fun part of the Lua campaign |
 
 Why this is the easiest path: the canonical Lua campaign data and its service
 (`campaign_service.lua`) define the exact shape we need — regions, node types
@@ -95,12 +95,12 @@ Follow the repo's established generator pattern (JSON is canonical, code is
 generated, never hand-edited twice):
 
 ```text
-content/campaign_data.json            (Lua campaign — keep as-is for the APK)
+archive/legacy_lua/content/campaign_data.json  (Lua campaign — keep as-is for the APK)
 godot/data/run_acts.json              ← NEW: act/node/draft definition
         │  godot/tools/export_run.py
         └─► godot/data/run_acts.gen.json   (validated copy the game loads)
 
-csv_data/all_card_config.csv          ← already exported by
+archive/legacy_lua/csv_data/all_card_config.csv  ← already exported by
         │  godot/tools/export_cards.py (balance pass: see CARD_DESIGN.md)
         ├─► godot/data/cards_player.json (level-1 draftable pool)
         └─► godot/data/cards_enemy.json  (levels 2+, tokens, flags=0 bosses)

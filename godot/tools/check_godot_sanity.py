@@ -268,7 +268,7 @@ def check_python_and_gdscript(errors):
         if tab_indented and space_indented:
             errors.append(f"{rel(path)}: file mixes tab-indented and space-indented lines")
 
-    for path in list(iter_files(ROOT / "scripts", {".py", ".gd"})):
+    for path in list(iter_files(ROOT / "web" / "scripts", {".py"})):
         for number, line in enumerate(read_text(path).splitlines(), 1):
             if CONFLICT_RE.match(line):
                 errors.append(f"{rel(path)}:{number}: merge conflict marker")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Export the canonical CSV card tables into the two Godot card pools.
 
-Mirrors src/manager/data_template.lua's LoadCardConfig():
+Mirrors archive/legacy_lua/src/manager/data_template.lua's LoadCardConfig():
 
 * all_card_config.csv  -> card rows (id, name, type, kind, hp, cost, ...)
 * all_power_config.csv -> power metadata (type, target_type) joined onto
@@ -21,7 +21,7 @@ Player-pool balance pass (rarity buys complexity, never raw power):
 
 1. pools - player = level-1 cards with flags=1; the three flags=0
    tutorial/boss cards and every level > 1 card go to the enemy pool
-   (docs/BALANCE_AUDIT.md), which is allowed to break the rules.
+   (archive/legacy_lua/docs/BALANCE_AUDIT.md), which is allowed to break the rules.
 2. phantom passives - a non-attack power rolled value 0 (a no-op in the
    engine) is restored to 1 so the printed text is real.
 3. kits - every keyword is re-checked against the card's data-derived
@@ -61,7 +61,7 @@ from effect_cost import (
 )
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-CSV_DIR = ROOT / "csv_data"
+CSV_DIR = ROOT / "archive" / "legacy_lua" / "csv_data"
 PLAYER_PATH = ROOT / "godot" / "data" / "cards_player.json"
 ENEMY_PATH = ROOT / "godot" / "data" / "cards_enemy.json"
 OVERRIDES_PATH = ROOT / "godot" / "tools" / "card_overrides.json"
@@ -1041,7 +1041,7 @@ def main() -> int:
         level = to_int(row.get("level"), 1)
         flags_value = (row.get("flags") or "1").strip()
         # Player pool = level-1 collectible cards. flags=0 marks the three
-        # tutorial/boss cards (docs/BALANCE_AUDIT.md) - they break the rules
+        # tutorial/boss cards (archive/legacy_lua/docs/BALANCE_AUDIT.md) - they break the rules
         # on the enemy side instead.
         is_player = level == 1 and flags_value != "0"
         if level == 1 and flags_value == "0":
@@ -1065,7 +1065,7 @@ def main() -> int:
         }
         cards.append(card)
 
-    # Scripted-power tokens (mirrors content/campaign_data.json TOKENS).
+    # Scripted-power tokens (mirrors archive/legacy_lua/content/campaign_data.json TOKENS).
     # They never appear in decks; the engine summons them by id.
     tokens = [
         ("tok_sapling", "Sapling", "nature", 1, 1, 1),
@@ -1147,13 +1147,13 @@ def main() -> int:
 
     player_doc = {
         "schema_version": 3,
-        "source": "csv_data/all_card_config.csv + csv_data/all_power_config.csv",
+        "source": "archive/legacy_lua/csv_data/all_card_config.csv + archive/legacy_lua/csv_data/all_power_config.csv",
         "pool": "player",
         "cards": player_pool,
     }
     enemy_doc = {
         "schema_version": 3,
-        "source": "csv_data/all_card_config.csv + csv_data/all_power_config.csv",
+        "source": "archive/legacy_lua/csv_data/all_card_config.csv + archive/legacy_lua/csv_data/all_power_config.csv",
         "pool": "enemy",
         "cards": enemy_pool,
     }

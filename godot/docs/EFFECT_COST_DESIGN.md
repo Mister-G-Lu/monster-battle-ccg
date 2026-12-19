@@ -126,7 +126,7 @@ join Thorns 1 inside that same +1 because the total is 1.0 CV.
 
 ## Dynamic upgrades instead of hardcoded levels
 
-The current `csv_data/all_card_upgrade_config.csv` hardcodes chains of
+The current `archive/legacy_lua/csv_data/all_card_upgrade_config.csv` hardcodes chains of
 `next_card_id` cards. The level chains are legacy content; this pass does
 not rewrite that system, but defines the pricing rule that replacement
 upgrades must use.
