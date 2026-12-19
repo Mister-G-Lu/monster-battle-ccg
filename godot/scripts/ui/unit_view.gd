@@ -6,6 +6,7 @@ extends Control
 
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 const CardIllustration = preload("res://scripts/ui/card_illustration.gd")
+const CardArtLibrary = preload("res://scripts/ui/card_art_library.gd")
 const CardView = preload("res://scripts/ui/card_view.gd")
 const KeywordStrip = preload("res://scripts/ui/keyword_strip.gd")
 const KeywordSymbols = preload("res://scripts/ui/keyword_symbols.gd")
@@ -38,6 +39,7 @@ var _equipment_tab: Button
 var _equipment_popup: PopupPanel
 var _info_button: Button
 var _detail_popup: PopupPanel
+var _portrait_art: TextureRect
 
 
 func _draw() -> void:
@@ -114,6 +116,8 @@ func configure(
 	portrait.tint = tint
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(portrait)
+	_portrait_art = CardArtLibrary.mount(portrait)
+	CardArtLibrary.show_art(_portrait_art, str(new_card.get("art_key", "")))
 	var stack := VBoxContainer.new()
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.alignment = BoxContainer.ALIGNMENT_CENTER
