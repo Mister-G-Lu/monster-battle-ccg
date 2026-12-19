@@ -126,7 +126,7 @@ func _draw() -> void:
 		Color("#5cc6ff"),
 	]
 	for index in range(6):
-		var next := (index + 1) % 6
+		var next: int = (index + 1) % 6
 		draw_colored_polygon(
 			PackedVector2Array([outer[index], outer[next], inner[next], inner[index]]),
 			facet_colors[index]

@@ -55,8 +55,41 @@ def main():
         "-s", "res://addons/gut/gut_cmdln.gd", "-gexit",
     ]
     print("Running GUT:", " ".join(command), flush=True)
-    result = subprocess.run(command, cwd=GODOT_DIR, env=env)
-    return result.returncode
+    result = subprocess.run(
+        command,
+        cwd=GODOT_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    if result.stdout:
+        sys.stdout.write(result.stdout)
+        sys.stdout.flush()
+    if result.stderr:
+        sys.stderr.write(result.stderr)
+        sys.stderr.flush()
+    if result.returncode != 0:
+        return result.returncode
+    combined = (result.stdout or "") + "\n" + (result.stderr or "")
+    markers = (
+        "SCRIPT ERROR",
+        "Parse Error",
+        "Failed to load script",
+        "Ignoring script ",
+    )
+    problems = [
+        line.strip()
+        for line in combined.splitlines()
+        if any(marker in line for marker in markers)
+    ]
+    if problems:
+        print("GUT reported broken or ignored test scripts:", file=sys.stderr)
+        for line in problems[:10]:
+            print("  " + line, file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

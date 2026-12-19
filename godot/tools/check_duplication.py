@@ -12,7 +12,7 @@ function bodies, and new production functions that reuse an existing name.
 
 Intentional duplicates can be marked with a comment on the line above:
     # dup-ok: <reason>
-Use `// dup-ok: <reason>` in JavaScript/Lua files.
+Use `# dup-ok: <reason>` above a Python function or line.
 """
 
 import argparse
@@ -23,13 +23,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE_EXTENSIONS = {".gd", ".py", ".js", ".mjs", ".lua"}
+SOURCE_EXTENSIONS = {".gd", ".py"}
 EXCLUDED_PARTS = {
-    ".git", ".godot", ".userdata", "archive", "addons", "build", "dist",
-    "node_modules", "web-poc", "data", "art", "csv_data", "editor_data",
-    "__pycache__", "_sc_",
+    ".git", ".godot", ".userdata", "addons", "build", "dist",
+    "data", "art", "editor_data", "__pycache__", "_sc_",
 }
-PRODUCTION_PREFIXES = ("godot/scripts/", "godot/tools/", "web/src/")
+PRODUCTION_PREFIXES = ("godot/scripts/", "godot/tools/")
 MIN_FUNC_LINES = 3
 MIN_FUNC_CHARS = 90
 BLOCK_LINES = 4

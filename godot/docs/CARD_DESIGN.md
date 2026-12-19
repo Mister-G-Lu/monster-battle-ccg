@@ -1,23 +1,21 @@
 # Card Design Rules — Monster Battle CCG
 
 How the card pools are built, what "balanced" means here, and which rules
-the tools enforce. Source of truth for stats remains
-`archive/legacy_lua/csv_data/all_card_config.csv`; this document describes the Godot-side
-export that turns it into playable pools.
+the tests enforce. The single source of truth is `godot/data/cards.json`;
+edit that file directly.
 
 Tools:
 
-- `python3 godot/tools/export_cards.py` — regenerates both pools and
-  **fails the build** if any rule below is broken.
+- `godot/data/cards.json` — the single canonical card database (440 player
+  cards, 1,145 enemy cards), each card tagged with its `pool`.
 - `python3 godot/tools/effect_cost_audit.py` — reports effective crystal
   costs and over/under-budget cards from `godot/data/effect_costs.json`.
-  Shared cost math lives in `godot/tools/effect_cost.py` (used by the
-  exporter and audit; also defines `upgrade_cost`).
-- `godot/tools/card_overrides.json` — hand-curated escapes (pool moves,
-  full power rewrites, hp/cost tweaks) applied by the exporter.
+  Shared cost math lives in `godot/tools/effect_cost.py` (also defines
+  `upgrade_cost`).
 - `godot/tests/test_content.gd::test_player_pool_design_rules` and
-  `::test_effect_cost_table_and_binary_cost_text` — re-check the
-  committed JSON and card text in CI, independently of the exporter.
+  `::test_effect_cost_table_and_binary_cost_text` — enforce the rules and
+  cost checks on the committed JSON in CI. `::test_all_non_consume_cards_use_active_keywords`
+  keeps consume-only and inactive keywords out of every non-consume card.
 - `godot/docs/EFFECT_COST_DESIGN.md` — the effect price table, chassis
   values, dynamic-upgrade formula, and audit decisions.
 - `godot/docs/FINISHER_DESIGN.md` — crystal-economy probe, why the player
@@ -26,8 +24,8 @@ Tools:
 
 ## The design principles
 
-These came out of the design review (user requirements + the repo's own
-`archive/legacy_lua/docs/FACTION_IDENTITY.md` / `archive/legacy_lua/docs/BALANCE_AUDIT.md`):
+These came out of the design review (user requirements and the original
+faction identity and balance audit documents):
 
 1. **Rarity buys complexity, never raw power.** A `rarity`/`epic` card is
    never a bigger number than a `normal`/`rare` card at the same cost — it
@@ -41,47 +39,52 @@ These came out of the design review (user requirements + the repo's own
 3. **Every player card is unique and has its own role** — no two cards in
    a faction share chassis, cost and effects (clones are violations).
 4. **Faction color is the rule system.** Each faction only rolls keywords
-   its own cards already use (see the keyword pools in
-   `archive/legacy_lua/docs/FACTION_IDENTITY.md`), so decks read as colors. Cross-color
+   its own cards already use (see the data-derived faction keyword pools),
+   so decks read as colors. Cross-color
    comparisons are identity comparisons, not pick-abilities — enforced
    rules stop at same-faction plus neutral.
-5. **Text must be real.** A player card only ever prints keywords the
-   engine actually reads for units/items (the `REAL_PASSIVES` whitelist in
-   `tools/export_cards.py`). `cleave` and `flying` are never read anywhere;
-   `heal`, `chance`, `draft`, `silence`, `entangle`, `swap`, `crystal`,
-   `damage*`, `destroy`, `unsummon` only resolve on the **consume** path —
-   player units/equipment never carry them. (Notable finding: the original
-   CSV puts phantom keywords on dozens of level-1 cards, e.g. an
-   "Healing Flute" whose heal did nothing — the export re-picks them.)
-6. **Enemies and bosses may break the rules.** The enemy pool keeps the
-   original data untouched, phantoms included: it is allowed to be unfair.
+5. **Text must be real.** Every non-consume card (player and enemy) only
+   carries keywords the engine can resolve for its card type. `cleave`,
+   `flying` and `disease_all` are inactive; `heal`, `heal_all`, `chance`,
+   `draft`, `silence`, `entangle`, `swap`, `damage*`, `destroy` and
+   `unsummon` only resolve on the **consume** path. Player units/equipment
+   never carry them (`REAL_PASSIVES` whitelist), and the enemy pool was
+   cleaned of phantom consume-only/inactive keywords too (see below).
+6. **Enemies and bosses may break the balance rules.** Enemy cards stay
+   outside the player dominance, clone, rarity-floor, kit and cost checks,
+   so encounters can be unfair. Their keywords must still be active on the
+   card's own type.
 
 ## The two pools
 
 | File | Contents |
 |---|---|
-| `godot/data/cards_player.json` | level-1 cards with `flags=1` — the draftable player pool (440 cards) |
-| `godot/data/cards_enemy.json` | every level > 1 card, the three scripted tokens, and the three `flags=0` tutorial/boss cards (1,162 cards) |
+| `godot/data/cards.json` | single canonical database: 440 `pool: "player"` cards (level-1 cards with `flags=1`) and 1,145 `pool: "enemy"` cards (levels 2+, three scripted tokens, three `flags=0` tutorial/boss cards, and 41 plain armors with durability but no powers: 26 cleaned here and 15 that were already plain) |
 
 - `flags=0` cards — Triglodite Brute `119001`, Gerbip king `149018`,
-  Vibranium Armor `21901` — are the designed rule-breakers
-  (`archive/legacy_lua/docs/BALANCE_AUDIT.md`): glass cannon, multi-attack boss, dur-99
-  armor. They stay out of the player pool.
-- The loader (`content_loader.gd::load_game_content`) merges both files
-  into one id → card dictionary and tags every card with `pool`.
+  Vibranium Armor `21901` — are the designed rule-breakers from the original
+  balance audit: glass cannon, multi-attack boss, dur-99 armor. They stay
+  out of the player pool.
+- The loader (`content_loader.gd::load_game_content`) reads `cards.json`
+  into one id → card dictionary. Every card carries its `pool`, and
   `BattleEngine.validate_content` rejects any player deck that references
   an enemy-pool card.
 - Tokens (`tok_sapling`, `tok_whelp`, `tok_wraith`) are enemy-pool; the
   engine summons them by id.
+- **Enemy cleanup:** enemy non-consume cards no longer carry consume-only or
+  inactive keywords. This removed 185 phantom power entries from 177 cards.
+  Seventeen equipment cards had no stats or usable powers left and were
+  deleted; the armor cards affected by the cleanup keep their durability.
+  The cleanup does not change any art key, boss card or encounter deck.
 
 ## Enforced rules (player pool only)
 
-Checked by the exporter **and** `test_player_pool_design_rules` in CI:
+Checked by `test_player_pool_design_rules` in CI:
 
 - **Dominance**: no pair `(a, b)` where `a` is same-faction as `b` (or
   either side is neutral `all`), `a.cost ≤ b.cost`, chassis ≥, effects ⊇,
-  and at least one strict. Color-vs-color pairs are exempt and only
-  reported by the exporter (faction chassis identities differ by design).
+  and at least one strict. Color-vs-color pairs are exempt (faction
+  chassis identities differ by design).
 - **Clones**: no two same-faction cards with identical type, cost, stats,
   attack powers and effect map.
 - **Rarity floor**: `rarity`/`epic` monsters, equips and armors carry ≥ 2
@@ -100,81 +103,51 @@ Checked by the exporter **and** `test_player_pool_design_rules` in CI:
   (`aggro`, `breaker`, `cautious`, `counter`, `disease`, `disarm`,
   `drain_crystal`, `immunity`, `reach`, `regenerate`, `stealth`) print no
   number on player cards; the engine ignores the stored number and the
-  cost model counts them once. The exporter derives its set from the
-  table, not a second hardcoded list.
+  cost model counts them once. The tests read the set from the table,
+  not a second hardcoded list.
 - **Kits**: every non-consume keyword is inside the card's data-derived
   faction kit ∩ `REAL_PASSIVES` (monsters additionally stay on their own
   faction's monster keywords).
 - **Starters are sacred**: cards listed in `battle_setup.json`'s player
-  deck are never rewritten by the repair pass (their simple one-keyword
-  text is the teaching material).
+  deck keep their simple one-keyword teaching text.
 
-## How the export pass works
+## Editing cards
 
-Order of operations in `tools/export_cards.py`:
+`godot/data/cards.json` is canonical: edit it directly. The player pool was
+built once from the original legacy CSV with a documented balance pass
+(phantom passives restored, out-of-kit keywords re-picked, rarity floor
+filled, dominance/clone repairs, and five hand-curated cost fixes). That
+one-time exporter and its override files are gone; do not add a second
+source or regenerate cards from legacy CSVs.
 
-1. Build cards from the CSV (kind bits, tints, power lists) and assign
-   pools (`level == 1 && flags != 0` → player).
-2. Derive `DATA_KITS[(faction, type)]` from the unmodified CSV — a card
-   may only ever roll keywords its faction already uses on that card type
-   somewhere in the official data.
-3. **Restore phantom passives**: non-attack powers rolled value 0 are
-   engine no-ops that still print; player non-consumes get value 1.
-   (Consumes keep 0: `destroy`/`unsummon` are binary, and the text renders
-   without a number.)
-4. **Normalize kits**: replace any keyword outside the real kit with a
-   free kit keyword at value 1 (the old text did nothing, so this is a
-   strict improvement).
-5. **Rarity floor**: add kit keywords to rarity/epic cards below 2 effects.
-6. **Repair**: resolve enforced dominance/clones by re-picking effects —
-   name swaps first, then value ±1, then (for equal-chassis twins) a
-   two-card move that rewrites both cards to disjoint sets. Only
-   non-attack effects are touched; attack powers, hp and cost never change.
-7. Apply `card_overrides.json` (pre-repair entries), then post-repair
-   overrides (`"post": true`), regenerate descriptions (presence-only
-   keywords print no number on player cards), then validate — chassis
-   bands, rarity floor, kits, dominance, clones and effective cost must
-   pass or any violation exits non-zero before a byte is written.
+After an edit, run:
 
-## Overrides schema
-
-```json
-{
-  "36014": { "pool": "enemy" },
-  "31016": { "powers": [["disease", 2], ["rally", 1]] },
-  "21002": { "hp": 3, "cost": 2, "attack": { "melee": 2 }, "quality": "rare" },
-  "32030": { "post": true, "cost": 3 }
-}
+```sh
+python3 godot/tools/effect_cost_audit.py
+make godot-test
 ```
 
-- `pool` — move a card between pools (applied before the balance pass).
-- `powers` — full replacement list of `[name, value]` pairs (attacks are
-  kept unless listed).
-- `hp`, `cost`, `quality`, `attack` — targeted stat edits (`attack` sets
-  the value of an existing attack power).
-- `post` — apply this entry after the repair pass instead of before it.
-  Use it for cost/staleness fixes that would otherwise disturb repair's
-  equilibrium and rewrite unrelated cards. Validation still runs after
-  post entries.
-
-The exporter still validates after overrides, so a hand edit cannot break
-a rule.
+`test_player_pool_design_rules`, `test_effect_cost_table_and_binary_cost_text`
+and `test_all_non_consume_cards_use_active_keywords` reject any edit that
+breaks the rules above. The enemy cleanup was one-time data maintenance:
+do not re-add consume-only or inactive keywords to non-consume cards.
 
 ## Known exemptions, documented on purpose
 
 - **Color-vs-color dominance** (~70 pairs): two different factions' cards
-  are different identities, not two choices inside one deck. Reported by
-  the exporter, not enforced.
+  are different identities, not two choices inside one deck. Not enforced.
 - **Faction variants** (Plain Clothes × 5 etc.): same chassis and cost
   across colors with the color's own keyword — that *is* the faction
   rule, not a clone (clones are same-faction only).
 - **Consume values** are exempt from the effect budget: one-shots are
   tuned as whole packages (`Shuriken` = Silence 2 + Disease All 3).
-- **Enemy pool**: no rules at all — original data, boss cards included.
+- **Enemy pool**: outside the player balance rules — boss cards included —
+  but every non-consume keyword must be active for the card type and every
+  equip must keep at least one usable power.
 
-## Regenerating
+## Validation
 
 ```bash
-python3 godot/tools/export_cards.py   # from the repo root; writes both JSONs
-make godot-test                       # CI: GUT suite incl. design rules
+python3 godot/tools/effect_cost_audit.py   # effect cost report
+make godot-test                            # GUT suite incl. design rules
 ```

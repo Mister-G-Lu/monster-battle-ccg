@@ -35,7 +35,7 @@ from effect_cost import (
 )
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-PLAYER_PATH = ROOT / "godot" / "data" / "cards_player.json"
+CARDS_PATH = ROOT / "godot" / "data" / "cards.json"
 
 
 def self_check(table: dict) -> list[str]:
@@ -107,7 +107,11 @@ def main() -> int:
     except EffectCostError as exc:
         print(f"effect cost table FAILED: {exc}", file=sys.stderr)
         return 1
-    cards = json.loads(PLAYER_PATH.read_text(encoding="utf-8"))["cards"]
+    cards = [
+        card
+        for card in json.loads(CARDS_PATH.read_text(encoding="utf-8"))["cards"]
+        if card.get("pool") == "player"
+    ]
     tolerance = (
         float(args.over_tolerance)
         if args.over_tolerance is not None

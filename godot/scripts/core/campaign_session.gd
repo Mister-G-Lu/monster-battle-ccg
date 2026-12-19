@@ -21,9 +21,8 @@ var save_error := ""
 func _ready() -> void:
 	campaign = _read(CAMPAIGN_PATH)
 	_load_factions()
-	for path in ["res://data/cards_player.json", "res://data/cards_enemy.json"]:
-		for card in _read(path).get("cards", []):
-			cards[str(card.get("id", ""))] = card
+	for card in _read("res://data/cards.json").get("cards", []):
+		cards[str(card.get("id", ""))] = card
 	if FileAccess.file_exists(save_path):
 		var saved := _read(save_path)
 		if int(saved.get("version", 0)) == 1 and saved.get("deck") is Dictionary:

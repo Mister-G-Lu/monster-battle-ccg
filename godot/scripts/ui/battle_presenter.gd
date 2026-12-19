@@ -24,14 +24,15 @@ const CardView = preload("res://scripts/ui/card_view.gd")
 const CrystalGem = preload("res://scripts/ui/crystal_gem.gd")
 const UnitView = preload("res://scripts/ui/unit_view.gd")
 const Sfx = preload("res://scripts/ui/sfx.gd")
+const BattleEffects = preload("res://scripts/ui/battle_effects.gd")
 
 const TEXT := Color("#edf3ff")
 const MUTED := Color("#9aabc6")
-const C_BLUE := Color("#76bbff")
-const C_RED := Color("#ff7a83")
-const C_GOLD := Color("#f1c66d")
-const C_GREEN := Color("#64daa2")
-const C_PURPLE := Color("#c79bff")
+const C_BLUE := BattleEffects.FX_BLUE
+const C_RED := BattleEffects.FX_RED
+const C_GOLD := BattleEffects.FX_GOLD
+const C_GREEN := BattleEffects.FX_GREEN
+const C_PURPLE := BattleEffects.FX_PURPLE
 
 var engine: BattleEngine = null
 
@@ -62,8 +63,18 @@ var _queue: Array = []
 var _playing := false
 var _seen_max := {"player": 0, "enemy": 0}
 var _returning: Dictionary = {}
-var _banner_tween: Tween = null
-var _shake_tween: Tween = null
+var effects: BattleEffects = BattleEffects.new()
+## Compatibility aliases for tests and callers that clear the old tweens.
+var _banner_tween: Tween:
+	get:
+		return effects._banner_tween
+	set(value):
+		effects._banner_tween = value
+var _shake_tween: Tween:
+	get:
+		return effects._shake_tween
+	set(value):
+		effects._shake_tween = value
 var _crystal_tween: Tween = null
 
 
@@ -82,19 +93,15 @@ func setup(new_engine: BattleEngine) -> void:
 	busy = false
 	_queue.clear()
 	_returning.clear()
-	if _banner_tween != null and _banner_tween.is_valid():
-		_banner_tween.kill()
 	if _crystal_tween != null and _crystal_tween.is_valid():
 		_crystal_tween.kill()
 	if crystal_host != null:
 		crystal_host.set_value(0)
 		crystal_host.scale = Vector2.ONE
-	if banner_host != null:
-		var panel = banner_host.get_node_or_null("Panel")
-		if panel != null:
-			panel.visible = false
-	if board_layer != null:
-		board_layer.position = Vector2.ZERO
+	effects.host = self
+	effects.board_layer = board_layer
+	effects.banner_host = banner_host
+	effects.reset()
 	_connect_once()
 
 
@@ -948,135 +955,39 @@ func _reset_z(unit) -> void:
 
 
 func _projectile(attacker, target, color: Color) -> void:
-	var start: Vector2 = attacker.get_global_rect().get_center()
-	var end: Vector2 = target.get_global_rect().get_center()
-	_flash(attacker, color, 0.08)
-	var dot := ColorRect.new()
-	dot.color = color
-	dot.size = Vector2(16, 16)
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	board_layer.add_child(dot)
-	var from_local := board_layer.get_global_transform().affine_inverse() * start
-	var to_local := board_layer.get_global_transform().affine_inverse() * end
-	dot.position = from_local - dot.size * 0.5
-	var tw := create_tween()
-	tw.tween_property(dot, "position", to_local - dot.size * 0.5, _dur(0.14)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tw.tween_callback(dot.queue_free)
-	await tw.finished
+	await effects.projectile(attacker, target, color)
 
 
-## Small rotational wobble on a unit that just took a hit.
 func _nudge(unit: Control) -> void:
-	if unit == null or not is_instance_valid(unit):
-		return
-	var original: float = unit.rotation
-	var tw := create_tween()
-	tw.tween_property(unit, "rotation", original + 0.06, _dur(0.03))
-	tw.tween_property(unit, "rotation", original - 0.035, _dur(0.05))
-	tw.tween_property(unit, "rotation", original, _dur(0.06))
+	effects.nudge(unit)
 
 
-## Brief screen shake on heavy hits and kills. Only the board layer moves, so
-## the hand and lane pads stay steady.
 func shake(amount: float) -> void:
-	if board_layer == null:
-		return
-	if _shake_tween != null and _shake_tween.is_valid():
-		_shake_tween.kill()
-	_shake_tween = create_tween()
-	_shake_tween.tween_property(board_layer, "position", Vector2(amount * 0.6, -amount * 0.35), _dur(0.03))
-	_shake_tween.tween_property(board_layer, "position", Vector2(-amount * 0.5, amount * 0.3), _dur(0.04))
-	_shake_tween.tween_property(board_layer, "position", Vector2(amount * 0.25, 0), _dur(0.04))
-	_shake_tween.tween_property(board_layer, "position", Vector2.ZERO, _dur(0.05))
+	effects.shake(amount)
 
 
-## Small outward particle burst for deploys, spells and kills.
 func _burst(at: Vector2, color: Color, count: int = 7, spread: float = 54.0) -> void:
-	if board_layer == null:
-		return
-	for _i in range(count):
-		var shard := ColorRect.new()
-		shard.color = color
-		shard.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		shard.size = Vector2(randf_range(4.0, 7.0), randf_range(4.0, 7.0))
-		shard.position = at - shard.size * 0.5
-		shard.rotation = randf() * TAU
-		board_layer.add_child(shard)
-		var angle := randf() * TAU
-		var distance := spread * randf_range(0.45, 1.0)
-		var tw := create_tween()
-		tw.set_parallel(true)
-		tw.tween_property(shard, "position", shard.position + Vector2(cos(angle), sin(angle)) * distance - Vector2(0, 12), _dur(0.30)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw.tween_property(shard, "modulate:a", 0.0, _dur(0.30)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tw.tween_property(shard, "rotation", shard.rotation + randf_range(-3.0, 3.0), _dur(0.30))
-		tw.tween_property(shard, "scale", Vector2(0.3, 0.3), _dur(0.30))
-		tw.chain().tween_callback(shard.queue_free)
+	effects.burst(at, color, count, spread)
 
 
 func _pulse(unit: Control, color: Color, base: float) -> void:
-	var original := unit.modulate
-	var flash := original.lerp(color, 0.55)
-	var tw := create_tween()
-	tw.tween_property(unit, "modulate", flash, _dur(base * 0.4))
-	tw.tween_property(unit, "modulate", original, _dur(base * 0.6))
-	await tw.finished
+	await effects.pulse(unit, color, base)
 
 
 func _flash(unit: Control, color: Color, base: float) -> void:
-	if unit == null:
-		return
-	var original := unit.modulate
-	unit.modulate = original.lerp(color, 0.5)
-	var tw := create_tween()
-	tw.tween_property(unit, "modulate", original, _dur(base))
+	effects.flash(unit, color, base)
 
 
 func _action_cue(at: Vector2, power: String, value: int) -> void:
-	var label := UIFactory.label("%s  %d" % [power.replace("_", " ").to_upper(), value], 18, C_GOLD, true, HORIZONTAL_ALIGNMENT_CENTER)
-	label.add_theme_color_override("font_outline_color", Color("#17201e"))
-	label.add_theme_constant_override("outline_size", 5)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	board_layer.add_child(label)
-	label.size = Vector2(180, 28)
-	label.position = at - Vector2(90, 80)
-	var tw := create_tween()
-	tw.tween_interval(_dur(0.3))
-	tw.tween_property(label, "modulate:a", 0.0, _dur(0.2))
-	tw.tween_callback(label.queue_free)
+	effects.action_cue(at, power, value)
 
 
-## Spawn a floating combat number (fire and forget — overlaps the action).
 func _spawn_number(at: Vector2, text_value: String, color: Color, big: bool = false) -> void:
-	var jittered := at + Vector2(randf_range(-14.0, 14.0), randf_range(-6.0, 2.0))
-	var label := UIFactory.label(text_value, 30 if big else 22, color, true, HORIZONTAL_ALIGNMENT_CENTER)
-	label.add_theme_color_override("font_outline_color", Color("#17201e"))
-	label.add_theme_constant_override("outline_size", 5 if big else 4)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	board_layer.add_child(label)
-	label.size = Vector2(150, 32)
-	label.position = jittered - Vector2(75, 16)
-	label.pivot_offset = label.size * 0.5
-	label.scale = Vector2(0.55, 0.55)
-	var tw := create_tween()
-	tw.tween_property(label, "scale", Vector2.ONE, _dur(0.07)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(label, "position", label.position + Vector2(0, -34), _dur(0.50)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(label, "modulate:a", 0.0, _dur(0.15))
-	tw.tween_callback(label.queue_free)
+	effects.spawn_number(at, text_value, color, big)
 
 
 func _make_ghost(card: Dictionary, at: Vector2) -> Control:
-	var ghost := PanelContainer.new()
-	ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ghost.add_theme_stylebox_override(
-		"panel",
-		UIFactory.flat_style(Color("#101828"), Color(str(card.get("tint", "#76bbff"))), 10, 2, 6, 4)
-	)
-	var label := UIFactory.label(str(card.get("name", "Card")), 12, TEXT, true, HORIZONTAL_ALIGNMENT_CENTER)
-	ghost.add_child(label)
-	board_layer.add_child(ghost)
-	ghost.size = Vector2(140, 40)
-	ghost.position = at - ghost.size * 0.5
-	return ghost
+	return effects.make_ghost(card, at)
 
 
 # ---------------------------------------------------------- state rendering
@@ -1213,30 +1124,7 @@ func _wait(base: float) -> void:
 
 
 func _show_banner(text_value: String, color: Color, hold: float = 0.28, blocking: bool = true) -> void:
-	if banner_host == null:
-		return
-	var panel: PanelContainer = banner_host.get_node_or_null("Panel")
-	var label: Label = panel.get_node_or_null("Label") if panel != null else null
-	if panel == null or label == null:
-		return
-	if _banner_tween != null and _banner_tween.is_valid():
-		_banner_tween.kill()
-	label.text = text_value
-	label.add_theme_color_override("font_color", color)
-	panel.add_theme_stylebox_override("panel", UIFactory.flat_style(Color(0.05, 0.07, 0.13, 0.92), color, 14, 2, 26, 10))
-	panel.pivot_offset = panel.size * 0.5
-	panel.visible = true
-	panel.modulate.a = 0.0
-	panel.scale = Vector2(0.92, 0.92)
-	var tw := create_tween()
-	tw.tween_property(panel, "modulate:a", 1.0, _dur(0.08))
-	tw.parallel().tween_property(panel, "scale", Vector2.ONE, _dur(0.10)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(_dur(hold))
-	tw.tween_property(panel, "modulate:a", 0.0, _dur(0.09))
-	tw.tween_callback(func(): panel.visible = false)
-	_banner_tween = tw
-	if blocking:
-		await tw.finished
+	await effects.show_banner(text_value, color, hold, blocking)
 
 
 # ------------------------------------------------------------------ lookups

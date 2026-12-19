@@ -3,7 +3,7 @@ extends SceneTree
 ## Headless crystal-economy probe for the player side.
 ##
 ## Run from the godot/ directory:
-##   ./tools/Godot_v4.7.1-stable_win64_console.exe --headless --path . \
+##   godot --headless --path . \
 ##     -s res://tests/economy_probe.gd -- --seeds 25
 ##
 ## It measures three things with the same AI and engine as balance_sim.gd:
@@ -42,8 +42,7 @@ var errors: Array = []
 
 func _initialize() -> void:
 	var loaded: Dictionary = ContentLoader.load_game_content(
-		"res://data/cards_player.json",
-		"res://data/cards_enemy.json",
+		"res://data/cards.json",
 		"res://data/battle_setup.json"
 	)
 	if not bool(loaded.get("ok", false)):

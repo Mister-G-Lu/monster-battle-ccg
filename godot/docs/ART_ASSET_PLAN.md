@@ -13,8 +13,7 @@ sources are worth using later, and how card illustrations are produced now.
 - The game stays free of runtime downloads. Generated or imported art is
   stored in the repository and shipped with the game.
 - Rules and card data stay unchanged: art is presentation only. `art_key` in
-  `data/cards_player.json` and `data/cards_enemy.json` is the link from a card
-  to its picture.
+  `data/cards.json` is the link from a card to its picture.
 - Only assets with a clear licence are accepted. Prefer CC0 / public domain.
   Do not import NonCommercial (NC) or ShareAlike (SA) assets unless the
   project deliberately accepts those terms later. Record the author, source
@@ -133,16 +132,16 @@ card names, and mixing packs would break the single-style look.
 
 ## Art key rules
 
-- `art_key` comes from the CSV `res_path` column through
-  `tools/export_cards.py`; do not hand-edit generated JSON.
+- `art_key` is stored on each card in `godot/data/cards.json`, the single
+  source of truth; edit it there.
 - A file is `art/cards/<art_key>.svg`. Keys use lowercase letters, digits, and
   underscores only. `CardArtLibrary` rejects path separators and other
   characters before touching the filesystem.
 - Several cards may share one key (for example the same weapon across
   factions). Shared keys use neutral art; the UI border and type label still
   show the card's own faction and type.
-- Adding new cards with a new `art_key` means running both the exporter and
-  the card art generator.
+- Adding new cards with a new `art_key` means editing `cards.json` and
+  running `tools/generate_card_art.py`.
 
 ## Current status and follow-ups
 

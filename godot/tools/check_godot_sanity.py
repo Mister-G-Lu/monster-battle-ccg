@@ -29,10 +29,10 @@ RES_PATH_RE = re.compile(r'"(res://[^"]+)"')
 LOAD_RE = re.compile(r'\b(?:preload|load)\(\s*"(res://[^"]+)"\s*\)')
 CHANGE_SCENE_RE = re.compile(r'change_scene_to_file\(\s*"(res://[^"]+)"\s*\)')
 CONFLICT_RE = re.compile(r"^(?:<<<<<<< |>>>>>>> |=======$)")
-EXCLUDED_DIRS = {".git", ".godot", ".userdata", "addons", "archive", "build", "dist", "editor_data", "_sc_"}
+EXCLUDED_DIRS = {".git", ".godot", ".userdata", "addons", "build", "dist", "editor_data", "_sc_"}
 REQUIRED_DATA = (
-    "cards_player.json", "cards_enemy.json", "battle_setup.json",
-    "campaign.json", "factions.json",
+    "cards.json", "battle_setup.json", "campaign.json",
+    "factions.json", "effect_costs.json",
 )
 
 
@@ -151,34 +151,37 @@ def check_data(errors):
 
     merged_cards = {}
     art_keys = set()
-    for filename in ("cards_player.json", "cards_enemy.json"):
-        payload = data.get(filename)
-        if not isinstance(payload, dict):
-            continue
+    pool_counts = {"player": 0, "enemy": 0}
+    payload = data.get("cards.json")
+    if isinstance(payload, dict):
         cards = payload.get("cards")
         if not isinstance(cards, list):
-            errors.append(f"godot/data/{filename}: cards is not a list")
-            continue
-        local_ids = set()
+            errors.append("godot/data/cards.json: cards is not a list")
+            cards = []
         for card in cards:
             if not isinstance(card, dict):
-                errors.append(f"godot/data/{filename}: card is not an object")
+                errors.append("godot/data/cards.json: card is not an object")
                 continue
             card_id = str(card.get("id", ""))
             if not card_id:
-                errors.append(f"godot/data/{filename}: card without id")
+                errors.append("godot/data/cards.json: card without id")
                 continue
-            if card_id in local_ids:
-                errors.append(f"godot/data/{filename}: duplicate card id {card_id}")
-            local_ids.add(card_id)
             if card_id in merged_cards:
-                errors.append(f"card id {card_id} appears in both pools")
+                errors.append(f"godot/data/cards.json: duplicate card id {card_id}")
+            pool = str(card.get("pool", ""))
+            if pool not in pool_counts:
+                errors.append(f"godot/data/cards.json: card {card_id} has invalid pool {pool!r}")
+            else:
+                pool_counts[pool] += 1
             merged_cards[card_id] = card
             art_key = str(card.get("art_key", "")).strip()
             if not art_key:
-                errors.append(f"godot/data/{filename}: card {card_id} has no art_key")
+                errors.append(f"godot/data/cards.json: card {card_id} has no art_key")
             else:
                 art_keys.add(art_key)
+        for pool, count in pool_counts.items():
+            if count == 0:
+                errors.append(f"godot/data/cards.json: {pool} pool is empty")
 
     art_dir = GODOT / "art" / "cards"
     svg_digests = {}
@@ -267,12 +270,6 @@ def check_python_and_gdscript(errors):
                 names[name] = number
         if tab_indented and space_indented:
             errors.append(f"{rel(path)}: file mixes tab-indented and space-indented lines")
-
-    for path in list(iter_files(ROOT / "web" / "scripts", {".py"})):
-        for number, line in enumerate(read_text(path).splitlines(), 1):
-            if CONFLICT_RE.match(line):
-                errors.append(f"{rel(path)}:{number}: merge conflict marker")
-
 
 def main():
     errors = []

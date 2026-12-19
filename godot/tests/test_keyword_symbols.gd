@@ -60,10 +60,9 @@ func _load_power_names(path: String) -> Array:
 
 func test_every_card_keyword_and_status_has_symbol_and_explanation() -> void:
 	var names: Array = []
-	for path in ["res://data/cards_player.json", "res://data/cards_enemy.json"]:
-		for pname in _load_power_names(path):
-			if pname not in names:
-				names.append(pname)
+	for pname in _load_power_names("res://data/cards.json"):
+		if pname not in names:
+			names.append(pname)
 	assert_gt(names.size(), 30, "card data should contain the full keyword set")
 	for pname in names:
 		assert_true(KeywordSymbols.has_keyword(pname), "missing keyword metadata: %s" % pname)

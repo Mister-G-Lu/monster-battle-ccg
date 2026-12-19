@@ -11,55 +11,41 @@ func test_content_loader_rejects_bad_files_shapes_and_ids() -> void:
 	var path := "user://coverage_bad_json.json"
 	_write_file(path, "12")
 	assert_false(ContentLoader.read_json(path).ok)
-	_write_file(path, JSON.stringify({"cards": "not-an-array"}))
+	assert_false(
+		ContentLoader.load_game_content(path, "res://data/battle_setup.json").ok
+	)
+	var bad_payloads := [
+		JSON.stringify({"cards": "not-an-array"}),
+		JSON.stringify({"cards": [false]}),
+		JSON.stringify({"cards": [{"id": ""}]}),
+		JSON.stringify({"cards": [
+			{"id": "duplicate", "pool": "player"},
+			{"id": "duplicate", "pool": "enemy"},
+		]}),
+		JSON.stringify({"cards": [{"id": "nopool"}]}),
+	]
+	for payload in bad_payloads:
+		_write_file(path, str(payload))
+		assert_false(
+			ContentLoader.load_game_content(path, "res://data/battle_setup.json").ok,
+			str(payload)
+		)
 	assert_false(
 		ContentLoader.load_game_content(
-			path, "res://data/cards_enemy.json", "res://data/battle_setup.json"
-		).ok
-	)
-	_write_file(path, JSON.stringify({"cards": [false]}))
-	assert_false(
-		ContentLoader.load_game_content(
-			path, "res://data/cards_enemy.json", "res://data/battle_setup.json"
-		).ok
-	)
-	_write_file(path, JSON.stringify({"cards": [{"id": ""}]}))
-	assert_false(
-		ContentLoader.load_game_content(
-			path, "res://data/cards_enemy.json", "res://data/battle_setup.json"
-		).ok
-	)
-	_write_file(
-		path, JSON.stringify({"cards": [{"id": "duplicate"}, {"id": "duplicate"}]})
-	)
-	assert_false(
-		ContentLoader.load_game_content(
-			path, "res://data/cards_enemy.json", "res://data/battle_setup.json"
-		).ok
-	)
-	assert_false(
-		ContentLoader.load_game_content(
-			"res://data/cards_player.json",
-			"res://data/cards_enemy.json",
-			"res://missing_setup.json"
+			"res://missing_cards.json", "res://data/battle_setup.json"
 		).ok
 	)
 	assert_false(
 		ContentLoader.load_game_content(
-			"res://data/cards_player.json",
-			"res://missing_enemy.json",
-			"res://data/battle_setup.json"
+			"res://data/cards.json", "res://missing_setup.json"
 		).ok
 	)
 	assert_true(
 		ContentLoader.load_game_content(
-			"res://data/cards_player.json",
-			"res://data/cards_enemy.json",
-			"res://data/battle_setup.json"
+			"res://data/cards.json", "res://data/battle_setup.json"
 		).ok
 	)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-
 
 func test_deck_wipeout_encounter_wiring() -> void:
 	# The committed encounter must be deck-wipeout shaped: both decks filled
@@ -94,8 +80,8 @@ func test_scripted_encounter_power_is_declared() -> void:
 	assert_eq(str(power.get("id", "")), "muster")
 
 
-func test_card_pool_contains_tokens_and_real_csv_cards() -> void:
-	assert_true(cards.has("110011"))  # Triglodite from the CSV export
+func test_card_pool_contains_tokens_and_real_cards() -> void:
+	assert_true(cards.has("110011"))  # Triglodite from the card database
 	assert_true(cards.has("tok_whelp"))
 	var triglodite: Dictionary = cards["110011"]
 	assert_eq(str(triglodite.type), "monster")
@@ -205,20 +191,55 @@ func test_effect_cost_table_and_binary_cost_text() -> void:
 	assert_almost_eq(equip_cv, 2.5, 0.0001)
 
 
+## Every non-consume card carries only keywords the engine can resolve for its
+## card type. Consume-only keywords belong on consume cards, and inactive
+## keywords (cleave, flying, disease_all) stay out of card data.
+func test_all_non_consume_cards_use_active_keywords() -> void:
+	var violations: Array = []
+	var dead_labels: Array = []
+	for keyword in KeywordSymbols.CONSUME_ONLY + KeywordSymbols.INACTIVE:
+		dead_labels.append(KeywordSymbols.display_name(str(keyword)))
+	for id in cards:
+		var card: Dictionary = cards[id]
+		var card_type := str(card.get("type", ""))
+		if card_type == "consume":
+			continue
+		var powers: Array = card.get("power_list", [])
+		for power in powers:
+			if not power is Dictionary:
+				continue
+			var pname := str(power.get("name", ""))
+			if not KeywordSymbols.is_active(pname, card_type):
+				violations.append("%s:%s" % [str(id), pname])
+		if card_type == "equip":
+			assert_false(powers.is_empty(), "equip %s must have a usable power" % str(id))
+		if card_type == "armor" and powers.is_empty():
+			assert_true(int(card.get("hp", 0)) > 0, "armor %s needs durability" % str(id))
+		for token in str(card.get("description", "")).split(" · ", false):
+			var token_text := str(token).strip_edges()
+			for label in dead_labels:
+				if token_text == label or token_text.begins_with(str(label) + " "):
+					violations.append("%s:text:%s" % [str(id), label])
+	assert_true(
+		violations.is_empty(),
+		"non-consume cards carry unusable keywords: %s" % str(violations)
+	)
+
+
 ## The committed player pool must obey the design rules documented in
-## godot/docs/CARD_DESIGN.md (mirrors godot/tools/export_cards.py):
+## godot/docs/CARD_DESIGN.md:
 ## no strict dominance on enforced pairs (same faction, or either side
 ## neutral), no clones, rarity = complexity (floor of 2 effects), and
 ## chassis bands inside each cost.
 func test_player_pool_design_rules() -> void:
-	# dup-ok: mirrors export_cards.py REAL_PASSIVES whitelist
+	# dup-ok: mirrors card design rules (REAL_PASSIVES whitelist in docs/CARD_DESIGN.md)
 	var player: Dictionary = {}
 	for id in cards:
 		var card: Dictionary = cards[id]
 		if str(card.get("pool", "player")) == "player":
 			player[id] = card
 	assert_true(player.size() >= 400, "expected the full level-1 player pool")
-	# flags=0 tutorial/boss cards (archive/legacy_lua/docs/BALANCE_AUDIT.md) stay enemy-side.
+	# flags=0 tutorial/boss cards (the original balance audit) stay enemy-side.
 	assert_false(player.has("119001"), "Triglodite Brute is a boss card")
 	assert_false(player.has("149018"), "Gerbip king is a boss card")
 	assert_false(player.has("21901"), "Vibranium Armor is a boss card")
@@ -300,7 +321,7 @@ func test_player_pool_design_rules() -> void:
 	)
 
 	# every player non-consume card only carries keywords the engine reads
-	# for units/items (REAL_PASSIVES in tools/export_cards.py); cleave,
+	# for units/items (REAL_PASSIVES in docs/CARD_DESIGN.md); cleave,
 	# flying, heal, chance, draft, silence, ... are consume-path only.
 	var real_passives := [
 		"aggro", "antimagic", "boost", "breaker", "cautious", "charge",

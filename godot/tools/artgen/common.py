@@ -8,8 +8,7 @@ import random
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PLAYER_PATH = ROOT / "data" / "cards_player.json"
-ENEMY_PATH = ROOT / "data" / "cards_enemy.json"
+CARDS_PATH = ROOT / "data" / "cards.json"
 OUT_DIR = ROOT / "art" / "cards"
 
 INK = "#1c1722"
@@ -242,20 +241,19 @@ ENV_RULES = [
 
 
 def load_records():
-    """One record per art_key, with canonical metadata from the card pools."""
-    player = json.loads(PLAYER_PATH.read_text(encoding="utf-8"))["cards"]
-    enemy = json.loads(ENEMY_PATH.read_text(encoding="utf-8"))["cards"]
+    """One record per art_key, with canonical metadata from the card database."""
+    cards = json.loads(CARDS_PATH.read_text(encoding="utf-8"))["cards"]
     groups = {}
     order = []
-    for pool, cards in (("player", player), ("enemy", enemy)):
-        for card in cards:
-            key = str(card.get("art_key", "")).strip()
-            if not key:
-                continue
-            if key not in groups:
-                groups[key] = {"canonical": card, "pool": pool, "cards": []}
-                order.append(key)
-            groups[key]["cards"].append(card)
+    for card in cards:
+        key = str(card.get("art_key", "")).strip()
+        if not key:
+            continue
+        pool = str(card.get("pool", "player"))
+        if key not in groups:
+            groups[key] = {"canonical": card, "pool": pool, "cards": []}
+            order.append(key)
+        groups[key]["cards"].append(card)
     records = []
     for index, key in enumerate(order):
         group = groups[key]

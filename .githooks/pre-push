@@ -1,9 +1,10 @@
 #!/bin/sh
 # Full checks before a push: duplicate scan, Godot sanity, GUT tests, and
-# changed-line coverage for the pushed range (or COVERAGE_BASE).
-# Long branches (more than COVERAGE_MAX_COMMITS, default 10, commits ahead of
-# the remote) check only the last commit (HEAD~1) so old uncovered lines do
-# not block the push. Set COVERAGE_BASE=<commit> to pick the base yourself.
+# the 80% changed-line coverage gate for every pushed commit.
+# The coverage base is COVERAGE_BASE if set, else the merge-base with the
+# remote branch (or origin/main for a new branch), so every pushed commit is
+# measured. Only the checked-out branch is verified, and godot/ must be clean
+# so tests and coverage match the pushed commit.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
@@ -11,32 +12,42 @@ PY="${PYTHON:-python3}"
 if ! command -v "$PY" >/dev/null 2>&1; then
     PY=python
 fi
-MAX_COMMITS="${COVERAGE_MAX_COMMITS:-10}"
-case "$MAX_COMMITS" in
-    ''|*[!0-9]*) MAX_COMMITS=10 ;;
-esac
+HEAD_SHA=$(git rev-parse HEAD)
 BASE="${COVERAGE_BASE:-}"
-if [ -z "$BASE" ] && [ ! -t 0 ]; then
-    HEAD_SHA=$(git rev-parse HEAD)
+if [ ! -t 0 ]; then
     while read -r local_ref local_sha remote_ref remote_sha; do
         [ -n "$local_sha" ] || continue
-        [ "$local_sha" = "$HEAD_SHA" ] || continue
-        if [ -n "$remote_sha" ] && [ "$remote_sha" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
-            MERGED=$(git merge-base "$local_sha" "$remote_sha" 2>/dev/null || true)
-            if [ -n "$MERGED" ]; then
-                COUNT=$(git rev-list --count "$MERGED..$local_sha" 2>/dev/null || echo 0)
-                if [ "$COUNT" -gt "$MAX_COMMITS" ]; then
-                    BASE="$local_sha~1"
-                    echo "pre-push: $COUNT commits since $MERGED; checking coverage of the last commit plus working-tree changes only (set COVERAGE_BASE=<commit> to override)." >&2
-                else
-                    BASE="$MERGED"
-                fi
-            fi
+        case "$local_ref" in
+            refs/tags/*) continue ;;
+        esac
+        if [ "$local_sha" != "$HEAD_SHA" ]; then
+            echo "pre-push: $local_ref is not the checked-out commit; check out that branch and push it separately so the coverage gate checks it." >&2
+            exit 1
+        fi
+        if [ -z "$BASE" ] && [ -n "$remote_sha" ] && [ "$remote_sha" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+            BASE=$(git merge-base "$local_sha" "$remote_sha" 2>/dev/null || true)
         fi
     done
 fi
-if [ -n "$BASE" ]; then
-    "$PY" godot/tools/run_checks.py --tests --coverage-base "$BASE"
-else
-    "$PY" godot/tools/run_checks.py --tests
+if [ -z "$BASE" ]; then
+    for ref in origin/main main; do
+        if git rev-parse --verify --quiet "$ref" >/dev/null 2>&1; then
+            BASE=$(git merge-base "$HEAD_SHA" "$ref" 2>/dev/null || true)
+            [ -n "$BASE" ] && break
+        fi
+    done
 fi
+if [ -z "$BASE" ]; then
+    if git rev-parse --verify --quiet "$HEAD_SHA~1" >/dev/null 2>&1; then
+        BASE="$HEAD_SHA~1"
+    else
+        echo "pre-push: cannot find a coverage base for HEAD; set COVERAGE_BASE=<commit>." >&2
+        exit 1
+    fi
+fi
+DIRTY=$(git status --porcelain --untracked-files=all -- godot)
+if [ -n "$DIRTY" ]; then
+    echo "pre-push: uncommitted changes under godot/; commit or stash them so checks match the pushed commit." >&2
+    exit 1
+fi
+"$PY" godot/tools/run_checks.py --tests --committed --coverage-base "$BASE"

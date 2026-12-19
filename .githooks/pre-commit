@@ -1,6 +1,8 @@
 #!/bin/sh
-# Fast checks before each commit. Enable once per clone with `make hooks`.
-# Use `git commit --no-verify` only for an emergency.
+# Checks before each commit. Enable once per clone with `make hooks`.
+# Runs staged duplicate/sanity checks, GUT, and the 80% changed-line coverage
+# gate for the staged GDScript changes. Use `git commit --no-verify` only for
+# an emergency.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
@@ -8,4 +10,4 @@ PY="${PYTHON:-python3}"
 if ! command -v "$PY" >/dev/null 2>&1; then
     PY=python
 fi
-"$PY" godot/tools/run_checks.py --staged
+"$PY" godot/tools/run_checks.py --staged --tests

@@ -7,8 +7,7 @@ const CardArtLibrary = preload("res://scripts/ui/card_art_library.gd")
 const CardView = preload("res://scripts/ui/card_view.gd")
 const UnitView = preload("res://scripts/ui/unit_view.gd")
 
-const PLAYER_PATH := "res://data/cards_player.json"
-const ENEMY_PATH := "res://data/cards_enemy.json"
+const CARDS_PATH := "res://data/cards.json"
 const ART_DIR := "res://art/cards"
 
 
@@ -41,10 +40,7 @@ func _art_keys_from(path: String) -> Dictionary:
 
 func test_every_card_key_has_a_distinct_valid_svg() -> void:
 	assert_true(DirAccess.dir_exists_absolute(ART_DIR))
-	var keys := _art_keys_from(PLAYER_PATH)
-	var enemy_keys := _art_keys_from(ENEMY_PATH)
-	for key in enemy_keys:
-		keys[key] = true
+	var keys := _art_keys_from(CARDS_PATH)
 	assert_gt(keys.size(), 170, "both pools expose a large set of art keys")
 	var files := {}
 	for file_name in DirAccess.get_files_at(ART_DIR):

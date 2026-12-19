@@ -4,7 +4,7 @@ extends SceneTree
 ## animations, so campaign logic can be smoke-tested in seconds.
 ##
 ## Run from the godot/ directory:
-##   ./tools/Godot_v4.7.1-stable_win64_console.exe --headless --path . \
+##   godot --headless --path . \
 ##     -s res://tests/campaign_sim.gd -- --faction all --runs 1
 ##
 ## Each run starts a real CampaignSession, picks a starter faction, builds each

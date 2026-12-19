@@ -2,8 +2,6 @@
 .export/
 coverage.lcov
 coverage.xml
-*.apk
-*.aab
 *.pck
 
 # Godot user data redirected here by the local launch scripts
@@ -11,3 +9,6 @@ coverage.xml
 tools/Godot*_win64*.exe
 tools/_sc_
 tools/editor_data/
+
+# SVG cards load raw at runtime; editor/export runs generate these.
+*.import

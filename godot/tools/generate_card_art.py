@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate original SVG card illustrations for every art_key in the card pools.
 
-Reads data/cards_player.json and data/cards_enemy.json, builds one illustration
+Reads data/cards.json, builds one illustration
 per unique art_key, and writes art/cards/<art_key>.svg. Deterministic output:
 the same card data and generator always produce identical files.
 

@@ -9,7 +9,11 @@ extends Control
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const ContentLoader = preload("res://scripts/core/content_loader.gd")
 const Presenter = preload("res://scripts/ui/battle_presenter.gd")
-const CardView = preload("res://scripts/ui/card_view.gd")
+const BattleEffects = preload("res://scripts/ui/battle_effects.gd")
+const BattleHandView = preload("res://scripts/ui/battle_hand_view.gd")
+const BattleResultOverlay = preload("res://scripts/ui/battle_result_overlay.gd")
+const BattleErrorScreen = preload("res://scripts/ui/battle_error_screen.gd")
+const Layout = preload("res://scripts/ui/battle_layout.gd")
 const CardDetailPopup = preload("res://scripts/ui/card_detail_popup.gd")
 const CrystalGem = preload("res://scripts/ui/crystal_gem.gd")
 const LaneSlot = preload("res://scripts/ui/lane_slot.gd")
@@ -18,25 +22,25 @@ const BattleTable = preload("res://scripts/ui/battle_table.gd")
 const PlaybackSettings = preload("res://scripts/ui/playback_settings.gd")
 const Sfx = preload("res://scripts/ui/sfx.gd")
 
-const HAND_ANCHOR := Vector2(0.08, 0.635)
-const HAND_SPAN := Vector2(0.84, 0.345)
-const CRYSTAL_ANCHOR := Vector2(0.865, 0.70)
-const CRYSTAL_SPAN := Vector2(0.115, 0.21)
-const END_TURN_ANCHOR := Vector2(0.87, 0.925)
-const END_TURN_SPAN := Vector2(0.105, 0.06)
-const HOVER_SCALE := 1.08
-const HOVER_LIFT := 18.0
+const HAND_ANCHOR := Layout.HAND_ANCHOR
+const HAND_SPAN := Layout.HAND_SPAN
+const CRYSTAL_ANCHOR := Layout.CRYSTAL_ANCHOR
+const CRYSTAL_SPAN := Layout.CRYSTAL_SPAN
+const END_TURN_ANCHOR := Layout.END_TURN_ANCHOR
+const END_TURN_SPAN := Layout.END_TURN_SPAN
+const HOVER_SCALE := Layout.HOVER_SCALE
+const HOVER_LIFT := Layout.HOVER_LIFT
 
-const C_BG := Color("#091114")
-const C_PANEL := Color("#172323")
-const C_PANEL_ALT := Color("#253433")
-const C_BORDER := Color("#46574d")
-const C_TEXT := Color("#f1ecd9")
-const C_MUTED := Color("#aaa994")
-const C_GOLD := Color("#d8aa5c")
-const C_BLUE := Color("#81c7bd")
-const C_RED := Color("#e37d62")
-const C_GREEN := Color("#8ecd82")
+const C_BG := Layout.C_BG
+const C_PANEL := Layout.C_PANEL
+const C_PANEL_ALT := Layout.C_PANEL_ALT
+const C_BORDER := Layout.C_BORDER
+const C_TEXT := Layout.C_TEXT
+const C_MUTED := Layout.C_MUTED
+const C_GOLD := Layout.C_GOLD
+const C_BLUE := Layout.C_BLUE
+const C_RED := Layout.C_RED
+const C_GREEN := Layout.C_GREEN
 
 var cards: Dictionary = {}
 var setup: Dictionary = {}
@@ -57,16 +61,13 @@ var end_turn_button: Button
 var surrender_button: Button
 var speed_label: Label
 var hand_buttons: Array = []
-var hand_rest_positions: Array[Vector2] = []
-var hand_rest_rotations: Array[float] = []
-var hovered_card := -1
+var hand_view: BattleHandView = null
 var frames := {"player": [], "enemy": []}
 var hand_host: Control
 var campaign_battle := false
 var result_shown := false
 ## Action-error popups are development aids; release builds keep only the sound.
 var show_action_errors := OS.is_debug_build()
-var _hover_tweens: Dictionary = {}
 var _result_overlay: Control = null
 var _result_title := ""
 var _detail_popup: PopupPanel = null
@@ -76,8 +77,7 @@ var _equip_confirm: ConfirmationDialog = null
 func _ready() -> void:
 	theme = UIFactory.dark_theme()
 	var loaded: Dictionary = ContentLoader.load_game_content(
-		"res://data/cards_player.json",
-		"res://data/cards_enemy.json",
+		"res://data/cards.json",
 		"res://data/battle_setup.json"
 	)
 	if not loaded.ok:
@@ -133,7 +133,6 @@ func _notification(what: int) -> void:
 func _start_battle() -> void:
 	selected = -1
 	sacrifice_armed = false
-	hovered_card = -1
 	result_shown = false
 	_result_title = ""
 	if _result_overlay != null and is_instance_valid(_result_overlay):
@@ -169,10 +168,10 @@ func _input_locked() -> bool:
 func _after_action() -> void:
 	selected = -1
 	sacrifice_armed = false
-	if hovered_card >= 0:
-		var previous := hovered_card
-		hovered_card = -1
-		_update_hand_card_pose(previous)
+	if hand_view != null and hand_view.hovered_card >= 0:
+		var previous := hand_view.hovered_card
+		hand_view.hovered_card = -1
+		hand_view.update_pose(previous)
 	_render_ui(false)
 	presenter.enqueue(engine.take_commands())
 
@@ -347,10 +346,7 @@ func _toggle_fast() -> void:
 
 ## Returns the next battle speed in the F-key cycle, wrapping to the slowest.
 static func next_playback_rate(current: float) -> float:
-	for candidate in PlaybackSettings.RATES:
-		if current < float(candidate) - 0.01:
-			return float(candidate)
-	return float(PlaybackSettings.RATES[0])
+	return Layout.next_playback_rate(current)
 
 
 func _set_playback_rate(rate: float) -> void:
@@ -394,109 +390,36 @@ func _playback_finished() -> void:
 
 ## Result screens use the encounter name captured before the campaign advanced.
 static func result_kicker(is_campaign: bool, encounter_title: String, fallback: String) -> String:
-	if not is_campaign:
-		return "TRAINING BATTLE"
-	var label := encounter_title if not encounter_title.is_empty() else fallback
-	return label.to_upper()
+	return Layout.result_kicker(is_campaign, encounter_title, fallback)
 
 
 func _show_result_menu() -> void:
 	if _result_overlay != null and is_instance_valid(_result_overlay):
 		_result_overlay.queue_free()
+	var overlay := BattleResultOverlay.new()
+	_result_overlay = overlay
+	overlay.primary_pressed.connect(_on_result_primary)
+	overlay.menu_pressed.connect(_leave_to_menu)
+	add_child(overlay)
 	var won := engine.win_user_id == engine.own.user_id
-	var accent := C_GOLD if won else C_RED
-	var shade := ColorRect.new()
-	shade.name = "ResultOverlay"
-	shade.color = Color(0.03, 0.06, 0.06, 0.74)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.modulate.a = 0.0
-	shade.mouse_filter = Control.MOUSE_FILTER_STOP
-	# Hand cards carry small z_index values, so the overlay must sit above them.
-	shade.z_index = 100
-	add_child(shade)
-	_result_overlay = shade
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.add_child(center)
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override(
-		"panel", UIFactory.flat_style(Color("#15211f"), accent, 18, 2, 38, 30)
-	)
-	panel.custom_minimum_size = Vector2(430, 0)
-	center.add_child(panel)
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 12)
-	panel.add_child(stack)
-	var kicker_text := result_kicker(
-		campaign_battle, _result_title, str(CampaignSession.current_node().get("name", "SHADOW ROAD"))
-	)
-	var kicker := _quiet_label(kicker_text, 11, Color("#c9c2a6"), true)
-	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stack.add_child(kicker)
-	var heading := _quiet_label("VICTORY" if won else "DEFEAT", 48, accent, true)
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stack.add_child(heading)
-	var line := _quiet_label(
-		"The enemy deck is wiped out." if won else "Your forces were wiped out.", 13, C_TEXT
-	)
-	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stack.add_child(line)
-	var stat_panel := PanelContainer.new()
-	stat_panel.add_theme_stylebox_override(
-		"panel", UIFactory.flat_style(Color("#0f1817"), Color("#33433e"), 12, 1, 18, 12)
-	)
-	stack.add_child(stat_panel)
-	var stats := VBoxContainer.new()
-	stats.add_theme_constant_override("separation", 6)
-	stat_panel.add_child(stats)
-	stats.add_child(_stat_row("Rounds survived", str(engine.round)))
-	stats.add_child(_stat_row("Your creatures left", "%d" % int(presenter.totals.get("player", 0))))
-	stats.add_child(_stat_row("Enemy creatures left", "%d" % int(presenter.totals.get("enemy", 0))))
-	var buttons := VBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 10)
-	stack.add_child(buttons)
-	var primary_text := "Rematch"
+	overlay.present({
+		"won": won,
+		"is_campaign": campaign_battle,
+		"kicker": result_kicker(
+			campaign_battle, _result_title,
+			str(CampaignSession.current_node().get("name", "SHADOW ROAD"))
+		),
+		"rounds": engine.round,
+		"player_left": int(presenter.totals.get("player", 0)),
+		"enemy_left": int(presenter.totals.get("enemy", 0)),
+	})
+
+
+func _on_result_primary() -> void:
 	if campaign_battle:
-		primary_text = "Continue campaign" if won else "Continue"
-	var primary := _button(primary_text, accent)
-	primary.custom_minimum_size = Vector2(260, 48)
-	var primary_dark := not campaign_battle or won
-	primary.add_theme_color_override("font_color", Color("#1a1d24") if primary_dark else C_TEXT)
-	primary.add_theme_color_override("font_hover_color", Color("#1a1d24") if primary_dark else C_TEXT)
-	if campaign_battle:
-		primary.pressed.connect(func(): _leave_battle("res://scenes/menu.tscn"))
+		_leave_battle("res://scenes/menu.tscn")
 	else:
-		primary.pressed.connect(_rematch)
-	buttons.add_child(primary)
-	var menu := _button("Main menu", C_PANEL_ALT)
-	menu.custom_minimum_size = Vector2(260, 42)
-	menu.pressed.connect(_leave_to_menu)
-	buttons.add_child(menu)
-	panel.scale = Vector2(0.92, 0.92)
-	panel.modulate.a = 0.0
-	await get_tree().process_frame
-	if not is_instance_valid(shade) or not is_instance_valid(panel):
-		return
-	panel.pivot_offset = panel.size * 0.5
-	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(shade, "modulate:a", 1.0, 0.18)
-	tw.tween_property(panel, "modulate:a", 1.0, 0.18)
-	tw.tween_property(panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-
-func _stat_row(caption: String, value: String) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	var left := _quiet_label(caption, 12, C_MUTED)
-	left.autowrap_mode = TextServer.AUTOWRAP_OFF
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(left)
-	var right := _quiet_label(value, 12, C_TEXT, true)
-	right.autowrap_mode = TextServer.AUTOWRAP_OFF
-	right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	row.add_child(right)
-	return row
+		_rematch()
 
 
 func _leave_battle(scene_path: String) -> void:
@@ -605,7 +528,7 @@ func _build_layout() -> void:
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(layer)
 	presenter.board_layer = layer
-	layer.add_child(_build_banner())
+	layer.add_child(BattleEffects.build_banner())
 	_build_hand_row()
 
 	# A second pass after layout so frame sizes are real before spawns.
@@ -632,12 +555,7 @@ func _build_terrain_row(side: String) -> HBoxContainer:
 
 
 func _quiet_label(text_value: String, font_size: int, color: Color, bold := false) -> Label:
-	var label := UIFactory.label(text_value, font_size, color, bold)
-	label.add_theme_color_override("font_shadow_color", Color(0.02, 0.04, 0.03, 0.88))
-	label.add_theme_constant_override("shadow_offset_x", 1)
-	label.add_theme_constant_override("shadow_offset_y", 2)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
+	return UIFactory.quiet_label(text_value, font_size, color, bold)
 
 
 func _place(control: Control, anchor: Vector2, span: Vector2) -> void:
@@ -669,203 +587,49 @@ func _finish_wiring() -> void:
 
 
 func _build_hand_row() -> Control:
-	hand_host = Control.new()
-	hand_host.name = "CardFan"
-	hand_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(hand_host, HAND_ANCHOR, HAND_SPAN)
-	hand_host.resized.connect(_layout_hand)
-	for index in range(4):
-		var view = CardView.new()
-		hand_host.add_child(view)
-		hand_buttons.append(view)
-		view.mouse_entered.connect(_on_card_hover.bind(index, true))
-		view.mouse_exited.connect(_on_card_hover.bind(index, false))
-		view.inspect_requested.connect(_show_card_detail)
-	return hand_host
+	hand_view = BattleHandView.new()
+	hand_view.is_locked = Callable(self, "_input_locked")
+	hand_view.detail_requested.connect(_show_card_detail)
+	_place(hand_view, HAND_ANCHOR, HAND_SPAN)
+	hand_host = hand_view
+	hand_buttons = hand_view.hand_buttons
+	return hand_view
 
 
-## Computes the fanned hand inside the hand host. Kept static so layout tests
-## can check fit and hover clearance without a running scene.
+## Static hand-layout helper kept for layout tests and external callers.
 static func hand_layout(host_size: Vector2, count: int) -> Array:
-	var result: Array = []
-	if count <= 0 or host_size.x <= 0.0 or host_size.y <= 0.0:
-		return result
-	var card_width := clampf(host_size.x * 0.185, 208.0, 250.0)
-	var card_height := minf(card_width * 1.14, maxf(160.0, host_size.y - 22.0))
-	var step := card_width * 0.70
-	var span := card_width + step * float(maxi(count - 1, 0))
-	var start_x := (host_size.x - span) * 0.5
-	var middle := float(count - 1) * 0.5
-	for index in range(count):
-		var offset := float(index) - middle
-		result.append({
-			"size": Vector2(card_width, card_height),
-			"pivot": Vector2(card_width * 0.5, card_height - 24.0),
-			"position": Vector2(
-				start_x + step * float(index),
-				host_size.y - card_height - 14.0 + absf(offset) * 5.0
-			),
-			"rotation": deg_to_rad(offset * 4.6),
-		})
-	return result
+	return Layout.hand_layout(host_size, count)
 
 
 func _layout_hand() -> void:
-	if hand_host == null or hand_buttons.is_empty() or hand_host.size.x <= 0.0:
-		return
-	var layout := hand_layout(hand_host.size, hand_buttons.size())
-	hand_rest_positions.clear()
-	hand_rest_rotations.clear()
-	for index in range(layout.size()):
-		var spec: Dictionary = layout[index]
-		var card: Control = hand_buttons[index]
-		var rest: Vector2 = spec.position
-		var rest_rotation: float = spec.rotation
-		# The minimum size must follow the computed card size, or Godot
-		# clamps the card back up and pushes it past the bottom edge.
-		card.custom_minimum_size = spec.size
-		card.size = spec.size
-		card.pivot_offset = spec.pivot
-		hand_rest_positions.append(rest)
-		hand_rest_rotations.append(rest_rotation)
-		if index == hovered_card:
-			card.position = rest + Vector2(0.0, -HOVER_LIFT)
-			card.rotation = 0.0
-			card.scale = Vector2(HOVER_SCALE, HOVER_SCALE)
-			card.z_index = 40
-		else:
-			card.position = rest
-			card.rotation = rest_rotation
-			card.z_index = index
+	if hand_view != null:
+		hand_view.layout_hand()
 
 
 func _reset_hand_pose() -> void:
-	for tw in _hover_tweens.values():
-		if tw is Tween and tw.is_valid():
-			tw.kill()
-	_hover_tweens.clear()
-	hovered_card = -1
-	var layout := hand_layout(hand_host.size, hand_buttons.size()) if hand_host != null else []
-	for index in range(layout.size()):
-		var card: Control = hand_buttons[index]
-		card.scale = Vector2.ONE
-	_layout_hand()
-
-
-func _on_card_hover(index: int, entering: bool) -> void:
-	if index < 0 or index >= hand_buttons.size() or index >= hand_rest_positions.size():
-		return
-	if _input_locked():
-		return
-	var previous := hovered_card
-	if entering:
-		hovered_card = index
-	elif hovered_card == index:
-		hovered_card = -1
-	if previous >= 0 and previous != index and previous < hand_buttons.size():
-		_update_hand_card_pose(previous)
-	_update_hand_card_pose(index)
+	if hand_view != null:
+		hand_view.reset_pose()
 
 
 func _update_hand_card_pose(index: int) -> void:
-	if index < 0 or index >= hand_buttons.size() or index >= hand_rest_positions.size():
-		return
-	if index >= hand_rest_rotations.size():
-		return
-	var card: Control = hand_buttons[index]
-	var hovered := index == hovered_card
-	if _hover_tweens.has(index):
-		var old = _hover_tweens[index]
-		if old is Tween and old.is_valid():
-			old.kill()
-	card.z_index = 40 if hovered else index
-	var target_position: Vector2 = hand_rest_positions[index] + Vector2(0.0, -HOVER_LIFT if hovered else 0.0)
-	var target_scale := Vector2(HOVER_SCALE, HOVER_SCALE) if hovered else Vector2.ONE
-	var target_rotation: float = 0.0 if hovered else hand_rest_rotations[index]
-	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(card, "position", target_position, 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(card, "scale", target_scale, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(card, "rotation", target_rotation, 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_hover_tweens[index] = tw
+	if hand_view != null:
+		hand_view.update_pose(index)
 
 
-## After playback unlocks, re-check what is under the pointer so a card that was
-## hovered during the turn lifts again without needing the mouse to move.
 func _sync_hover_with_pointer(enabled: bool) -> void:
-	if not enabled or not is_inside_tree():
-		return
-	var pointer := get_global_mouse_position()
-	for index in range(hand_buttons.size()):
-		var card: Control = hand_buttons[index]
-		if card.get_global_rect().has_point(pointer):
-			if hovered_card != index:
-				var previous := hovered_card
-				hovered_card = index
-				if previous >= 0 and previous < hand_buttons.size():
-					_update_hand_card_pose(previous)
-				_update_hand_card_pose(index)
-			return
-
-
-func _build_banner() -> Control:
-	var host := Control.new()
-	host.name = "BannerHost"
-	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var panel := PanelContainer.new()
-	panel.name = "Panel"
-	panel.visible = false
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.anchor_left = 0.5
-	panel.anchor_right = 0.5
-	panel.anchor_top = 0.108
-	panel.anchor_bottom = 0.108
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.grow_vertical = Control.GROW_DIRECTION_END
-	panel.offset_left = 0
-	panel.offset_right = 0
-	panel.offset_top = 0
-	panel.offset_bottom = 0
-	var label := UIFactory.label("", 30, C_GOLD, true, HORIZONTAL_ALIGNMENT_CENTER)
-	label.name = "Label"
-	label.custom_minimum_size = Vector2(320, 60)
-	panel.add_child(label)
-	host.add_child(panel)
-	return host
+	if hand_view != null:
+		hand_view.sync_hover_with_pointer(enabled)
 
 
 # ------------------------------------------------------------------- misc
 
 func _button(text_value: String, background: Color) -> Button:
-	var button := Button.new()
-	button.text = text_value
-	button.add_theme_font_size_override("font_size", 12)
-	button.add_theme_color_override("font_color", C_TEXT)
-	button.add_theme_color_override("font_hover_color", C_TEXT)
-	button.add_theme_color_override("font_disabled_color", Color("#59677d"))
-	button.add_theme_stylebox_override("normal", UIFactory.flat_style(background, C_BORDER, 10, 1))
-	button.add_theme_stylebox_override(
-		"hover", UIFactory.flat_style(background.lightened(0.12), C_BLUE, 10, 1)
-	)
-	button.add_theme_stylebox_override(
-		"pressed", UIFactory.flat_style(background.darkened(0.1), C_BLUE, 10, 1)
-	)
-	button.add_theme_stylebox_override(
-		"disabled", UIFactory.flat_style(Color("#172033"), Color("#263146"), 10, 1)
-	)
-	return button
+	return UIFactory.action_button(text_value, background)
 
 
 ## Turn an engine error code into one readable sentence for the player.
 static func error_message(code: String) -> String:
-	var message := code.replace("_", " ").strip_edges()
-	if message.is_empty():
-		return message
-	message = message.left(1).to_upper() + message.substr(1)
-	if not message.ends_with(".") and not message.ends_with("!") and not message.ends_with("?"):
-		message += "."
-	return message
+	return Layout.error_message(code)
 
 
 ## Action errors are a development aid. Release builds keep the error sound
@@ -891,16 +655,4 @@ func _make_error_popup(code: String) -> AcceptDialog:
 
 
 func _build_error_screen() -> void:
-	var background := ColorRect.new()
-	background.color = C_BG
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
-	var label := UIFactory.label(
-		"Could not start battle\n\n%s" % load_error, 18, C_RED, true, HORIZONTAL_ALIGNMENT_CENTER
-	)
-	label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	label.custom_minimum_size = Vector2(680, 200)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(label)
+	add_child(BattleErrorScreen.build(load_error))

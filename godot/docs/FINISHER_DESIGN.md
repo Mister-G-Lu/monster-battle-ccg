@@ -10,7 +10,7 @@ Short answer: **give each faction one 6-cost finisher; do not add a 7-cost
 tier.** In plain terms, a cheap low-curve deck plays on 2-3 crystals per turn:
 4-cost is the top of normal play, 5-cost is a stretch, and 6-cost is the
 saved-resources finisher tier. Cost 7 arrives too late for the current
-3-crystals-per-round economy and has no cost band in the exporter.
+3-crystals-per-round economy and has no cost-7 band in the design rules.
 
 ## Pool gap before this pass
 
@@ -114,7 +114,7 @@ Why cost 6:
   turns leave 0-1 spare crystals.
 - It arrives before the board fills and late game stalls out.
 - It uses the cost-6 chassis band (`hp 8..10`, attack `1..5`,
-  `MONSTER_HP_BANDS` / `MONSTER_ATK_MAX` in `tools/export_cards.py`). The band
+  the chassis bands checked by `tests/test_content.gd`). The band
   was widened from hp 9 only so the five finishers can have unique bodies. A
   cost-7 tier would need new band values and new validation rules, and the
   economy data gives no reason to add them.
@@ -125,8 +125,8 @@ Why cost 6:
 
 ## Implemented finishers
 
-All five are live level-1 player cards in `archive/legacy_lua/csv_data/all_card_config.csv` and
-`data/cards_player.json`. Each has its own stat spread and two non-attack
+All five are live level-1 player cards in `godot/data/cards.json`
+(`pool: "player"`). Each has its own stat spread and two non-attack
 effects (the rarity floor). Every keyword already exists in that faction's
 monster kit.
 
@@ -151,8 +151,7 @@ Nature's existing Sabershark is at the +1.5 ceiling. None goes past the limit.
 If new cards later move to raw build pricing, that is a whole-pool pricing
 change; do not mix the two scales on one card.
 
-The statlines fit the player-pool rules checked by `tools/export_cards.py` and
-`tests/test_content.gd`:
+The statlines fit the player-pool rules checked by `tests/test_content.gd`:
 
 - HP 8-10 and attack 3-5 are inside the cost-6 band (`hp 8..10`, attack
   `1..5`).
@@ -184,7 +183,7 @@ The statlines fit the player-pool rules checked by `tools/export_cards.py` and
 From `godot/`:
 
 ```sh
-./tools/Godot_v4.7.1-stable_win64_console.exe --headless --path . \
+godot --headless --path . \
   -s res://tests/economy_probe.gd -- --seeds 25
 ```
 

@@ -91,6 +91,45 @@ static func dark_theme() -> Theme:
 	return theme
 
 
+## Label with the subtle drop shadow used on battle and result screens.
+static func quiet_label(
+	text_value: String,
+	font_size: int,
+	color: Color,
+	bold := false,
+	alignment: int = HORIZONTAL_ALIGNMENT_LEFT
+) -> Label:
+	var result := label(text_value, font_size, color, bold, alignment)
+	result.add_theme_color_override("font_shadow_color", Color(0.02, 0.04, 0.03, 0.88))
+	result.add_theme_constant_override("shadow_offset_x", 1)
+	result.add_theme_constant_override("shadow_offset_y", 2)
+	result.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return result
+
+
+## Flat action button used by battle controls, menus and result overlays.
+static func action_button(
+	text_value: String,
+	background: Color,
+	border: Color = Color("#46574d"),
+	accent: Color = Color("#81c7bd"),
+	text_color: Color = Color("#f1ecd9")
+) -> Button:
+	var button := Button.new()
+	button.text = text_value
+	button.add_theme_font_size_override("font_size", 12)
+	button.add_theme_color_override("font_color", text_color)
+	button.add_theme_color_override("font_hover_color", text_color)
+	button.add_theme_color_override("font_disabled_color", Color("#59677d"))
+	button.add_theme_stylebox_override("normal", flat_style(background, border, 10, 1))
+	button.add_theme_stylebox_override("hover", flat_style(background.lightened(0.12), accent, 10, 1))
+	button.add_theme_stylebox_override("pressed", flat_style(background.darkened(0.1), accent, 10, 1))
+	button.add_theme_stylebox_override(
+		"disabled", flat_style(Color("#172033"), Color("#263146"), 10, 1)
+	)
+	return button
+
+
 ## Faction presentation shared by hand cards, unit panels and equipment.
 ## The data's kind_list and tint carry the faction colour (war red, nature
 ## green, balance purple, chaos gold, fortune blue, neutral silver).

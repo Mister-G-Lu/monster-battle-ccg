@@ -8,10 +8,10 @@ item can carry. It answers two questions:
 
 The machine-readable source is `godot/data/effect_costs.json`. Shared
 math lives in `godot/tools/effect_cost.py` (`build_cv`, `effective_cost`,
-`card_price`, `upgrade_cost`): the exporter and
-`godot/tools/effect_cost_audit.py` both import it. The GUT test
-`test_effect_cost_table_and_binary_cost_text` checks the committed player
-pool and card text against the table.
+`card_price`, `upgrade_cost`), imported by
+`godot/tools/effect_cost_audit.py`. The GUT test
+`test_effect_cost_table_and_binary_cost_text` checks the player cards in
+`godot/data/cards.json` and their text against the table.
 
 ## Decisions in one minute
 
@@ -39,7 +39,7 @@ pool and card text against the table.
   directly. Rounding headroom is kept; there is no sequential-upgrade
   discount.
 - **Existing pool tolerance is +1.5 CV over printed cost.** Five cards
-  exceeded it and were fixed (see below). The exporter fails the build if
+  exceeded it and were fixed (see below). The audit and GUT test fail if
   any player card goes over again.
 
 ## Effect price table
@@ -126,8 +126,8 @@ join Thorns 1 inside that same +1 because the total is 1.0 CV.
 
 ## Dynamic upgrades instead of hardcoded levels
 
-The current `archive/legacy_lua/csv_data/all_card_upgrade_config.csv` hardcodes chains of
-`next_card_id` cards. The level chains are legacy content; this pass does
+The earlier card system hardcoded chains of `next_card_id` cards. The level
+chains are legacy content; this pass does
 not rewrite that system, but defines the pricing rule that replacement
 upgrades must use.
 
@@ -163,8 +163,8 @@ Migration plan when dynamic upgrading is implemented:
    creates a new card row per level.
 2. Store upgrade options as data on the base card (`add/raise` effect,
    `hp +1`, `attack +1`); compute the crystal price from this table.
-3. Remove `next_card_id` chains from `all_card_upgrade_config.csv` only
-   after the new upgrade UI reads the data-driven options.
+3. Remove `next_card_id` chains from the legacy upgrade data only after
+   the new upgrade UI reads the data-driven options.
 4. Re-run the audit when any effect CV changes; the table stays the single
    price source for both new cards and upgrades.
 
@@ -176,7 +176,7 @@ monster build CV (the old pool priced monster bodies about 1.5 CV below
 the raw stat formula; average difference is now +0.01 CV). Armor and
 equipment use the formulas above unchanged. The table's
 `legacy.over_tolerance` allows up to **+1.5 CV** over printed cost before
-a card fails the audit; the exporter and GUT test enforce the same limit.
+a card fails the audit; the effect-cost audit and GUT test enforce the same limit.
 
 Audit result after the fixes below (player pool, non-consume):
 
@@ -195,20 +195,18 @@ Audit result after the fixes below (player pool, non-consume):
 | `32030` Molten Crossbow (Fortune) | c2 Ranged 3 + Counter 1 + Stealth 1 | +2.5 | cost 3, same powers | +1.5 |
 | `34030` Molten Crossbow (Nature) | c2 Ranged 3 + Aggro 1 + Regenerate 1 | +2.5 | cost 3, same powers | +1.5 |
 
-Why these were outliers: the exporter's rarity floor added a second
-effect to cards that were already at the top of their cost, and a few
-low-cost epic/rarity weapons carried attack 3 or 2 plus a second effect.
-The new exporter cost check (`[cost]`) rejects any new player card above
-the tolerance, so this cannot silently return.
+Why these were outliers: the earlier balance pass's rarity floor added a
+second effect to cards that were already at the top of their cost, and a
+few low-cost epic/rarity weapons carried attack 3 or 2 plus a second
+effect. The effect-cost audit and GUT test reject any new player card
+above the tolerance, so this cannot silently return.
 
-These five entries live in `card_overrides.json` with `"post": true`.
-Post overrides run **after** the dominance/clone repair pass: changing a
-card before repair can make repair re-solve unrelated pairs and rewrite
-dozens of cards. Post overrides apply just these five fixes, then the
-normal validation still checks dominance, clones, kits, bands and cost.
-Only these five non-consume player cards changed stats or effects in this
-pass; other player card JSON changes are descriptions (presence-only
-keywords no longer print a number).
+These five fixes were applied after the dominance/clone repair pass and
+are part of `godot/data/cards.json`. The GUT test checks dominance,
+clones, kits, bands and cost on the current data. Only these five
+non-consume player cards changed stats or effects in that pass; other
+player card changes were descriptions (presence-only keywords no longer
+print a number).
 
 ### Reviewed and left alone on purpose
 
@@ -223,9 +221,10 @@ keywords no longer print a number).
   buff pass; the audit's `--list-weak` output ranks them for future work.
 - **Rarity/complexity**: rarity buys a second keyword, but it still pays
   CV. Cards already at the +1.5 tolerance should not get a third effect
-  without raising cost or trimming another effect. The exporter cap
-  (`sum canonical effect values <= max(4, cost + 2)`) remains as a coarse
-  guard; the CV check is the economic rule.
+  without raising cost or trimming another effect. The effect-budget rule
+  (`sum canonical effect values <= max(4, cost + 2)`, checked by
+  `test_player_pool_design_rules`) remains as a coarse guard; the CV
+  check is the economic rule.
 
 ## Presence-only keywords: cost and text
 
@@ -236,22 +235,23 @@ The engine and UI already treat these keywords as presence-only:
 
 `effect_costs.json` owns the list in `presence_only` and marks each row
 `scales: false`; `effect_cost.py::validate_table` rejects a mismatch. The
-exporter, audit and GUT test read that list instead of keeping copies.
+audit and GUT test read that list instead of keeping copies.
 
 Decisions for this pass:
 
-- **Cost:** the shared helper, exporter effect cap and cost validation
+- **Cost:** the shared helper, effect-budget rule and cost validation
   count each presence-only keyword once, whatever stored value is present.
-- **Player card text:** the exporter omits the number for these keywords
-  in every player card description (`Counter · Shield`, not
+- **Player card text:** player card descriptions in `cards.json` omit the
+  number for these keywords (`Counter · Shield`, not
   `Counter 2 · Shield`). The GUT test rejects any player description that
   prints a digit next to a presence-only keyword, or omits the keyword.
 - **Stored data:** existing player `power_list` values stay as legacy
   label data (53 cards have a stored 2 or 3). Rewriting those numbers
   would change dominance comparisons that use stored values and cascade
   into a large repair pass; the engine never reads the number, so there
-  is no gameplay reason to do that migration now. Enemy-pool cards keep
-  their original data in full.
+  is no gameplay reason to do that migration now. Enemy-pool cards stay
+  outside this audit; their consume-only and inactive keywords were
+  removed separately (see `CARD_DESIGN.md`).
 - **Future migration:** if stored values are normalized to 1 later, run
   it as a balance pass with the simulator and audit together. Dominance
   and clone checks still compare stored numbers today (known follow-up).
@@ -265,14 +265,14 @@ Decisions for this pass:
 From the repository root:
 
 ```bash
-python3 godot/tools/export_cards.py
 python3 godot/tools/effect_cost_audit.py
+make godot-test
 ```
 
-The exporter fails on any card with an effective cost over tolerance or a
+The audit fails on any card with an effective cost over tolerance or a
 missing effect-cost entry, and on a malformed cost table. The GUT test
 `test_effect_cost_table_and_binary_cost_text` repeats the checks against
-the committed JSON and card text, including the worked Thorns/upgrade
-example and chassis spot checks. The audit runs the same self-check
-through `effect_cost.py` (`card_price`, `upgrade_cost`) before reporting
-cards.
+the cards in `godot/data/cards.json` and their text, including the worked
+Thorns/upgrade example and chassis spot checks. The audit runs the same
+self-check through `effect_cost.py` (`card_price`, `upgrade_cost`) before
+reporting cards.

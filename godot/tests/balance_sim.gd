@@ -3,7 +3,7 @@ extends SceneTree
 ## Headless AI-vs-AI balance simulator for mono-faction decks.
 ##
 ## Run from the godot/ directory:
-##   ./tools/Godot_v4.7.1-stable_win64_console.exe --headless --path . \
+##   godot --headless --path . \
 ##     -s res://tests/balance_sim.gd -- --seeds 20 --deck-mode random
 ##
 ## `--deck-mode random` draws a fresh mono-faction deck each game (10 random

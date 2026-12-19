@@ -2,18 +2,7 @@
   "source_dirs": ["res://scripts/"],
   "exclude_patterns": [
     "**/test_*.gd",
-    "**/addons/**",
-    "res://scripts/ui/battle_presenter.gd",
-    "res://scripts/ui/battle_table.gd",
-    "res://scripts/ui/card_illustration.gd",
-    "res://scripts/ui/crystal_gem.gd",
-    "res://scripts/ui/forces_bar.gd",
-    "res://scripts/ui/lane_slot.gd",
-    "res://scripts/ui/playback_settings.gd",
-    "res://scripts/ui/route_map.gd",
-    "res://scripts/ui/sfx.gd",
-    "res://scripts/ui/title_action.gd",
-    "res://scripts/ui/title_backdrop.gd"
+    "**/addons/**"
   ],
   "lcov_output": "res://coverage.lcov",
   "cobertura_output": "res://coverage.xml",

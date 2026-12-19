@@ -1,6 +1,7 @@
 extends RefCounted
 
 const ContentLoader = preload("res://scripts/core/content_loader.gd")
+const Main = preload("res://scripts/main.gd")
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const FACTIONS := ["war", "fortune", "balance", "nature", "chaos"]
 const NEUTRAL_CONSUMES := ["40003", "40012"]  # Potion, Dragon'S Tear
@@ -8,8 +9,7 @@ const NEUTRAL_CONSUMES := ["40003", "40012"]  # Potion, Dragon'S Tear
 
 static func load_fixture() -> Dictionary:
 	return ContentLoader.load_game_content(
-		"res://data/cards_player.json",
-		"res://data/cards_enemy.json",
+		"res://data/cards.json",
 		"res://data/battle_setup.json"
 	)
 
@@ -186,3 +186,23 @@ static func random_deck(
 static func delete_user_file(path: String) -> void:
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## Start a seeded training battle for headless UI tests.
+static func open_training_battle(owner: Node) -> Node:
+	seed(12345)
+	CampaignSession.battle_active = false
+	var main = Main.new()
+	owner.add_child(main)
+	await main.get_tree().process_frame
+	await main.get_tree().process_frame
+	return main
+
+
+## Stop queued playback so a test can force a result state.
+static func pause_battle_playback(main) -> void:
+	if main.presenter._banner_tween != null and main.presenter._banner_tween.is_valid():
+		main.presenter._banner_tween.kill()
+	main.presenter._queue.clear()
+	main.presenter._playing = false
+	main.presenter.busy = false

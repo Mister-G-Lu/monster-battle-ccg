@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Battle domain model — port of src/manager/offline_battle_model.lua.
+## Battle domain model — port of the original Lua battle model.
 ##
 ## Actor: one side of the board (4 hand slots, 3 battle slots, two draw
 ## piles, crystal). Slot: a deployed monster plus its equipped item and
