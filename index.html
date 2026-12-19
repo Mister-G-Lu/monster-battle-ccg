@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Monster Battle — The Shadow Road</title>
-<meta name="description" content="Play The Shadow Road in your browser — the real Lua engine in WebAssembly — or download the offline Android APK.">
+<meta name="description" content="Play The Shadow Road in your browser — the real Lua engine in WebAssembly.">
 <meta name="theme-color" content="#0e1116">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -24,28 +24,24 @@
     border-radius: 10px; font-weight: 700; text-decoration: none;
   }
   a.btn.primary { background: linear-gradient(90deg, #4aa3ff, #6fd0ff); color: #05203a; }
-  a.btn.ghost { background: transparent; color: #e6ebf2; border: 1px solid #333c4a; }
   a.btn:active { opacity: .85; }
   .note { font-size: 0.85em; color: #8a94a6; }
-  code { color: #53d769; font-size: .9em; }
 </style>
 </head>
 <body>
 <main>
   <h1>The Shadow Road</h1>
-  <div class="sub">Monster Battle CCG — play in the browser or on Android</div>
+  <div class="sub">Monster Battle CCG — play in the browser</div>
   <p>
     A 4-act campaign of commander-HP duels on the <strong>real Lua engine</strong>
-    (the same rules as the APK). Win a node, pick a recruit — collection is your
+    in WebAssembly. Win a node, pick a recruit — collection is your
     6-monster / 6-equipment deck.
   </p>
   <div class="actions">
     <a class="btn primary" id="play" href="./web/dist/">Play in browser</a>
-    <a class="btn ghost" href="English_offline.apk" download>Download APK</a>
   </div>
   <p class="note">
-    Browser: campaign map, battles, and the 3-card recruit draft.
-    Android: install <code>English_offline.apk</code> (allow unknown sources) — fully offline, no account.
+    Campaign map, battles, and the 3-card recruit draft. No account needed.
   </p>
 </main>
 </body>
