@@ -181,7 +181,7 @@ def draw_monster(g, pal, rng, key):
             "triglodite": {"body": "#7a6a4a", "skin": "#8fa36a", "beard": True, "beard_color": "#3f3a2e", "weapon": "club", "bare_arms": True, "angry": True, "bald": True},
             "gloat": {"body": "#6f5a3a", "skin": "#8fb06a", "weapon": "dagger", "grin": True, "bald": True, "bare_arms": True},
             "lost_explorer": {"headgear": "pith", "body": "#a68a5c", "weapon": "torch", "beard": True, "skin": "#e2b38c"},
-            "wolf_rider": {"headgear": "hood", "hood_color": "#6e7885", "hood_ears": True, "body": "#5f6b78", "skin": "#d9a882", "beard": True, "beard_color": "#8f99a3", "weapon": "spear", "cape": True, "tail": True, "angry": True},
+            "wolf_rider": {"headgear": "hood", "hood_color": "#6e7885", "hood_ears": True, "body": "#5f6b78", "skin": "#d9a882", "weapon": "spear", "cape": True, "tail": True, "angry": True, "glow_eyes": True, "eye_color": "#ffd35a"},
             "headless": {"headless": True, "body": "#3d4452", "weapon": "axe", "cape": True, "cape_color": "#6b2f33", "angry": True},
             "twinaxe": {"headgear": "horned", "weapon": "twin_axes", "cape": True, "body": "#7a3d36", "skin": "#d9a17a", "bare_arms": True, "angry": True},
             "cat_knight": {"headgear": "cat_helm", "cat_whiskers": True, "tail": True, "weapon": "sword", "offhand": "shield", "body": "#a8784a", "skin": "#e2b38c", "shield_color": "#7a5a3a", "shield_style": "kite"},

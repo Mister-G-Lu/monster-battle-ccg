@@ -2,8 +2,8 @@ extends RefCounted
 
 ## Runtime loader for the generated SVG card illustrations in art/cards/.
 ## SVGs are rasterized on first use (not through the editor importer), so a
-## fresh checkout shows the art without an import step. Missing, unsafe, or
-## broken keys return null and callers keep the procedural card illustration.
+## fresh checkout shows the art without an import step. Missing, unsafe, broken,
+## or placeholder-sized keys return null and callers keep the procedural art.
 
 const ART_ROOT := "res://art/cards"
 const ART_EXT := ".svg"
@@ -53,7 +53,9 @@ static func texture_for(art_key: String) -> Texture2D:
 		_missing[key] = true
 		return null
 	var image := Image.new()
-	if image.load_svg_from_string(svg, 1.0) != OK:
+	# Closed but malformed SVGs can rasterize to a tiny placeholder instead of
+	# failing, so require a real illustration size before accepting the texture.
+	if image.load_svg_from_string(svg, 1.0) != OK or image.get_width() < 32 or image.get_height() < 32:
 		_missing[key] = true
 		return null
 	var texture := ImageTexture.create_from_image(image)

@@ -27,6 +27,12 @@ def _headgear(g, pal, o, body, accent):
             for side in (-1, 1):
                 g.poly([(side * 24, -76), (side * 44, -104), (side * 10, -86)], hood_col, INK, 2.8)
                 g.poly([(side * 25, -80), (side * 38, -96), (side * 16, -86)], accent, op=0.65)
+            g.ell(0, -26, 20, 13, hood_col, INK, 2.6)
+            g.ell(0, -18, 12, 7, lighten(hood_col, 0.3), op=0.7)
+            g.poly([(-7, -30), (7, -30), (0, -21)], "#241c22", INK, 1.8)
+            g.line(0, -22, 0, -14, INK, 2.0)
+            for side in (-1, 1):
+                g.poly([(side * 8, -17), (side * 11, -6), (side * 14, -17)], CREAM, INK, 1.6)
         if hg == "beak_hood":
             g.poly([(-4, -46), (30, -36), (-4, -28)], GOLD, INK, 2.4)
             g.poly([(-4, -28), (22, -25), (-4, -18)], "#d89a37", INK, 2.0)
