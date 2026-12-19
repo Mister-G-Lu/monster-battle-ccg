@@ -14,6 +14,8 @@ extends SceneTree
 ## `--deck-mode p2w` runs the Mr. Pay to Win two-faction legendary decks against
 ## the mono field (`--p2w-deck all|all_legendary|legendary_core|war_fortune`,
 ## `--opponents random|fixed`, `--baseline 0` to skip the mono baseline).
+## `--deck-mode crafted` pits the hand-built CRAFTED_DECK against fresh random
+## mono-faction decks, with the crafted deck on both sides to cancel side bias.
 ##
 ## Mono decks use faction-specific gear only (neutral all-kind gear is excluded).
 ## Each ordered faction pair plays `seeds` games with the first faction on the
@@ -121,6 +123,25 @@ const P2W_DECKS := {
 	},
 }
 
+## Hand-built deck: two copies each of five chosen Balance magic monsters and
+## the chosen magic gear. The 2-copy limit and chosen cards are the deckbuilding
+## edge over a random deck; every card is an ordinary player-pool card at its
+## normal cost.
+const CRAFTED_DECK := {
+	"label": "Hand-built Balance magic core",
+	"faction": "balance",
+	"monsters": [
+		"130061", "130061", "130191", "130191", "130111", "130111",
+		"130011", "130011", "130021", "130021",
+	],
+	"items": [
+		"33025", "33025", "33012",
+		"23026", "23026",
+		"40003", "40012",
+	],
+	"notes": "Hand-picked Balance magic core: two copies each of the best magic body (Frosty), magic + antimagic (Fishmon), reflect body (Murble), and cost-3 magic bodies (Sharp Flake, Ghostshield). Staff Of Flight x2 and Ebony Staff add magic and defenses to those bodies (one item per monster); Armor Of Darkness is the durable armor pick; Dragon'S Tear ramps crystals. Every card is a normal player-pool card at its normal cost.",
+}
+
 var cards: Dictionary = {}
 var pools: Dictionary = {}
 var args: Dictionary = {}
@@ -144,6 +165,16 @@ func _initialize() -> void:
 	var base_seed := int(args.get("base-seed", "20261218"))
 	var deck_mode := str(args.get("deck-mode", "fixed"))
 	var mirror := str(args.get("mirror", "1")) != "0"
+	if deck_mode == "crafted":
+		_validate_custom_decks()
+		if not errors.is_empty():
+			_report_errors()
+			quit(1)
+			return
+		var crafted_report := _run_crafted(seeds, base_seed)
+		_print_crafted_report(crafted_report, seeds, base_seed)
+		quit(0 if errors.is_empty() else 1)
+		return
 	if deck_mode == "p2w":
 		var p2w_key := str(args.get("p2w-deck", "all"))
 		var opponents := str(args.get("opponents", "random"))
@@ -156,7 +187,7 @@ func _initialize() -> void:
 			quit(2)
 			return
 		_validate_fixed_decks()
-		_validate_p2w_decks()
+		_validate_custom_decks()
 		if not errors.is_empty():
 			_report_errors()
 			quit(1)
@@ -169,7 +200,7 @@ func _initialize() -> void:
 		quit(0 if errors.is_empty() else 1)
 		return
 	if deck_mode != "fixed" and deck_mode != "random":
-		printerr("Unknown --deck-mode '%s' (use fixed, random, or p2w)" % deck_mode)
+		printerr("Unknown --deck-mode '%s' (use fixed, random, p2w, or crafted)" % deck_mode)
 		quit(2)
 		return
 	_validate_fixed_decks()
@@ -235,6 +266,19 @@ func _build_pools() -> void:
 func _validate_fixed_decks() -> void:
 	for faction in FACTIONS:
 		_validate_deck(FIXED_DECKS[faction], faction, [faction], false)
+
+
+func _validate_crafted_deck() -> void:
+	var faction := str(CRAFTED_DECK.get("faction", ""))
+	if not FACTIONS.has(faction):
+		errors.append("crafted deck has unknown faction %s" % faction)
+		return
+	_validate_deck(CRAFTED_DECK, "crafted", [faction], false)
+
+
+func _validate_custom_decks() -> void:
+	_validate_crafted_deck()
+	_validate_p2w_decks()
 
 
 func _validate_p2w_decks() -> void:
@@ -392,11 +436,32 @@ func _run(seeds: int, base_seed: int, deck_mode: String, mirror: bool) -> Dictio
 	}
 
 
-func _fresh_p2w_stats() -> Dictionary:
+func _fresh_custom_stats() -> Dictionary:
 	return {
 		"games": 0, "wins": 0, "rounds": 0, "timeouts": 0, "timeout_wins": 0,
 		"own_games": 0, "own_wins": 0, "enemy_games": 0, "enemy_wins": 0,
 	}
+
+
+func _record_custom_game(
+	stats: Dictionary, custom_won: bool, side: int, rounds: int, timed_out: bool
+) -> void:
+	stats.games += 1
+	stats.rounds += rounds
+	if timed_out:
+		stats.timeouts += 1
+		if custom_won:
+			stats.timeout_wins += 1
+	if side == 0:
+		stats.own_games += 1
+		if custom_won:
+			stats.own_wins += 1
+	else:
+		stats.enemy_games += 1
+		if custom_won:
+			stats.enemy_wins += 1
+	if custom_won:
+		stats.wins += 1
 
 
 func _run_p2w(seeds: int, base_seed: int, p2w_key: String, opponents: String) -> Dictionary:
@@ -407,10 +472,10 @@ func _run_p2w(seeds: int, base_seed: int, p2w_key: String, opponents: String) ->
 		var deck: Dictionary = P2W_DECKS[key].duplicate(true)
 		var deck_index := P2W_DECKS.keys().find(key)
 		var rows: Array = []
-		var total := _fresh_p2w_stats()
+		var total := _fresh_custom_stats()
 		for f_index in range(FACTIONS.size()):
 			var faction: String = FACTIONS[f_index]
-			var row := _fresh_p2w_stats()
+			var row := _fresh_custom_stats()
 			row["faction"] = faction
 			for side in range(2):
 				for s in range(seeds):
@@ -430,34 +495,56 @@ func _run_p2w(seeds: int, base_seed: int, p2w_key: String, opponents: String) ->
 						continue
 					var rounds := int(result.rounds)
 					var timed_out := bool(result.timeout)
-					row.games += 1
-					row.rounds += rounds
-					total.games += 1
-					total.rounds += rounds
-					if timed_out:
-						row.timeouts += 1
-						total.timeouts += 1
-						if p2w_won:
-							row.timeout_wins += 1
-							total.timeout_wins += 1
-					if side == 0:
-						row.own_games += 1
-						total.own_games += 1
-						if p2w_won:
-							row.own_wins += 1
-							total.own_wins += 1
-					else:
-						row.enemy_games += 1
-						total.enemy_games += 1
-						if p2w_won:
-							row.enemy_wins += 1
-							total.enemy_wins += 1
-					if p2w_won:
-						row.wins += 1
-						total.wins += 1
-			rows.append(row)
+					for stats in [row, total]:
+						_record_custom_game(stats, p2w_won, side, rounds, timed_out)
+				rows.append(row)
 		reports.append({"key": key, "deck": deck, "rows": rows, "total": total})
 	return {"reports": reports, "opponents": opponents}
+
+
+func _run_crafted(seeds: int, base_seed: int) -> Dictionary:
+	var deck: Dictionary = CRAFTED_DECK.duplicate(true)
+	var deck_faction := str(CRAFTED_DECK.faction)
+	var rows: Array = []
+	var total := _fresh_custom_stats()
+	var game_index := 0
+	for f_index in range(FACTIONS.size()):
+		var faction: String = FACTIONS[f_index]
+		var row := _fresh_custom_stats()
+		row["faction"] = faction
+		for side in range(2):
+			for s in range(seeds):
+				var game_seed := base_seed + 90000 + f_index * 1009 + side * 503 + s * 37
+				var random_deck: Dictionary = _random_deck(faction, game_seed, game_index)
+				game_index += 1
+				var result: Dictionary
+				var crafted_won := false
+				if side == 0:
+					result = _play_game(deck_faction, deck, faction, random_deck, game_seed)
+					crafted_won = bool(result.ok) and str(result.winner) == "player"
+				else:
+					result = _play_game(faction, random_deck, deck_faction, deck, game_seed)
+					crafted_won = bool(result.ok) and str(result.winner) == "enemy"
+				if not bool(result.ok):
+					errors.append("Crafted vs %s seed %d: %s" % [faction, game_seed, str(result.error)])
+					continue
+				var rounds := int(result.rounds)
+				var timed_out := bool(result.timeout)
+				for stats in [row, total]:
+					_record_custom_game(stats, crafted_won, side, rounds, timed_out)
+		rows.append(row)
+	var same_row: Dictionary = {}
+	for row in rows:
+		if str(row.faction) == deck_faction:
+			same_row = row
+			break
+	var same_games := int(same_row.get("games", 0))
+	var same_wins := int(same_row.get("wins", 0))
+	if same_games <= 0 or same_wins * 2 <= same_games:
+		errors.append("crafted deck did not beat same-faction random decks (%dW-%dL)" % [
+			same_wins, same_games - same_wins,
+		])
+	return {"deck": deck, "deck_faction": deck_faction, "rows": rows, "total": total, "same": same_row}
 
 
 func _pair_summary(a: String, b: String, ab: Dictionary, ba: Dictionary) -> Dictionary:
@@ -659,6 +746,54 @@ func _deck_names(ids: Array) -> String:
 		var label := "%s (%s)" % [str(cards[id].name), id]
 		parts.append(("%dx %s" % [count, label]) if count > 1 else label)
 	return ", ".join(PackedStringArray(parts))
+
+
+func _print_crafted_report(report: Dictionary, seeds: int, base_seed: int) -> void:
+	var deck: Dictionary = report.deck
+	var total: Dictionary = report.total
+	var same: Dictionary = report.same
+	print("=== Crafted deck vs random decks ===")
+	print("Crafted deck: %s" % str(deck.label))
+	print("  faction: %s" % str(report.deck_faction))
+	print("  notes: %s" % str(deck.notes))
+	print("  monsters: %s" % _deck_names(deck.monsters))
+	print("  items:    %s" % _deck_names(deck.items))
+	print("Opponents: fresh random mono-faction decks (10 random monsters, 3 random equips, 2 random armors, 2 neutral consumes), both side assignments.")
+	print("seeds per side pairing: %d; base seed: %d" % [seeds, base_seed])
+	print("")
+	print("Same-faction random (%s): %dW-%dL %s (avg rounds %.1f, timeouts %d)" % [
+		str(report.deck_faction), same.wins, int(same.games) - int(same.wins),
+		_pct(same.wins, same.games), float(same.rounds) / maxf(1.0, float(same.games)),
+		same.timeouts,
+	])
+	var same_clean_wins := int(same.wins) - int(same.timeout_wins)
+	var same_clean_games := int(same.games) - int(same.timeouts)
+	print("  non-timeout: %dW-%dL %s" % [
+		same_clean_wins, same_clean_games - same_clean_wins,
+		_pct(same_clean_wins, same_clean_games),
+	])
+	print("Overall vs all random mono-factions: %dW-%dL %s (avg rounds %.1f, timeouts %d)" % [
+		total.wins, int(total.games) - int(total.wins), _pct(total.wins, total.games),
+		float(total.rounds) / maxf(1.0, float(total.games)), total.timeouts,
+	])
+	var clean_wins := int(total.wins) - int(total.timeout_wins)
+	var clean_games := int(total.games) - int(total.timeouts)
+	print("  non-timeout: %dW-%dL %s" % [clean_wins, clean_games - clean_wins, _pct(clean_wins, clean_games)])
+	print("  as player side: %s (%d/%d); as enemy side: %s (%d/%d)" % [
+		_pct(total.own_wins, total.own_games), total.own_wins, total.own_games,
+		_pct(total.enemy_wins, total.enemy_games), total.enemy_wins, total.enemy_games,
+	])
+	print("  vs each random mono-faction:")
+	for row in report.rows:
+		var tag := " (same faction)" if str(row.faction) == str(report.deck_faction) else ""
+		print("    %-8s %3dW-%3dL %6s%s (avg rounds %.1f, timeouts %d)" % [
+			row.faction, row.wins, int(row.games) - int(row.wins), _pct(row.wins, row.games),
+			tag, float(row.rounds) / maxf(1.0, float(row.games)), row.timeouts,
+		])
+	if not errors.is_empty():
+		_report_errors()
+	else:
+		print("Check: crafted deck beats same-faction random decks (winrate > 50%): PASS")
 
 
 func _print_p2w_report(report: Dictionary, seeds: int, base_seed: int, baseline: Dictionary) -> void:
