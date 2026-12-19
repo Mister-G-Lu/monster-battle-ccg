@@ -148,7 +148,7 @@ RARITY_FLOOR = {"rarity": 2, "epic": 2}
 # Player-pool chassis bands (see CARD_DESIGN.md). The three flags=0
 # tutorial/boss cards are enemy-pool, so no exceptions are needed.
 MONSTER_HP_BANDS = {
-    1: (4, 4), 2: (3, 4), 3: (5, 5), 4: (6, 6), 5: (7, 7), 6: (9, 9),
+    1: (4, 4), 2: (3, 4), 3: (5, 5), 4: (6, 6), 5: (7, 7), 6: (8, 10),
 }
 MONSTER_ATK_MAX = {1: 1, 2: 3, 3: 2, 4: 3, 5: 2, 6: 5}
 ARMOR_DUR_MAX = 6

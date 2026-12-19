@@ -1596,3 +1596,7 @@ ID,group_id,level,name,type,quality,kind,hp,flags,res_path,cost,score,deck_limit
 119001,11900,1,Triglodite Brute,monster,normal,war,1,0,triglodite,2,40,2,melee,3,,,,
 149018,14901,8,Gerbip king,monster,epic,nature,9,0,gerbip,5,640,2,melee,3,ranged,3,draft,3
 21901,21901,1,Vibranium Armor,armor,epic,war,99,0,chain_mail,1,140,2,,,,,,
+110201,11020,1,Ironbound Warlord,monster,epic,war,10,1,ironbound_warlord,6,320,2,melee,4,trample,1,breaker,1
+120201,12020,1,Midas Wyrm,monster,epic,fortune,8,1,midas_wyrm,6,320,2,ranged,5,drain_crystal,1,stealth,1
+130201,13020,1,Astral Archon,monster,epic,balance,9,1,astral_archon,6,320,2,magic,3,antimagic,1,mshield,2
+150201,15020,1,Abyss Sovereign,monster,epic,chaos,10,1,abyss_sovereign,6,320,2,magic,3,demoralize,2,disarm,1

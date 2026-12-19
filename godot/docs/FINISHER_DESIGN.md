@@ -78,12 +78,11 @@ Key findings:
 
 ### Castability check: same boss at cost 5, 6, and 7
 
-A test monster with the intended 9 HP boss body and faction powers was placed
+A probe test monster with a 9 HP boss body and faction powers was placed
 in the opening hand of each faction's cheap deck and tested at printed costs
-5, 6, and 7 against the same 25-seed opponent set (125 games per cost). This
-measures when the AI can actually deploy a finisher. The cost-5 and cost-7
-versions are probe variants only, not valid final cards for every statline
-under the cost audit.
+5, 6, and 7 against the same 25-seed opponent set (125 games per cost). This measures when the AI can actually deploy a 6-cost body. The 9 HP probe
+bodies and the cost-5/cost-7 variants are measurement tools only; the live
+finishers below use distinct stat spreads.
 
 | Faction test card | Median first deployment, c5 | c6 | c7 | Deployed at c6 | Deployed at c7 |
 |---|---:|---:|---:|---:|---:|
@@ -102,68 +101,72 @@ to compensate for arriving after most fights are decided.
 
 ## Recommendation
 
-**Add one cost-6 finisher to War, Fortune, Balance, and Chaos. Keep Sabershark
-as Nature's cost-6 finisher.** Keep Lazydragon and Blue Dragon at cost 5 as
-stepping stones: they use different magic/control effects and give Fortune and
-Chaos a cheaper bridge to their new bosses. Do not introduce cost 7 now.
+**One cost-6 finisher for each faction.** War, Fortune, Balance and Chaos got
+new player cards; Nature keeps Sabershark. Lazydragon and Blue Dragon stay at
+cost 5 as stepping stones: they use different magic/control effects and give
+Fortune and Chaos a cheaper bridge to their bosses. Do not introduce cost 7
+now.
 
 Why cost 6:
 
 - It is expensive enough to be a real "save for it" decision: normal early
   turns leave 0-1 spare crystals.
 - It arrives before the board fills and late game stalls out.
-- It matches the existing cost-6 chassis band (`hp 9`, attack `1..5`,
-  `MONSTER_HP_BANDS` / `MONSTER_ATK_MAX` in `tools/export_cards.py`) and the
-  Sabershark precedent. A cost-7 tier would need new band values and new
-  validation rules, and the economy data gives no reason to add them.
+- It uses the cost-6 chassis band (`hp 8..10`, attack `1..5`,
+  `MONSTER_HP_BANDS` / `MONSTER_ATK_MAX` in `tools/export_cards.py`). The band
+  was widened from hp 9 only so the five finishers can have unique bodies. A
+  cost-7 tier would need new band values and new validation rules, and the
+  economy data gives no reason to add them.
 - It gives the draft a high-excitement pick without making a cheap deck
   automatically strong. In the probe, replacing a cheap Nature monster with
   Sabershark moved the deck from 0.0% to 4.0-6.4% against random decks (125
   games per variant), but did not make the weak deck dominant.
 
-## Proposed finishers
+## Implemented finishers
 
-All five use 9 HP (the cost-6 band), a 4-5 attack, and exactly two non-attack
-effects (the rarity floor). Each keyword already exists in that faction's
+All five are live level-1 player cards in `csv_data/all_card_config.csv` and
+`data/cards_player.json`. Each has its own stat spread and two non-attack
+effects (the rarity floor). Every keyword already exists in that faction's
 monster kit.
 
-| Faction | Working name | Body | Effects | Build CV | Effective | Over c6 | Fit |
-|---|---|---|---|---:|---:|---:|---|
-| War | Ironbound Warlord | 9/5 melee | Trample 1, Breaker | 8.5 | 7.0 | +1.0 | Melee 5 clears the front; Trample 1 hits the back row; Breaker punishes armor. |
-| Fortune | Midas Wyrm | 9/5 ranged | Drain Crystal, Stealth | 8.5 | 7.0 | +1.0 | Back-row ranged 5; Stealth protects from ranged; each kill pays +1 crystal. |
-| Balance | Astral Archon | 9/5 magic | Antimagic 1, Mshield 1 | 8.0 | 6.5 | +0.5 | Magic 5 ignores shields and armor; Antimagic and Mshield shut down the answer. |
-| Nature | Sabershark (existing `140131`) | 9/5 melee | Thorns 2, Regenerate | 9.0 | 7.5 | +1.5 | Already in the pool. Do not add more effects: it is at the +1.5 audit limit. |
-| Chaos | Abyss Sovereign | 9/4 magic | Demoralize 2, Disarm | 8.5 | 7.0 | +1.0 | Magic 4 plus -2 enemy attack; Disarm strips armor/equipment on the hit. |
+| Faction | Finisher | ID | Body | Effects | Build CV | Effective | Over c6 | Style |
+|---|---|---|---|---|---:|---:|---:|---|
+| War | Ironbound Warlord | `110201` | 10/4 melee | Trample 1, Breaker | 8.5 | 7.0 | +1.0 | Sturdy line-breaker: the highest HP, trades one attack for Trample and armor-breaking. |
+| Fortune | Midas Wyrm | `120201` | 8/5 ranged | Drain Crystal, Stealth | 8.0 | 6.5 | +0.5 | Fast glass striker: highest attack in the set, protected by Stealth, and each kill pays +1 crystal. |
+| Balance | Astral Archon | `130201` | 9/3 magic | Antimagic 1, Mshield 2 | 7.5 | 6.0 | +0.0 | Patient control: lowest attack, but layered anti-magic defenses make it hard to remove. |
+| Nature | Sabershark (existing) | `140131` | 9/5 melee | Thorns 2, Regenerate | 9.0 | 7.5 | +1.5 | The existing bruiser and the ceiling example. Do not add more effects. |
+| Chaos | Abyss Sovereign | `150201` | 10/3 magic | Demoralize 2, Disarm | 8.5 | 7.0 | +1.0 | Tough disruptor: low magic attack, high HP, and it weakens and strips the enemy line. |
+
+The five HP/attack pairs are 10/4, 8/5, 9/3, 9/5 and 10/3: none repeats. HP
+uses 8, 9 and 10; attack uses 3, 4 and 5. Each body shows the faction's plan
+before a single keyword is read.
 
 **Pricing decision (legacy tolerance).** The committed pool uses the 1.5 CV
 legacy monster discount and allows up to +1.5 CV over printed cost. On the raw
 `card_price(build_cv)` scale these cards would be 8-9 crystals and would not
-fit a 6-cost tier. This proposal follows the existing pool convention instead:
-War/Fortune/Chaos sit at +1.0 over printed, Balance at +0.5, and Nature's
-existing Sabershark is already at the +1.5 ceiling. None goes past the limit.
+fit a 6-cost tier. These cards follow the existing pool convention instead:
+War/Chaos sit at +1.0 over printed, Fortune at +0.5, Balance at +0.0, and
+Nature's existing Sabershark is at the +1.5 ceiling. None goes past the limit.
 If new cards later move to raw build pricing, that is a whole-pool pricing
 change; do not mix the two scales on one card.
 
-The four new statlines fit the existing player-pool rules checked by
-`tools/export_cards.py`:
+The statlines fit the player-pool rules checked by `tools/export_cards.py` and
+`tests/test_content.gd`:
 
-- hp 9 is the cost-6 band; attack 4-5 is inside `1..5`.
+- HP 8-10 and attack 3-5 are inside the cost-6 band (`hp 8..10`, attack
+  `1..5`).
 - Rarity floor: each has two non-attack effects.
-- Cost tolerance: +0.5 to +1.0 over printed, inside the +1.5 limit.
+- Cost tolerance: +0.0 to +1.0 over printed, inside the +1.5 limit.
 - Faction kits: every effect is already used by a monster of that faction.
-- No name clashes with the current player pool.
-
-They have **not** been added to `csv_data/all_card_config.csv` or
-`data/cards_player.json` in this pass; these are reviewed proposal statlines,
-not live cards. Adding them requires the normal CSV -> exporter -> audit ->
-simulator pass.
+- No clones, name clashes or enforced dominance pairs.
 
 ## Rules for a player finisher
 
-- **6 cost, 9 HP, 4-5 attack, two real effects.** Do not add a third effect at
-  this cost; Sabershark already uses the full +1.5 tolerance.
-- **Protect itself or change the board.** A plain 9/5 body loses tempo to two
-  cheaper plays. Use Regenerate, Mshield, Stealth, Demoralize, Disarm,
+- **6 cost, 8-10 HP, 1-5 attack, two real effects.** Give each new finisher a
+  stat spread that matches its style; do not clone a 9/5 template. Watch the
+  +1.5 cost tolerance when adding stronger effects.
+- **Protect itself or change the board.** A plain vanilla body loses tempo to
+  two cheaper plays. Use Regenerate, Mshield, Stealth, Demoralize, Disarm,
   Trample, or a similar immediate effect.
 - **Use the faction's own keywords.** War sweeps with Trample; Fortune drains
   crystals; Balance suppresses magic; Nature regenerates and reflects melee;

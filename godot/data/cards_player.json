@@ -14152,6 +14152,158 @@
    ],
    "description": "Unsummon",
    "pool": "player"
+  },
+  {
+   "id": "110201",
+   "name": "Ironbound Warlord",
+   "type": "monster",
+   "quality": "epic",
+   "kind": 2,
+   "kind_list": [
+    "war"
+   ],
+   "level": 1,
+   "cost": 6,
+   "hp": 10,
+   "score": 320,
+   "art_key": "ironbound_warlord",
+   "tint": "#e06c60",
+   "power_list": [
+    {
+     "name": "melee",
+     "value": 4,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "trample",
+     "value": 1,
+     "target_type": "enemy",
+     "type": "passive"
+    },
+    {
+     "name": "breaker",
+     "value": 1,
+     "target_type": "",
+     "type": "passive"
+    }
+   ],
+   "description": "Melee 4 · Trample 1 · Breaker",
+   "pool": "player"
+  },
+  {
+   "id": "120201",
+   "name": "Midas Wyrm",
+   "type": "monster",
+   "quality": "epic",
+   "kind": 4,
+   "kind_list": [
+    "fortune"
+   ],
+   "level": 1,
+   "cost": 6,
+   "hp": 8,
+   "score": 320,
+   "art_key": "midas_wyrm",
+   "tint": "#5aa7e8",
+   "power_list": [
+    {
+     "name": "ranged",
+     "value": 5,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "drain_crystal",
+     "value": 1,
+     "target_type": "enemy",
+     "type": "passive"
+    },
+    {
+     "name": "stealth",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    }
+   ],
+   "description": "Ranged 5 · Drain Crystal · Stealth",
+   "pool": "player"
+  },
+  {
+   "id": "130201",
+   "name": "Astral Archon",
+   "type": "monster",
+   "quality": "epic",
+   "kind": 8,
+   "kind_list": [
+    "balance"
+   ],
+   "level": 1,
+   "cost": 6,
+   "hp": 9,
+   "score": 320,
+   "art_key": "astral_archon",
+   "tint": "#b48ae0",
+   "power_list": [
+    {
+     "name": "magic",
+     "value": 3,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "antimagic",
+     "value": 1,
+     "target_type": "enemy",
+     "type": "passive"
+    },
+    {
+     "name": "mshield",
+     "value": 2,
+     "target_type": "",
+     "type": "passive"
+    }
+   ],
+   "description": "Magic 3 · Antimagic 1 · Mshield 2",
+   "pool": "player"
+  },
+  {
+   "id": "150201",
+   "name": "Abyss Sovereign",
+   "type": "monster",
+   "quality": "epic",
+   "kind": 32,
+   "kind_list": [
+    "chaos"
+   ],
+   "level": 1,
+   "cost": 6,
+   "hp": 10,
+   "score": 320,
+   "art_key": "abyss_sovereign",
+   "tint": "#e0a458",
+   "power_list": [
+    {
+     "name": "magic",
+     "value": 3,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "demoralize",
+     "value": 2,
+     "target_type": "enemy",
+     "type": "passive"
+    },
+    {
+     "name": "disarm",
+     "value": 1,
+     "target_type": "enemy",
+     "type": "passive"
+    }
+   ],
+   "description": "Magic 3 · Demoralize 2 · Disarm",
+   "pool": "player"
   }
  ]
 }

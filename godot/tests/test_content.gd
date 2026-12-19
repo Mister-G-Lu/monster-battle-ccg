@@ -335,7 +335,7 @@ func test_player_pool_design_rules() -> void:
 		"keywords the engine would ignore: %s" % str(avoid_violations)
 	)
 
-	var hp_bands := {1: [4, 4], 2: [3, 4], 3: [5, 5], 4: [6, 6], 5: [7, 7], 6: [9, 9]}
+	var hp_bands := {1: [4, 4], 2: [3, 4], 3: [5, 5], 4: [6, 6], 5: [7, 7], 6: [8, 10]}
 	var atk_max := {1: 1, 2: 3, 3: 2, 4: 3, 5: 2, 6: 5}
 	var band_violations: Array = []
 	for id in ids:
@@ -376,6 +376,52 @@ func test_player_pool_design_rules() -> void:
 		band_violations.is_empty(),
 		"chassis/effect bands violated: %s" % str(band_violations)
 	)
+
+
+## Each faction has one cost-6 finisher. Their stat spreads differ so each
+## card reads as its own style instead of five copies of a 9/5 body.
+func test_each_faction_has_unique_cost_six_finisher() -> void:
+	var expected := {
+		"war": {"id": "110201", "name": "Ironbound Warlord", "stats": [10, 4], "attack": "melee"},
+		"fortune": {"id": "120201", "name": "Midas Wyrm", "stats": [8, 5], "attack": "ranged"},
+		"balance": {"id": "130201", "name": "Astral Archon", "stats": [9, 3], "attack": "magic"},
+		"nature": {"id": "140131", "name": "Sabershark", "stats": [9, 5], "attack": "melee"},
+		"chaos": {"id": "150201", "name": "Abyss Sovereign", "stats": [10, 3], "attack": "magic"},
+	}
+	var spreads := {}
+	var hp_values := {}
+	var attack_values := {}
+	for faction in expected:
+		var spec: Dictionary = expected[faction]
+		var id := str(spec["id"])
+		assert_true(cards.has(id), "%s finisher %s missing" % [faction, id])
+		var card: Dictionary = cards[id]
+		assert_eq(str(card["pool"]), "player")
+		assert_eq(str(card["type"]), "monster")
+		assert_eq(int(card["cost"]), 6)
+		assert_true(faction in card["kind_list"])
+		assert_eq(str(card["name"]), str(spec["name"]))
+		var unit := _stats(card)
+		assert_eq(int(unit[0]), int(spec["stats"][0]), "%s HP" % id)
+		assert_eq(int(unit[1]), int(spec["stats"][1]), "%s attack" % id)
+		var attack_names: Array = []
+		var effects := 0
+		for power in card["power_list"]:
+			var pname := str(power["name"])
+			if pname in ["melee", "ranged", "magic"]:
+				attack_names.append(pname)
+			else:
+				effects += 1
+		assert_eq(attack_names, [str(spec["attack"])], "%s attack style" % id)
+		assert_gte(effects, 2, "%s needs two real effects" % id)
+		var key := "%d/%d" % [int(unit[0]), int(unit[1])]
+		assert_false(spreads.has(key), "duplicate finisher spread %s" % key)
+		spreads[key] = faction
+		hp_values[int(unit[0])] = true
+		attack_values[int(unit[1])] = true
+	assert_eq(spreads.size(), 5, "each finisher needs its own stat spread")
+	assert_gte(hp_values.size(), 3, "finishers should vary HP, not all use 9")
+	assert_gte(attack_values.size(), 3, "finishers should vary attack, not all use 5")
 
 
 ## Every script in the project must parse and load: the headless CI run does
