@@ -29,7 +29,7 @@ sources are worth using later, and how card illustrations are produced now.
 | Commission or buy exclusive card art | High | Clear, negotiated | Best | Too slow and costly for the prototype. Revisit for a commercial launch or hero cards. |
 | Bulk import a free fantasy card pack | Free | Mixed per pack | Medium | Risky for 177 named subjects; most packs do not match our card names, and one pack rarely covers creatures, weapons, armour, and spells. |
 | Pull individual CC0 icons from several sources | Free | Good if logged per file | Low to medium | Useful for UI chrome, status icons, or background textures. Mixed silhouettes and outline weights need a style filter and manual cleanup. |
-| Original in-repo SVG generator (current) | Free | Project-owned, no attribution | Consistent | Chosen for card illustrations. It covers every `art_key` now, is deterministic, and can be refined without chasing licences. |
+| Original in-repo SVG generator (current) | Free | Generated in-repo, no third-party inputs | Consistent | Chosen for card illustrations. It covers every `art_key` now, is deterministic, and can be refined without chasing licences. |
 | Hybrid: generated card art + curated CC0 extras | Low | Good with a manifest | Good | Chosen long-term model. Generated art owns the card faces; CC0 packs can supply optional UI frames, cursors, ambience, or textures later. |
 
 ## Free source shortlist
@@ -73,11 +73,12 @@ player-pool keys plus 3 enemy tokens).
   mammal, reptile, insect, fish, plant, humanoid, golem, ooze, spirit, weapon,
   armour, potion, and so on). A deterministic seed from the key varies pose,
   proportions, particles, and decoration so no two keys are identical.
-- Composition is 320x320 with the subject inside the central safe area. The UI
-  crops with "keep aspect covered": the hand card shows a wide centre slice
-  and the unit panel shows a square portrait.
+- Composition is 320x320 with subjects scaled into the central safe band
+  (roughly y 64-256) so tall hats, halos, antlers, and wings survive the wide
+  hand-card crop; the unit panel shows the full square portrait. Both views
+  crop with "keep aspect covered".
 - No third-party files, no attribution needed, no network access. The art is
-  part of this repository's own work.
+  generated in-repo from original vector shapes, with no third-party inputs.
 
 `scripts/ui/card_art_library.gd` loads SVGs at runtime with
 `FileAccess.get_file_as_string` and `Image.load_svg_from_string`, then caches

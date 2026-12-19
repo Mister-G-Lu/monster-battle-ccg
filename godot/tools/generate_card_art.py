@@ -33,12 +33,14 @@ def render_card(record):
     subject = Canvas()
     if record["type"] == "monster":
         draw_monster(subject, pal, rng, record["key"])
-        scale = 0.88 if record["token"] else 0.97
+        # Keep tall hats, halos, antlers, and wings inside the wide hand-card
+        # crop (roughly y 64..256 of this 320 square).
+        scale = 0.74 if record["token"] else 0.80
         if record["key"] in ("beast_whelp", "tok_whelp", "naughty_imp", "notarat"):
             scale *= 0.9
-        rot = rng.uniform(-2.2, 2.2)
+        rot = rng.uniform(-1.8, 1.8)
         art.raw(
-            f'<g transform="translate(160 156) scale({scale:.3f}) rotate({rot:.1f})">'
+            f'<g transform="translate(160 162) scale({scale:.3f}) rotate({rot:.1f})">'
             f"{subject.render()}</g>"
         )
     else:
