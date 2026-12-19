@@ -19,9 +19,9 @@ re-run this script to regenerate.
 Usage:
     python3 scripts/setup_test_env.py [path/to/English_offline.apk]
 
-The default source APK is ./English_offline.apk (the output of
-build_and_verify.py).  The tests then run under LuaJIT 2.1 from the repo
-root:
+The default source APK is English_offline.apk in this legacy archive folder
+(the output of rebuild_offline_apk.py / build_and_verify.py). The tests then
+run under LuaJIT 2.1 from the legacy archive root:
 
     luajit tests/sim_test.lua
     luajit tests/integration_test.lua
@@ -115,8 +115,8 @@ def main() -> None:
     if not apk_path.exists():
         sys.exit(
             "APK not found: %s\n"
-            "Run scripts/build_and_verify.py first (its output lands at "
-            "English_offline.apk in the repo root), or pass an APK path: "
+            "Run scripts/rebuild_offline_apk.py first (its output lands at "
+            "English_offline.apk in archive/legacy_lua/), or pass an APK path: "
             "python3 scripts/setup_test_env.py /path/to/apk" % apk_path
         )
     if DECRYPTED.exists():

@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from xxtea_decrypt import encrypt_file, decrypt_file
 from apk_common import changed_paths, copy_zip_entries, rebuild_project_src_mu
 
-WORK = os.path.dirname(os.path.abspath(__file__))
+WORK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # archive/legacy_lua
 ORIG_APK = r"C:\Users\gugig\Downloads\English.apk"
 MU_SRC = os.path.join(WORK, "apk_contents", "assets", "src.mu")
 DECRYPTED = os.path.join(WORK, "decrypted", "src")
@@ -359,7 +359,7 @@ if __name__ == "__main__":
     signed = sign_apk(aligned)
 
     # Copy final
-    final = os.path.join(WORK, "..", "English_offline.apk")
+    final = os.path.join(WORK, "English_offline.apk")
     shutil.copy2(signed, final)
     print(f"\n  FINAL: {final} ({os.path.getsize(final)} bytes)")
 

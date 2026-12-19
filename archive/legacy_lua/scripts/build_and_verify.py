@@ -26,17 +26,17 @@ import zipfile
 # ---------------------------------------------------------------------------
 # Paths
 # ---------------------------------------------------------------------------
-WORK = os.path.dirname(os.path.abspath(__file__))
-ORIG_APK = os.path.join(WORK, "..", "English.apk")
+WORK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # archive/legacy_lua
+ORIG_APK = os.path.join(WORK, "English.apk")
 MU_SRC = os.path.join(WORK, "apk_contents", "assets", "src.mu")
 DECRYPTED = os.path.join(WORK, "decrypted", "src")
 DECODED_APK = os.path.join(WORK, "build", "decoded_apk")
 APKTOOL = os.path.join(WORK, "build", "apktool.jar")
 JDK = "C:/Program Files/Java/jdk-17/bin"
 KS = os.path.join(WORK, "build", "offline.keystore")
-FINAL_APK = os.path.join(WORK, "..", "English_offline.apk")
+FINAL_APK = os.path.join(WORK, "English_offline.apk")
 
-sys.path.insert(0, WORK)
+sys.path.insert(0, os.path.join(WORK, "scripts"))
 from xxtea_decrypt import encrypt_file, decrypt_file
 from apk_common import changed_paths, rebuild_project_src_mu, write_zip_entry
 
@@ -418,7 +418,7 @@ def step_install_checks(signed):
 def step_sim_test():
     print("\n[6/6] Running game logic sim test...")
     lua = os.path.join(WORK, "lua51", "lua5.1.exe")
-    sim = os.path.join(WORK, "sim_test.lua")
+    sim = os.path.join(WORK, "tests", "sim_test.lua")
 
     # Clean save dirs
     for d in ["sim_save", "sim_save_int"]:

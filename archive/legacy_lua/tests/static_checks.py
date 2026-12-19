@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
-"""Fast repository checks that do not require LuaJIT or Android tooling."""
+"""Fast legacy-archive checks that do not require LuaJIT or Android tooling."""
 from __future__ import annotations
 
 import json
-import os
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+LEGACY_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = LEGACY_ROOT.parents[1]
+ROOT = LEGACY_ROOT
+sys.path.insert(0, str(LEGACY_ROOT / "scripts"))
 
-ROOT = Path(__file__).resolve().parents[1]
 CHINESE_RE = re.compile(r"[\u4e00-\u9fff]")
 ALLOWED_CHINESE_FILES = {
     Path("csv_data/client_lang_zh-CN.csv"),
     Path("csv_data/client_lang_zh-TW.csv"),
+    # Stock APK Lua files kept as-is by the legacy offline build.
+    Path("src/modules/chest/open_chest_panel.lua"),
+    Path("src/modules/world/world_panel.lua"),
 }
 SKIP_SUFFIXES = {".apk", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".wav", ".mp3"}
 
@@ -32,11 +35,10 @@ def check_no_chinese_artifacts() -> list[str]:
         skip_parts = {
             "decrypted", "csv_plain", "sim_save", "sim_save_int", "sim_save_web",
             "node_modules", "dist",
-            # web/public/ is the staging dir prepare_web.py fills from
+            # public/ is the staging dir prepare_web.py fills from
             # decrypted/ + csv_plain/ (gitignored, like decrypted/ itself)
             "public",
-            # archive/ holds byte-identical copies of stock game Lua, Chinese
-            # comments included, so restoring them is an exact copy
+            # archived byte-identical stock game Lua has Chinese comments
             "archive",
         }
         if any(p in skip_parts for p in rel.parts):
@@ -79,21 +81,21 @@ def check_campaign_generators() -> list[str]:
 def check_landing_serves_web_game() -> list[str]:
     """GitHub Pages serves repo-root index.html — it must point at the web game."""
     errors: list[str] = []
-    text = (ROOT / "index.html").read_text(encoding="utf-8")
+    text = (REPO_ROOT / "index.html").read_text(encoding="utf-8")
     if "there is no web/browser version" in text or "Android-only" in text:
         errors.append("root index.html still claims there is no browser version")
     if "Play in browser" not in text:
         errors.append("root index.html must offer Play in browser")
-    if "English_offline.apk" not in text:
-        errors.append("root index.html must still offer the APK download")
+    if "English_offline.apk" in text or "Download APK" in text:
+        errors.append("root index.html must not link the legacy APK; it is archived under archive/legacy_lua/")
     return errors
 
 
 def check_web_recruit_ui() -> list[str]:
     """The browser chooser must actually draft — never auto-skip a first clear."""
     errors: list[str] = []
-    ui = (ROOT / "web/src/ui.js").read_text(encoding="utf-8")
-    bridge = (ROOT / "web/lua/web_bridge.lua").read_text(encoding="utf-8")
+    ui = (REPO_ROOT / "web/src/ui.js").read_text(encoding="utf-8")
+    bridge = (LEGACY_ROOT / "web/lua/web_bridge.lua").read_text(encoding="utf-8")
     if "draft UI is a next step" in ui:
         errors.append("ui.js still auto-skips the recruit draft")
     if "renderRecruit" not in ui:
@@ -113,20 +115,19 @@ def check_web_recruit_ui() -> list[str]:
 
 def check_archived_sources() -> list[str]:
     """Archived game modules must stay archived: recoverable, but unshipped
-    and unreferenced (see scripts/archived_sources.py)."""
-    sys.path.insert(0, str(ROOT / "scripts"))
+    and unreferenced (see legacy archive scripts/archived_sources.py)."""
     from archived_sources import ARCHIVED_SOURCES  # noqa: E402
 
     errors: list[str] = []
-    archive_dir = ROOT / "archive"
-    lua_roots = [ROOT / "src", ROOT / "web" / "dist" / "game"]
+    archive_dir = REPO_ROOT / "archive"
+    lua_roots = [LEGACY_ROOT / "src", REPO_ROOT / "web" / "dist" / "game"]
 
     for rel in sorted(ARCHIVED_SOURCES):
         # 1. never shipped from src/
-        if (ROOT / "src" / rel).exists():
+        if (LEGACY_ROOT / "src" / rel).exists():
             errors.append(f"archived module must not live in src/: {rel}")
         # 2. never shipped in the browser build
-        if (ROOT / "web" / "dist" / "game" / rel).exists():
+        if (REPO_ROOT / "web" / "dist" / "game" / rel).exists():
             errors.append(f"archived module still ships in web/dist/game/: {rel}")
         # 3. recoverable from archive/
         if not list(archive_dir.rglob(Path(rel).name)):
@@ -140,11 +141,11 @@ def check_archived_sources() -> list[str]:
             for path in root.rglob("*.lua"):
                 if needle in path.read_text(encoding="utf-8", errors="ignore"):
                     errors.append(
-                        f"{path.relative_to(ROOT)} requires archived module {dotted}"
+                        f"{path.relative_to(REPO_ROOT)} requires archived module {dotted}"
                     )
 
     # 5. the shipped APK must not carry them either (namelist only — no decrypt)
-    apk = ROOT / "English_offline.apk"
+    apk = LEGACY_ROOT / "English_offline.apk"
     if apk.is_file():
         import io
         import zipfile
@@ -158,7 +159,7 @@ def check_archived_sources() -> list[str]:
                         errors.append(f"English_offline.apk still ships {rel}")
 
     # 6. the browser manifest must not list them either
-    manifest = ROOT / "web" / "dist" / "game-manifest.json"
+    manifest = REPO_ROOT / "web" / "dist" / "game-manifest.json"
     if manifest.is_file():
         listed = set(json.loads(manifest.read_text(encoding="utf-8")).get("lua", []))
         for rel in sorted(ARCHIVED_SOURCES):

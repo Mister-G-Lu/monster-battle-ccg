@@ -16,7 +16,7 @@ Root causes:
 """
 import os
 
-SRC = os.path.join(os.path.dirname(__file__), "decrypted", "src")
+SRC = os.path.join(os.path.dirname(__file__), "..", "decrypted", "src")
 BATTLE_LUA = os.path.join(SRC, "logic", "battle.lua")
 MATCH_LUA = os.path.join(SRC, "modules", "battle", "match_panel.lua")
 OFFLINE_BATTLE = os.path.join(SRC, "manager", "offline_battle.lua")

@@ -4,7 +4,8 @@
 set -euo pipefail
 
 PACKAGE="${1:-com.mu77.english}"
-OUT_DIR="build/android-diagnostics/$(date -u +%Y%m%dT%H%M%SZ)"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+OUT_DIR="$ROOT/build/android-diagnostics/$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$OUT_DIR"
 
 if ! command -v adb >/dev/null; then
