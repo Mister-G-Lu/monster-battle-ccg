@@ -6,6 +6,8 @@ const CampaignMenu = preload("res://scripts/ui/campaign_menu.gd")
 const FactionEmblem = preload("res://scripts/ui/faction_emblem.gd")
 const CardView = preload("res://scripts/ui/card_view.gd")
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
+const BattleEngine = preload("res://scripts/core/battle_engine.gd")
+const Fixture = preload("res://tests/support.gd")
 const TEST_SAVE := "user://campaign_faction_menu_test.json"
 
 var _saved_run: Dictionary = {}
@@ -159,6 +161,25 @@ func test_factions_have_identity_and_complete_starter_decks() -> void:
 		assert_eq(str(CampaignSession.factions[i].get("id", "")), expected_ids[i])
 
 
+func test_every_faction_starter_starts_a_valid_battle() -> void:
+	var loaded: Dictionary = Fixture.load_fixture()
+	assert_true(loaded.ok)
+	for info in CampaignSession.factions:
+		var fid := str(info.get("id", ""))
+		CampaignSession.run = {}
+		CampaignSession.new_run()
+		CampaignSession.choose_faction(fid)
+		var enc: Dictionary = CampaignSession.encounter(loaded.setup)
+		var errors: Array = BattleEngine.validate_content(loaded.cards, enc)
+		assert_true(errors.is_empty(), "%s starter must validate: %s" % [fid, str(errors)])
+		var engine = BattleEngine.new(loaded.cards, enc, 1234)
+		engine.start()
+		assert_false(engine.is_over, "%s starter should start a live battle" % fid)
+		assert_eq(engine.own.get_monster_total(), 10, "%s starter should hold all 10 creatures" % fid)
+		assert_eq(engine.own.get_item_total(), 7, "%s starter should hold all 7 items" % fid)
+		assert_not_null(engine.own.get_hand_card(0), "%s opening hand should fill" % fid)
+
+
 func test_faction_picker_shows_logos_identities_and_starts_chosen_deck() -> void:
 	var menu = CampaignMenu.new()
 	add_child(menu)
@@ -241,6 +262,9 @@ func test_draft_screen_previews_faction_offers_then_recruits_or_skips() -> void:
 	menu._choose_draft_faction("not_a_faction")
 	assert_eq(str(CampaignSession.run.phase), "draft")
 	assert_true(CampaignSession.run.draft.is_empty())
+	assert_true(_has_label(menu.body, "NEXT ENCOUNTER"), "recruit screen shows the next act")
+	assert_true(_has_label(menu.body, "Act I"))
+	assert_true(_has_label(menu.body, "NATURE"))
 	# Pressing the Chaos tab shows its three faction cards and identity.
 	tabs["chaos"].pressed.emit()
 	assert_eq(str(CampaignSession.run.draft_faction), "chaos")
@@ -280,14 +304,46 @@ func test_draft_screen_previews_faction_offers_then_recruits_or_skips() -> void:
 	assert_eq(str(CampaignSession.run.get("draft_faction", "")), "")
 	assert_eq(CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size(), before_size + 1)
 	assert_true(_has_label(menu.body, "Nature warband"))
-	# Skip advances without adding a card.
+	# Skip opens the deck-thinning step instead of adding a card.
 	CampaignSession.finish_battle(true)
 	menu._show_draft()
+	assert_true(_has_label(menu.body, "NEXT ENCOUNTER"))
 	var skipped_size: int = CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size()
-	var skip := _find_caption(menu.body, "Skip recruit")
+	var skip := _find_caption(menu.body, "Skip & remove a card")
 	assert_not_null(skip)
 	skip.pressed.emit()
+	assert_eq(str(CampaignSession.run.phase), "remove")
+	assert_true(_has_label(menu.body, "Remove one card from your warband"))
+	views.clear()
+	_find_card_views(menu.body, views)
+	assert_eq(views.size(), skipped_size, "deck thinning shows every deck card")
+	menu._remove_card("not_in_deck")
+	assert_eq(str(CampaignSession.run.phase), "remove")
+	views[0].pressed.emit()
 	assert_eq(str(CampaignSession.run.phase), "route")
-	assert_eq(CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size(), skipped_size)
+	assert_eq(CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size(), skipped_size - 1)
+	assert_true(_has_label(menu.body, "Nature warband"))
+	# Keeping the warband cancels the thinning step without changing the deck.
+	CampaignSession.finish_battle(true)
+	menu._show_draft()
+	var keep_size: int = CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size()
+	var skip_again := _find_caption(menu.body, "Skip & remove a card")
+	assert_not_null(skip_again)
+	skip_again.pressed.emit()
+	assert_eq(str(CampaignSession.run.phase), "remove")
+	var keep := _find_caption(menu.body, "Keep warband")
+	assert_not_null(keep)
+	keep.pressed.emit()
+	assert_eq(str(CampaignSession.run.phase), "route")
+	assert_eq(CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size(), keep_size)
+	# A faction with no legal offers explains the skip option instead of an empty row.
+	CampaignSession.run["phase"] = "draft"
+	CampaignSession.run["draft_faction"] = "war"
+	CampaignSession.run["draft"] = []
+	menu._show_draft()
+	assert_true(_has_label(menu.body, "No cards left to offer from this faction"))
+	views.clear()
+	_find_card_views(menu.body, views)
+	assert_true(views.is_empty())
 	remove_child(menu)
 	menu.free()
