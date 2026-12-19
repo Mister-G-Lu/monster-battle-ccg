@@ -1,6 +1,6 @@
 #!/bin/sh
 # Full checks before a push: duplicate scan, Godot sanity, GUT tests, and
-# changed-line coverage for the last commit (or COVERAGE_BASE).
+# changed-line coverage for the pushed range (or COVERAGE_BASE).
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT"
@@ -8,15 +8,22 @@ PY="${PYTHON:-python3}"
 if ! command -v "$PY" >/dev/null 2>&1; then
     PY=python
 fi
-"$PY" godot/tools/check_duplication.py
-"$PY" godot/tools/check_godot_sanity.py
-"$PY" godot/tools/run_gut.py
 BASE="${COVERAGE_BASE:-}"
-if [ -z "$BASE" ] && git rev-parse --verify --quiet 'HEAD~1' >/dev/null 2>&1; then
-    BASE=HEAD~1
+if [ -z "$BASE" ] && [ ! -t 0 ]; then
+    HEAD_SHA=$(git rev-parse HEAD)
+    while read -r local_ref local_sha remote_ref remote_sha; do
+        [ -n "$local_sha" ] || continue
+        [ "$local_sha" = "$HEAD_SHA" ] || continue
+        if [ -n "$remote_sha" ] && [ "$remote_sha" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+            MERGED=$(git merge-base "$local_sha" "$remote_sha" 2>/dev/null || true)
+            if [ -n "$MERGED" ]; then
+                BASE="$MERGED"
+            fi
+        fi
+    done
 fi
 if [ -n "$BASE" ]; then
-    "$PY" godot/tools/check_changed_coverage.py --base "$BASE"
+    "$PY" godot/tools/run_checks.py --tests --coverage-base "$BASE"
 else
-    echo "No parent commit; skipped changed-line coverage."
+    "$PY" godot/tools/run_checks.py --tests
 fi

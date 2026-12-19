@@ -539,9 +539,7 @@ func _play_game(
 		"own_user_id": "player",
 		"enemy_name": b.capitalize(),
 	}
-	var engine = BattleEngine.new(cards, setup, seed_value)
-	engine.start()
-	engine.take_commands()
+	var engine = Fixture.start_battle(cards, setup, seed_value)
 	var steps := 0
 	while not engine.is_over and steps < MAX_STEPS:
 		engine.ai_prep_for(engine.own, engine.enemy)

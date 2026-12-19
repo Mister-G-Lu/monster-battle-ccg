@@ -13,7 +13,7 @@ In battle, open **Settings** to change battle speed and turn sound effects on or
 
 ## Avoid duplicate code
 
-The shared-helper table, reuse rules, and local Git hooks are described in [`godot/README.md`](godot/README.md#reuse-before-you-write). Run `make hooks` once per clone to enable the pre-commit and pre-push checks.
+Shared helpers live in modules such as `scripts/apk_common.py`, `scripts/script_common.py`, `web/src/lua_platform.js`, and the Godot modules in the table at [`godot/README.md`](godot/README.md#reuse-before-you-write). Run `make hooks` once per clone to enable the pre-commit (staged duplicate + sanity) and pre-push (full duplicate + sanity + GUT + coverage) checks.
 
 ## Archived Lua files
 

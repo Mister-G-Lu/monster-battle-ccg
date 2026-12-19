@@ -50,6 +50,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+# dup-ok: standard Control resize repaint hook
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		queue_redraw()

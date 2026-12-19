@@ -13,6 +13,7 @@ const CardDetailPopup = preload("res://scripts/ui/card_detail_popup.gd")
 const UnitView = preload("res://scripts/ui/unit_view.gd")
 const BattleModel = preload("res://scripts/core/battle_model.gd")
 const DrawProbe = preload("res://tests/support_draw_probe.gd")
+const UiFixture = preload("res://tests/ui_support.gd")
 
 
 func _war_card() -> Dictionary:
@@ -451,10 +452,7 @@ func test_unit_view_edge_cases() -> void:
 
 
 func test_unit_panel_uses_symbols_and_info_button_opens_detail() -> void:
-	var unit = UnitView.new()
-	add_child(unit)
-	unit.size = Vector2(280, 106)
-	unit.configure(_war_card(), "player", 0, 4, 0)
+	var unit = UiFixture.add_unit(self, _war_card())
 	assert_true(unit._powers_label.text.contains("WAR"))
 	var icons := 0
 	for child in unit._powers_label.get_children():

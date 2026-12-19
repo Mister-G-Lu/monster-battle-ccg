@@ -165,10 +165,7 @@ func _training() -> void:
 
 
 func _open_settings() -> void:
-	var dialog := PlaybackSettings.new()
-	dialog.rate_changed.connect(func(_rate: float): pass)
-	add_child(dialog)
-	dialog.popup_centered(Vector2i(460, 260))
+	PlaybackSettings.open_dialog(self)
 
 
 func _show_route() -> void:

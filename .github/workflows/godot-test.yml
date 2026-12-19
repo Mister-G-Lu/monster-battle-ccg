@@ -49,8 +49,7 @@ jobs:
       - name: Check duplicated code and Godot sanity
         run: |
           set -euo pipefail
-          python3 godot/tools/check_duplication.py
-          python3 godot/tools/check_godot_sanity.py
+          python3 godot/tools/run_checks.py
 
       - name: Import project
         run: |
@@ -88,5 +87,8 @@ jobs:
           set -euo pipefail
           BASE="${{ github.event.pull_request.base.sha }}"
           if [ -z "$BASE" ]; then BASE="${{ github.event.before }}"; fi
-          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then BASE="aafcaaf"; fi
-          python3 godot/tools/check_changed_coverage.py --base "$BASE"
+          if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ]; then
+            python3 godot/tools/check_changed_coverage.py --base "$BASE"
+          else
+            python3 godot/tools/check_changed_coverage.py
+          fi

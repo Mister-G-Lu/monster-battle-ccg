@@ -1,6 +1,7 @@
 extends RefCounted
 
 const ContentLoader = preload("res://scripts/core/content_loader.gd")
+const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const FACTIONS := ["war", "fortune", "balance", "nature", "chaos"]
 const NEUTRAL_CONSUMES := ["40003", "40012"]  # Potion, Dragon'S Tear
 
@@ -77,6 +78,14 @@ static func parse_args(raw: Array) -> Dictionary:
 		else:
 			i += 1
 	return out
+
+
+## Start a probe battle and consume the opening command batch.
+static func start_battle(cards: Dictionary, setup: Dictionary, seed_value: int):
+	var engine = BattleEngine.new(cards, setup, seed_value)
+	engine.start()
+	engine.take_commands()
+	return engine
 
 
 static func has_kind(card: Dictionary, faction: String) -> bool:

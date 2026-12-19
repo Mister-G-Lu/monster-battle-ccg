@@ -6,6 +6,7 @@ var card_name := "Creature"
 var tint := Color("#d57958")
 
 
+# dup-ok: standard Control resize repaint hook
 func _notification(what: int) -> void:
 	# Custom drawing uses the control size; repaint whenever that size changes.
 	if what == NOTIFICATION_RESIZED:

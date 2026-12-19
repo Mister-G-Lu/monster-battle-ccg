@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from .common import (
-    CREAM, GOLD, INK, LEATHER, METAL_DARK, STEEL, Canvas, body_colors, darken, lighten, mix,
+    CREAM, GOLD, INK, LEATHER, METAL_DARK, STEEL, Canvas, admiral_hat, body_colors,
+    darken, lighten, mix,
 )
 
 
@@ -222,11 +223,7 @@ def draw_bird(g, rng, pal, opts=None):
     eye(g, -11, -40, 5.4, pal["accent"], angry=True)
     eye(g, 12, -40, 5.4, pal["accent"], angry=True)
     if o.get("admiral"):
-        g.ell(0, -62, 42, 9, "#27313f", INK, 2.6)
-        g.path("M -28 -64 Q -28 -88 0 -88 Q 28 -88 28 -64 Z", "#f0e9d8", INK, 2.8)
-        g.rect(-29, -70, 58, 8, "#27313f", 3, INK, 2.2)
-        g.circ(0, -78, 6.0, GOLD, INK, 1.8)
-        g.path("M 20 -84 Q 46 -100 58 -78 Q 40 -86 26 -74 Z", "#f7f0dc", INK, 2.0)
+        admiral_hat(g)
         g.poly([(22, -86), (48, -98), (40, -84)], "#f7f0dc", INK, 1.8)
 
 

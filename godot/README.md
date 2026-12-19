@@ -101,6 +101,8 @@ gdparse godot/scripts/**/*.gd godot/tests/*.gd
 binary or `godot` on `PATH` (override with `GODOT_BIN`). CI runs the
 duplicate check, Godot sanity checks, the same headless test suite, and the
 changed-line coverage check via `.github/workflows/godot-test.yml`.
+`check_changed_coverage.py` diffs against `--base`, else `COVERAGE_BASE`,
+else `HEAD~1`; the pre-push hook uses the pushed range when Git provides it.
 
 ## Layout
 
@@ -124,6 +126,7 @@ godot/
   tools/check_changed_coverage.py # 80% changed-line coverage check from coverage.lcov
   tools/check_duplication.py   # duplicate file/function/block gate (all + --staged)
   tools/check_godot_sanity.py  # project, scene, resource, JSON and art sanity checks
+  tools/run_checks.py          # runs duplicate/sanity, plus GUT + coverage with --tests
   tools/run_gut.py             # headless GUT runner (bundled or PATH Godot binary)
   scripts/
     main.gd                 # bootstraps the UI in code and wires input to the engine
@@ -153,6 +156,8 @@ godot/
       sfx.gd                # procedural sound effects (no audio assets)
       ui_factory.gd         # Theme + widget builders (styleboxes, labels, buttons)
   tests/
+    content_test.gd         # GUT base that loads starter cards/setup for suites
+    ui_support.gd           # shared GUT UnitView setup helper
     test_battle_engine.gd   # rules regression: economy, combat, statuses, powers
     test_battle_presenter.gd # playback: dead units vanish, survivors shift, deploy inserts
     test_content.gd         # loader validation + setup/deck integrity
@@ -234,18 +239,25 @@ logic already exists, call the existing helper instead of copying it.
 | Content fixture, test card builder, probe deck helpers, file cleanup | `tests/support.gd` |
 | Save/restore campaign autoload state in UI tests | `tests/campaign_support.gd` |
 | Effective cost math; art palette/geometry helpers | `tools/effect_cost.py`; `tools/artgen/common.py` |
+| GUT suite content base; unit panel test setup | `tests/content_test.gd`; `tests/ui_support.gd` |
+| Legacy APK overlay/zips; repo Lua source map | `scripts/apk_common.py` |
+| Browser and headless Lua platform stubs | `web/src/lua_platform.js` |
+| Python script root/card CSV paths and int parsing | `scripts/script_common.py` |
 
 Rules:
 - Run `git grep "func name"` or read the table before writing a helper that
   looks general; put shared logic in the owner module from this table.
 - Keep content values in JSON/CSV, not copied into GDScript.
 - `make hooks` enables `.githooks/pre-commit` (staged duplicate check +
-  Godot sanity) and `.githooks/pre-push` (full scan + GUT + changed-line
-  coverage for the last commit, or for `COVERAGE_BASE=<commit>`). Set
-  `PYTHON` or `GODOT_BIN` if the binaries live elsewhere.
+  Godot sanity via `tools/run_checks.py`) and `.githooks/pre-push` (full
+  scan + GUT + changed-line coverage for the pushed range, or for
+  `COVERAGE_BASE=<commit>`). Set `PYTHON` or `GODOT_BIN` if the binaries
+  live elsewhere.
 - New code that copies an existing block, function body, or production
-  function name fails pre-commit. Mark a real intentional duplicate with
-  `# dup-ok: <reason>` (or `// dup-ok: <reason>`) on the line above it.
+  function name fails pre-commit, and the full scan also rejects copied
+  4-line blocks across files. Mark a real intentional duplicate with
+  `# dup-ok: <reason>` (or `// dup-ok: <reason>`) above it, or as the first
+  line inside a function to exempt that function.
 - Run `make godot-sanity` before a manual commit if hooks are not enabled.
 
 ## Design boundaries

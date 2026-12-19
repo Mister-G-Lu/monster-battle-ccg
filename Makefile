@@ -25,22 +25,18 @@ web-ui:
 		(cd web && node tests/bridge_recruit.mjs && node tests/dist_boot.mjs); \
 	else echo "SKIP web UI tests (no node)"; fi
 
-COVERAGE_BASE ?= aafcaaf
-
 godot-test:
 	python3 godot/tools/run_gut.py
 
 godot-sanity:
-	python3 godot/tools/check_duplication.py
-	python3 godot/tools/check_godot_sanity.py
+	python3 godot/tools/run_checks.py
 
 godot-precommit:
-	python3 godot/tools/check_duplication.py --staged
-	python3 godot/tools/check_godot_sanity.py
+	python3 godot/tools/run_checks.py --staged
 
 hooks:
 	git config core.hooksPath .githooks
-	@echo "Git hooks enabled: pre-commit (duplicates + sanity) and pre-push (GUT + coverage)"
+	@echo "Git hooks enabled: pre-commit (duplicates + sanity) and pre-push (full checks)"
 
 godot-coverage: godot-test
-	python3 godot/tools/check_changed_coverage.py --base $(COVERAGE_BASE)
+	python3 godot/tools/check_changed_coverage.py

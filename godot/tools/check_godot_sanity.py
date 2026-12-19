@@ -3,9 +3,11 @@
 
 Checks:
   * project.godot main scene, autoloads, and editor plugins exist
-  * scene ext_resource paths and literal load()/preload()/change_scene paths exist
+  * core data files exist; scene ext_resources and literal load()/preload()/
+    change_scene paths exist, and ExtResource ids are declared once
   * every JSON data file parses with no duplicate keys
-  * card ids are unique across both pools and every art_key has one unique SVG
+  * card ids are unique across both pools and every art_key has one unique,
+    well-formed SVG
   * faction starter card ids exist; .gutcheck.json source dirs exist
   * tracked Python files parse; GDScript files have no duplicate top-level funcs,
     no mixed tab/space indentation, and no merge conflict markers
@@ -17,18 +19,21 @@ import json
 import re
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 GODOT = ROOT / "godot"
 GD_FUNC_RE = re.compile(r"^(?:static\s+)?func\s+([A-Za-z_]\w*)\s*\(")
 RES_PATH_RE = re.compile(r'"(res://[^"]+)"')
-SCENE_EXT_RE = re.compile(r'\[ext_resource[^\]]*path="(res://[^"]+)"')
-SCENE_SCRIPT_RE = re.compile(r'script\s*=\s*ExtResource\("([^"]+)"\)')
 LOAD_RE = re.compile(r'\b(?:preload|load)\(\s*"(res://[^"]+)"\s*\)')
 CHANGE_SCENE_RE = re.compile(r'change_scene_to_file\(\s*"(res://[^"]+)"\s*\)')
 CONFLICT_RE = re.compile(r"^(?:<<<<<<< |>>>>>>> |=======$)")
 EXCLUDED_DIRS = {".git", ".godot", ".userdata", "addons", "archive", "build", "dist", "editor_data", "_sc_"}
+REQUIRED_DATA = (
+    "cards_player.json", "cards_enemy.json", "battle_setup.json",
+    "campaign.json", "factions.json",
+)
 
 
 def read_text(path):
@@ -90,17 +95,21 @@ def check_scenes(errors):
         if not text.startswith("[gd_scene"):
             errors.append(f"{rel(path)}: missing [gd_scene] header")
         ids = set()
-        for match in re.finditer(r'\[ext_resource[^\]]*id="([^"]+)"[^\]]*path="(res://[^"]+)"', text):
-            ids.add(match.group(1))
-            if not resolve_res(match.group(2)).is_file():
-                errors.append(f"{rel(path)}: ext_resource missing: {match.group(2)}")
-        for match in re.finditer(r'\[ext_resource[^\]]*path="(res://[^"]+)"[^\]]*id="([^"]+)"', text):
-            ids.add(match.group(2))
-            if not resolve_res(match.group(1)).is_file():
-                errors.append(f"{rel(path)}: ext_resource missing: {match.group(1)}")
-        for script_id in SCENE_SCRIPT_RE.findall(text):
-            if script_id not in ids:
-                errors.append(f"{rel(path)}: script ExtResource id {script_id} is not declared")
+        for tag in re.findall(r"\[ext_resource\b([^\]]*)\]", text):
+            attrs = dict(re.findall(r'(\w+)="([^"]*)"', tag))
+            ext_id = attrs.get("id", "")
+            res_path = attrs.get("path", "")
+            if not ext_id or not res_path.startswith("res://"):
+                errors.append(f"{rel(path)}: ext_resource needs id and res:// path")
+                continue
+            if ext_id in ids:
+                errors.append(f"{rel(path)}: duplicate ext_resource id {ext_id}")
+            ids.add(ext_id)
+            if not resolve_res(res_path).is_file():
+                errors.append(f"{rel(path)}: ext_resource missing: {res_path}")
+        for ext_id in re.findall(r'ExtResource\("([^"]+)"\)', text):
+            if ext_id not in ids:
+                errors.append(f"{rel(path)}: ExtResource id {ext_id} is not declared")
 
 
 def check_script_references(errors):
@@ -132,6 +141,9 @@ def load_json_no_duplicates(path, errors):
 def check_data(errors):
     data_dir = GODOT / "data"
     data = {}
+    for filename in REQUIRED_DATA:
+        if not (data_dir / filename).is_file():
+            errors.append(f"godot/data/{filename} is missing")
     for path in sorted(data_dir.glob("*.json")):
         parsed = load_json_no_duplicates(path, errors)
         if parsed is not None:
@@ -181,6 +193,14 @@ def check_data(errors):
         text = read_text(path).strip()
         if not text.startswith("<svg") or not text.endswith("</svg>"):
             errors.append(f"{rel(path)}: malformed SVG wrapper")
+        else:
+            try:
+                root = ET.fromstring(text)
+            except ET.ParseError as exc:
+                errors.append(f"{rel(path)}: malformed SVG XML: {exc}")
+            else:
+                if root.tag.rsplit("}", 1)[-1] != "svg":
+                    errors.append(f"{rel(path)}: root element is not <svg>")
         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
         if digest in svg_digests:
             errors.append(f"{rel(path)} has the same art as {svg_digests[digest]}")
@@ -226,12 +246,18 @@ def check_python_and_gdscript(errors):
         text = read_text(path)
         lines = text.splitlines()
         names = {}
+        tab_indented = False
+        space_indented = False
         for number, line in enumerate(lines, 1):
             if CONFLICT_RE.match(line):
                 errors.append(f"{rel(path)}:{number}: merge conflict marker")
-            stripped = line.lstrip(" \t")
-            if stripped and "\t" in line[:len(line) - len(stripped)]:
-                if " " in line[:len(line) - len(stripped)]:
+            indent = line[:len(line) - len(line.lstrip(" \t"))]
+            if line.strip() and indent:
+                if "\t" in indent:
+                    tab_indented = True
+                if " " in indent:
+                    space_indented = True
+                if "\t" in indent and " " in indent:
                     errors.append(f"{rel(path)}:{number}: mixed tab and space indentation")
             match = GD_FUNC_RE.match(line)
             if match:
@@ -239,6 +265,8 @@ def check_python_and_gdscript(errors):
                 if name in names:
                     errors.append(f"{rel(path)}:{number}: duplicate function {name} (first at line {names[name]})")
                 names[name] = number
+        if tab_indented and space_indented:
+            errors.append(f"{rel(path)}: file mixes tab-indented and space-indented lines")
 
     for path in list(iter_files(ROOT / "scripts", {".py", ".gd"})):
         for number, line in enumerate(read_text(path).splitlines(), 1):
