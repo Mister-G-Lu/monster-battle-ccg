@@ -1,4 +1,4 @@
-.PHONY: verify static campaign-data lua-campaign web-ui godot-test godot-coverage godot-sanity godot-precommit hooks
+.PHONY: verify static campaign-data lua-campaign web-ui godot-test godot-campaign-sim godot-coverage godot-sanity godot-precommit hooks
 
 verify: static lua-campaign web-ui
 
@@ -27,6 +27,13 @@ web-ui:
 
 godot-test:
 	python3 godot/tools/run_gut.py
+
+godot-campaign-sim:
+	@BIN="$${GODOT_BIN:-}"; \
+	if [ -z "$$BIN" ]; then for f in godot/tools/Godot*_console.exe; do if [ -x "$$f" ]; then BIN="$$f"; break; fi; done; fi; \
+	if [ -z "$$BIN" ]; then BIN=$$(command -v godot || command -v godot4 || true); fi; \
+	if [ -z "$$BIN" ]; then echo "Set GODOT_BIN to the Godot binary"; exit 1; fi; \
+	"$$BIN" --headless --path godot -s res://tests/campaign_sim.gd -- $(ARGS)
 
 godot-sanity:
 	python3 godot/tools/run_checks.py

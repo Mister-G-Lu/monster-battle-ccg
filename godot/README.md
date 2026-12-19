@@ -192,6 +192,23 @@ files (`keyword_symbols.gd`, `keyword_icon.gd`, `keyword_strip.gd`,
 executable lines are covered in every changed file and in total. Override the
 comparison base with `make godot-coverage COVERAGE_BASE=<commit>`.
 
+Campaign simulation: `tests/campaign_sim.gd` is a headless campaign bot. It
+plays real `CampaignSession` runs with the battle AI on both sides and no
+scene, window or animation, so a full campaign can be smoke-tested in
+seconds. From the repo root run `make godot-campaign-sim` (default: one run
+per faction), or from `godot/` run
+`./tools/Godot_v4.7.1-stable_win64_console.exe --headless --path . -s res://tests/campaign_sim.gd -- --faction all --runs 1`.
+The default `--mode smoke` shortens each enemy deck to 1 monster, removes
+its items and scripted power, so every node is reached quickly for logic
+checks (not a balance result). `--mode full` uses the real encounter and
+fails on a loss.
+Other options: `--faction all|war|fortune|balance|nature|chaos`, `--runs N`,
+`--seed N`, `--draft pick|skip` (skip also thins the deck and keeps a small
+deck, so a campaign can still lose), and `--verbose` for one line per
+battle. The script prints battles, wins, losses, rounds and elapsed time,
+reloads the save file into a fresh session to check it, and exits non-zero
+on a logic error or a lost campaign.
+
 Balance simulation: `tests/balance_sim.gd` runs headless AI-vs-AI games with
 mono-faction decks (both sides use the battle AI). From `godot/` run:
 `./tools/Godot_v4.7.1-stable_win64_console.exe --headless --path . -s res://tests/balance_sim.gd -- --seeds 20 --deck-mode random`
