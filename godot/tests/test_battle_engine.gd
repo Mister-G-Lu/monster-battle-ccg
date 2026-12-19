@@ -1072,6 +1072,41 @@ func test_ai_values_healing_even_when_current_hp_exceeds_heal_amount() -> void:
 	assert_eq(str(action.side), "own")
 
 
+func test_ai_prep_for_player_casts_damage_on_opponent() -> void:
+	var engine := _engine()
+	engine.own.hand_card = [null, null, null, null]
+	_give(engine, "player", "bolt", 0)
+	_place(engine, "enemy", "brute2", 0)
+	engine.enemy.get_battle_card(0).cur_hp = 2
+	engine.ai_prep_for(engine.own, engine.enemy)
+	assert_null(engine.enemy.get_battle_card(0), "player AI should damage the enemy")
+
+
+func test_ai_prep_for_player_heals_own_unit() -> void:
+	var engine := _engine()
+	engine.own.hand_card = [null, null, null, null]
+	_give(engine, "player", "potion", 0)
+	_place(engine, "player", "tank", 0)
+	engine.own.get_battle_card(0).cur_hp = 1
+	engine.ai_prep_for(engine.own, engine.enemy)
+	assert_gt(engine.own.get_battle_card(0).cur_hp, 1)
+
+
+func test_ai_prep_for_player_sacrifices_unaffordable_card() -> void:
+	var engine := _engine()
+	engine.own.cur_crystal = 0
+	engine.own.is_sacrifice = true
+	engine.own.hand_card = [null, null, null, null]
+	engine.own.monster_card = []
+	engine.own.item_card = []
+	_give(engine, "player", "storm", 0)
+	_place(engine, "player", "tank", 0)
+	_place(engine, "enemy", "brute2", 0)
+	engine.ai_prep_for(engine.own, engine.enemy)
+	assert_eq(engine.own.cur_crystal, 1, "player AI should sacrifice an unaffordable card")
+	assert_null(engine.own.get_hand_card(0))
+
+
 # ------------------------------------------------------- scripted encounter
 
 func test_muster_power_summons_a_whelp_on_round_three() -> void:
