@@ -70,6 +70,7 @@ var _hover_tweens: Dictionary = {}
 var _result_overlay: Control = null
 var _result_title := ""
 var _detail_popup: PopupPanel = null
+var _equip_confirm: ConfirmationDialog = null
 
 
 func _ready() -> void:
@@ -140,6 +141,9 @@ func _start_battle() -> void:
 	_result_overlay = null
 	CardDetailPopup.dismiss(_detail_popup)
 	_detail_popup = null
+	if _equip_confirm != null and is_instance_valid(_equip_confirm):
+		_equip_confirm.queue_free()
+	_equip_confirm = null
 	sacrifice_button.disabled = false
 	end_turn_button.disabled = false
 	surrender_button.disabled = false
@@ -178,6 +182,64 @@ func _try_move(hand_index: int, side: String, pos: int) -> void:
 	var legal: Array = targets.get("own" if side == "player" else "enemy", [])
 	if pos not in legal:
 		_show_error("That is not a legal target for this card.")
+		return
+	var card = engine.own.get_hand_card(hand_index)
+	var replaced = _item_being_replaced(card, side, pos)
+	if replaced != null:
+		_confirm_equip_replace(hand_index, side, pos, card, replaced)
+		return
+	_commit_move(hand_index, side, pos)
+
+
+## The equipped item that playing `card` on this target would overwrite, or null.
+func _item_being_replaced(card: Variant, side: String, pos: int) -> Variant:
+	if side != "player" or not (card is Dictionary):
+		return null
+	var card_type := str((card as Dictionary).get("type", ""))
+	if card_type != "equip" and card_type != "armor":
+		return null
+	var slot = engine.own.get_battle_card(pos)
+	if slot == null or slot.item == null:
+		return null
+	return slot.item
+
+
+func _confirm_equip_replace(
+	hand_index: int, side: String, pos: int, card: Dictionary, old_item: Dictionary
+) -> void:
+	if _input_locked() or (_equip_confirm != null and is_instance_valid(_equip_confirm)):
+		return
+	var slot = engine.own.get_battle_card(pos)
+	var monster_name := str(slot.monster.get("name", "This creature"))
+	var old_name := str(old_item.get("name", "the equipped item"))
+	var new_name := str(card.get("name", "this item"))
+	var dialog := ConfirmationDialog.new()
+	dialog.theme = UIFactory.dark_theme()
+	dialog.title = "Replace equipment?"
+	dialog.dialog_text = "%s already has %s equipped.\nEquip %s in its place?" % [
+		monster_name, old_name, new_name
+	]
+	dialog.ok_button_text = "Replace"
+	dialog.cancel_button_text = "Cancel"
+	dialog.confirmed.connect(func():
+		_equip_confirm = null
+		_commit_move(hand_index, side, pos))
+	dialog.visibility_changed.connect(func():
+		if not dialog.visible:
+			if _equip_confirm == dialog:
+				_equip_confirm = null
+				if selected >= 0:
+					selected = -1
+					if not _input_locked():
+						_render_ui(true)
+			dialog.queue_free())
+	_equip_confirm = dialog
+	add_child(dialog)
+	dialog.popup_centered(Vector2i(460, 220))
+
+
+func _commit_move(hand_index: int, side: String, pos: int) -> void:
+	if _input_locked():
 		return
 	var error_code: String = engine.handle_move(
 		{"src_pos": hand_index, "is_enemy": side == "enemy", "target_pos": pos}

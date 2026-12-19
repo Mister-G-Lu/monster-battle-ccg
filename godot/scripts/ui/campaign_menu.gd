@@ -350,11 +350,14 @@ func _show_draft() -> void:
 	body.alignment = BoxContainer.ALIGNMENT_CENTER
 	body.add_theme_constant_override("separation", 12)
 	body.add_child(_center_label("VICTORY  /  RECRUIT", 18, GOLD, true))
+	var next_node: Dictionary = CampaignSession.current_node()
 	var act: Dictionary = CampaignSession.current_act()
-	if not act.is_empty():
-		var act_faction := str(act.get("faction", ""))
-		var act_faction_name := str(CampaignSession.faction_info(act_faction).get("name", act_faction.capitalize()))
-		body.add_child(_center_label("NEXT ENCOUNTER  ·  %s  ·  %s" % [str(act.get("name", "")), act_faction_name.to_upper()], 14, GOLD, true))
+	if not next_node.is_empty():
+		var header := "NEXT ENCOUNTER  ·  %s" % str(next_node.get("name", ""))
+		var act_name := str(act.get("name", ""))
+		if not act_name.is_empty():
+			header += "  ·  %s" % act_name
+		body.add_child(_center_label(header, 14, GOLD, true))
 	var selected := str(CampaignSession.run.get("draft_faction", ""))
 	var info: Dictionary = CampaignSession.faction_info(selected)
 	if info.is_empty():

@@ -62,6 +62,45 @@ func test_faction_helpers_cover_every_faction() -> void:
 	assert_eq(UIFactory.faction_name({}), "Neutral")
 
 
+func test_card_view_fits_long_titles_without_clipping() -> void:
+	var card = CardView.new()
+	card.size = Vector2(250, 350)
+	add_child(card)
+	card.configure(
+		{
+			"uid": "long_title",
+			"id": "long_title",
+			"name": "Triglodite Marauders",
+			"type": "monster",
+			"cost": 2,
+			"hp": 4,
+			"tint": "#e06c60",
+			"kind_list": ["war"],
+			"power_list": [],
+		},
+		0,
+		false,
+		true
+	)
+	assert_eq(card._title_label.text, "Triglodite Marauders")
+	assert_false(card._title_label.clip_text)
+	assert_ne(card._title_label.text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS)
+	assert_eq(card._gem.size_flags_vertical, Control.SIZE_SHRINK_CENTER)
+	for card_size in [Vector2(250, 350), Vector2(249, 283), Vector2(208, 237)]:
+		card.custom_minimum_size = card_size
+		card.size = card_size
+		await get_tree().process_frame
+		await get_tree().process_frame
+		assert_eq(card._title_label.get_line_count(), 1, "name stays on one line at %s" % card_size)
+		assert_lte(
+			card._footer_label.get_global_rect().end.y,
+			card_size.y,
+			"long title must not push the footer out of %s" % card_size
+		)
+	remove_child(card)
+	card.free()
+
+
 func test_card_view_border_uses_full_faction_color() -> void:
 	var card = CardView.new()
 	add_child(card)

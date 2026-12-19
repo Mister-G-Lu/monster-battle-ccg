@@ -9,6 +9,7 @@ const CampaignMenu = preload("res://scripts/ui/campaign_menu.gd")
 const CardView = preload("res://scripts/ui/card_view.gd")
 const UIFactory = preload("res://scripts/ui/ui_factory.gd")
 const CampaignFixture = preload("res://tests/campaign_support.gd")
+const Model = preload("res://scripts/core/battle_model.gd")
 
 var _saved_campaign: Dictionary = {}
 
@@ -57,13 +58,33 @@ func _has_hint(node: Node) -> bool:
 	return false
 
 
-func test_main_hand_inspect_and_detail_popup_lifecycle() -> void:
+func _find_confirmation_dialog(node: Node) -> ConfirmationDialog:
+	for child in node.get_children():
+		if child is ConfirmationDialog:
+			return child
+	return null
+
+
+func _open_training_battle() -> Node:
 	seed(12345)
 	CampaignSession.battle_active = false
 	var main = Main.new()
 	add_child(main)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	return main
+
+
+func _pause_battle_playback(main) -> void:
+	if main.presenter._banner_tween != null and main.presenter._banner_tween.is_valid():
+		main.presenter._banner_tween.kill()
+	main.presenter._queue.clear()
+	main.presenter._playing = false
+	main.presenter.busy = false
+
+
+func test_main_hand_inspect_and_detail_popup_lifecycle() -> void:
+	var main = await _open_training_battle()
 	assert_gt(main.hand_buttons.size(), 0, "training battle should fill the hand")
 	var view: CardView = main.hand_buttons[0]
 	view.inspect_requested.emit(view._data)
@@ -90,6 +111,91 @@ func test_main_hand_inspect_and_detail_popup_lifecycle() -> void:
 	assert_eq(main._detail_popup, null)
 	await get_tree().process_frame
 	assert_false(is_instance_valid(second_popup), "battle restart frees the popup")
+	remove_child(main)
+	main.free()
+
+
+func test_equipping_over_an_item_confirms_before_replacing() -> void:
+	var main = await _open_training_battle()
+	# Stop the opening animation so the test can set up an item-over-item play.
+	_pause_battle_playback(main)
+	main.presenter.speed = 0.05
+	var engine = main.engine
+	var slot = Model.Slot.new()
+	slot.actor = engine.own
+	slot.pos = 0
+	slot.set_monster(engine._make_card_instance(main.cards["110011"], "m_test", "player"))
+	slot.set_item(engine._make_card_instance(main.cards["21001"], "old_item", "player"))
+	engine.own.battle_slot[0] = slot
+	var new_item: Dictionary = engine._make_card_instance(main.cards["21002"], "new_item", "player")
+	engine.own.set_hand_card(0, new_item)
+	engine.own.cur_crystal = 9
+	engine.emitted.clear()
+	assert_null(main._item_being_replaced(null, "player", 0))
+	assert_null(main._item_being_replaced({"type": "monster"}, "player", 0))
+	assert_null(main._item_being_replaced(new_item, "enemy", 0))
+	assert_null(main._item_being_replaced(new_item, "player", 1))
+	assert_eq(main._item_being_replaced(new_item, "player", 0), slot.item)
+	main.selected = 0
+	main._try_move(0, "player", 0)
+	var dialog := _find_confirmation_dialog(main)
+	assert_not_null(dialog, "replacing an equipped item asks for confirmation")
+	if dialog == null:
+		remove_child(main)
+		main.free()
+		return
+	assert_true(dialog.visible)
+	assert_true(dialog.dialog_text.contains("Triglodite"))
+	assert_true(dialog.dialog_text.contains("Plain Clothes"))
+	assert_true(dialog.dialog_text.contains("Metal Cap"))
+	assert_eq(str(slot.item.uid), "old_item", "nothing changes before confirmation")
+	assert_eq(engine.own.cur_crystal, 9)
+	# Cancelling keeps the equipped item and clears the pending prompt.
+	dialog.hide()
+	await get_tree().process_frame
+	assert_eq(str(slot.item.uid), "old_item")
+	assert_eq(main._equip_confirm, null)
+	assert_eq(main.selected, -1, "cancelling clears the pending selection")
+	assert_false(is_instance_valid(dialog))
+	# Confirming replaces the item and spends the played card.
+	main._try_move(0, "player", 0)
+	var confirm := _find_confirmation_dialog(main)
+	assert_not_null(confirm)
+	confirm.confirmed.emit()
+	assert_eq(str(slot.item.uid), "new_item")
+	assert_eq(engine.own.cur_crystal, 7)
+	assert_eq(main._equip_confirm, null)
+	confirm.hide()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_false(is_instance_valid(confirm))
+	# Equipping onto an item-free monster commits without a prompt.
+	_pause_battle_playback(main)
+	var slot2 = Model.Slot.new()
+	slot2.actor = engine.own
+	slot2.pos = 1
+	slot2.set_monster(engine._make_card_instance(main.cards["110011"], "m_test_2", "player"))
+	engine.own.battle_slot[1] = slot2
+	engine.own.cur_crystal = 9
+	engine.own.set_hand_card(1, engine._make_card_instance(main.cards["21001"], "direct_item", "player"))
+	engine.emitted.clear()
+	main._try_move(1, "player", 1)
+	assert_eq(str(slot2.item.uid), "direct_item", "a free target equips without confirmation")
+	assert_eq(engine.own.cur_crystal, 8)
+	assert_null(_find_confirmation_dialog(main))
+	# Starting a new battle also dismisses a pending replacement prompt.
+	_pause_battle_playback(main)
+	engine.own.cur_crystal = 9
+	engine.own.set_hand_card(1, engine._make_card_instance(main.cards["21001"], "new_item_2", "player"))
+	engine.emitted.clear()
+	main._try_move(1, "player", 0)
+	var pending := _find_confirmation_dialog(main)
+	assert_not_null(pending)
+	main._start_battle()
+	assert_eq(main._equip_confirm, null)
+	await get_tree().process_frame
+	assert_false(is_instance_valid(pending), "battle restart frees the replacement prompt")
+	main.presenter._queue.clear()
 	remove_child(main)
 	main.free()
 
