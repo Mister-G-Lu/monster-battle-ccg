@@ -23,7 +23,6 @@ extends SceneTree
 ## visible. Mirror matches (same faction on both sides) are also run by default
 ## and reported separately as a side-bias check.
 
-const ContentLoader = preload("res://scripts/core/content_loader.gd")
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const Fixture = preload("res://tests/support.gd")
 
@@ -149,13 +148,8 @@ var errors: Array = []
 
 func _initialize() -> void:
 	args = Fixture.parse_args(OS.get_cmdline_user_args())
-	var loaded: Dictionary = ContentLoader.load_game_content(
-		"res://data/cards_player.json",
-		"res://data/cards_enemy.json",
-		"res://data/battle_setup.json"
-	)
-	if not bool(loaded.get("ok", false)):
-		printerr("Content load failed: %s" % str(loaded.get("error", "unknown")))
+	var loaded: Dictionary = Fixture.load_sim_content()
+	if loaded.is_empty():
 		quit(1)
 		return
 	cards = loaded.cards
@@ -539,29 +533,7 @@ func _play_game(
 		"own_user_id": "player",
 		"enemy_name": b.capitalize(),
 	}
-	var engine = Fixture.start_battle(cards, setup, seed_value)
-	var steps := 0
-	while not engine.is_over and steps < MAX_STEPS:
-		engine.ai_prep_for(engine.own, engine.enemy)
-		engine.take_commands()
-		if engine.is_over:
-			break
-		var move_error: String = engine.handle_attack()
-		if not move_error.is_empty():
-			return {"ok": false, "error": "handle_attack returned %s" % move_error}
-		engine.take_commands()
-		steps += 1
-	if not engine.is_over:
-		return {"ok": false, "error": "battle did not finish in %d steps (round %d)" % [MAX_STEPS, engine.round]}
-	var winner := str(engine.win_user_id)
-	if winner != "player" and winner != "enemy":
-		return {"ok": false, "error": "unknown winner '%s'" % winner}
-	return {
-		"ok": true,
-		"winner": winner,
-		"rounds": engine.round,
-		"timeout": engine.round >= 50,
-	}
+	return Fixture.auto_battle(cards, setup, seed_value, MAX_STEPS)
 
 
 func _pct(wins: int, games: int) -> String:

@@ -14,6 +14,15 @@ static func load_fixture() -> Dictionary:
 	)
 
 
+## Load test content for the headless sims; prints the error and returns {} on failure.
+static func load_sim_content() -> Dictionary:
+	var loaded := load_fixture()
+	if not bool(loaded.get("ok", false)):
+		printerr("Content load failed: %s" % str(loaded.get("error", "unknown")))
+		return {}
+	return loaded
+
+
 ## Build a minimal card definition for engine and presenter tests.
 static func card_def(
 	id: String,
@@ -78,6 +87,36 @@ static func parse_args(raw: Array) -> Dictionary:
 		else:
 			i += 1
 	return out
+
+
+## Play one headless AI-vs-AI battle to the end. Both sides use the engine AI.
+## Returns {ok, winner, rounds, timeout} or {ok: false, error}.
+static func auto_battle(
+	cards: Dictionary, setup: Dictionary, seed_value: int, max_steps: int = 80
+) -> Dictionary:
+	var engine = start_battle(cards, setup, seed_value)
+	var steps := 0
+	while not engine.is_over and steps < max_steps:
+		engine.ai_prep_for(engine.own, engine.enemy)
+		engine.take_commands()
+		if engine.is_over:
+			break
+		var move_error: String = engine.handle_attack()
+		if not move_error.is_empty():
+			return {"ok": false, "error": "handle_attack returned %s" % move_error}
+		engine.take_commands()
+		steps += 1
+	if not engine.is_over:
+		return {"ok": false, "error": "battle did not finish in %d steps (round %d)" % [max_steps, engine.round]}
+	var winner := str(engine.win_user_id)
+	if winner != "player" and winner != "enemy":
+		return {"ok": false, "error": "unknown winner '%s'" % winner}
+	return {
+		"ok": true,
+		"winner": winner,
+		"rounds": engine.round,
+		"timeout": engine.round >= int(setup.get("max_rounds", 50)),
+	}
 
 
 ## Start a probe battle and consume the opening command batch.
