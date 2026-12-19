@@ -128,6 +128,7 @@ godot/
     test_keyword_ui_wiring.gd # hand/draft right-click popup wiring
     support_draw_probe.gd   # test helper that draws every keyword symbol
     balance_sim.gd          # headless AI-vs-AI mono-faction and Mr. Pay to Win simulator
+    economy_probe.gd        # crystal-flow and finisher-cost probe
 ```
 
 Coverage: `.gutcheck.json` instruments `scripts/core/` plus the keyword UI
@@ -159,6 +160,11 @@ same-faction (188W-12L) and 92.1% against all random mono-factions (921W-79L);
 the mode exits non-zero if the same-faction winrate is not above 50%. The fixed
 example decks are not optimized lists; crafted mode is the hand-built-vs-random
 check.
+
+Crystal-economy probe: run `tests/economy_probe.gd` with
+`-- --seeds 25` to print per-round crystal buckets for cheap and random decks,
+the Sabershark comparison, and cost-5/6/7 boss castability. See
+`docs/FINISHER_DESIGN.md` for the results and proposed 6-cost finishers.
 
 Mr. Pay to Win check: add `--deck-mode p2w --p2w-deck all --opponents random`
 (or `--opponents fixed`) to play the legendary two-faction decks against the

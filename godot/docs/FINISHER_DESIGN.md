@@ -1,0 +1,188 @@
+# Finisher Monster Design — Cost 6, Not 7
+
+This note answers two questions about the player card pool:
+
+1. Does each faction need a 6- or 7-crystal "boss monster"?
+2. What can a cheap deck actually afford in normal play, and what should a
+   player finisher look like?
+
+Short answer: **give each faction one 6-cost finisher; do not add a 7-cost
+tier.** In plain terms, a cheap low-curve deck plays on 2-3 crystals per turn:
+4-cost is the top of normal play, 5-cost is a stretch, and 6-cost is the
+saved-resources finisher tier. Cost 7 arrives too late for the current
+3-crystals-per-round economy and has no cost band in the exporter.
+
+## Current pool gap
+
+Only Nature has a cost-6 player monster. The top monster cost in the other
+four factions is 4 or 5:
+
+| Faction | Top monster cost | Top-cost monsters |
+|---|---:|---|
+| War | 4 | Triclops, Admiral Eagle, Red Dragon, Triglodite Marauders, Eagle Archer |
+| Fortune | 5 | Lazydragon (c5, 7/2 magic) |
+| Balance | 4 | Frosty, Fishmon, Murble, Rock Monster |
+| Nature | 6 | Sabershark (c6, 9/5 melee, Thorns 2, Regenerate) |
+| Chaos | 5 | Blue Dragon (c5, 7/2 magic) |
+
+So the high-cost "boss" experience is uneven. War and Balance stop at cost 4;
+Fortune and Chaos stop at cost 5; Nature alone has the 6-cost payoff.
+
+## What a cheap deck can afford
+
+Probe: `godot/tests/economy_probe.gd` uses the same combat engine and AI as
+`tests/balance_sim.gd`. The "cheap" deck for each faction uses its 10 cheapest
+distinct monsters, its 3 cheapest equips and 2 cheapest armors, plus Potion and
+Dragon'S Tear. This is a low-cost curve (monster averages 1.8-2.7 crystals,
+item average 1.57), not an optimized deck.
+
+Each cheap deck played 125 games on the player side (25 seeds x 5 random
+mono-faction opponents). The five factions together are 625 cheap games; a
+random-deck control ran 625 games under the same conditions. Crystal totals
+are taken at the start and end of each player preparation phase.
+
+The AI plays greedily and does not plan to save for a big card. A human saving
+policy was not simulated. The probe is a normal-play baseline, not optimal
+banking.
+
+| Turn | Cheap start avg | Cheap end avg | Cheap start >= 6 | Random start avg | Random start >= 6 |
+|---|---:|---:|---:|---:|---:|
+| Round 1 | 3.00 | 0.19 | 0.0% | 3.00 | 0.0% |
+| Round 2 | 3.19 | 0.33 | 0.0% | 3.47 | 0.0% |
+| Round 3 | 3.72 | 0.97 | 1.4% | 4.12 | 5.3% |
+| Round 4 | 4.59 | 2.57 | 19.2% | 4.42 | 12.3% |
+| Round 5 | 6.14 | 3.80 | 58.7% | 5.06 | 34.1% |
+| Rounds 6-7 | 7.84 | 5.46 | 74.7% | 7.37 | 67.8% |
+| Round 8+ | 18.69 | 17.49 | 94.9% | 26.13 | 93.8% |
+
+Key findings:
+
+- **Early play uses almost all income.** The cheap deck spends 2.57 crystals
+  per turn on average (random deck: 2.52) and has 0.50 crystals left at the
+  end of rounds 1-3 (random: 0.56).
+- **6 crystals is a saved-resources cost.** The player starts with 6+ crystals
+  in only 19% of round-4 turns (cheap) and 12% (random), 58.7% / 34.1% in
+  round 5, and 74.7% / 67.8% in rounds 6-7. Without saving, the first reliable
+  6-crystal turn is round 5. Playing one 2-cost card per turn leaves enough to
+  reach 6 at round 4.
+- **Ramp can make 6 crystals early.** Dragon'S Tear costs 1 and sacrifices for
+  3 crystals (1 for a consume + 2 from Crystal), so it can turn 3 starting
+  crystals into 6 on round 1. Sacrificing a monster from hand gives 2;
+  sacrificing a monster on the board gives 1 and frees a slot. This is why a
+  6-cost card can sometimes land on round 1-2, but it costs a card or a board
+  unit.
+- **Late-game crystals pile up because the board is full.** After round 8 the
+  numbers balloon (end average 17.5 cheap / 25.1 random). That is unused
+  capacity after the board has 3 monsters and 3 attached items, not proof that
+  a 7-cost card is useful earlier.
+
+### Castability check: same boss at cost 5, 6, and 7
+
+A test monster with the intended 9 HP boss body and faction powers was placed
+in the opening hand of each faction's cheap deck and tested at printed costs
+5, 6, and 7 against the same 25-seed opponent set (125 games per cost). This
+measures when the AI can actually deploy a finisher. The cost-5 and cost-7
+versions are probe variants only, not valid final cards for every statline
+under the cost audit.
+
+| Faction test card | Median first deployment, c5 | c6 | c7 | Deployed at c6 | Deployed at c7 |
+|---|---:|---:|---:|---:|---:|
+| War (9/5 melee, trample, breaker) | 2 | 2 | 6 | 123/125 | 104/125 |
+| Fortune (9/5 ranged, drain, stealth) | 3 | 5 | 8 | 90/125 | 85/125 |
+| Balance (9/5 magic, antimagic, mshield) | 2 | 2 | 6 | 100/125 | 91/125 |
+| Nature (9/5 melee, thorns 2, regenerate) | 2 | 3 | 7 | 116/125 | 108/125 |
+| Chaos (9/4 magic, demoralize 2, disarm) | 2 | 5 | 8 | 106/125 | 93/125 |
+
+Cost 6 is played in most games when in the opening hand, usually on rounds
+2-5. Cost 7 slips to median rounds 6-8 and is deployed less often in every
+faction. Win rates were lower at cost 6 than cost 5 for every faction, and
+lower at cost 7 than cost 6 for four of five factions (War's 6.4% at c6 vs
+10.4% at c7 is noise in a weak deck). A 7-cost card needs to be much stronger
+to compensate for arriving after most fights are decided.
+
+## Recommendation
+
+**Add one cost-6 finisher to War, Fortune, Balance, and Chaos. Keep Sabershark
+as Nature's cost-6 finisher.** Keep Lazydragon and Blue Dragon at cost 5 as
+stepping stones: they use different magic/control effects and give Fortune and
+Chaos a cheaper bridge to their new bosses. Do not introduce cost 7 now.
+
+Why cost 6:
+
+- It is expensive enough to be a real "save for it" decision: normal early
+  turns leave 0-1 spare crystals.
+- It arrives before the board fills and late game stalls out.
+- It matches the existing cost-6 chassis band (`hp 9`, attack `1..5`,
+  `MONSTER_HP_BANDS` / `MONSTER_ATK_MAX` in `tools/export_cards.py`) and the
+  Sabershark precedent. A cost-7 tier would need new band values and new
+  validation rules, and the economy data gives no reason to add them.
+- It gives the draft a high-excitement pick without making a cheap deck
+  automatically strong. In the probe, replacing a cheap Nature monster with
+  Sabershark moved the deck from 0.0% to 4.0-6.4% against random decks (125
+  games per variant), but did not make the weak deck dominant.
+
+## Proposed finishers
+
+All five use 9 HP (the cost-6 band), a 4-5 attack, and exactly two non-attack
+effects (the rarity floor). Each keyword already exists in that faction's
+monster kit.
+
+| Faction | Working name | Body | Effects | Build CV | Effective | Over c6 | Fit |
+|---|---|---|---|---:|---:|---:|---|
+| War | Ironbound Warlord | 9/5 melee | Trample 1, Breaker | 8.5 | 7.0 | +1.0 | Melee 5 clears the front; Trample 1 hits the back row; Breaker punishes armor. |
+| Fortune | Midas Wyrm | 9/5 ranged | Drain Crystal, Stealth | 8.5 | 7.0 | +1.0 | Back-row ranged 5; Stealth protects from ranged; each kill pays +1 crystal. |
+| Balance | Astral Archon | 9/5 magic | Antimagic 1, Mshield 1 | 8.0 | 6.5 | +0.5 | Magic 5 ignores shields and armor; Antimagic and Mshield shut down the answer. |
+| Nature | Sabershark (existing `140131`) | 9/5 melee | Thorns 2, Regenerate | 9.0 | 7.5 | +1.5 | Already in the pool. Do not add more effects: it is at the +1.5 audit limit. |
+| Chaos | Abyss Sovereign | 9/4 magic | Demoralize 2, Disarm | 8.5 | 7.0 | +1.0 | Magic 4 plus -2 enemy attack; Disarm strips armor/equipment on the hit. |
+
+**Pricing decision (legacy tolerance).** The committed pool uses the 1.5 CV
+legacy monster discount and allows up to +1.5 CV over printed cost. On the raw
+`card_price(build_cv)` scale these cards would be 8-9 crystals and would not
+fit a 6-cost tier. This proposal follows the existing pool convention instead:
+War/Fortune/Chaos sit at +1.0 over printed, Balance at +0.5, and Nature's
+existing Sabershark is already at the +1.5 ceiling. None goes past the limit.
+If new cards later move to raw build pricing, that is a whole-pool pricing
+change; do not mix the two scales on one card.
+
+The four new statlines fit the existing player-pool rules checked by
+`tools/export_cards.py`:
+
+- hp 9 is the cost-6 band; attack 4-5 is inside `1..5`.
+- Rarity floor: each has two non-attack effects.
+- Cost tolerance: +0.5 to +1.0 over printed, inside the +1.5 limit.
+- Faction kits: every effect is already used by a monster of that faction.
+- No name clashes with the current player pool.
+
+They have **not** been added to `csv_data/all_card_config.csv` or
+`data/cards_player.json` in this pass; these are reviewed proposal statlines,
+not live cards. Adding them requires the normal CSV -> exporter -> audit ->
+simulator pass.
+
+## Rules for a player finisher
+
+- **6 cost, 9 HP, 4-5 attack, two real effects.** Do not add a third effect at
+  this cost; Sabershark already uses the full +1.5 tolerance.
+- **Protect itself or change the board.** A plain 9/5 body loses tempo to two
+  cheaper plays. Use Regenerate, Mshield, Stealth, Demoralize, Disarm,
+  Trample, or a similar immediate effect.
+- **Use the faction's own keywords.** War sweeps with Trample; Fortune drains
+  crystals; Balance suppresses magic; Nature regenerates and reflects melee;
+  Chaos weakens and strips gear.
+- **Treat it as a one-of in a 10-monster deck.** Cost 6 competes with two
+  cheaper cards, and the board has only 3 slots. It should be a payoff for
+  saving, not the automatic best play every game.
+- **Do not add cost 7 unless the economy changes.** If round income, starting
+  crystals, or board slots increase, rerun the probe before adding a cost-7
+  band.
+
+## Reproduce the probe
+
+From `godot/`:
+
+```sh
+./tools/Godot_v4.7.1-stable_win64_console.exe --headless --path . \
+  -s res://tests/economy_probe.gd -- --seeds 25
+```
+
+The probe prints the cheap-deck cost averages, the per-round crystal buckets,
+the Sabershark comparison, and the cost-5/6/7 castability results above.
