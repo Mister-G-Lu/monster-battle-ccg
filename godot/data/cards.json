@@ -3950,7 +3950,7 @@
     "all"
    ],
    "level": 1,
-   "cost": 5,
+   "cost": 4,
    "hp": 3,
    "score": 70,
    "art_key": "heavy_gloves",
@@ -5328,7 +5328,7 @@
     "fortune"
    ],
    "level": 1,
-   "cost": 2,
+   "cost": 3,
    "hp": 3,
    "score": 140,
    "art_key": "feather_cap",
@@ -5450,7 +5450,7 @@
     "all"
    ],
    "level": 1,
-   "cost": 4,
+   "cost": 3,
    "hp": 3,
    "score": 140,
    "art_key": "feather_cap",
@@ -6842,7 +6842,7 @@
     "balance"
    ],
    "level": 1,
-   "cost": 4,
+   "cost": 3,
    "hp": 3,
    "score": 210,
    "art_key": "medusa_shield",
@@ -7200,7 +7200,7 @@
     "all"
    ],
    "level": 1,
-   "cost": 5,
+   "cost": 4,
    "hp": 4,
    "score": 210,
    "art_key": "battle_tiara",
@@ -9102,7 +9102,7 @@
     "all"
    ],
    "level": 1,
-   "cost": 5,
+   "cost": 4,
    "hp": 0,
    "score": 70,
    "art_key": "ring_of_poison",
@@ -9562,7 +9562,7 @@
     "nature"
    ],
    "level": 1,
-   "cost": 2,
+   "cost": 3,
    "hp": 0,
    "score": 140,
    "art_key": "hunters_bow",
@@ -10630,7 +10630,7 @@
     "all"
    ],
    "level": 1,
-   "cost": 4,
+   "cost": 3,
    "hp": 0,
    "score": 140,
    "art_key": "healing_flute",
@@ -11174,7 +11174,7 @@
     "all"
    ],
    "level": 1,
-   "cost": 4,
+   "cost": 3,
    "hp": 0,
    "score": 140,
    "art_key": "poison_shot",
@@ -11468,7 +11468,7 @@
     "nature"
    ],
    "level": 1,
-   "cost": 2,
+   "cost": 3,
    "hp": 0,
    "score": 140,
    "art_key": "hammer",
@@ -11792,7 +11792,7 @@
     "war"
    ],
    "level": 1,
-   "cost": 2,
+   "cost": 3,
    "hp": 0,
    "score": 210,
    "art_key": "battle_axe",
@@ -12686,7 +12686,7 @@
     "all"
    ],
    "level": 1,
-   "cost": 4,
+   "cost": 3,
    "hp": 0,
    "score": 210,
    "art_key": "horn_of_ages",
@@ -13328,7 +13328,7 @@
     "war"
    ],
    "level": 1,
-   "cost": 3,
+   "cost": 4,
    "hp": 0,
    "score": 280,
    "art_key": "molten_crossbow",
@@ -22012,7 +22012,7 @@
     },
     {
      "name": "reflect",
-     "value": 3,
+     "value": 2,
      "target_type": "own",
      "type": "passive"
     },
@@ -22023,7 +22023,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Reflect 3 · Mshield 1",
+   "description": "Magic 2 · Reflect 2 · Mshield 1",
    "pool": "enemy"
   },
   {
@@ -23458,7 +23458,7 @@
     },
     {
      "name": "reflect",
-     "value": 4,
+     "value": 2,
      "target_type": "own",
      "type": "passive"
     },
@@ -23469,7 +23469,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Reflect 4 · Mshield 3",
+   "description": "Magic 2 · Reflect 2 · Mshield 3",
    "pool": "enemy"
   },
   {
@@ -25096,7 +25096,7 @@
     },
     {
      "name": "antimagic",
-     "value": 4,
+     "value": 2,
      "target_type": "enemy",
      "type": "passive"
     },
@@ -25107,7 +25107,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 3 · Antimagic 4 · Reflect 2",
+   "description": "Magic 3 · Antimagic 2 · Reflect 2",
    "pool": "enemy"
   },
   {
@@ -32527,7 +32527,7 @@
    ],
    "level": 3,
    "cost": 1,
-   "hp": 6,
+   "hp": 5,
    "score": 210,
    "art_key": "plain_clothes",
    "tint": "#e06c60",
@@ -32579,7 +32579,7 @@
    ],
    "level": 3,
    "cost": 1,
-   "hp": 6,
+   "hp": 5,
    "score": 210,
    "art_key": "plain_clothes",
    "tint": "#5aa7e8",
@@ -32605,7 +32605,7 @@
    ],
    "level": 2,
    "cost": 1,
-   "hp": 4,
+   "hp": 5,
    "score": 140,
    "art_key": "plain_clothes",
    "tint": "#b48ae0",
@@ -32669,7 +32669,7 @@
    ],
    "level": 3,
    "cost": 1,
-   "hp": 6,
+   "hp": 5,
    "score": 210,
    "art_key": "plain_clothes",
    "tint": "#58c78a",
@@ -32721,7 +32721,7 @@
    ],
    "level": 3,
    "cost": 1,
-   "hp": 6,
+   "hp": 5,
    "score": 210,
    "art_key": "plain_clothes",
    "tint": "#e0a458",
@@ -32889,7 +32889,7 @@
    ],
    "level": 2,
    "cost": 2,
-   "hp": 5,
+   "hp": 6,
    "score": 140,
    "art_key": "metal_cap",
    "tint": "#b48ae0",
@@ -33197,7 +33197,7 @@
    ],
    "level": 2,
    "cost": 3,
-   "hp": 5,
+   "hp": 6,
    "score": 140,
    "art_key": "spiked_leggings",
    "tint": "#b48ae0",
@@ -33545,7 +33545,7 @@
    ],
    "level": 2,
    "cost": 4,
-   "hp": 5,
+   "hp": 6,
    "score": 140,
    "art_key": "heavy_gloves",
    "tint": "#b48ae0",
@@ -33571,7 +33571,7 @@
    ],
    "level": 3,
    "cost": 4,
-   "hp": 6,
+   "hp": 7,
    "score": 210,
    "art_key": "heavy_gloves",
    "tint": "#b48ae0",
@@ -33715,64 +33715,6 @@
    "pool": "enemy"
   },
   {
-   "id": "260041",
-   "name": "Heavy Gloves",
-   "type": "armor",
-   "quality": "normal",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 2,
-   "cost": 5,
-   "hp": 5,
-   "score": 140,
-   "art_key": "heavy_gloves",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "reach",
-     "value": 0,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Reach",
-   "pool": "enemy"
-  },
-  {
-   "id": "260042",
-   "name": "Heavy Gloves",
-   "type": "armor",
-   "quality": "normal",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 3,
-   "cost": 5,
-   "hp": 6,
-   "score": 210,
-   "art_key": "heavy_gloves",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "reach",
-     "value": 0,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "breaker",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Reach · Breaker 2",
-   "pool": "enemy"
-  },
-  {
    "id": "210051",
    "name": "Fur Armor",
    "type": "armor",
@@ -33899,7 +33841,7 @@
    ],
    "level": 2,
    "cost": 2,
-   "hp": 5,
+   "hp": 6,
    "score": 280,
    "art_key": "fur_armor",
    "tint": "#b48ae0",
@@ -33918,7 +33860,7 @@
    ],
    "level": 3,
    "cost": 2,
-   "hp": 6,
+   "hp": 7,
    "score": 420,
    "art_key": "fur_armor",
    "tint": "#b48ae0",
@@ -34157,7 +34099,7 @@
    ],
    "level": 2,
    "cost": 2,
-   "hp": 4,
+   "hp": 5,
    "score": 140,
    "art_key": "thief_cloak",
    "tint": "#b48ae0",
@@ -34176,7 +34118,7 @@
    ],
    "level": 3,
    "cost": 2,
-   "hp": 5,
+   "hp": 6,
    "score": 210,
    "art_key": "thief_cloak",
    "tint": "#b48ae0",
@@ -34465,7 +34407,7 @@
    ],
    "level": 2,
    "cost": 2,
-   "hp": 4,
+   "hp": 5,
    "score": 140,
    "art_key": "unused_gloves6",
    "tint": "#b48ae0",
@@ -34767,7 +34709,7 @@
    ],
    "level": 2,
    "cost": 2,
-   "hp": 4,
+   "hp": 5,
    "score": 140,
    "art_key": "sight_bracers",
    "tint": "#b48ae0",
@@ -34961,7 +34903,7 @@
    ],
    "level": 3,
    "cost": 3,
-   "hp": 8,
+   "hp": 7,
    "score": 420,
    "art_key": "chain_mail",
    "tint": "#e06c60",
@@ -35019,7 +34961,7 @@
    ],
    "level": 3,
    "cost": 3,
-   "hp": 8,
+   "hp": 7,
    "score": 420,
    "art_key": "chain_mail",
    "tint": "#5aa7e8",
@@ -35051,7 +34993,7 @@
    ],
    "level": 2,
    "cost": 3,
-   "hp": 7,
+   "hp": 8,
    "score": 280,
    "art_key": "chain_mail",
    "tint": "#b48ae0",
@@ -35122,7 +35064,7 @@
    ],
    "level": 3,
    "cost": 3,
-   "hp": 8,
+   "hp": 7,
    "score": 420,
    "art_key": "chain_mail",
    "tint": "#58c78a",
@@ -35180,7 +35122,7 @@
    ],
    "level": 3,
    "cost": 3,
-   "hp": 8,
+   "hp": 7,
    "score": 420,
    "art_key": "chain_mail",
    "tint": "#e0a458",
@@ -35283,7 +35225,7 @@
    ],
    "level": 3,
    "cost": 2,
-   "hp": 8,
+   "hp": 7,
    "score": 420,
    "art_key": "leather_armor",
    "tint": "#e06c60",
@@ -35335,7 +35277,7 @@
    ],
    "level": 3,
    "cost": 2,
-   "hp": 8,
+   "hp": 7,
    "score": 420,
    "art_key": "leather_armor",
    "tint": "#5aa7e8",
@@ -35361,7 +35303,7 @@
    ],
    "level": 2,
    "cost": 2,
-   "hp": 6,
+   "hp": 7,
    "score": 280,
    "art_key": "leather_armor",
    "tint": "#b48ae0",
@@ -35425,7 +35367,7 @@
    ],
    "level": 3,
    "cost": 2,
-   "hp": 8,
+   "hp": 7,
    "score": 420,
    "art_key": "leather_armor",
    "tint": "#58c78a",
@@ -35477,7 +35419,7 @@
    ],
    "level": 3,
    "cost": 2,
-   "hp": 8,
+   "hp": 7,
    "score": 420,
    "art_key": "leather_armor",
    "tint": "#e0a458",
@@ -35541,7 +35483,7 @@
    ],
    "level": 2,
    "cost": 2,
-   "hp": 5,
+   "hp": 4,
    "score": 280,
    "art_key": "monk_armor",
    "tint": "#e06c60",
@@ -35573,7 +35515,7 @@
    ],
    "level": 3,
    "cost": 2,
-   "hp": 6,
+   "hp": 5,
    "score": 420,
    "art_key": "monk_armor",
    "tint": "#e06c60",
@@ -35605,7 +35547,7 @@
    ],
    "level": 2,
    "cost": 2,
-   "hp": 5,
+   "hp": 4,
    "score": 280,
    "art_key": "monk_armor",
    "tint": "#5aa7e8",
@@ -35637,7 +35579,7 @@
    ],
    "level": 3,
    "cost": 2,
-   "hp": 6,
+   "hp": 5,
    "score": 420,
    "art_key": "monk_armor",
    "tint": "#5aa7e8",
@@ -35721,7 +35663,7 @@
    ],
    "level": 2,
    "cost": 2,
-   "hp": 5,
+   "hp": 4,
    "score": 280,
    "art_key": "monk_armor",
    "tint": "#58c78a",
@@ -35753,7 +35695,7 @@
    ],
    "level": 3,
    "cost": 2,
-   "hp": 6,
+   "hp": 5,
    "score": 420,
    "art_key": "monk_armor",
    "tint": "#58c78a",
@@ -35785,7 +35727,7 @@
    ],
    "level": 2,
    "cost": 2,
-   "hp": 5,
+   "hp": 4,
    "score": 280,
    "art_key": "monk_armor",
    "tint": "#e0a458",
@@ -35817,7 +35759,7 @@
    ],
    "level": 3,
    "cost": 2,
-   "hp": 6,
+   "hp": 5,
    "score": 420,
    "art_key": "monk_armor",
    "tint": "#e0a458",
@@ -35901,7 +35843,7 @@
    ],
    "level": 2,
    "cost": 2,
-   "hp": 5,
+   "hp": 4,
    "score": 280,
    "art_key": "ferocious_mask",
    "tint": "#e06c60",
@@ -35933,7 +35875,7 @@
    ],
    "level": 3,
    "cost": 2,
-   "hp": 6,
+   "hp": 4,
    "score": 420,
    "art_key": "ferocious_mask",
    "tint": "#e06c60",
@@ -36029,7 +35971,7 @@
    ],
    "level": 2,
    "cost": 3,
-   "hp": 5,
+   "hp": 6,
    "score": 280,
    "art_key": "ferocious_mask",
    "tint": "#b48ae0",
@@ -36365,7 +36307,7 @@
    ],
    "level": 2,
    "cost": 3,
-   "hp": 5,
+   "hp": 6,
    "score": 280,
    "art_key": "feather_cap",
    "tint": "#b48ae0",
@@ -36384,7 +36326,7 @@
    ],
    "level": 3,
    "cost": 3,
-   "hp": 6,
+   "hp": 7,
    "score": 420,
    "art_key": "feather_cap",
    "tint": "#b48ae0",
@@ -36673,7 +36615,7 @@
    ],
    "level": 2,
    "cost": 2,
-   "hp": 4,
+   "hp": 5,
    "score": 280,
    "art_key": "ranged_barcers",
    "tint": "#b48ae0",
@@ -36699,7 +36641,7 @@
    ],
    "level": 3,
    "cost": 2,
-   "hp": 6,
+   "hp": 7,
    "score": 420,
    "art_key": "ranged_barcers",
    "tint": "#b48ae0",
@@ -37033,7 +36975,7 @@
    ],
    "level": 2,
    "cost": 3,
-   "hp": 4,
+   "hp": 5,
    "score": 280,
    "art_key": "spiked_helmet",
    "tint": "#b48ae0",
@@ -37059,7 +37001,7 @@
    ],
    "level": 3,
    "cost": 3,
-   "hp": 6,
+   "hp": 7,
    "score": 420,
    "art_key": "spiked_helmet",
    "tint": "#b48ae0",
@@ -37200,58 +37142,6 @@
     }
    ],
    "description": "Magic 2 · Disease 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "260151",
-   "name": "Spiked Helmet",
-   "type": "armor",
-   "quality": "rare",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 2,
-   "cost": 5,
-   "hp": 4,
-   "score": 280,
-   "art_key": "spiked_helmet",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Magic 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "260152",
-   "name": "Spiked Helmet",
-   "type": "armor",
-   "quality": "rare",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 3,
-   "cost": 5,
-   "hp": 6,
-   "score": 420,
-   "art_key": "spiked_helmet",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Magic 2",
    "pool": "enemy"
   },
   {
@@ -37701,7 +37591,7 @@
    ],
    "level": 2,
    "cost": 2,
-   "hp": 4,
+   "hp": 5,
    "score": 280,
    "art_key": "shield",
    "tint": "#b48ae0",
@@ -37921,7 +37811,7 @@
    ],
    "level": 2,
    "cost": 2,
-   "hp": 4,
+   "hp": 5,
    "score": 280,
    "art_key": "light_tiara",
    "tint": "#b48ae0",
@@ -37940,7 +37830,7 @@
    ],
    "level": 3,
    "cost": 2,
-   "hp": 4,
+   "hp": 5,
    "score": 420,
    "art_key": "light_tiara",
    "tint": "#b48ae0",
@@ -38165,7 +38055,7 @@
    ],
    "level": 2,
    "cost": 3,
-   "hp": 5,
+   "hp": 6,
    "score": 280,
    "art_key": "spiked_armor",
    "tint": "#b48ae0",
@@ -38513,7 +38403,7 @@
    ],
    "level": 2,
    "cost": 3,
-   "hp": 5,
+   "hp": 6,
    "score": 280,
    "art_key": "mirror_shield",
    "tint": "#b48ae0",
@@ -38539,7 +38429,7 @@
    ],
    "level": 3,
    "cost": 3,
-   "hp": 6,
+   "hp": 7,
    "score": 420,
    "art_key": "mirror_shield",
    "tint": "#b48ae0",
@@ -38797,7 +38687,7 @@
    ],
    "level": 2,
    "cost": 3,
-   "hp": 5,
+   "hp": 6,
    "score": 420,
    "art_key": "captains_shield",
    "tint": "#b48ae0",
@@ -38823,7 +38713,7 @@
    ],
    "level": 3,
    "cost": 3,
-   "hp": 7,
+   "hp": 8,
    "score": 630,
    "art_key": "captains_shield",
    "tint": "#b48ae0",
@@ -39019,96 +38909,6 @@
    "pool": "enemy"
   },
   {
-   "id": "220221",
-   "name": "Medusa Shield",
-   "type": "armor",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 2,
-   "cost": 5,
-   "hp": 5,
-   "score": 420,
-   "art_key": "medusa_shield",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "mshield",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Mshield 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "220222",
-   "name": "Medusa Shield",
-   "type": "armor",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 3,
-   "cost": 5,
-   "hp": 6,
-   "score": 630,
-   "art_key": "medusa_shield",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "mshield",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Mshield 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "230221",
-   "name": "Medusa Shield",
-   "type": "armor",
-   "quality": "rarity",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 2,
-   "cost": 5,
-   "hp": 5,
-   "score": 420,
-   "art_key": "medusa_shield",
-   "tint": "#b48ae0",
-   "power_list": [],
-   "description": "",
-   "pool": "enemy"
-  },
-  {
-   "id": "230222",
-   "name": "Medusa Shield",
-   "type": "armor",
-   "quality": "rarity",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 3,
-   "cost": 5,
-   "hp": 6,
-   "score": 630,
-   "art_key": "medusa_shield",
-   "tint": "#b48ae0",
-   "power_list": [],
-   "description": "",
-   "pool": "enemy"
-  },
-  {
    "id": "240221",
    "name": "Medusa Shield",
    "type": "armor",
@@ -39158,44 +38958,6 @@
     }
    ],
    "description": "Thorns 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "260221",
-   "name": "Medusa Shield",
-   "type": "armor",
-   "quality": "rarity",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 2,
-   "cost": 6,
-   "hp": 5,
-   "score": 420,
-   "art_key": "medusa_shield",
-   "tint": "#9aa7bd",
-   "power_list": [],
-   "description": "",
-   "pool": "enemy"
-  },
-  {
-   "id": "260222",
-   "name": "Medusa Shield",
-   "type": "armor",
-   "quality": "rarity",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 3,
-   "cost": 6,
-   "hp": 6,
-   "score": 630,
-   "art_key": "medusa_shield",
-   "tint": "#9aa7bd",
-   "power_list": [],
-   "description": "",
    "pool": "enemy"
   },
   {
@@ -39261,7 +39023,7 @@
    ],
    "level": 2,
    "cost": 2,
-   "hp": 5,
+   "hp": 6,
    "score": 420,
    "art_key": "repair_plate",
    "tint": "#b48ae0",
@@ -39280,7 +39042,7 @@
    ],
    "level": 3,
    "cost": 2,
-   "hp": 5,
+   "hp": 6,
    "score": 630,
    "art_key": "repair_plate",
    "tint": "#b48ae0",
@@ -39441,7 +39203,7 @@
    ],
    "level": 2,
    "cost": 4,
-   "hp": 6,
+   "hp": 7,
    "score": 420,
    "art_key": "battle_tiara",
    "tint": "#b48ae0",
@@ -39460,7 +39222,7 @@
    ],
    "level": 3,
    "cost": 4,
-   "hp": 6,
+   "hp": 7,
    "score": 630,
    "art_key": "battle_tiara",
    "tint": "#b48ae0",
@@ -39570,44 +39332,6 @@
     }
    ],
    "description": "Disease 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "260241",
-   "name": "Battle Tiara",
-   "type": "armor",
-   "quality": "rarity",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 2,
-   "cost": 5,
-   "hp": 6,
-   "score": 420,
-   "art_key": "battle_tiara",
-   "tint": "#9aa7bd",
-   "power_list": [],
-   "description": "",
-   "pool": "enemy"
-  },
-  {
-   "id": "260242",
-   "name": "Battle Tiara",
-   "type": "armor",
-   "quality": "rarity",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 3,
-   "cost": 5,
-   "hp": 6,
-   "score": 630,
-   "art_key": "battle_tiara",
-   "tint": "#9aa7bd",
-   "power_list": [],
-   "description": "",
    "pool": "enemy"
   },
   {
@@ -39749,7 +39473,7 @@
    ],
    "level": 2,
    "cost": 3,
-   "hp": 7,
+   "hp": 8,
    "score": 420,
    "art_key": "rock_armor",
    "tint": "#b48ae0",
@@ -39917,7 +39641,7 @@
    ],
    "level": 2,
    "cost": 3,
-   "hp": 7,
+   "hp": 6,
    "score": 560,
    "art_key": "armor_of_darkness",
    "tint": "#e06c60",
@@ -39949,7 +39673,7 @@
    ],
    "level": 3,
    "cost": 3,
-   "hp": 7,
+   "hp": 6,
    "score": 840,
    "art_key": "armor_of_darkness",
    "tint": "#e06c60",
@@ -39981,7 +39705,7 @@
    ],
    "level": 2,
    "cost": 3,
-   "hp": 7,
+   "hp": 6,
    "score": 560,
    "art_key": "armor_of_darkness",
    "tint": "#5aa7e8",
@@ -40013,7 +39737,7 @@
    ],
    "level": 3,
    "cost": 3,
-   "hp": 7,
+   "hp": 6,
    "score": 840,
    "art_key": "armor_of_darkness",
    "tint": "#5aa7e8",
@@ -40097,7 +39821,7 @@
    ],
    "level": 2,
    "cost": 3,
-   "hp": 7,
+   "hp": 6,
    "score": 560,
    "art_key": "armor_of_darkness",
    "tint": "#58c78a",
@@ -40129,7 +39853,7 @@
    ],
    "level": 3,
    "cost": 3,
-   "hp": 7,
+   "hp": 6,
    "score": 840,
    "art_key": "armor_of_darkness",
    "tint": "#58c78a",
@@ -40161,7 +39885,7 @@
    ],
    "level": 2,
    "cost": 3,
-   "hp": 7,
+   "hp": 6,
    "score": 560,
    "art_key": "armor_of_darkness",
    "tint": "#e0a458",
@@ -40193,7 +39917,7 @@
    ],
    "level": 3,
    "cost": 3,
-   "hp": 7,
+   "hp": 6,
    "score": 840,
    "art_key": "armor_of_darkness",
    "tint": "#e0a458",
@@ -40277,7 +40001,7 @@
    ],
    "level": 2,
    "cost": 4,
-   "hp": 7,
+   "hp": 6,
    "score": 560,
    "art_key": "protector",
    "tint": "#e06c60",
@@ -40341,7 +40065,7 @@
    ],
    "level": 2,
    "cost": 4,
-   "hp": 7,
+   "hp": 6,
    "score": 560,
    "art_key": "protector",
    "tint": "#5aa7e8",
@@ -40405,7 +40129,7 @@
    ],
    "level": 2,
    "cost": 4,
-   "hp": 7,
+   "hp": 8,
    "score": 560,
    "art_key": "protector",
    "tint": "#b48ae0",
@@ -40431,7 +40155,7 @@
    ],
    "level": 3,
    "cost": 4,
-   "hp": 7,
+   "hp": 8,
    "score": 840,
    "art_key": "protector",
    "tint": "#b48ae0",
@@ -40457,7 +40181,7 @@
    ],
    "level": 2,
    "cost": 4,
-   "hp": 7,
+   "hp": 6,
    "score": 560,
    "art_key": "protector",
    "tint": "#58c78a",
@@ -40511,64 +40235,6 @@
    "pool": "enemy"
   },
   {
-   "id": "260271",
-   "name": "Protector",
-   "type": "armor",
-   "quality": "epic",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 2,
-   "cost": 5,
-   "hp": 7,
-   "score": 560,
-   "art_key": "protector",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "shield",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Shield 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "260272",
-   "name": "Protector",
-   "type": "armor",
-   "quality": "epic",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 3,
-   "cost": 5,
-   "hp": 7,
-   "score": 840,
-   "art_key": "protector",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "shield",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "crystal",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Shield 3 · Crystal 1",
-   "pool": "enemy"
-  },
-  {
    "id": "210281",
    "name": "Infectious Armor",
    "type": "armor",
@@ -40579,7 +40245,7 @@
    ],
    "level": 2,
    "cost": 3,
-   "hp": 6,
+   "hp": 5,
    "score": 560,
    "art_key": "infectious_armor",
    "tint": "#e06c60",
@@ -40611,7 +40277,7 @@
    ],
    "level": 3,
    "cost": 3,
-   "hp": 7,
+   "hp": 6,
    "score": 840,
    "art_key": "infectious_armor",
    "tint": "#e06c60",
@@ -40695,7 +40361,7 @@
    ],
    "level": 2,
    "cost": 3,
-   "hp": 6,
+   "hp": 5,
    "score": 560,
    "art_key": "infectious_armor",
    "tint": "#58c78a",
@@ -40721,7 +40387,7 @@
    ],
    "level": 3,
    "cost": 3,
-   "hp": 7,
+   "hp": 6,
    "score": 840,
    "art_key": "infectious_armor",
    "tint": "#58c78a",
@@ -40951,7 +40617,7 @@
    ],
    "level": 2,
    "cost": 1,
-   "hp": 3,
+   "hp": 4,
    "score": 280,
    "art_key": "wooden_bracers",
    "tint": "#b48ae0",
@@ -41642,7 +41308,7 @@
     "balance"
    ],
    "level": 2,
-   "cost": 3,
+   "cost": 2,
    "hp": 0,
    "score": 140,
    "art_key": "short_bow",
@@ -42410,7 +42076,7 @@
     "balance"
    ],
    "level": 2,
-   "cost": 3,
+   "cost": 2,
    "hp": 0,
    "score": 140,
    "art_key": "violent_boots",
@@ -42706,7 +42372,7 @@
     "balance"
    ],
    "level": 2,
-   "cost": 3,
+   "cost": 2,
    "hp": 0,
    "score": 140,
    "art_key": "light_shoes",
@@ -42732,7 +42398,7 @@
     "balance"
    ],
    "level": 3,
-   "cost": 3,
+   "cost": 2,
    "hp": 0,
    "score": 210,
    "art_key": "light_shoes",
@@ -43060,7 +42726,7 @@
     "balance"
    ],
    "level": 3,
-   "cost": 4,
+   "cost": 3,
    "hp": 0,
    "score": 210,
    "art_key": "ring_of_poison",
@@ -43190,64 +42856,6 @@
     }
    ],
    "description": "Melee 1 · Disease 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "360061",
-   "name": "Ring Of Poison",
-   "type": "equip",
-   "quality": "normal",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 2,
-   "cost": 5,
-   "hp": 0,
-   "score": 140,
-   "art_key": "ring_of_poison",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "shield",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Shield 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "360062",
-   "name": "Ring Of Poison",
-   "type": "equip",
-   "quality": "normal",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 3,
-   "cost": 5,
-   "hp": 0,
-   "score": 210,
-   "art_key": "ring_of_poison",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "shield",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Shield 1 · Melee 1",
    "pool": "enemy"
   },
   {
@@ -43876,7 +43484,7 @@
     "balance"
    ],
    "level": 2,
-   "cost": 3,
+   "cost": 2,
    "hp": 0,
    "score": 280,
    "art_key": "hunters_bow",
@@ -43908,7 +43516,7 @@
     "balance"
    ],
    "level": 3,
-   "cost": 3,
+   "cost": 2,
    "hp": 0,
    "score": 420,
    "art_key": "hunters_bow",
@@ -44586,7 +44194,7 @@
     "balance"
    ],
    "level": 2,
-   "cost": 3,
+   "cost": 2,
    "hp": 0,
    "score": 280,
    "art_key": "pendant_of_courage",
@@ -45225,70 +44833,6 @@
    "pool": "enemy"
   },
   {
-   "id": "360121",
-   "name": "Ebony Staff",
-   "type": "equip",
-   "quality": "rare",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 2,
-   "cost": 5,
-   "hp": 0,
-   "score": 280,
-   "art_key": "ebony_staff",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "crystal",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Crystal 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "360122",
-   "name": "Ebony Staff",
-   "type": "equip",
-   "quality": "rare",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 3,
-   "cost": 5,
-   "hp": 0,
-   "score": 420,
-   "art_key": "ebony_staff",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "crystal",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 3 · Crystal 1",
-   "pool": "enemy"
-  },
-  {
    "id": "310131",
    "name": "Combat Staff",
    "type": "equip",
@@ -45654,82 +45198,6 @@
     }
    ],
    "description": "Magic 2 · Counter · Disease 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "360131",
-   "name": "Combat Staff",
-   "type": "equip",
-   "quality": "rare",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 2,
-   "cost": 5,
-   "hp": 0,
-   "score": 280,
-   "art_key": "combat_staff",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 0,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "shield",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 1 · Counter · Shield 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "360132",
-   "name": "Combat Staff",
-   "type": "equip",
-   "quality": "rare",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 3,
-   "cost": 5,
-   "hp": 0,
-   "score": 420,
-   "art_key": "combat_staff",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 0,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "shield",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Counter · Shield 1",
    "pool": "enemy"
   },
   {
@@ -46578,7 +46046,7 @@
     "balance"
    ],
    "level": 2,
-   "cost": 3,
+   "cost": 2,
    "hp": 0,
    "score": 280,
    "art_key": "toxic_blade",
@@ -47474,7 +46942,7 @@
     "balance"
    ],
    "level": 2,
-   "cost": 3,
+   "cost": 2,
    "hp": 0,
    "score": 280,
    "art_key": "hammer",
@@ -47906,7 +47374,7 @@
     "balance"
    ],
    "level": 2,
-   "cost": 3,
+   "cost": 2,
    "hp": 0,
    "score": 280,
    "art_key": "ring_of_mages",
@@ -47938,7 +47406,7 @@
     "balance"
    ],
    "level": 3,
-   "cost": 3,
+   "cost": 2,
    "hp": 0,
    "score": 420,
    "art_key": "ring_of_mages",
@@ -48110,82 +47578,6 @@
     }
    ],
    "description": "Magic 2 · Reflect · Disease 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "360211",
-   "name": "Ring Of Mages",
-   "type": "equip",
-   "quality": "rare",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 2,
-   "cost": 5,
-   "hp": 0,
-   "score": 280,
-   "art_key": "ring_of_mages",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reflect",
-     "value": 0,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 1 · Reflect · Mshield 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "360212",
-   "name": "Ring Of Mages",
-   "type": "equip",
-   "quality": "rare",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 3,
-   "cost": 5,
-   "hp": 0,
-   "score": 420,
-   "art_key": "ring_of_mages",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reflect",
-     "value": 0,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Reflect · Mshield 1",
    "pool": "enemy"
   },
   {
@@ -48698,7 +48090,7 @@
     "balance"
    ],
    "level": 2,
-   "cost": 4,
+   "cost": 3,
    "hp": 0,
    "score": 420,
    "art_key": "heralds_bow",
@@ -48902,70 +48294,6 @@
     }
    ],
    "description": "Ranged 3 · Rally 2 · Disease 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "360231",
-   "name": "Heralds Bow",
-   "type": "equip",
-   "quality": "rarity",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 2,
-   "cost": 5,
-   "hp": 0,
-   "score": 420,
-   "art_key": "heralds_bow",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "rally",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 2 · Rally 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "360232",
-   "name": "Heralds Bow",
-   "type": "equip",
-   "quality": "rarity",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 3,
-   "cost": 5,
-   "hp": 0,
-   "score": 630,
-   "art_key": "heralds_bow",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "rally",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 3 · Rally 2",
    "pool": "enemy"
   },
   {
@@ -50190,7 +49518,7 @@
     "balance"
    ],
    "level": 2,
-   "cost": 3,
+   "cost": 2,
    "hp": 0,
    "score": 420,
    "art_key": "stalagmite_gloves",
@@ -50778,70 +50106,6 @@
     }
    ],
    "description": "Melee 4 · Rally 2 · Disease 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "360291",
-   "name": "Excalibur",
-   "type": "equip",
-   "quality": "epic",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 2,
-   "cost": 5,
-   "hp": 0,
-   "score": 560,
-   "art_key": "excalibur",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "rally",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Rally 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "360292",
-   "name": "Excalibur",
-   "type": "equip",
-   "quality": "epic",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 3,
-   "cost": 5,
-   "hp": 0,
-   "score": 840,
-   "art_key": "excalibur",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "rally",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Rally 2",
    "pool": "enemy"
   },
   {
@@ -51573,82 +50837,6 @@
    "pool": "enemy"
   },
   {
-   "id": "360311",
-   "name": "Obsidian Spear",
-   "type": "equip",
-   "quality": "epic",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 2,
-   "cost": 5,
-   "hp": 0,
-   "score": 560,
-   "art_key": "obsidian_spear",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reach",
-     "value": 0,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "disease",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 3 · Reach · Disease 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "360312",
-   "name": "Obsidian Spear",
-   "type": "equip",
-   "quality": "epic",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 3,
-   "cost": 5,
-   "hp": 0,
-   "score": 840,
-   "art_key": "obsidian_spear",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reach",
-     "value": 0,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "disease",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Reach · Disease 2",
-   "pool": "enemy"
-  },
-  {
    "id": "119001",
    "name": "Triglodite Brute",
    "type": "monster",
@@ -51672,7 +50860,8 @@
     }
    ],
    "description": "Melee 3",
-   "pool": "enemy"
+   "pool": "enemy",
+   "flags": 0
   },
   {
    "id": "149018",
@@ -51704,7 +50893,8 @@
     }
    ],
    "description": "Melee 3 · Ranged 3",
-   "pool": "enemy"
+   "pool": "enemy",
+   "flags": 0
   },
   {
    "id": "21901",
@@ -51723,7 +50913,8 @@
    "tint": "#e06c60",
    "power_list": [],
    "description": "",
-   "pool": "enemy"
+   "pool": "enemy",
+   "flags": 0
   },
   {
    "id": "tok_sapling",

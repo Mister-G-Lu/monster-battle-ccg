@@ -55,6 +55,10 @@
       "cv": 1.0,
       "scales": false
     },
+    "crystal": {
+      "cv": 1.0,
+      "scales": true
+    },
     "demoralize": {
       "cv": 0.5,
       "scales": true
