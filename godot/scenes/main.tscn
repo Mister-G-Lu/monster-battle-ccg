@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://cibovvglfc6la"]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://hldcg3gwcdo2" path="res://scripts/main.gd" id="1_main"]
 
-[node name="LaneBattle" type="Control"]
+[node name="LaneBattle" type="Control" unique_id=1728618827]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

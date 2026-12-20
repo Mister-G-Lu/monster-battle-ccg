@@ -1,47 +1,26 @@
 extends Control
 
-## Monster Battle — Godot prototype front-end.
+## Monster Battle scene composition root.
 ##
-## Builds the whole layout in code, drives the Lua-faithful BattleEngine,
-## and lets BattlePresenter animate the resulting command stream. This file
-## owns layout + input only: no rules decisions live here.
+## The scene owns flow and input only: content loading, battle lifecycle,
+## player actions, result routing and presenter wiring. Layout construction
+## lives in BattleScreenLayout; rules live in BattleEngine; animation lives in
+## BattlePresenter. Each step of _ready stays small and typed.
 
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const BattleContent = preload("res://scripts/core/battle_content.gd")
 const ContentLoader = preload("res://scripts/core/content_loader.gd")
-const Presenter = preload("res://scripts/ui/battle_presenter.gd")
-const BattleEffects = preload("res://scripts/ui/battle_effects.gd")
-const BattleHandView = preload("res://scripts/ui/battle_hand_view.gd")
-const BattleResultOverlay = preload("res://scripts/ui/battle_result_overlay.gd")
-const BattleErrorScreen = preload("res://scripts/ui/battle_error_screen.gd")
-const Layout = preload("res://scripts/ui/battle_layout.gd")
-const CardDetailPopup = preload("res://scripts/ui/card_detail_popup.gd")
-const CrystalGem = preload("res://scripts/ui/crystal_gem.gd")
-const LaneSlot = preload("res://scripts/ui/lane_slot.gd")
-const UIFactory = preload("res://scripts/ui/ui_factory.gd")
-const BattleTable = preload("res://scripts/ui/battle_table.gd")
-const PlaybackSettings = preload("res://scripts/ui/playback_settings.gd")
-const Sfx = preload("res://scripts/ui/sfx.gd")
-
-const HAND_ANCHOR := Layout.HAND_ANCHOR
-const HAND_SPAN := Layout.HAND_SPAN
-const CRYSTAL_ANCHOR := Layout.CRYSTAL_ANCHOR
-const CRYSTAL_SPAN := Layout.CRYSTAL_SPAN
-const END_TURN_ANCHOR := Layout.END_TURN_ANCHOR
-const END_TURN_SPAN := Layout.END_TURN_SPAN
-const HOVER_SCALE := Layout.HOVER_SCALE
-const HOVER_LIFT := Layout.HOVER_LIFT
-
-const C_BG := Layout.C_BG
-const C_PANEL := Layout.C_PANEL
-const C_PANEL_ALT := Layout.C_PANEL_ALT
-const C_BORDER := Layout.C_BORDER
-const C_TEXT := Layout.C_TEXT
-const C_MUTED := Layout.C_MUTED
-const C_GOLD := Layout.C_GOLD
-const C_BLUE := Layout.C_BLUE
-const C_RED := Layout.C_RED
-const C_GREEN := Layout.C_GREEN
+const Presenter = preload("res://scripts/ui/battle/battle_presenter.gd")
+const BattleHandView = preload("res://scripts/ui/battle/battle_hand_view.gd")
+const BattleResultOverlay = preload("res://scripts/ui/battle/battle_result_overlay.gd")
+const BattleErrorScreen = preload("res://scripts/ui/battle/battle_error_screen.gd")
+const BattleScreenLayout = preload("res://scripts/ui/battle/battle_screen_layout.gd")
+const Layout = preload("res://scripts/ui/battle/battle_layout.gd")
+const CardDetailPopup = preload("res://scripts/ui/cards/card_detail_popup.gd")
+const CrystalGem = preload("res://scripts/ui/battle/crystal_gem.gd")
+const UIFactory = preload("res://scripts/ui/common/ui_factory.gd")
+const PlaybackSettings = preload("res://scripts/ui/common/playback_settings.gd")
+const Sfx = preload("res://scripts/ui/common/sfx.gd")
 
 var cards: Dictionary = {}
 var setup: Dictionary = {}
@@ -73,6 +52,7 @@ var _result_overlay: Control = null
 var _result_title := ""
 var _detail_popup: PopupPanel = null
 var _equip_confirm: ConfirmationDialog = null
+var _banner_host: Control = null
 
 
 func _ready() -> void:
@@ -81,10 +61,22 @@ func _ready() -> void:
 		"res://data/cards.json",
 		"res://data/battle_setup.json"
 	)
-	if not loaded.ok:
-		load_error = str(loaded.error)
-		_build_error_screen()
+	if not _apply_loaded_content(loaded):
+		_discard_presenter()
 		return
+	_build_layout()
+	_set_playback_rate(PlaybackSettings.load_rate())
+	add_child(presenter)
+	_start_battle.call_deferred()
+
+
+## Validate loaded content and campaign setup, then store it for the scene.
+## Returns false after showing the content-error screen.
+func _apply_loaded_content(loaded: Dictionary) -> bool:
+	if not bool(loaded.get("ok", false)):
+		load_error = str(loaded.get("error", "Content could not be loaded."))
+		_build_error_screen()
+		return false
 	cards = loaded.cards
 	setup = loaded.setup
 	campaign_battle = CampaignSession.battle_active
@@ -94,33 +86,41 @@ func _ready() -> void:
 	if not content_errors.is_empty():
 		load_error = "Content validation failed:\n" + "\n".join(content_errors)
 		_build_error_screen()
-		return
-	_build_layout()
-	_set_playback_rate(PlaybackSettings.load_rate())
-	add_child(presenter)
-	_start_battle.call_deferred()
+		return false
+	return true
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if engine == null:
+	if engine == null or not (event is InputEventKey):
 		return
-	if event is InputEventKey and event.pressed and not event.echo:
-		match event.keycode:
-			KEY_N:
-				if not campaign_battle:
-					_start_battle()
-			KEY_F:
-				_toggle_fast()
-			KEY_ESCAPE:
-				if selected >= 0 or sacrifice_armed:
-					var was_sacrifice := sacrifice_armed
-					selected = -1
-					sacrifice_armed = false
-					_render_ui(true)
-					if was_sacrifice:
-						_restore_sacrifice_status()
-			KEY_SPACE:
-				_end_turn()
+	var key := event as InputEventKey
+	if not key.pressed or key.echo:
+		return
+	match key.keycode:
+		KEY_N:
+			_start_new_battle_shortcut()
+		KEY_F:
+			_toggle_fast()
+		KEY_ESCAPE:
+			_cancel_selection()
+		KEY_SPACE:
+			_end_turn()
+
+
+func _start_new_battle_shortcut() -> void:
+	if not campaign_battle:
+		_start_battle()
+
+
+func _cancel_selection() -> void:
+	if selected < 0 and not sacrifice_armed:
+		return
+	var was_sacrifice := sacrifice_armed
+	selected = -1
+	sacrifice_armed = false
+	_render_ui(true)
+	if was_sacrifice:
+		_restore_sacrifice_status()
 
 
 func _notification(what: int) -> void:
@@ -134,13 +134,23 @@ func _notification(what: int) -> void:
 # ---------------------------------------------------------------- battle flow
 
 func _start_battle() -> void:
+	_reset_battle_state()
+	engine = BattleEngine.new(cards, setup, _battle_seed())
+	engine.start()
+	presenter.setup(engine)
+	_reset_hand_pose()
+	status_label.text = "Battle joined — wipe out the enemy deck."
+	presenter.battle_log.clear()
+	_render_ui(false)
+	presenter.enqueue(engine.take_commands())
+
+
+func _reset_battle_state() -> void:
 	selected = -1
 	sacrifice_armed = false
 	result_shown = false
 	_result_title = ""
-	if _result_overlay != null and is_instance_valid(_result_overlay):
-		_result_overlay.queue_free()
-	_result_overlay = null
+	_dismiss_result_overlay()
 	CardDetailPopup.dismiss(_detail_popup)
 	_detail_popup = null
 	if _equip_confirm != null and is_instance_valid(_equip_confirm):
@@ -149,15 +159,24 @@ func _start_battle() -> void:
 	sacrifice_button.disabled = false
 	end_turn_button.disabled = false
 	surrender_button.disabled = false
-	var seed_value := int(CampaignSession.run.get("seed", 0)) + int(CampaignSession.run.get("node", 0)) * 1009 if campaign_battle else int(randi() % 2147483647)
-	engine = BattleEngine.new(cards, setup, seed_value)
-	engine.start()
-	presenter.setup(engine)
-	_reset_hand_pose()
-	status_label.text = "Battle joined — wipe out the enemy deck."
-	presenter.battle_log.clear()
-	_render_ui(false)
-	presenter.enqueue(engine.take_commands())
+
+
+func _dismiss_result_overlay() -> void:
+	if _result_overlay != null and is_instance_valid(_result_overlay):
+		_result_overlay.queue_free()
+	_result_overlay = null
+
+
+func _discard_presenter() -> void:
+	if presenter != null and is_instance_valid(presenter):
+		presenter.free()
+		presenter = null
+
+
+func _battle_seed() -> int:
+	if campaign_battle:
+		return CampaignSession.battle_seed(CampaignSession.run_seed(), CampaignSession.node_index())
+	return int(randi() % CampaignSession.MAX_RUN_SEED)
 
 
 func _input_locked() -> bool:
@@ -339,14 +358,9 @@ func _toggle_sacrifice() -> void:
 func _toggle_fast() -> void:
 	Sfx.play(self, "click", -6.0)
 	var current := 1.0 / presenter.speed if presenter.speed > 0.0 else 1.0
-	var next_rate := next_playback_rate(current)
+	var next_rate := Layout.next_playback_rate(current)
 	_set_playback_rate(next_rate)
 	PlaybackSettings.save_rate(next_rate)
-
-
-## Returns the next battle speed in the F-key cycle, wrapping to the slowest.
-static func next_playback_rate(current: float) -> float:
-	return Layout.next_playback_rate(current)
 
 
 func _set_playback_rate(rate: float) -> void:
@@ -360,7 +374,7 @@ func _show_speed_indicator(rate: float) -> void:
 		return
 	speed_label.text = "SPEED  ×%.1f" % rate
 	var normal := is_equal_approx(rate, 1.0)
-	speed_label.add_theme_color_override("font_color", C_MUTED if normal else C_GOLD)
+	speed_label.add_theme_color_override("font_color", Layout.C_MUTED if normal else Layout.C_GOLD)
 
 
 func _open_settings() -> void:
@@ -374,28 +388,27 @@ func _show_card_detail(card: Dictionary) -> void:
 func _playback_finished() -> void:
 	_render_ui(not engine.is_over)
 	if engine.is_over:
-		surrender_button.disabled = true
-		end_turn_button.disabled = true
-		sacrifice_button.disabled = true
-		if not result_shown:
-			result_shown = true
-			# finish_battle advances the node, so snapshot the encounter name first.
-			_result_title = str(setup.get("title", ""))
-			if campaign_battle:
-				CampaignSession.finish_battle(engine.win_user_id == engine.own.user_id)
-			_show_result_menu()
+		_finish_battle_ui()
 	else:
 		_sync_hover_with_pointer(true)
 
 
-## Result screens use the encounter name captured before the campaign advanced.
-static func result_kicker(is_campaign: bool, encounter_title: String, fallback: String) -> String:
-	return Layout.result_kicker(is_campaign, encounter_title, fallback)
+func _finish_battle_ui() -> void:
+	surrender_button.disabled = true
+	end_turn_button.disabled = true
+	sacrifice_button.disabled = true
+	if result_shown:
+		return
+	result_shown = true
+	# finish_battle advances the node, so snapshot the encounter name first.
+	_result_title = str(setup.get("title", ""))
+	if campaign_battle:
+		CampaignSession.finish_battle(engine.win_user_id == engine.own.user_id, engine.round)
+	_show_result_menu()
 
 
 func _show_result_menu() -> void:
-	if _result_overlay != null and is_instance_valid(_result_overlay):
-		_result_overlay.queue_free()
+	_dismiss_result_overlay()
 	var overlay := BattleResultOverlay.new()
 	_result_overlay = overlay
 	overlay.primary_pressed.connect(_on_result_primary)
@@ -405,7 +418,7 @@ func _show_result_menu() -> void:
 	overlay.present({
 		"won": won,
 		"is_campaign": campaign_battle,
-		"kicker": result_kicker(
+		"kicker": Layout.result_kicker(
 			campaign_battle, _result_title,
 			str(CampaignSession.current_node().get("name", "SHADOW ROAD"))
 		),
@@ -459,7 +472,7 @@ func _render_ui(interactive: bool) -> void:
 	sacrifice_button.text = "CANCEL SACRIFICE" if sacrifice_armed else "SACRIFICE"
 	if sacrifice_armed:
 		presenter.set_status("Choose one of your creatures or cards to sacrifice.")
-	sacrifice_button.add_theme_color_override("font_color", C_GOLD if sacrifice_armed else C_TEXT)
+	sacrifice_button.add_theme_color_override("font_color", Layout.C_GOLD if sacrifice_armed else Layout.C_TEXT)
 	end_turn_button.disabled = locked
 	surrender_button.disabled = locked or bool(engine.is_over)
 
@@ -467,112 +480,28 @@ func _render_ui(interactive: bool) -> void:
 # ------------------------------------------------------------------ layout
 
 func _build_layout() -> void:
-	var background := BattleTable.new()
-	background.name = "BattleTable"
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
-	# Six terrain pads are the board. The forest remains visible between them.
-	var enemy_caption := _quiet_label(str(setup.get("enemy_name", "OPPONENT")).to_upper() if campaign_battle else "OPPONENT", 11, Color("#e9c5a0"), true)
-	_place(enemy_caption, Vector2(0.115, 0.145), Vector2(0.18, 0.035))
-	var player_caption := _quiet_label("YOUR CREATURES", 11, Color("#c5d5a7"), true)
-	_place(player_caption, Vector2(0.115, 0.410), Vector2(0.22, 0.035))
-
-	var enemy_row := _build_terrain_row("enemy")
-	_place(enemy_row, Vector2(0.105, 0.18), Vector2(0.79, 0.20))
-	var player_row := _build_terrain_row("player")
-	_place(player_row, Vector2(0.105, 0.44), Vector2(0.79, 0.20))
-
-	var enemy_info := _quiet_label("ENEMY DECK", 15, Color("#f3d79b"), true)
-	enemy_info.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_place(enemy_info, Vector2(0.035, 0.025), Vector2(0.36, 0.05))
-	presenter.enemy_info_label = enemy_info
-	round_label = _quiet_label("ROUND 01", 12, Color("#f3d79b"), true)
-	round_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(round_label, Vector2(0.42, 0.035), Vector2(0.16, 0.035))
-	var settings_button := _button("SETTINGS", C_PANEL_ALT)
-	settings_button.pressed.connect(_open_settings)
-	_place(settings_button, Vector2(0.615, 0.025), Vector2(0.10, 0.045))
-	speed_label = _quiet_label("SPEED  ×1.0", 11, C_MUTED, true)
-	speed_label.name = "SpeedBadge"
-	speed_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_place(speed_label, Vector2(0.725, 0.025), Vector2(0.15, 0.045))
-	status_label = _quiet_label("", 11, Color("#e4dfc8"))
-	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(status_label, Vector2(0.28, 0.075), Vector2(0.44, 0.03))
-
-	# Big blue mana-style crystal beside the hand and END TURN, easy to read.
-	crystal_host = CrystalGem.new()
-	crystal_host.name = "CrystalGem"
-	_place(crystal_host, CRYSTAL_ANCHOR, CRYSTAL_SPAN)
-
-	# Scroll of the latest battle events, tucked right of the board rows.
-	var log_panel: PanelContainer = presenter.battle_log.build_panel()
-	_place(log_panel, Vector2(0.9, 0.105), Vector2(0.095, 0.575))
-	log_box = presenter.battle_log.log_box
-
-	# Keep the two essential action controls tucked beside the floating hand.
-	sacrifice_button = _button("SACRIFICE", Color("#34352d"))
-	sacrifice_button.custom_minimum_size = Vector2(142, 42)
-	sacrifice_button.pressed.connect(_toggle_sacrifice)
-	_place(sacrifice_button, Vector2(0.035, 0.93), Vector2(0.10, 0.052))
-	end_turn_button = _button("END TURN  →", Color("#d8aa5c"))
-	end_turn_button.custom_minimum_size = Vector2(150, 46)
-	end_turn_button.add_theme_color_override("font_color", Color("#1a1d24"))
-	end_turn_button.pressed.connect(_end_turn)
-	_place(end_turn_button, END_TURN_ANCHOR, END_TURN_SPAN)
-	# Keyboard shortcuts remain available without a row of toolbar buttons.
-	surrender_button = Button.new()
-	surrender_button.visible = false
-	add_child(surrender_button)
-
-	# Overlay: unit cards and the turn banner float above the rows.
-	var layer := Control.new()
-	layer.name = "BoardLayer"
-	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(layer)
-	presenter.board_layer = layer
-	layer.add_child(BattleEffects.build_banner())
-	_build_hand_row()
-
-	# A second pass after layout so frame sizes are real before spawns.
-	call_deferred("_finish_wiring")
-	call_deferred("_layout_hand")
-
-
-func _build_terrain_row(side: String) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.name = "%s_terrain" % side
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 28)
-	# Engine position 0 is the front. Place it between the two rear positions.
-	for pos in [1, 0, 2]:
-		var slab := LaneSlot.new()
-		slab.name = "%s_slot_%d" % [side, pos]
-		slab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slab.custom_minimum_size = Vector2(0, 156)
-		slab.configure(side, pos)
-		row.add_child(slab)
-		frames[side].append(slab)
-	frames[side] = [frames[side][1], frames[side][0], frames[side][2]]
-	return row
-
-
-func _quiet_label(text_value: String, font_size: int, color: Color, bold := false) -> Label:
-	return UIFactory.quiet_label(text_value, font_size, color, bold)
-
-
-func _place(control: Control, anchor: Vector2, span: Vector2) -> void:
-	control.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	control.anchor_left = anchor.x
-	control.anchor_top = anchor.y
-	control.anchor_right = anchor.x + span.x
-	control.anchor_bottom = anchor.y + span.y
-	control.offset_left = 0
-	control.offset_top = 0
-	control.offset_right = 0
-	control.offset_bottom = 0
-	add_child(control)
+	var layout := BattleScreenLayout.build(
+		self, setup, campaign_battle, presenter.battle_log,
+		_open_settings, _toggle_sacrifice, _end_turn, _input_locked
+	)
+	frames = layout.frames
+	round_label = layout.round_label
+	speed_label = layout.speed_label
+	status_label = layout.status_label
+	crystal_host = layout.crystal_host
+	log_box = layout.log_box
+	sacrifice_button = layout.sacrifice_button
+	end_turn_button = layout.end_turn_button
+	surrender_button = layout.surrender_button
+	hand_view = layout.hand_view
+	hand_view.detail_requested.connect(_show_card_detail)
+	hand_host = layout.hand_host
+	hand_buttons = layout.hand_buttons
+	_banner_host = layout.banner_host
+	presenter.enemy_info_label = layout.enemy_info_label
+	presenter.board_layer = layout.board_layer
+	_finish_wiring.call_deferred()
+	_layout_hand.call_deferred()
 
 
 func _finish_wiring() -> void:
@@ -582,27 +511,12 @@ func _finish_wiring() -> void:
 	presenter.round_label = round_label
 	presenter.status_label = status_label
 	presenter.log_box = log_box
-	presenter.banner_host = get_node_or_null("BoardLayer/BannerHost")
+	presenter.banner_host = _banner_host
 	presenter.hand_card_pressed.connect(_on_hand_pressed)
 	presenter.hand_drag_started.connect(_on_hand_drag)
 	presenter.slot_pressed.connect(_on_slot_pressed)
 	presenter.hand_dropped.connect(_on_hand_dropped)
 	presenter.playback_finished.connect(_playback_finished)
-
-
-func _build_hand_row() -> Control:
-	hand_view = BattleHandView.new()
-	hand_view.is_locked = Callable(self, "_input_locked")
-	hand_view.detail_requested.connect(_show_card_detail)
-	_place(hand_view, HAND_ANCHOR, HAND_SPAN)
-	hand_host = hand_view
-	hand_buttons = hand_view.hand_buttons
-	return hand_view
-
-
-## Static hand-layout helper kept for layout tests and external callers.
-static func hand_layout(host_size: Vector2, count: int) -> Array:
-	return Layout.hand_layout(host_size, count)
 
 
 func _layout_hand() -> void:
@@ -627,15 +541,6 @@ func _sync_hover_with_pointer(enabled: bool) -> void:
 
 # ------------------------------------------------------------------- misc
 
-func _button(text_value: String, background: Color) -> Button:
-	return UIFactory.action_button(text_value, background)
-
-
-## Turn an engine error code into one readable sentence for the player.
-static func error_message(code: String) -> String:
-	return Layout.error_message(code)
-
-
 ## Action errors are a development aid. Release builds keep the error sound
 ## and skip the popup, so the game does not lecture players about misses.
 func _show_error(code: String) -> void:
@@ -651,7 +556,7 @@ func _make_error_popup(code: String) -> AcceptDialog:
 	var popup := AcceptDialog.new()
 	popup.theme = UIFactory.dark_theme()
 	popup.title = "Action not available"
-	popup.dialog_text = error_message(code)
+	popup.dialog_text = Layout.error_message(code)
 	popup.confirmed.connect(popup.queue_free)
 	popup.canceled.connect(popup.queue_free)
 	popup.close_requested.connect(popup.queue_free)
@@ -659,4 +564,4 @@ func _make_error_popup(code: String) -> AcceptDialog:
 
 
 func _build_error_screen() -> void:
-	add_child(BattleErrorScreen.build(load_error))
+	add_child(BattleErrorScreen.show_error(load_error))
