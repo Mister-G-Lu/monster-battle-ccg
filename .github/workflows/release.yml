@@ -1,0 +1,135 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download Godot 4.7.2, export templates and rcedit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/downloads"
+          curl -fsSL -o "$RUNNER_TEMP/downloads/godot.zip" \
+            "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_win64.exe.zip"
+          curl -fsSL -o "$RUNNER_TEMP/downloads/templates.tpz" \
+            "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz"
+          mkdir -p godot/tools/editor_data
+          curl -fsSL -o godot/tools/editor_data/rcedit.exe \
+            "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe"
+          python - <<'PY'
+          import os
+          import shutil
+          import zipfile
+          from pathlib import Path
+
+          temp = Path(os.environ["RUNNER_TEMP"])
+          downloads = temp / "downloads"
+          godot_dir = temp / "godot"
+          templates_dir = temp / "templates"
+          godot_dir.mkdir(parents=True, exist_ok=True)
+          templates_dir.mkdir(parents=True, exist_ok=True)
+          with zipfile.ZipFile(downloads / "godot.zip") as archive:
+              archive.extractall(godot_dir)
+          with zipfile.ZipFile(downloads / "templates.tpz") as archive:
+              archive.extractall(templates_dir)
+
+          install_dir = Path(os.environ["APPDATA"]) / "Godot" / "export_templates" / "4.7.2.stable"
+          install_dir.mkdir(parents=True, exist_ok=True)
+          source_dir = templates_dir / "templates"
+          for item in source_dir.iterdir():
+              if item.is_file():
+                  shutil.copy2(item, install_dir / item.name)
+
+          console = next(godot_dir.glob("Godot*_win64_console.exe"))
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              env_file.write(f"GODOT_BIN={console.as_posix()}\n")
+          print(f"Godot binary: {console}")
+          print(f"Templates: {install_dir}")
+          PY
+
+      - name: Check tag matches VERSION
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '\r\n' < VERSION)"
+          if [ "${GITHUB_REF_NAME#v}" != "$VERSION" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match VERSION ${VERSION}" >&2
+            exit 1
+          fi
+
+      - name: Run static checks
+        shell: bash
+        run: python godot/tools/checks/run_checks.py
+
+      - name: Import project
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --version
+          "$GODOT_BIN" --headless --path godot --import > "$RUNNER_TEMP/import.log" 2>&1 || {
+            tail -n 100 "$RUNNER_TEMP/import.log"
+            exit 1
+          }
+
+      - name: Run GUT tests and coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="$(git merge-base HEAD "origin/${{ github.event.repository.default_branch }}" || echo HEAD~1)"
+          python godot/tools/checks/run_gut.py
+          python godot/tools/checks/check_changed_coverage.py --base "$BASE"
+
+      - name: Build release package
+        shell: bash
+        run: |
+          set -euo pipefail
+          python godot/tools/release/package_release.py
+
+      - name: Smoke start exported Windows build
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p godot/.userdata/roaming godot/.userdata/local godot/.userdata/temp
+          APPDATA="$(cygpath -w "$PWD/godot/.userdata/roaming")" \
+            LOCALAPPDATA="$(cygpath -w "$PWD/godot/.userdata/local")" \
+            TEMP="$(cygpath -w "$PWD/godot/.userdata/temp")" \
+            TMP="$(cygpath -w "$PWD/godot/.userdata/temp")" \
+            dist/windows/MonsterBattleCCG.exe --headless --quit
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: monster-battle-ccg-release
+          path: |
+            dist/release/MonsterBattleCCG-v*
+            dist/release/SHA256SUMS
+
+      - name: Attach artifacts to tag release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/release/MonsterBattleCCG-v*
+            dist/release/SHA256SUMS
+          generate_release_notes: false

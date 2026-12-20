@@ -1,64 +1,106 @@
-# Release Packaging — Future Ideas
+# Release Packaging
 
-This note records release-packaging work. The local export pipeline now runs
-for both desktop targets; signing, metadata, archives and CI release
-automation remain plans. The current export helper is
-`godot/tools/export_builds.sh`; presets live in `godot/export_presets.cfg`.
+Current release version: **v0.2.0**, stored in the root `VERSION` file.
+`godot/tools/release/package_release.py` syncs that version into `godot/project.godot`
+and the Windows export preset before it exports and packages.
 
-## Current state
+## Current pipeline
 
-- Presets: **Windows Desktop** (x86_64) and **Linux** (x86_64).
-- Outputs: `dist/windows/MonsterBattleCCG.exe` and
-  `dist/linux/MonsterBattleCCG.x86_64` (`dist/` is ignored by Git).
-- The project uses `godot/icon.svg` as its project icon.
-- Exports exclude `tests/`, `addons/`, `docs/` and GUT config.
-- Windows signing is disabled, the Windows icon fields are empty, and builds
-  are unsigned. There is no APK target.
-- Export templates for the matching Godot 4.7.x version must be installed
-  locally before `export_builds.sh` can run. Godot 4.7.1 templates are
-  installed in the ignored
-  `godot/tools/editor_data/export_templates/4.7.1.stable/` folder for local
-  builds.
-- **Last local export attempt (2026-12-19):** `./godot/tools/export_builds.sh`
-  exited 0 and wrote both builds: `dist/windows/MonsterBattleCCG.exe`
-  (109,212,160 bytes) plus `MonsterBattleCCG.pck` (12,783,476 bytes), and
-  `dist/linux/MonsterBattleCCG.x86_64` (73,470,264 bytes) plus the same
-  `.pck`. The exported Windows binary started headlessly
-  (`--headless --quit`, exit 0) and reported `4.7.1.stable.official.a13da4feb`
-  for `--version`. The Linux binary was not launched, and neither build was
-  play-tested in a window.
+- Presets in `godot/export_presets.cfg`: **Windows Desktop** (x86_64) and
+  **Linux** (x86_64). Exports exclude `tests/`, `addons/`, `docs/` and GUT
+  config.
+- Version metadata: `VERSION` holds `0.2.0`; `project.godot` has
+  `config/version="0.2.0"`; the Windows preset has file version `0.2.0.0`,
+  product version `0.2.0`, company/product/description and copyright
+  metadata, plus `res://icon.ico` for both executable and console wrapper icons.
+  `application/modify_resources` stays `false` because the packaging script
+  stamps the exported executable directly.
+- Windows icon: `godot/icon.ico` has 16, 32, 48, 64, 128 and 256 px frames,
+  rendered from `godot/icon.svg` (which remains the Godot project icon).
+- Packager: `godot/tools/release/package_release.py` exports both targets, runs
+  `rcedit` on `dist/windows/MonsterBattleCCG.exe`, and writes into
+  `dist/release/` (ignored by Git):
+  - `MonsterBattleCCG-v<version>-windows-x86_64.zip`
+  - `MonsterBattleCCG-v<version>-linux-x86_64.tar.gz`
+  - `SHA256SUMS`
+  Before writing, it removes old `MonsterBattleCCG-v*` archives and
+  `SHA256SUMS` from `dist/release/`, so a partial target run (for example
+  `--targets linux`) never leaves an unlisted archive beside the checksums.
+  Each archive has a single top-level folder containing the executable,
+  `MonsterBattleCCG.pck`, `LICENSE` and a short `README.txt` with run
+  instructions, controls, save/run-log locations and licence.
+- `rcedit` is needed for Windows metadata. Put `rcedit-x64.exe` at the ignored
+  path `godot/tools/editor_data/rcedit.exe`, set `RCEDIT_PATH`, or have
+  `rcedit` on `PATH`. Download:
+  <https://github.com/electron/rcedit/releases>. The packager stops with an
+  error if Windows metadata is requested without it.
+- CI release workflow: `.github/workflows/release.yml` runs on tags matching
+  `v*` and on manual dispatch. On `windows-latest` it downloads Godot 4.7.2
+  and export templates, downloads `rcedit`, runs the static checks, GUT tests
+  and changed-line coverage, runs `package_release.py`, smoke-starts the
+  exported Windows exe with
+  `--headless --quit`, uploads the archives and checksums as workflow
+  artifacts, and attaches them to the GitHub release for a tag.
 
-## Ideas to review before a public release
+## Commands
 
-1. **Windows metadata and icon.** Set `application/icon` and
-   `application/console_wrapper_icon`, enable resource editing, and add
-   company name, product name, version and copyright fields. Godot's
-   Windows export needs `rcedit` configured for these resource edits.
-2. **Code signing.** Decide whether to buy a Windows code-signing certificate
-   and configure Authenticode signing in the export preset or a release
-   script. Keep signing keys and passwords out of Git; use CI secrets.
-3. **Release archives and checksums.** Package each export with a short
-   `README`/licence file, a versioned archive name, and SHA-256 checksums.
-   Decide whether Linux builds also get a `.tar.gz` and checksums.
-4. **Versioning.** Pick one version string for the project, export metadata,
-   archive names and Git tags. Update it in one place before export.
-5. **CI release workflow.** Add a manual or tag-triggered GitHub Actions
-   workflow that installs Godot 4.7.x templates, runs `export_builds.sh`,
-   uploads artifacts and attaches checksums to the release.
-6. **Smoke test.** Launch each exported binary on a clean machine or Windows
-   sandbox and check: startup, title screen, one training battle, one campaign
-   battle, settings, save reload and exit. Record the result in the release
-   notes.
-7. **macOS decision.** Decide later whether macOS is a target. It needs its
-   own preset, universal or arm64/x86_64 builds, and notarization; it is out
-   of scope today.
+From the repository root (needs Godot 4.7.x export templates installed and
+`rcedit` for Windows):
 
-## Suggested order
+```sh
+python3 godot/tools/release/package_release.py                 # export both + package
+python3 godot/tools/release/package_release.py --targets linux # only Linux archive
+python3 godot/tools/release/package_release.py --skip-export   # package existing dist/
+make release                                           # same as full packager
+```
 
-1. Icon and Windows version metadata.
-2. Archive naming, licence inclusion and checksums.
-3. CI export plus clean-machine smoke test.
-4. Signing certificate once distribution needs it.
+Raw builds alone still come from `godot/tools/release/export_builds.sh` into
+`dist/windows/` and `dist/linux/` (or `make export`). Set `GODOT_BIN` if Godot
+is not found automatically.
 
-Keep this file updated when a release choice is made so the steps do not live
-only in old chat notes.
+## Release steps
+
+1. Edit `VERSION` (for example `0.2.1`) and update release notes.
+2. Run `python3 godot/tools/release/package_release.py` (or `make release`). This
+   updates the version fields in `godot/project.godot` and
+   `godot/export_presets.cfg`.
+3. Run `python3 godot/tools/checks/run_checks.py --tests`.
+4. Commit the version change, then tag `v<version>` and push the tag. The
+   release workflow builds and attaches the archives and `SHA256SUMS`; a
+   manual workflow run uploads artifacts without creating a release.
+5. Verify the downloaded archives: extract them, run the Windows exe and the
+   Linux binary, and compare hashes with
+   `sha256sum -c SHA256SUMS` (or `Get-FileHash` on Windows).
+
+## Verified locally (2026-12-20, v0.2.0)
+
+- `python3 godot/tools/release/package_release.py` exited 0 with the local Godot
+  4.7.1 templates and local `rcedit`.
+- `dist/release/MonsterBattleCCG-v0.2.0-windows-x86_64.zip` (49,865,412 bytes)
+  and `dist/release/MonsterBattleCCG-v0.2.0-linux-x86_64.tar.gz` (40,134,895
+  bytes) were written; `sha256sum -c SHA256SUMS` passed for both.
+- Zip and tarball entries were inspected: executable, `.pck`, `LICENSE`,
+  `README.txt`; the Linux executable mode is `0755`.
+- A partial `--targets linux --skip-export` rebuild removed the stale Windows
+  archive and left only the Linux archive listed in `SHA256SUMS`; the full
+  rebuild then restored both archives.
+- PowerShell/rcedit read back `ProductName` and `CompanyName`
+  `Monster Battle CCG`, `FileVersion 0.2.0.0`, `ProductVersion 0.2.0`, and
+  the copyright string from the exported Windows exe.
+- The exported Windows exe started with `--headless --quit` and exit code 0.
+- The Linux binary was not launched, and neither build was play-tested in a
+  window. The new GitHub release workflow has not run on GitHub yet.
+
+## Still open before a public release
+
+1. **Code signing.** Builds are unsigned. Decide whether to buy a Windows
+   code-signing certificate and configure signing in the preset or release
+   workflow. Keep signing keys and passwords out of Git; use CI secrets.
+2. **Manual clean-machine smoke test.** On a clean Windows machine/sandbox and
+   a Linux desktop, check startup, title screen, one training battle, one
+   campaign battle, camps, settings, save reload, run-log rewrite on new
+   campaign, and exit. Record results in the release notes.
+3. **Linux launch check.** Run the extracted `.tar.gz` on a real Linux desktop
+   (the local build host is Windows).
+4. **macOS decision.** macOS is not a target today; it would need its own
+   preset, universal or arm64/x86_64 builds, and notarization.

@@ -1,10 +1,10 @@
 #!/bin/sh
 # Export release builds into dist/ (Windows Desktop and Linux x86_64).
-# Usage: ./godot/tools/export_builds.sh [windows] [linux]
+# Usage: ./godot/tools/release/export_builds.sh [windows] [linux]
 # Install matching Godot 4.7.x export templates first (Editor > Manage Export
 # Templates). Set GODOT_BIN to override the editor binary.
 set -eu
-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)
 PROJECT="$ROOT/godot"
 DIST="$ROOT/dist"
 
