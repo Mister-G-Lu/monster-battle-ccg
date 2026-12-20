@@ -44,15 +44,15 @@ jobs:
           set -euo pipefail
           python3 -m pip install --user --quiet gdtoolkit
           export PATH="$HOME/.local/bin:$PATH"
-          gdparse godot/scripts/core/*.gd godot/scripts/ui/*.gd godot/scripts/main.gd godot/tests/*.gd
-          for script in godot/tools/export_builds.sh .githooks/pre-commit .githooks/pre-push; do
+          find godot/scripts godot/tests -name '*.gd' -print0 | xargs -0 gdparse
+          for script in godot/tools/release/export_builds.sh .githooks/pre-commit .githooks/pre-push; do
             sh -n "$script"
           done
 
       - name: Check duplicated code and Godot sanity
         run: |
           set -euo pipefail
-          python3 godot/tools/run_checks.py
+          python3 godot/tools/checks/run_checks.py
 
       - name: Import project
         run: |
@@ -66,7 +66,7 @@ jobs:
         run: |
           set -uo pipefail
           set +e
-          python3 godot/tools/run_gut.py 2>&1 | tee /tmp/gut.log
+          python3 godot/tools/checks/run_gut.py 2>&1 | tee /tmp/gut.log
           EXIT="${PIPESTATUS[0]}"
           set -e
           # Surface failures as annotations: Actions log download is not
@@ -90,9 +90,9 @@ jobs:
           GODOT_BIN: ${{ steps.bin.outputs.bin }}
         run: |
           set -euo pipefail
-          "$GODOT_BIN" --headless --path godot -s res://tests/campaign_sim.gd -- --mode smoke --runs 1
-          "$GODOT_BIN" --headless --path godot -s res://tests/economy_probe.gd -- --seeds 1
-          "$GODOT_BIN" --headless --path godot -s res://tests/balance_sim.gd -- --seeds 1 --deck-mode fixed
+          "$GODOT_BIN" --headless --path godot -s res://tests/simulations/campaign_sim.gd -- --mode smoke --runs 1
+          "$GODOT_BIN" --headless --path godot -s res://tests/simulations/economy_probe.gd -- --seeds 1
+          "$GODOT_BIN" --headless --path godot -s res://tests/simulations/balance_sim.gd -- --seeds 1 --deck-mode fixed
 
       - name: Check changed-line coverage
         run: |
@@ -103,7 +103,7 @@ jobs:
             BASE=$(git merge-base HEAD origin/main || true)
           fi
           if [ -n "$BASE" ]; then
-            python3 godot/tools/check_changed_coverage.py --base "$BASE"
+            python3 godot/tools/checks/check_changed_coverage.py --base "$BASE"
           else
-            python3 godot/tools/check_changed_coverage.py --base HEAD~1
+            python3 godot/tools/checks/check_changed_coverage.py --base HEAD~1
           fi

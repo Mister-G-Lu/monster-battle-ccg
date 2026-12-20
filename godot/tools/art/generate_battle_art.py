@@ -612,7 +612,7 @@ rect(0, 0, 190, H, "url(#sideShadeL)")
 rect(W - 190, 0, 190, H, "url(#sideShadeR)")
 add("</svg>")
 
-out = Path(__file__).resolve().parents[1] / "art" / "forest_arena.svg"
+out = Path(__file__).resolve().parents[2] / "art" / "forest_arena.svg"
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text("\n".join(parts), encoding="utf-8")
 print(f"wrote {out} ({out.stat().st_size} bytes)")

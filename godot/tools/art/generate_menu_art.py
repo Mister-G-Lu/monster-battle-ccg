@@ -107,6 +107,6 @@ for _ in range(180):
     poly([(x,y),(x-r.uniform(3,12),y-h),(x+2,y-4),(x+r.uniform(5,17),y-h*.8),(x+4,y)], '#253d30', .85)
 add('<rect width="1600" height="900" fill="url(#shade)"/>')
 add('</svg>')
-output = Path(__file__).resolve().parents[1] / 'art' / 'shadow_road_title.svg'
+output = Path(__file__).resolve().parents[2] / 'art' / 'shadow_road_title.svg'
 output.parent.mkdir(parents=True, exist_ok=True)
 output.write_text('\n'.join(parts), encoding='utf-8')

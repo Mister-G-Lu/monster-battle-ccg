@@ -14,7 +14,7 @@ import json
 import math
 import pathlib
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
+ROOT = pathlib.Path(__file__).resolve().parents[3]
 TABLE_PATH = ROOT / "godot" / "data" / "effect_costs.json"
 ATTACK_POWERS = {"melee", "ranged", "magic"}
 CHASSIS_KEYS = (
@@ -122,7 +122,11 @@ def effect_cv(card: dict, table: dict) -> float:
 
 
 def build_cv(card: dict, table: dict) -> float:
-    """Raw chassis + effect CV used for new cards and dynamic upgrades."""
+    """Raw chassis + effect CV used for new cards and dynamic upgrades.
+
+    Attack powers on armor are priced at the same per-point rate as equip
+    attack (the engine merges item attack powers on armor too).
+    """
     chassis = table["chassis"]
     hp = int(card.get("hp", 0))
     attack = attack_value(card)
@@ -135,7 +139,11 @@ def build_cv(card: dict, table: dict) -> float:
             + cv
         )
     if card_type == "armor":
-        return float(chassis["armor_durability"]) * hp + cv
+        return (
+            float(chassis["armor_durability"]) * hp
+            + float(chassis["equip_attack"]) * attack
+            + cv
+        )
     if card_type == "equip":
         return (
             float(chassis["equip_base"])

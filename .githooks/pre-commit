@@ -10,4 +10,4 @@ PY="${PYTHON:-python3}"
 if ! command -v "$PY" >/dev/null 2>&1; then
     PY=python
 fi
-"$PY" godot/tools/run_checks.py --staged --tests
+"$PY" godot/tools/checks/run_checks.py --staged --tests

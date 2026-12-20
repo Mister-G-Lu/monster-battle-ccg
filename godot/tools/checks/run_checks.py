@@ -2,13 +2,13 @@
 """Run the repository quality gates in one place.
 
 Usage:
-    python3 godot/tools/run_checks.py              # full duplicate + sanity scan
-    python3 godot/tools/run_checks.py --staged     # staged duplicate + sanity scan
-    python3 godot/tools/run_checks.py --tests      # plus GUT and 80% coverage
-    python3 godot/tools/run_checks.py --staged --tests
+    python3 godot/tools/checks/run_checks.py              # full duplicate + sanity scan
+    python3 godot/tools/checks/run_checks.py --staged     # staged duplicate + sanity scan
+    python3 godot/tools/checks/run_checks.py --tests      # plus GUT and 80% coverage
+    python3 godot/tools/checks/run_checks.py --staged --tests
                                                    # staged mode: GUT + 80% coverage
                                                    # of staged GDScript changes
-    python3 godot/tools/run_checks.py --tests --committed --coverage-base COMMIT
+    python3 godot/tools/checks/run_checks.py --tests --committed --coverage-base COMMIT
                                                    # committed mode: GUT + 80%
                                                    # coverage of base..HEAD
 
@@ -23,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 
 
 def git_lines(*args):
@@ -63,13 +63,13 @@ def main():
             return 1
 
     commands = [
-        [sys.executable, "godot/tools/check_duplication.py"]
+        [sys.executable, "godot/tools/checks/check_duplication.py"]
         + (["--staged"] if args.staged else []),
-        [sys.executable, "godot/tools/check_godot_sanity.py"],
+        [sys.executable, "godot/tools/checks/check_godot_sanity.py"],
     ]
     if args.tests:
-        commands.append([sys.executable, "godot/tools/run_gut.py"])
-        coverage = [sys.executable, "godot/tools/check_changed_coverage.py"]
+        commands.append([sys.executable, "godot/tools/checks/run_gut.py"])
+        coverage = [sys.executable, "godot/tools/checks/check_changed_coverage.py"]
         if args.staged:
             coverage.append("--staged")
         if args.committed:

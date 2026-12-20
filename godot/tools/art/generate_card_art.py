@@ -6,7 +6,7 @@ per unique art_key, and writes art/cards/<art_key>.svg. Deterministic output:
 the same card data and generator always produce identical files.
 
 Run from the repository root:
-    python3 godot/tools/generate_card_art.py
+    python3 godot/tools/art/generate_card_art.py
 """
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 TOOLS_DIR = Path(__file__).resolve().parent
+GODOT_DIR = Path(__file__).resolve().parents[2]
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
@@ -71,7 +72,7 @@ def main():
         if stale.name not in written:
             stale.unlink()
             removed += 1
-    print(f"Wrote {len(written)} card illustrations to {OUT_DIR.relative_to(TOOLS_DIR.parent)}"
+    print(f"Wrote {len(written)} card illustrations to {OUT_DIR.relative_to(GODOT_DIR)}"
           + (f" (removed {removed} stale)" if removed else ""))
     return 0
 

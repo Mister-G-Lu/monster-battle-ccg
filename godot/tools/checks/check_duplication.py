@@ -2,13 +2,15 @@
 """Catch copied code before it lands in the repo.
 
 Usage:
-    python3 godot/tools/check_duplication.py            # scan the live tree
-    python3 godot/tools/check_duplication.py --staged   # check staged changes
+    python3 godot/tools/checks/check_duplication.py            # scan the live tree
+    python3 godot/tools/checks/check_duplication.py --staged   # check staged changes
 
-Full scan checks byte-identical source files, top-level functions with the same
-body, and 4-line code blocks copied between files. Staged mode checks only
-new/changed code against the staged index: copied 4-line blocks, copied
-function bodies, and new production functions that reuse an existing name.
+Full scan checks tracked and untracked source files for byte-identical files,
+top-level functions with the same body, and 4-line code blocks copied between
+files. Staged mode checks only new/changed code against the staged index:
+copied 4-line blocks, copied function bodies, and new production functions
+that reuse an existing name. Staged renames are compared with their old path
+so moving a file does not make every function look new.
 
 Intentional duplicates can be marked with a comment on the line above:
     # dup-ok: <reason>
@@ -16,18 +18,20 @@ Use `# dup-ok: <reason>` above a Python function or line.
 """
 
 import argparse
+import difflib
 import hashlib
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 SOURCE_EXTENSIONS = {".gd", ".py"}
 EXCLUDED_PARTS = {
-    ".git", ".godot", ".userdata", "addons", "build", "dist",
-    "data", "art", "editor_data", "__pycache__", "_sc_",
+    ".git", ".freebuff", ".godot", ".userdata", "addons", "build", "dist",
+    "data", "editor_data", "__pycache__", "_sc_",
 }
+EXCLUDED_PREFIXES = ("godot/art/",)
 PRODUCTION_PREFIXES = ("godot/scripts/", "godot/tools/")
 MIN_FUNC_LINES = 3
 MIN_FUNC_CHARS = 90
@@ -62,13 +66,19 @@ def is_source_path(rel):
         return False
     if set(path.parts) & EXCLUDED_PARTS:
         return False
+    normalized = rel.replace("\\", "/")
+    if any(normalized.startswith(prefix) for prefix in EXCLUDED_PREFIXES):
+        return False
     return True
 
 
-def tracked_source_files():
-    raw = git_bytes("ls-files", "-z").decode("utf-8", errors="ignore")
+def worktree_source_files():
+    tracked = git_bytes("ls-files", "-z").decode("utf-8", errors="ignore")
+    untracked = git_bytes(
+        "ls-files", "-z", "--others", "--exclude-standard"
+    ).decode("utf-8", errors="ignore")
     files = []
-    for rel in raw.split("\0"):
+    for rel in (*tracked.split("\0"), *untracked.split("\0")):
         if rel and is_source_path(rel) and (ROOT / rel).is_file():
             files.append(rel)
     return sorted(set(files))
@@ -212,11 +222,10 @@ def is_production(rel):
     return rel.startswith(PRODUCTION_PREFIXES)
 
 
-def added_lines_by_file(staged_files):
-    if not staged_files:
-        return {}
-    args = ["git", "diff", "--cached", "--unified=0", "--no-color", "--diff-filter=ACMR", "--"]
-    args.extend(staged_files)
+def added_lines_by_file(renames):
+    # Do not path-limit this diff: git can only detect a rename when it sees
+    # both the deleted old path and the added new path in the same diff.
+    args = ["git", "diff", "--cached", "-M", "--unified=0", "--no-color", "--diff-filter=ACMR"]
     diff = subprocess.check_output(args, cwd=ROOT).decode("utf-8", errors="ignore")
     added = {}
     current = None
@@ -230,7 +239,69 @@ def added_lines_by_file(staged_files):
                 start = int(match.group(1))
                 count = int(match.group(2) or 1)
                 added[current].update(range(start, start + count))
+    # Fallback moves (same basename, below git's similarity threshold) appear
+    # as delete + add in the diff. Compare old and new text so unchanged lines
+    # are not treated as new code.
+    for rel, old_rel in renames.items():
+        old_text = read_git("HEAD", old_rel)
+        new_text = read_git("", rel)
+        if old_text is None or new_text is None:
+            continue
+        numbers = set()
+        matcher = difflib.SequenceMatcher(None, old_text.splitlines(), new_text.splitlines())
+        for tag, _i1, _i2, j1, j2 in matcher.get_opcodes():
+            if tag in ("insert", "replace"):
+                numbers.update(range(j1 + 1, j2 + 1))
+        added[rel] = numbers
     return added
+
+
+def staged_rename_map():
+    raw = git_bytes(
+        "diff", "--cached", "-M", "--name-status", "-z"
+    ).decode("utf-8", errors="ignore")
+    parts = raw.split("\0")
+    renames = {}
+    added_paths = []
+    deleted_paths = []
+    index = 0
+    while index < len(parts):
+        status = parts[index]
+        if not status:
+            index += 1
+            continue
+        if status[0] in ("R", "C"):
+            old = parts[index + 1] if index + 1 < len(parts) else ""
+            new = parts[index + 2] if index + 2 < len(parts) else ""
+            if old and new:
+                renames[new] = old
+            index += 3
+        else:
+            path = parts[index + 1] if index + 1 < len(parts) else ""
+            if status[0] == "A" and path:
+                added_paths.append(path)
+            elif status[0] == "D" and path:
+                deleted_paths.append(path)
+            index += 2
+    # A moved file that changed too much for git's rename heuristic still
+    # shares its basename with one deleted path. Treat that unique pair as a
+    # move so staged mode checks only real edits instead of the whole file.
+    used_old = set(renames.values())
+    deleted_by_name = {}
+    for old in deleted_paths:
+        if is_source_path(old) and old not in used_old:
+            deleted_by_name.setdefault(Path(old).name, []).append(old)
+    for new in added_paths:
+        if new in renames or not is_source_path(new):
+            continue
+        candidates = [
+            old for old in deleted_by_name.get(Path(new).name, [])
+            if old not in used_old
+        ]
+        if len(candidates) == 1:
+            renames[new] = candidates[0]
+            used_old.add(candidates[0])
+    return renames
 
 
 def content_digest(text):
@@ -243,7 +314,7 @@ def format_functions(functions):
 
 def scan_all():
     issues = []
-    files = tracked_source_files()
+    files = worktree_source_files()
     contents = {}
     for rel in files:
         text = read_worktree(rel)
@@ -294,7 +365,9 @@ def scan_all():
 
 def scan_staged():
     issues = []
-    raw = git_bytes("diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z").decode("utf-8", errors="ignore")
+    raw = git_bytes(
+        "diff", "--cached", "-M", "--name-only", "--diff-filter=ACMR", "-z"
+    ).decode("utf-8", errors="ignore")
     staged_files = sorted(
         rel for rel in raw.split("\0")
         if rel and is_source_path(rel) and (ROOT / rel).is_file()
@@ -304,8 +377,11 @@ def scan_staged():
         return issues
 
     staged_set = set(staged_files)
-    added = added_lines_by_file(staged_files)
-    head_contents = {rel: read_git("HEAD", rel) for rel in staged_files}
+    renames = staged_rename_map()
+    added = added_lines_by_file(renames)
+    head_contents = {
+        rel: read_git("HEAD", renames.get(rel, rel)) for rel in staged_files
+    }
 
     # Compare against the index tree, not the worktree, so partially staged
     # changes are checked exactly as they will be committed.

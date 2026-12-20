@@ -11,6 +11,10 @@ Checks:
   * faction starter card ids exist; .gutcheck.json source dirs exist
   * tracked Python files parse; GDScript files have no duplicate top-level funcs,
     no mixed tab/space indentation, and no merge conflict markers
+  * production GDScript functions declare return types; property writes, method
+    calls and signal connections do not use string names; load(), preload()
+    and ResourceLoader.load() use literal res:// paths; core rule scripts
+    extend RefCounted (CampaignSession is the single core autoload)
 """
 
 import ast
@@ -22,13 +26,19 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 GODOT = ROOT / "godot"
 GD_FUNC_RE = re.compile(r"^(?:static\s+)?func\s+([A-Za-z_]\w*)\s*\(")
 RES_PATH_RE = re.compile(r'"(res://[^"]+)"')
 LOAD_RE = re.compile(r'\b(?:preload|load)\(\s*"(res://[^"]+)"\s*\)')
 CHANGE_SCENE_RE = re.compile(r'change_scene_to_file\(\s*"(res://[^"]+)"\s*\)')
 CONFLICT_RE = re.compile(r"^(?:<<<<<<< |>>>>>>> |=======$)")
+GD_DYNAMIC_ACCESS_RE = re.compile(r"\.(?:set|set_deferred|call|call_deferred|callv|rpc)\s*\(\s*&?[\x22\x27]")
+GD_CALLABLE_NAME_RE = re.compile(r"\bCallable\s*\(\s*[^,\n)]+,\s*")
+GD_DYNAMIC_LOAD_RE = re.compile(r"(?<![.\w])(?:load|preload)\s*\(\s*(?![\x22\x27]res://)")
+GD_RESOURCE_LOADER_RE = re.compile(r"\bResourceLoader\s*\.\s*load\s*\(\s*(?![\x22\x27]res://)")
+GD_STRING_SIGNAL_RE = re.compile(r"\.(?:connect|disconnect|is_connected|emit_signal)\s*\(\s*&?[\x22\x27]")
+CORE_AUTOLOAD_FILES = {"campaign_session.gd"}
 EXCLUDED_DIRS = {".git", ".godot", ".userdata", "addons", "build", "dist", "editor_data", "_sc_"}
 REQUIRED_DATA = (
     "cards.json", "battle_setup.json", "campaign.json",
@@ -233,6 +243,70 @@ def check_data(errors):
                 errors.append(f".gutcheck.json: source dir missing: {source_dir}")
 
 
+def strip_string_literals(text):
+    result = []
+    quote = ""
+    escaped = False
+    for ch in text:
+        if quote:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == quote:
+                quote = ""
+            continue
+        if ch == '"' or ch == "'":
+            quote = ch
+            continue
+        result.append(ch)
+    return "".join(result)
+
+
+def check_gdscript_conventions(rel_path, text):
+    errors = []
+    lines = text.splitlines()
+    if rel_path.startswith("godot/scripts/core/") and Path(rel_path).name not in CORE_AUTOLOAD_FILES:
+        first = next((line.strip() for line in lines if line.strip() and not line.strip().startswith("#")), "")
+        if first != "extends RefCounted":
+            errors.append(
+                f"{rel_path}: core rule scripts must extend RefCounted; "
+                "CampaignSession is the only core autoload"
+            )
+    checks = (
+        (GD_DYNAMIC_ACCESS_RE, "use typed properties and direct methods, not string-based set/call"),
+        (GD_CALLABLE_NAME_RE, "do not create Callable(object, method_name); bind a direct Callable reference"),
+        (GD_DYNAMIC_LOAD_RE, "load() and preload() need a literal res:// path"),
+        (GD_RESOURCE_LOADER_RE, "ResourceLoader.load() needs a literal res:// path"),
+        (GD_STRING_SIGNAL_RE, "connect and emit signals with Signal references, not string names"),
+    )
+    for number, line in enumerate(lines, 1):
+        code = line.split("#", 1)[0]
+        for regex, message in checks:
+            if regex.search(code):
+                errors.append(f"{rel_path}:{number}: {message}")
+    index = 0
+    while index < len(lines):
+        match = GD_FUNC_RE.match(lines[index])
+        if match:
+            start = index + 1
+            header = lines[index]
+            depth = header.count("(") - header.count(")")
+            while (depth > 0 or not header.rstrip().endswith(":")) and index + 1 < len(lines):
+                index += 1
+                header += chr(10) + lines[index]
+                depth += lines[index].count("(") - lines[index].count(")")
+            header_code = chr(10).join(
+                part.split("#", 1)[0] for part in strip_string_literals(header).split(chr(10))
+            )
+            if "->" not in header_code:
+                errors.append(
+                    f"{rel_path}:{start}: function {match.group(1)} needs an explicit return type (-> Type)"
+                )
+        index += 1
+    return errors
+
+
 def check_python_and_gdscript(errors):
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode("utf-8", errors="ignore")
     for item in tracked.split("\0"):
@@ -270,6 +344,8 @@ def check_python_and_gdscript(errors):
                 names[name] = number
         if tab_indented and space_indented:
             errors.append(f"{rel(path)}: file mixes tab-indented and space-indented lines")
+        if rel(path).startswith("godot/scripts/"):
+            errors.extend(check_gdscript_conventions(rel(path), text))
 
 def main():
     errors = []

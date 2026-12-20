@@ -13,8 +13,8 @@ See godot/docs/EFFECT_COST_DESIGN.md for the rules.
 
 Run from the repository root:
 
-    python3 godot/tools/effect_cost_audit.py
-    python3 godot/tools/effect_cost_audit.py --over-tolerance 1.5
+    python3 godot/tools/checks/effect_cost_audit.py
+    python3 godot/tools/checks/effect_cost_audit.py --over-tolerance 1.5
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ from effect_cost import (
     upgrade_cost,
 )
 
-ROOT = pathlib.Path(__file__).resolve().parents[2]
+ROOT = pathlib.Path(__file__).resolve().parents[3]
 CARDS_PATH = ROOT / "godot" / "data" / "cards.json"
 
 

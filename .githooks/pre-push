@@ -50,4 +50,4 @@ if [ -n "$DIRTY" ]; then
     echo "pre-push: uncommitted changes under godot/; commit or stash them so checks match the pushed commit." >&2
     exit 1
 fi
-"$PY" godot/tools/run_checks.py --tests --committed --coverage-base "$BASE"
+"$PY" godot/tools/checks/run_checks.py --tests --committed --coverage-base "$BASE"

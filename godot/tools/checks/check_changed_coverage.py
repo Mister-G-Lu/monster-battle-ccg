@@ -2,7 +2,7 @@
 """Check line coverage of changed GDScript lines from coverage.lcov.
 
 Usage (from the repo root, after a GUT run with GUTCheck enabled):
-    python3 godot/tools/check_changed_coverage.py [--base COMMIT] [--staged | --committed] [--threshold 80]
+    python3 godot/tools/checks/check_changed_coverage.py [--base COMMIT] [--staged | --committed] [--threshold 80]
 
 The base is --base if given, else COVERAGE_BASE, else HEAD~1. --staged diffs
 the git index against HEAD (pre-commit). --committed diffs base..HEAD
@@ -111,7 +111,7 @@ def main():
     if args.staged and args.committed:
         print("Use --staged or --committed, not both.", file=sys.stderr)
         return 1
-    root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
     lcov_path = args.lcov if os.path.isabs(args.lcov) else os.path.join(root, args.lcov)
     if not os.path.exists(lcov_path):
         print(f"Coverage report not found: {lcov_path}", file=sys.stderr)
