@@ -29,6 +29,14 @@ const IMMOLATION := {"monster": 2, "armor": 1, "equip": 1, "consume": 1, "battle
 ## Card kinds: "all" flag (bit 6 = 64) lets an equip attach to any monster.
 const KIND_ALL_FLAG := 1 << 6
 
+## Shared combat and scripted-power numbers (see CARD_DESIGN.md).
+const BREAKER_ARMOR_MULTIPLIER := 1.5
+const COUNTER_DAMAGE_RATIO := 0.5
+const OVERGROWTH_DOUBLE_ROUND := 5
+const OVERGROWTH_MAX_SAPLINGS := 2
+const TOKEN_UID_MIN := 1000
+const TOKEN_UID_MAX := 9999
+
 var cards: Dictionary = {}
 var opts: Dictionary = {}
 var rng := RandomNumberGenerator.new()
@@ -86,7 +94,7 @@ func _push(name: String, data: Dictionary) -> void:
 
 func start() -> void:
 	round = 1
-	own.cur_crystal = STARTING_CRYSTALS
+	own.cur_crystal = STARTING_CRYSTALS + maxi(0, int(opts.get("player_crystal_bonus", 0)))
 	enemy.cur_crystal = STARTING_CRYSTALS
 	_push("cmd_battle_start", {
 		"battle_id": battle_id,
@@ -155,97 +163,100 @@ func handle_move(req: Dictionary) -> String:
 		return "battle_crystal_not_enough"
 	if target_pos < 0 or target_pos >= SLOT_COUNT:
 		return "battle_deploy_slot_full"
-
-	var card_type := str(card.get("type", ""))
-	if card_type == "monster":
-		var allow_pos := actor.get_cur_monster_slot_pos()
-		if allow_pos < 0 or target_pos > allow_pos:
-			return "battle_deploy_slot_full"
-		_deploy_monster(actor, card, target_pos)
-		actor.cur_crystal -= int(card.get("cost", 0))
-		var new_card = actor.draw_card("monster")
-		actor.set_hand_card(src_pos, new_card)
-		_push("cmd_battle_move", {
-			"src_user_id": actor.user_id,
-			"src_hand_pos": src_pos,
-			"desc_user_id": actor.user_id,
-			"desc_slot_pos": target_pos,
-			"sync_crystal": actor.cur_crystal,
-			"new_card": new_card,
-		})
-		return ""
-
-	if card_type == "equip" or card_type == "armor":
-		if is_enemy:
-			return "equip_target_card_is_null"
-		var target_slot = actor.get_battle_card(target_pos)
-		if target_slot == null or target_slot.monster == null:
-			return "equip_target_card_is_null"
-		var kind := int(card.get("kind", 0))
-		if (kind & KIND_ALL_FLAG) == 0:
-			var monster_kind := int(target_slot.monster.get("kind", 0))
-			if (monster_kind & kind) != kind:
-				return "battle_monster_kind_not_match"
-		_equip_item(target_slot, card)
-		actor.cur_crystal -= int(card.get("cost", 0))
-		var new_item = actor.draw_card("item")
-		actor.set_hand_card(src_pos, new_item)
-		_push("cmd_battle_move", {
-			"src_user_id": actor.user_id,
-			"src_hand_pos": src_pos,
-			"desc_user_id": target_slot.actor.user_id,
-			"desc_slot_pos": target_slot.pos,
-			"sync_crystal": actor.cur_crystal,
-			"new_card": new_item,
-		})
-		return ""
-
-	if card_type == "consume":
-		var power_list: Array = card.get("power_list", [])
-		# Client-side DoHandCard gating: the first power (in list order) that
-		# matches the chosen side decides, and a lone crystal power is not a
-		# spell — it is sacrifice fuel ("extra_crystal_use_desc").
-		var power_count := 0
-		var is_crystal_power := false
-		var can_use := false
-		for power in power_list:
-			if power is not Dictionary:
-				continue
-			power_count += 1
-			var pname := str(power.get("name", ""))
-			if pname == "crystal":
-				is_crystal_power = true
-			var ptarget := str(power.get("target_type", ""))
-			if (ptarget == "enemy" and is_enemy) or (ptarget == "own" and not is_enemy) or ptarget == "all":
-				can_use = true
-				break
-		if is_crystal_power and power_count == 1:
-			return "extra_crystal_use_desc"
-		if not can_use:
-			return "battle_consume_deploy_target_fail"
-		var target_slot = enemy.get_battle_card(target_pos) if is_enemy else actor.get_battle_card(target_pos)
-		if target_slot == null or target_slot.monster == null:
-			return "battle_consume_deploy_target_fail"
-		if target_slot.has_power("immunity"):
-			return "battle_immunity_consume_card"
-		var effects := _apply_card_powers(card, target_slot, actor, target_slot.actor.user_id)
-		actor.cur_crystal -= int(card.get("cost", 0))
-		var new_spell = actor.draw_card("item")
-		actor.set_hand_card(src_pos, new_spell)
-		_push("cmd_battle_move", {
-			"src_user_id": actor.user_id,
-			"src_hand_pos": src_pos,
-			"desc_user_id": target_slot.actor.user_id,
-			"desc_slot_pos": target_slot.pos,
-			"sync_crystal": actor.cur_crystal,
-			"new_card": new_spell,
-		})
-		if not effects.is_empty():
-			_push("cmd_battle_attack", {"event_list": effects, "is_fight_stage": false})
-		check_game_over()
-		return ""
+	match str(card.get("type", "")):
+		"monster":
+			return _move_monster(actor, card, src_pos, target_pos)
+		"equip", "armor":
+			return _move_equipment(actor, card, src_pos, target_pos, is_enemy)
+		"consume":
+			return _move_consume(actor, card, src_pos, target_pos, is_enemy)
 	return "battle_deploy_hand_null"
 
+
+func _move_monster(actor: Model.Actor, card: Dictionary, src_pos: int, target_pos: int) -> String:
+	var allow_pos := actor.get_cur_monster_slot_pos()
+	if allow_pos < 0 or target_pos > allow_pos:
+		return "battle_deploy_slot_full"
+	_deploy_monster(actor, card, target_pos)
+	actor.cur_crystal -= int(card.get("cost", 0))
+	var new_card = actor.draw_card("monster")
+	actor.set_hand_card(src_pos, new_card)
+	_push_move_command(actor, src_pos, actor.user_id, target_pos, new_card)
+	return ""
+
+
+func _move_equipment(actor: Model.Actor, card: Dictionary, src_pos: int, target_pos: int, is_enemy: bool) -> String:
+	if is_enemy:
+		return "equip_target_card_is_null"
+	var target_slot = actor.get_battle_card(target_pos)
+	if target_slot == null or target_slot.monster == null:
+		return "equip_target_card_is_null"
+	var kind := int(card.get("kind", 0))
+	if (kind & KIND_ALL_FLAG) == 0:
+		var monster_kind := int(target_slot.monster.get("kind", 0))
+		if (monster_kind & kind) != kind:
+			return "battle_monster_kind_not_match"
+	_equip_item(target_slot, card)
+	actor.cur_crystal -= int(card.get("cost", 0))
+	var new_item = actor.draw_card("item")
+	actor.set_hand_card(src_pos, new_item)
+	_push_move_command(actor, src_pos, target_slot.actor.user_id, target_slot.pos, new_item)
+	return ""
+
+
+func _move_consume(actor: Model.Actor, card: Dictionary, src_pos: int, target_pos: int, is_enemy: bool) -> String:
+	var gating_error := _consume_gating_error(card, is_enemy)
+	if not gating_error.is_empty():
+		return gating_error
+	var target_slot = enemy.get_battle_card(target_pos) if is_enemy else actor.get_battle_card(target_pos)
+	if target_slot == null or target_slot.monster == null:
+		return "battle_consume_deploy_target_fail"
+	if target_slot.has_power("immunity"):
+		return "battle_immunity_consume_card"
+	var effects := _apply_card_powers(card, target_slot, actor, target_slot.actor.user_id)
+	actor.cur_crystal -= int(card.get("cost", 0))
+	var new_spell = actor.draw_card("item")
+	actor.set_hand_card(src_pos, new_spell)
+	_push_move_command(actor, src_pos, target_slot.actor.user_id, target_slot.pos, new_spell)
+	if not effects.is_empty():
+		_push("cmd_battle_attack", {"event_list": effects, "is_fight_stage": false})
+	check_game_over()
+	return ""
+
+
+## Client-side DoHandCard gating: the first power (in list order) that matches
+## the chosen side decides, and a lone crystal power is sacrifice fuel.
+func _consume_gating_error(card: Dictionary, is_enemy: bool) -> String:
+	var power_list: Array = card.get("power_list", [])
+	var power_count := 0
+	var is_crystal_power := false
+	var can_use := false
+	for power in power_list:
+		if power is not Dictionary:
+			continue
+		power_count += 1
+		if str(power.get("name", "")) == "crystal":
+			is_crystal_power = true
+		var ptarget := str(power.get("target_type", ""))
+		if (ptarget == "enemy" and is_enemy) or (ptarget == "own" and not is_enemy) or ptarget == "all":
+			can_use = true
+			break
+	if is_crystal_power and power_count == 1:
+		return "extra_crystal_use_desc"
+	if not can_use:
+		return "battle_consume_deploy_target_fail"
+	return ""
+
+
+func _push_move_command(actor: Model.Actor, src_pos: int, desc_user_id: String, desc_slot_pos: int, new_card: Variant) -> void:
+	_push("cmd_battle_move", {
+		"src_user_id": actor.user_id,
+		"src_hand_pos": src_pos,
+		"desc_user_id": desc_user_id,
+		"desc_slot_pos": desc_slot_pos,
+		"sync_crystal": actor.cur_crystal,
+		"new_card": new_card,
+	})
 
 ## Sacrifice (immolation): discard a hand card or a board monster for
 ## crystal. Once per prep phase (actor.is_sacrifice).
@@ -470,108 +481,126 @@ func _apply_card_powers(card: Dictionary, target_slot: Model.Slot, caster_actor:
 			continue
 		var name := str(power.get("name", ""))
 		var value := int(power.get("value", 0))
-		var tid: String = target_slot.actor.user_id
-		var tpos: int = target_slot.pos
-		match name:
-			"damage":
-				events.append({"type": "anim", "tar_user_id": tid, "tar_pos": tpos, "power_name": name, "src_user_id": caster_actor.user_id, "src_pos": 0, "value": value})
-				events.append({"type": "damage", "tar_user_id": tid, "tar_pos": tpos, "value": value})
-				_damage_slot(target_slot, value, events)
-			"damage_all":
-				# Hits every unit on the anchored side. (The Lua engine calls
-				# GetAllEnemySlots here, which — because offensive AoE anchors
-				# on an enemy slot — returns the CASTER's own board: a latent
-				# self-hit bug. heal_all already uses the anchor's side, so we
-				# port the design intent, not the bug.)
-				for ts in _all_slots(target_slot.actor):
-					events.append({"type": "anim", "tar_user_id": ts.actor.user_id, "tar_pos": ts.pos, "power_name": name, "src_user_id": caster_actor.user_id, "src_pos": 0, "value": value})
-					events.append({"type": "damage", "tar_user_id": ts.actor.user_id, "tar_pos": ts.pos, "value": value})
-					_damage_slot(ts, value, events)
-			"heal":
-				events.append({"type": "anim", "tar_user_id": tid, "tar_pos": tpos, "power_name": name, "src_user_id": caster_actor.user_id, "src_pos": 0, "value": value})
-				_heal_slot(target_slot, value, events)
-			"heal_all":
-				for ts in _all_slots(target_slot.actor):
-					events.append({"type": "anim", "tar_user_id": ts.actor.user_id, "tar_pos": ts.pos, "power_name": name, "src_user_id": caster_actor.user_id, "src_pos": 0, "value": value})
-					_heal_slot(ts, value, events)
-			"entangle":
-				if rng.randi_range(1, 100) <= 50 and not target_slot.is_status(Model.ST_ENTANGLED):
-					target_slot.set_status(Model.ST_ENTANGLED, 1, 1)
-					events.append({"type": "anim", "tar_user_id": tid, "tar_pos": tpos, "power_name": name, "src_user_id": caster_actor.user_id, "src_pos": 0, "value": value})
-					events.append({"type": "status", "tar_user_id": tid, "tar_pos": tpos, "power_name": Model.ST_ENTANGLED, "round": 1, "value": 1})
-			"silence":
-				# Same anchor-side semantics as damage_all (see note there).
-				for ts in _all_slots(target_slot.actor):
-					if not ts.has_power("immunity"):
-						ts.set_status(Model.ST_SILENCED, 1, 1)
-						events.append({"type": "status", "tar_user_id": ts.actor.user_id, "tar_pos": ts.pos, "power_name": Model.ST_SILENCED, "round": 1, "value": 1})
-			"chance":
-				# Random victim among the anchored side (see damage_all note).
-				var targets := _all_slots(target_slot.actor)
-				if not targets.is_empty():
-					var ts = targets[rng.randi_range(0, targets.size() - 1)]
-					var dmg := maxi(1, int(floor(value * (0.7 + rng.randf() * 0.6))))
-					events.append({"type": "anim", "tar_user_id": ts.actor.user_id, "tar_pos": ts.pos, "power_name": name, "src_user_id": caster_actor.user_id, "src_pos": 0, "value": dmg})
-					events.append({"type": "damage", "tar_user_id": ts.actor.user_id, "tar_pos": ts.pos, "value": dmg})
-					_damage_slot(ts, dmg, events)
-			"crystal", "draft":
-				caster_actor.cur_crystal += value
-				events.append({"type": "crystal", "tar_user_id": caster_actor.user_id, "value": value})
-			"swap":
-				# Swap the front enemy slot with a random back-row slot.
-				var act = target_slot.actor
-				var front = act.get_battle_card(0)
-				var back_candidates: Array = []
-				for i in range(1, SLOT_COUNT):
-					var s = act.get_battle_card(i)
-					if s != null:
-						back_candidates.append(s)
-				if front != null and not back_candidates.is_empty():
-					var back = back_candidates[rng.randi_range(0, back_candidates.size() - 1)]
-					var back_pos: int = back.pos
-					act.battle_slot[0] = act.battle_slot[back_pos]
-					act.battle_slot[back_pos] = front
-					act.battle_slot[0].pos = 0
-					act.battle_slot[back_pos].pos = back_pos
-					events.append({"type": "swap", "tar_user_id": act.user_id, "src_pos": 0, "tar_pos": back_pos})
-			"destroy":
-				if target_slot.cur_ad > 0:
-					target_slot.cur_ad = 0
-					target_slot.clean_item()
-					events.append({"type": "destroy", "tar_user_id": tid, "tar_pos": tpos})
-			"unsummon":
-				var act = target_slot.actor
-				act.battle_slot[target_slot.pos] = null
-				act.compact_slots()
-				if target_slot.monster != null:
-					act.monster_card.append(target_slot.monster)
-				events.append({"type": "unsummon", "tar_user_id": tid, "tar_pos": tpos})
-			"disarm":
-				if target_slot.cur_ad > 0:
-					target_slot.clean_item()
-					events.append({"type": "destroy", "tar_user_id": tid, "tar_pos": tpos})
-			"disease":
-				if not target_slot.has_power("immunity"):
-					target_slot.set_status(Model.ST_DISEASED, 2, 1)
-					events.append({"type": "status", "tar_user_id": tid, "tar_pos": tpos, "power_name": Model.ST_DISEASED, "round": 2, "value": 1})
-			"disease_all":
-				for ts in _all_slots(target_slot.actor):
-					if not ts.has_power("immunity"):
-						ts.set_status(Model.ST_DISEASED, 2, 1)
-						events.append({"type": "status", "tar_user_id": ts.actor.user_id, "tar_pos": ts.pos, "power_name": Model.ST_DISEASED, "round": 2, "value": 1})
-			"boost", "armor":
-				target_slot.cur_ad += value
-				events.append({"type": "armor", "tar_user_id": tid, "tar_pos": tpos, "value": value})
+		if _apply_damage_heal_power(name, value, target_slot, caster_actor, events):
+			continue
+		_apply_control_power(name, value, target_slot, caster_actor, events)
 	return events
 
 
-func _all_slots(actor: Model.Actor) -> Array:
-	var list: Array = []
-	for slot in actor.battle_slot:
-		if slot != null:
-			list.append(slot)
-	return list
+func _anim_event(caster_actor: Model.Actor, tar_user_id: String, tar_pos: int, power_name: String, value: int) -> Dictionary:
+	return {
+		"type": "anim", "tar_user_id": tar_user_id, "tar_pos": tar_pos,
+		"power_name": power_name, "src_user_id": caster_actor.user_id,
+		"src_pos": 0, "value": value,
+	}
 
+
+func _apply_damage_heal_power(name: String, value: int, target_slot: Model.Slot, caster_actor: Model.Actor, events: Array) -> bool:
+	var tid: String = target_slot.actor.user_id
+	var tpos: int = target_slot.pos
+	match name:
+		"damage":
+			events.append(_anim_event(caster_actor, tid, tpos, name, value))
+			events.append({"type": "damage", "tar_user_id": tid, "tar_pos": tpos, "value": value})
+			_damage_slot(target_slot, value, events)
+		"damage_all":
+			# Hits every unit on the anchored side. The Lua engine called
+			# GetAllEnemySlots here and hit the caster's side by mistake; we
+			# keep the intended anchor-side behaviour.
+			for ts in _all_slots(target_slot.actor):
+				events.append(_anim_event(caster_actor, ts.actor.user_id, ts.pos, name, value))
+				events.append({"type": "damage", "tar_user_id": ts.actor.user_id, "tar_pos": ts.pos, "value": value})
+				_damage_slot(ts, value, events)
+		"heal":
+			events.append(_anim_event(caster_actor, tid, tpos, name, value))
+			_heal_slot(target_slot, value, events)
+		"heal_all":
+			for ts in _all_slots(target_slot.actor):
+				events.append(_anim_event(caster_actor, ts.actor.user_id, ts.pos, name, value))
+				_heal_slot(ts, value, events)
+		"chance":
+			# Random victim among the anchored side (same anchor-side rule above).
+			var targets := _all_slots(target_slot.actor)
+			if not targets.is_empty():
+				var ts = targets[rng.randi_range(0, targets.size() - 1)]
+				var dmg := maxi(1, int(floor(value * (0.7 + rng.randf() * 0.6))))
+				events.append(_anim_event(caster_actor, ts.actor.user_id, ts.pos, name, dmg))
+				events.append({"type": "damage", "tar_user_id": ts.actor.user_id, "tar_pos": ts.pos, "value": dmg})
+				_damage_slot(ts, dmg, events)
+		_:
+			return false
+	return true
+
+
+func _apply_control_power(name: String, value: int, target_slot: Model.Slot, caster_actor: Model.Actor, events: Array) -> void:
+	var tid: String = target_slot.actor.user_id
+	var tpos: int = target_slot.pos
+	match name:
+		"entangle":
+			if rng.randi_range(1, 100) <= 50 and not target_slot.is_status(Model.ST_ENTANGLED):
+				target_slot.set_status(Model.ST_ENTANGLED, 1, 1)
+				events.append(_anim_event(caster_actor, tid, tpos, name, value))
+				events.append({"type": "status", "tar_user_id": tid, "tar_pos": tpos, "power_name": Model.ST_ENTANGLED, "round": 1, "value": 1})
+		"silence":
+			for ts in _all_slots(target_slot.actor):
+				if not ts.has_power("immunity"):
+					ts.set_status(Model.ST_SILENCED, 1, 1)
+					events.append({"type": "status", "tar_user_id": ts.actor.user_id, "tar_pos": ts.pos, "power_name": Model.ST_SILENCED, "round": 1, "value": 1})
+		"crystal", "draft":
+			caster_actor.cur_crystal += value
+			events.append({"type": "crystal", "tar_user_id": caster_actor.user_id, "value": value})
+		"swap":
+			_swap_front_with_back(target_slot.actor, events)
+		"destroy":
+			if target_slot.cur_ad > 0:
+				target_slot.cur_ad = 0
+				target_slot.clean_item()
+				events.append({"type": "destroy", "tar_user_id": tid, "tar_pos": tpos})
+		"unsummon":
+			var act = target_slot.actor
+			act.battle_slot[target_slot.pos] = null
+			act.compact_slots()
+			if target_slot.monster != null:
+				act.monster_card.append(target_slot.monster)
+			events.append({"type": "unsummon", "tar_user_id": tid, "tar_pos": tpos})
+		"disarm":
+			if target_slot.cur_ad > 0:
+				target_slot.clean_item()
+				events.append({"type": "destroy", "tar_user_id": tid, "tar_pos": tpos})
+		"disease":
+			if not target_slot.has_power("immunity"):
+				target_slot.set_status(Model.ST_DISEASED, 2, 1)
+				events.append({"type": "status", "tar_user_id": tid, "tar_pos": tpos, "power_name": Model.ST_DISEASED, "round": 2, "value": 1})
+		"disease_all":
+			for ts in _all_slots(target_slot.actor):
+				if not ts.has_power("immunity"):
+					ts.set_status(Model.ST_DISEASED, 2, 1)
+					events.append({"type": "status", "tar_user_id": ts.actor.user_id, "tar_pos": ts.pos, "power_name": Model.ST_DISEASED, "round": 2, "value": 1})
+		"boost", "armor":
+			target_slot.cur_ad += value
+			events.append({"type": "armor", "tar_user_id": tid, "tar_pos": tpos, "value": value})
+
+
+func _swap_front_with_back(actor: Model.Actor, events: Array) -> void:
+	var front = actor.get_battle_card(0)
+	var back_candidates: Array = []
+	for i in range(1, SLOT_COUNT):
+		var slot = actor.get_battle_card(i)
+		if slot != null:
+			back_candidates.append(slot)
+	if front == null or back_candidates.is_empty():
+		return
+	var back = back_candidates[rng.randi_range(0, back_candidates.size() - 1)]
+	var back_pos: int = back.pos
+	actor.battle_slot[0] = actor.battle_slot[back_pos]
+	actor.battle_slot[back_pos] = front
+	actor.battle_slot[0].pos = 0
+	actor.battle_slot[back_pos].pos = back_pos
+	events.append({"type": "swap", "tar_user_id": actor.user_id, "src_pos": 0, "tar_pos": back_pos})
+
+
+func _all_slots(actor: Model.Actor) -> Array:
+	return actor.battle_slot.filter(func(slot): return slot != null)
 
 func _heal_slot(slot: Model.Slot, value: int, events: Array) -> void:
 	if slot == null or slot.monster == null:
@@ -613,7 +642,7 @@ func _damage_slot(slot: Model.Slot, damage: int, events: Array, src_slot: Model.
 			breaker = src_slot.get_power_value("breaker")
 		var armor_dmg := damage
 		if breaker > 0:
-			armor_dmg = int(floor(armor_dmg * 1.5))
+			armor_dmg = int(floor(armor_dmg * BREAKER_ARMOR_MULTIPLIER))
 		var absorbed := mini(slot.cur_ad, armor_dmg)
 		slot.cur_ad -= absorbed
 		events.append({"type": "armor", "tar_user_id": tid, "tar_pos": tpos, "value": -absorbed})
@@ -679,7 +708,7 @@ func _collect_attackers(actor: Model.Actor) -> Array:
 
 ## One slot attacks with its powers (Lua SlotAttack): magic first (opposite
 ## slot, else front-most), then front melee (or reach), then back-row ranged
-## (diagonal, with aggro/stealth/armor-block rules). In deck-wipeout mode an
+## (diagonal, with aggro/stealth rules). In deck-wipeout mode an
 ## attack with no blocker simply whiffs (no face damage).
 func _slot_attack(attacker: Model.Slot, events: Array) -> void:
 	if attacker.monster == null or attacker.is_dead():
@@ -687,84 +716,97 @@ func _slot_attack(attacker: Model.Slot, events: Array) -> void:
 	if not attacker.can_attack():
 		return
 	var defenders := enemy if attacker.actor == own else own
-
-	var magic := attacker.get_magic_strength()
-	if magic > 0 and not attacker.is_silenced():
-		var target = defenders.get_battle_card(attacker.pos)
-		if target == null:
-			target = _get_front_slot(defenders)
-		if target != null and target.monster != null:
-			events.append({"type": "anim", "tar_user_id": target.actor.user_id, "tar_pos": target.pos, "power_name": "magic", "src_user_id": attacker.actor.user_id, "src_pos": attacker.pos, "value": magic})
-			_damage_slot(target, magic, events, attacker, "magic")
-			_after_hit(attacker, target, events, "magic", magic)
+	if _slot_attack_magic(attacker, defenders, events):
 		return
+	if _slot_attack_melee(attacker, defenders, events):
+		return
+	_slot_attack_ranged(attacker, defenders, events)
 
+
+func _strike_target(attacker: Model.Slot, target: Model.Slot, events: Array, attack_type: String, dmg: int) -> void:
+	events.append({
+		"type": "anim", "tar_user_id": target.actor.user_id, "tar_pos": target.pos,
+		"power_name": attack_type, "src_user_id": attacker.actor.user_id,
+		"src_pos": attacker.pos, "value": dmg,
+	})
+	_damage_slot(target, dmg, events, attacker, attack_type)
+	_after_hit(attacker, target, events, attack_type, dmg)
+
+
+func _slot_attack_magic(attacker: Model.Slot, defenders: Model.Actor, events: Array) -> bool:
+	var magic := attacker.get_magic_strength()
+	if magic <= 0 or attacker.is_silenced():
+		return false
+	var target = defenders.get_battle_card(attacker.pos)
+	if target == null:
+		target = _get_front_slot(defenders)
+	if target != null and target.monster != null:
+		_strike_target(attacker, target, events, "magic", magic)
+	return true
+
+
+func _slot_attack_melee(attacker: Model.Slot, defenders: Model.Actor, events: Array) -> bool:
 	var has_melee := attacker.get_melee_strength() > 0
 	var can_melee := attacker.pos == 0 or attacker.has_power("reach")
-	if has_melee and can_melee:
-		var target = defenders.get_battle_card(0)
-		if target == null:
-			target = _get_front_slot(defenders)
-		if target != null and target.monster != null:
-			var dmg := attacker.get_melee_strength()
-			events.append({"type": "anim", "tar_user_id": target.actor.user_id, "tar_pos": target.pos, "power_name": "melee", "src_user_id": attacker.actor.user_id, "src_pos": attacker.pos, "value": dmg})
-			_damage_slot(target, dmg, events, attacker, "melee")
-			_after_hit(attacker, target, events, "melee", dmg)
-			# Thrash: follow-up hit on a random back-row enemy.
-			if attacker.has_power("thrash"):
-				var backs: Array = []
-				for i in range(1, SLOT_COUNT):
-					var s = defenders.battle_slot[i]
-					if s != null and s.monster != null:
-						backs.append(s)
-				if not backs.is_empty() and target.monster != null and not target.is_dead():
-					var ts = backs[rng.randi_range(0, backs.size() - 1)]
-					var tdmg := attacker.get_power_value("thrash")
-					events.append({"type": "anim", "tar_user_id": ts.actor.user_id, "tar_pos": ts.pos, "power_name": "thrash", "src_user_id": attacker.actor.user_id, "src_pos": attacker.pos, "value": tdmg})
-					_damage_slot(ts, tdmg, events, attacker, "melee")
-			# Trample: every back-row enemy after the front hit.
-			if attacker.has_power("trample") and attacker.pos == 0:
-				var tdmg := attacker.get_power_value("trample")
-				for i in range(1, SLOT_COUNT):
-					var s = defenders.battle_slot[i]
-					if s != null and s.monster != null:
-						events.append({"type": "anim", "tar_user_id": s.actor.user_id, "tar_pos": s.pos, "power_name": "trample", "src_user_id": attacker.actor.user_id, "src_pos": attacker.pos, "value": tdmg})
-						_damage_slot(s, tdmg, events, attacker, "melee")
-		return
+	if not has_melee or not can_melee:
+		return false
+	var target = defenders.get_battle_card(0)
+	if target == null:
+		target = _get_front_slot(defenders)
+	if target != null and target.monster != null:
+		var dmg := attacker.get_melee_strength()
+		_strike_target(attacker, target, events, "melee", dmg)
+		if attacker.has_power("thrash"):
+			_melee_thrash(attacker, defenders, target, events)
+		if attacker.has_power("trample") and attacker.pos == 0:
+			_melee_trample(attacker, defenders, events)
+	return true
 
+
+func _melee_thrash(attacker: Model.Slot, defenders: Model.Actor, target: Model.Slot, events: Array) -> void:
+	var backs: Array = defenders.battle_slot.slice(1).filter(func(slot): return slot != null and slot.monster != null)
+	if backs.is_empty() or target.monster == null or target.is_dead():
+		return
+	var ts = backs[0]
+	var tdmg := attacker.get_power_value("thrash")
+	events.append({
+		"type": "anim", "tar_user_id": ts.actor.user_id, "tar_pos": ts.pos,
+		"power_name": "thrash", "src_user_id": attacker.actor.user_id,
+		"src_pos": attacker.pos, "value": tdmg,
+	})
+	_damage_slot(ts, tdmg, events, attacker, "melee")
+
+
+func _melee_trample(attacker: Model.Slot, defenders: Model.Actor, events: Array) -> void:
+	var tdmg := attacker.get_power_value("trample")
+	for slot in defenders.battle_slot.slice(1):
+		if slot == null or slot.monster == null:
+			continue
+		events.append({
+			"type": "anim", "tar_user_id": slot.actor.user_id, "tar_pos": slot.pos,
+			"power_name": "trample", "src_user_id": attacker.actor.user_id,
+			"src_pos": attacker.pos, "value": tdmg,
+		})
+		_damage_slot(slot, tdmg, events, attacker, "melee")
+
+
+func _slot_attack_ranged(attacker: Model.Slot, defenders: Model.Actor, events: Array) -> void:
 	var ranged := attacker.get_ranged_strength()
-	if ranged > 0 and attacker.pos != 0:
-		var diag := 2 if attacker.pos == 1 else 1
-		var target = defenders.get_battle_card(diag)
-		if target == null or target.monster == null:
-			target = _get_front_slot(defenders)
-		if target != null and target.monster != null:
-			# Aggro (taunt) redirects ranged fire.
-			var aggros: Array = []
-			for slot in defenders.battle_slot:
-				if slot != null and slot.monster != null and slot.has_power("aggro"):
-					aggros.append(slot)
-			if not aggros.is_empty():
-				target = aggros[rng.randi_range(0, aggros.size() - 1)]
-			# Stealth: back-row stealth cannot be targeted by ranged.
-			if target.has_power("stealth") and target.pos != 0:
-				target = _get_front_slot(defenders)
-			if target != null and target.monster != null:
-				var dmg := attacker.get_ranged_strength()
-				var blocked := false
-				if (
-					target.cur_ad > 0
-					and rng.randi_range(1, 100) <= 25
-					and not attacker.has_power("breaker")
-				):
-					blocked = true
-					events.append({"type": "armor_block", "tar_user_id": target.actor.user_id, "tar_pos": target.pos})
-				if not blocked:
-					events.append({"type": "anim", "tar_user_id": target.actor.user_id, "tar_pos": target.pos, "power_name": "ranged", "src_user_id": attacker.actor.user_id, "src_pos": attacker.pos, "value": dmg})
-					_damage_slot(target, dmg, events, attacker, "ranged")
-					_after_hit(attacker, target, events, "ranged", dmg)
+	if ranged <= 0 or attacker.pos == 0:
 		return
-
+	var diag := 2 if attacker.pos == 1 else 1
+	var target = defenders.get_battle_card(diag)
+	if target == null or target.monster == null:
+		target = _get_front_slot(defenders)
+	if target == null or target.monster == null:
+		return
+	var aggros: Array = defenders.battle_slot.filter(func(slot): return slot != null and slot.monster != null and slot.has_power("aggro"))
+	if not aggros.is_empty():
+		target = aggros[0]
+	if target.has_power("stealth") and target.pos != 0:
+		target = _get_front_slot(defenders)
+	if target != null and target.monster != null:
+		_strike_target(attacker, target, events, "ranged", ranged)
 
 func _get_front_slot(actor: Model.Actor) -> Model.Slot:
 	for slot in actor.battle_slot:
@@ -789,9 +831,10 @@ func _after_hit(attacker: Model.Slot, target: Model.Slot, events: Array, attack_
 		_damage_slot(attacker, td, events, target, "melee")
 
 	if not target_cautious and target.has_power("counter") and attack_type == "melee":
-		if rng.randi_range(1, 100) <= 50 and attacker.monster != null and not attacker.is_dead():
-			events.append({"type": "anim", "tar_user_id": attacker.actor.user_id, "tar_pos": attacker.pos, "power_name": "counter", "src_user_id": target.actor.user_id, "src_pos": target.pos, "value": dmg})
-			_damage_slot(attacker, dmg, events, target, "melee")
+		if attacker.monster != null and not attacker.is_dead():
+			var reflected := maxi(1, int(ceil(float(dmg) * COUNTER_DAMAGE_RATIO)))
+			events.append({"type": "anim", "tar_user_id": attacker.actor.user_id, "tar_pos": attacker.pos, "power_name": "counter", "src_user_id": target.actor.user_id, "src_pos": target.pos, "value": reflected})
+			_damage_slot(attacker, reflected, events, target, "melee")
 
 	if (attack_type == "melee" or attack_type == "ranged") and attacker.has_power("disease"):
 		if not target.has_power("immunity"):
@@ -869,91 +912,108 @@ func _apply_auras(actor: Model.Actor, foes: Model.Actor, activate_charge := true
 func _fire_enemy_power() -> void:
 	if enemy_power.is_empty():
 		return
-	var id := str(enemy_power.get("id", ""))
 	var board_changed := false
-	match id:
+	match str(enemy_power.get("id", "")):
 		"muster":
-			if round == 3 or round == 4:
-				if _summon_token(enemy, "whelp"):
-					board_changed = true
+			board_changed = _fire_muster()
 		"plunder":
-			if round >= 2 and own.cur_crystal > 0:
-				own.cur_crystal -= 1
-				enemy.cur_crystal += 1
-				_push("cmd_battle_attack", {
-					"event_list": [{"type": "crystal", "tar_user_id": own.user_id, "value": -1}],
-					"is_fight_stage": false,
-				})
+			_fire_plunder()
 		"bloodlust":
-			if round >= 4 and not bool(enemy_power.get("used", false)):
-				enemy_power["used"] = true
-				board_changed = _add_enemy_board_attack(1)
+			board_changed = _fire_bloodlust()
 		"overgrowth":
-			# "Still fed" = the enemy has cards left in deck or hand. Cap total
-			# Saplings per battle so tokens cannot stall the enemy deck forever.
-			var hand_count := 0
-			for card in enemy.hand_card:
-				if card != null:
-					hand_count += 1
-			var still_fed := (enemy.monster_card.size() + enemy.item_card.size() + hand_count) > 0
-			var count := 0
-			if still_fed:
-				count = 2 if round >= 5 else 1
-			var grown := int(enemy_power.get("saplings_grown", 0))
-			var summoned := false
-			for _i in range(count):
-				if grown >= 2 or not _summon_token(enemy, "sapling"):
-					break
-				grown += 1
-				summoned = true
-			if summoned:
-				enemy_power["saplings_grown"] = grown
-			board_changed = summoned
+			board_changed = _fire_overgrowth()
 		"hunger":
-			if round >= 4:
-				var events: Array = []
-				# Snapshot the board: a death compacts own.battle_slot mid-loop,
-				# which would skip the next resident.
-				for slot in _all_slots(own):
-					if slot.monster != null:
-						_damage_slot(slot, 1, events)
-				if not events.is_empty():
-					_push("cmd_battle_attack", {"event_list": events, "is_fight_stage": false})
+			_fire_hunger()
 		"flamewave":
-			if round >= 3 and round % 3 == 0:
-				var events: Array = []
-				# Snapshot the board: a death compacts own.battle_slot mid-loop.
-				for slot in _all_slots(own):
-					if slot.monster != null:
-						_damage_slot(slot, 2, events)
-				if not events.is_empty():
-					_push("cmd_battle_attack", {"event_list": events, "is_fight_stage": false})
-			if _mark_below_half_once("enraged") and _add_enemy_board_attack(1):
-				board_changed = true
+			board_changed = _fire_flamewave()
 		"toll":
-			if round >= 3:
-				var events: Array = []
-				var front := _get_front_slot(own)
-				var drained := 0
-				if front != null and front.monster != null:
-					drained = _damage_slot(front, 1, events)
-				if drained > 0:
-					var wounded := _most_wounded_slot(enemy)
-					if wounded != null:
-						_heal_slot(wounded, 1, events)
-				if not events.is_empty():
-					_push("cmd_battle_attack", {"event_list": events, "is_fight_stage": false})
-			if _mark_below_half_once("eclipse_used"):
-				var summoned := 0
-				for _i in range(2):
-					if not _summon_token(enemy, "wraith"):
-						break
-					summoned += 1
-				if summoned > 0:
-					board_changed = true
+			board_changed = _fire_toll()
 	if board_changed:
 		_push_board_sync()
 
+
+func _fire_muster() -> bool:
+	return (round == 3 or round == 4) and _summon_token(enemy, "whelp")
+
+
+func _fire_plunder() -> void:
+	if round < 2 or own.cur_crystal <= 0:
+		return
+	own.cur_crystal -= 1
+	enemy.cur_crystal += 1
+	_push("cmd_battle_attack", {
+		"event_list": [{"type": "crystal", "tar_user_id": own.user_id, "value": -1}],
+		"is_fight_stage": false,
+	})
+
+
+func _fire_bloodlust() -> bool:
+	if round < 4 or bool(enemy_power.get("used", false)):
+		return false
+	enemy_power["used"] = true
+	return _add_enemy_board_attack(1)
+
+
+func _fire_overgrowth() -> bool:
+	# "Still fed" = the enemy has cards left in deck or hand. Cap total
+	# Saplings per battle so tokens cannot stall the enemy deck forever.
+	var hand_count := enemy.hand_card.filter(func(card): return card != null).size()
+	var still_fed := (enemy.monster_card.size() + enemy.item_card.size() + hand_count) > 0
+	var count := OVERGROWTH_MAX_SAPLINGS if still_fed and round >= OVERGROWTH_DOUBLE_ROUND else (1 if still_fed else 0)
+	var grown := int(enemy_power.get("saplings_grown", 0))
+	var summoned := false
+	for _i in range(count):
+		if grown >= OVERGROWTH_MAX_SAPLINGS or not _summon_token(enemy, "sapling"):
+			break
+		grown += 1
+		summoned = true
+	if summoned:
+		enemy_power["saplings_grown"] = grown
+	return summoned
+
+
+func _damage_own_board(amount: int) -> void:
+	var events: Array = []
+	# Snapshot the board: a death compacts own.battle_slot mid-loop.
+	for slot in _all_slots(own):
+		if slot.monster != null:
+			_damage_slot(slot, amount, events)
+	if not events.is_empty():
+		_push("cmd_battle_attack", {"event_list": events, "is_fight_stage": false})
+
+
+func _fire_hunger() -> void:
+	if round >= 4:
+		_damage_own_board(1)
+
+
+func _fire_flamewave() -> bool:
+	if round >= 3 and round % 3 == 0:
+		_damage_own_board(2)
+	return _mark_below_half_once("enraged") and _add_enemy_board_attack(1)
+
+
+func _fire_toll() -> bool:
+	if round >= 3:
+		var events: Array = []
+		var front := _get_front_slot(own)
+		var drained := 0
+		if front != null and front.monster != null:
+			drained = _damage_slot(front, 1, events)
+		if drained > 0:
+			var wounded := _most_wounded_slot(enemy)
+			if wounded != null:
+				_heal_slot(wounded, 1, events)
+		if not events.is_empty():
+			_push("cmd_battle_attack", {"event_list": events, "is_fight_stage": false})
+	if not _mark_below_half_once("eclipse_used"):
+		return false
+	var summoned := 0
+	for _i in range(2):
+		if not _summon_token(enemy, "wraith"):
+			break
+		summoned += 1
+	return summoned > 0
 
 ## True when the enemy holds fewer than half of its starting monsters.
 func _enemy_below_half() -> bool:
@@ -999,7 +1059,7 @@ func _summon_token(actor: Model.Actor, token_key: String) -> bool:
 	var pos := actor.get_cur_monster_slot_pos()
 	if pos < 0:
 		return false
-	var uid := "tok_%s_%d_%d" % [token_key, round, rng.randi_range(1000, 9999)]
+	var uid := "tok_%s_%d_%d" % [token_key, round, rng.randi_range(TOKEN_UID_MIN, TOKEN_UID_MAX)]
 	var card := _make_card_instance(token_def, uid, actor.user_id)
 	_deploy_monster(actor, card, pos)
 	return true

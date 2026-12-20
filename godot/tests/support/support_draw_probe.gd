@@ -3,7 +3,7 @@ extends Control
 ## Test helper: draws every requested keyword symbol inside a real _draw call
 ## so GUTCheck can measure the code-drawn icon paths.
 
-const KeywordSymbols = preload("res://scripts/ui/keyword_symbols.gd")
+const KeywordSymbols = preload("res://scripts/ui/cards/keyword_symbols.gd")
 
 var keys: Array = []
 var radius := 12.0

@@ -1,10 +1,10 @@
-extends "res://tests/content_test.gd"
+extends "res://tests/support/content_test.gd"
 
 ## Content loader + encounter validation coverage.
 
 const BattleContent = preload("res://scripts/core/battle_content.gd")
 const ContentLoader = preload("res://scripts/core/content_loader.gd")
-const KeywordSymbols = preload("res://scripts/ui/keyword_symbols.gd")
+const KeywordSymbols = preload("res://scripts/ui/cards/keyword_symbols.gd")
 
 func test_content_loader_rejects_bad_files_shapes_and_ids() -> void:
 	assert_false(ContentLoader.read_json("res://missing_test_file.json").ok)
@@ -152,6 +152,7 @@ func test_effect_cost_table_and_binary_cost_text() -> void:
 			effective -= float(legacy["monster_discount"])
 		elif card_type == "armor":
 			effective += float(chassis["armor_durability"]) * int(unit_stats[0])
+			effective += float(chassis["equip_attack"]) * int(unit_stats[1])
 		elif card_type == "equip":
 			effective += float(chassis["equip_base"])
 			effective += float(chassis["equip_attack"]) * int(unit_stats[1])
@@ -192,10 +193,18 @@ func test_effect_cost_table_and_binary_cost_text() -> void:
 		(int(ceil(base_cv + thorns_cv)) - int(ceil(base_cv)))
 			+ (int(ceil(base_cv + 2.0 * thorns_cv)) - int(ceil(base_cv + thorns_cv)))
 	)
-	# Armor and equipment chassis spot checks.
+	# Armor and equipment chassis spot checks. Armor attack powers are priced
+	# too: durability 3 with Melee 2 is 1.5 + 1.0 = 2.5 CV.
 	assert_almost_eq(float(chassis["armor_durability"]) * 4.0, 2.0, 0.0001)
+	var armor_cv := float(chassis["armor_durability"]) * 3.0
+	armor_cv += float(chassis["equip_attack"]) * 2.0
+	assert_almost_eq(armor_cv, 2.5, 0.0001)
 	var equip_cv := float(chassis["equip_base"]) + float(chassis["equip_attack"]) + thorns_cv
 	assert_almost_eq(equip_cv, 2.5, 0.0001)
+	# Crystal is used by enemy gear and Dragon's Tear: one extra crystal when sacrificed.
+	assert_true(effects.has("crystal"), "enemy crystal keyword needs a price")
+	assert_true(bool(effects["crystal"]["scales"]))
+	assert_almost_eq(float(effects["crystal"]["cv"]), 1.0, 0.0001)
 
 
 ## Every non-consume card carries only keywords the engine can resolve for its

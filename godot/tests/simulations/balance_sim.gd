@@ -4,7 +4,7 @@ extends SceneTree
 ##
 ## Run from the godot/ directory:
 ##   godot --headless --path . \
-##     -s res://tests/balance_sim.gd -- --seeds 20 --deck-mode random
+##     -s res://tests/simulations/balance_sim.gd -- --seeds 20 --deck-mode random
 ##
 ## `--deck-mode random` draws a fresh mono-faction deck each game (10 random
 ## monsters, 3 random faction equips, 2 random faction armors, Potion and
@@ -24,7 +24,7 @@ extends SceneTree
 ## and reported separately as a side-bias check.
 
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
-const Fixture = preload("res://tests/support.gd")
+const Fixture = preload("res://tests/support/support.gd")
 
 const MAX_STEPS := 80
 const DECK_MONSTERS := 10

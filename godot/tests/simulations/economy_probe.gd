@@ -4,7 +4,7 @@ extends SceneTree
 ##
 ## Run from the godot/ directory:
 ##   godot --headless --path . \
-##     -s res://tests/economy_probe.gd -- --seeds 25
+##     -s res://tests/simulations/economy_probe.gd -- --seeds 25
 ##
 ## It measures three things with the same AI and engine as balance_sim.gd:
 ##   1. How many crystals a cheap low-curve deck and a random deck have at the
@@ -22,7 +22,7 @@ extends SceneTree
 const ContentLoader = preload("res://scripts/core/content_loader.gd")
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const BattleAI = preload("res://scripts/core/battle_ai.gd")
-const Fixture = preload("res://tests/support.gd")
+const Fixture = preload("res://tests/support/support.gd")
 
 const MAX_STEPS := 80
 const THRESHOLDS := [4, 5, 6, 7]

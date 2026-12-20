@@ -31,6 +31,7 @@ const ROUND_BUFFS := [ST_RALLIED, ST_DEMORALIZED, ST_ANTIMAGICD, ST_CHARGED, ST_
 
 
 ## Fisher-Yates shuffle shared by the battle engine and campaign drafts.
+## Godot's Array.shuffle() uses the global RNG, so this seedable helper stays.
 static func shuffle_in_place(items: Array, rng: RandomNumberGenerator) -> void:
 	for index in range(items.size() - 1, 0, -1):
 		var swap_index := rng.randi_range(0, index)

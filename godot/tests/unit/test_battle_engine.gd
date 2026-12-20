@@ -1,4 +1,4 @@
-extends "res://tests/content_test.gd"
+extends "res://tests/support/content_test.gd"
 
 ## Headless regression suite for the Lua-faithful battle engine.
 ## Uses two content sources: the committed fixture (real CSV cards) for
@@ -53,6 +53,10 @@ func _mini_cards() -> Dictionary:
 			"bulwark", "Bulwark", "monster", 2, 5,
 			[{"name": "melee", "value": 1}, {"name": "aggro", "value": 1}], 2
 		),
+		"breaker": Fixture.card_def(
+			"breaker", "Breaker", "monster", 1, 4,
+			[{"name": "melee", "value": 2}, {"name": "breaker", "value": 1}], 2
+		),
 		"warden": Fixture.card_def(
 			"warden", "Warden", "monster", 1, 4,
 			[{"name": "melee", "value": 1}, {"name": "shield", "value": 1}], 4
@@ -85,6 +89,7 @@ func _mini_cards() -> Dictionary:
 		),
 		"sword": Fixture.card_def("sword", "Sword", "equip", 1, 0, [{"name": "melee", "value": 1}], 2),
 		"coat": Fixture.card_def("coat", "Coat", "armor", 1, 2, [{"name": "rally", "value": 1}], 64),
+		"plate": Fixture.card_def("plate", "Plate", "armor", 1, 4, [], 64),
 		"bolt": Fixture.card_def(
 			"bolt", "Bolt", "consume", 1, 0, [{"name": "damage", "value": 2, "target_type": "enemy"}]
 		),
@@ -107,6 +112,36 @@ func _mini_cards() -> Dictionary:
 		),
 		"shatter": Fixture.card_def(
 			"shatter", "Shatter", "consume", 1, 0, [{"name": "destroy", "value": 1, "target_type": "enemy"}]
+		),
+		"silence_hex": Fixture.card_def(
+			"silence_hex", "Silence Hex", "consume", 1, 0,
+			[{"name": "silence", "value": 1, "target_type": "enemy"}]
+		),
+		"disarm_rod": Fixture.card_def(
+			"disarm_rod", "Disarm Rod", "consume", 1, 0,
+			[{"name": "disarm", "value": 1, "target_type": "enemy"}]
+		),
+		"herb_garden": Fixture.card_def(
+			"herb_garden", "Herb Garden", "consume", 1, 0,
+			[{"name": "heal_all", "value": 2, "target_type": "own"}]
+		),
+		"wildfire": Fixture.card_def(
+			"wildfire", "Wildfire", "consume", 1, 0,
+			[{"name": "chance", "value": 2, "target_type": "enemy"}]
+		),
+		"aegis": Fixture.card_def(
+			"aegis", "Aegis", "consume", 1, 0,
+			[
+				{"name": "boost", "value": 2, "target_type": "own"},
+				{"name": "armor", "value": 1, "target_type": "own"},
+			]
+		),
+		"siphon": Fixture.card_def(
+			"siphon", "Siphon", "consume", 1, 0,
+			[
+				{"name": "crystal", "value": 1},
+				{"name": "damage", "value": 1, "target_type": "enemy"},
+			]
 		),
 		"fragile": Fixture.card_def("fragile", "Fragile", "monster", 1, 1, [], 64),
 		"tok_whelp": Fixture.card_def("tok_whelp", "Whelp", "monster", 1, 2, [{"name": "melee", "value": 1}], 4),
@@ -165,6 +200,18 @@ func _place(engine, side: String, id: String, pos: int) -> void:
 
 func _drain(engine) -> Array:
 	return engine.take_commands()
+
+
+## Collect event dictionaries of one type from cmd_battle_attack commands.
+func _attack_events(commands: Array, type_name: String) -> Array:
+	var found: Array = []
+	for command in commands:
+		if str(command.cmd) != "cmd_battle_attack":
+			continue
+		for event in command.data.get("event_list", []):
+			if str(event.get("type", "")) == type_name:
+				found.append(event)
+	return found
 
 
 ## Empty the enemy's hand/piles so the AI cannot act, while keeping its
@@ -571,6 +618,100 @@ func test_destroy_consume_removes_armor() -> void:
 	assert_eq(engine.enemy.get_battle_card(0).cur_ad, 0)
 
 
+func test_silence_consume_hits_non_immune_units_and_blocks_magic() -> void:
+	var engine := _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "silence_hex", 0)
+	_place(engine, "enemy", "brute2", 0)
+	_place(engine, "enemy", "guarded", 1)
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}), "")
+	assert_true(engine.enemy.get_battle_card(0).is_silenced())
+	assert_false(engine.enemy.get_battle_card(1).is_silenced(), "immunity blocks silence")
+	var status_events := _attack_events(_drain(engine), "status")
+	assert_eq(status_events.size(), 1)
+	assert_eq(str(status_events[0].get("power_name", "")), Model.ST_SILENCED)
+	# A silenced pure mage cannot fall through to melee or ranged damage.
+	_place(engine, "player", "wizard", 0)
+	var wizard = engine.own.get_battle_card(0)
+	wizard.set_status(Model.ST_SILENCED, 1, 1)
+	var events: Array = []
+	assert_false(engine._slot_attack_magic(wizard, engine.enemy, events))
+	assert_true(events.is_empty())
+
+
+func test_disarm_consume_removes_only_positive_armor_items() -> void:
+	var engine := _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "disarm_rod", 0)
+	_place(engine, "enemy", "brute2", 0)
+	var slot = engine.enemy.get_battle_card(0)
+	var coat: Dictionary = _mini_cards()["coat"]
+	slot.set_item(engine._make_card_instance(coat, "coat_e", "enemy"))
+	assert_true(slot.cur_ad > 0)
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}), "")
+	assert_null(slot.item)
+	assert_eq(slot.cur_ad, 0)
+	assert_eq(_attack_events(_drain(engine), "destroy").size(), 1)
+	# The engine guard skips items whose current armor durability is already zero.
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "disarm_rod", 0)
+	slot.set_item(engine._make_card_instance(coat, "coat_e2", "enemy"))
+	slot.cur_ad = 0
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}), "")
+	assert_not_null(slot.item, "disarm leaves an item with cur_ad == 0 in place")
+	assert_true(_attack_events(_drain(engine), "destroy").is_empty())
+
+
+func test_heal_all_consume_heals_every_own_unit() -> void:
+	var engine := _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "herb_garden", 0)
+	_place(engine, "player", "brute", 0)
+	_place(engine, "player", "tank", 1)
+	var brute = engine.own.get_battle_card(0)
+	var tank = engine.own.get_battle_card(1)
+	brute.cur_hp = 2
+	tank.cur_hp = 3
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0}), "")
+	assert_eq(brute.cur_hp, 4)
+	assert_eq(tank.cur_hp, 5)
+
+
+func test_chance_consume_damages_one_enemy_within_range() -> void:
+	var engine := _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "wildfire", 0)
+	_place(engine, "enemy", "brute2", 0)
+	_place(engine, "enemy", "tank2", 1)
+	var brute = engine.enemy.get_battle_card(0)
+	var tank = engine.enemy.get_battle_card(1)
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}), "")
+	var lost: int = (4 - int(brute.cur_hp)) + (5 - int(tank.cur_hp))
+	assert_true(lost >= 1 and lost <= 2, "chance with value 2 deals 1-2 damage")
+	assert_true((brute.cur_hp == 4) != (tank.cur_hp == 5), "chance damages exactly one target")
+
+
+func test_boost_and_armor_consume_powers_add_armor() -> void:
+	var engine := _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "aegis", 0)
+	_place(engine, "player", "brute", 0)
+	var slot = engine.own.get_battle_card(0)
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0}), "")
+	assert_eq(slot.cur_ad, 3, "boost 2 and armor 1 both add to cur_ad")
+	assert_eq(_attack_events(_drain(engine), "armor").size(), 2)
+
+
+func test_consume_crystal_power_with_second_effect_adds_crystal_and_damages() -> void:
+	var engine := _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "siphon", 0)
+	_place(engine, "enemy", "brute2", 0)
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}), "")
+	assert_eq(engine.own.cur_crystal, 9, "cost 1 is offset by crystal power +1")
+	assert_eq(engine.enemy.get_battle_card(0).cur_hp, 3)
+
+
 # ------------------------------------------------------------------- combat
 
 func test_attack_phases_alternate_with_preparation() -> void:
@@ -825,29 +966,49 @@ func test_thorns_react_to_melee() -> void:
 		assert_true(player_slot.cur_hp <= 2, "thorns should bite the melee attacker")
 
 
-func test_counter_strikes_back_on_half_the_melee_hits() -> void:
+func test_counter_returns_half_the_melee_hit_rounded_up() -> void:
 	var engine := _engine()
 	engine.round = 2
 	_neutralize_enemy_turn(engine)
-	_place(engine, "player", "brute", 0)  # melee 2, hp 4
-	_place(engine, "enemy", "brawler", 0)  # counter 2
-	# Force the 50% counter roll by running a few rounds: the brawler's own
-	# melee also trades, so just assert the player's brute never comes out
-	# unscathed across repeated procs.
-	var saw_counter := false
-	for attempt in range(6):
-		if engine.is_over:
-			break
-		var slot = engine.own.get_battle_card(0)
-		if slot == null:
-			saw_counter = true
-			break
-		if slot.cur_hp < 4:
-			saw_counter = true
-			break
-		engine.own.cur_crystal = 9
-		engine.handle_attack()
-	assert_true(saw_counter, "counter/trade damage should land within six procs")
+	_place(engine, "player", "brute2", 0)  # melee 3, hp 4
+	_place(engine, "enemy", "brawler", 0)  # counter, melee 2, hp 4
+	_strip_attack(engine, "enemy", 0)
+	assert_eq(engine.handle_attack(), "")
+	var player_slot = engine.own.get_battle_card(0)
+	var brawler = engine.enemy.get_battle_card(0)
+	assert_not_null(player_slot)
+	assert_not_null(brawler)
+	assert_eq(brawler.cur_hp, 1, "brawler takes the full melee 3")
+	assert_eq(player_slot.cur_hp, 2, "counter returns half of melee 3, rounded up (2)")
+
+
+func test_breaker_deals_bonus_damage_to_armor() -> void:
+	var engine := _engine()
+	engine.round = 2
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "breaker", 0)  # melee 2 + breaker
+	_place(engine, "enemy", "tank2", 0)  # hp 5
+	var target = engine.enemy.get_battle_card(0)
+	target.set_item(engine.cards["plate"].duplicate(true))
+	_strip_attack(engine, "enemy", 0)
+	assert_eq(engine.handle_attack(), "")
+	assert_eq(target.cur_ad, 1, "breaker turns melee 2 into 3 armor damage")
+	assert_eq(target.cur_hp, 5, "the armor still absorbs the whole hit")
+
+
+# dup-ok: parallel combat scenario repeats shared setup and assertions
+func test_ranged_hits_armored_target_without_random_block() -> void:
+	var engine := _engine()
+	engine.round = 2
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "archer", 1)  # ranged 2, no diagonal target
+	_place(engine, "enemy", "tank2", 0)  # hp 5, front fallback
+	var target = engine.enemy.get_battle_card(0)
+	target.set_item(engine.cards["coat"].duplicate(true))
+	_strip_attack(engine, "enemy", 0)
+	assert_eq(engine.handle_attack(), "")
+	assert_null(target.item, "ranged 2 removes the durability-2 coat every time")
+	assert_eq(target.cur_hp, 5, "the armor absorbs the ranged hit")
 
 
 func test_shield_reduces_incoming_melee() -> void:
@@ -863,40 +1024,51 @@ func test_shield_reduces_incoming_melee() -> void:
 		assert_eq(warden.cur_hp, 3, "shield 1 should absorb one of the melee 2")
 
 
-func test_reach_lets_back_row_melee_strike_and_thrash_follows_up() -> void:
+func test_reach_lets_back_row_melee_strike_and_thrash_hits_frontmost_back() -> void:
 	var engine := _engine()
 	engine.round = 2
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "lancer", 1)  # melee 2 + reach + thrash, back row
 	_place(engine, "enemy", "tank2", 0)  # front blocker, hp 5
-	_place(engine, "enemy", "brute2", 2)  # back row for thrash
+	_place(engine, "enemy", "tank2", 1)  # first back-row unit, hp 5
+	_place(engine, "enemy", "brute2", 2)  # second back-row unit, hp 4
 	_strip_attack(engine, "enemy", 0)
+	_strip_attack(engine, "enemy", 1)
 	_strip_attack(engine, "enemy", 2)
 	assert_eq(engine.handle_attack(), "")
 	var front = engine.enemy.get_battle_card(0)
-	var back = engine.enemy.get_battle_card(2)
-	if front != null:
-		assert_eq(front.cur_hp, 3, "reach should let the back-row lancer hit the front")
-	if back != null:
-		assert_eq(back.cur_hp, 3, "thrash 1 should also bite the back row")
+	var first_back = engine.enemy.get_battle_card(1)
+	var second_back = engine.enemy.get_battle_card(2)
+	assert_not_null(front)
+	assert_not_null(first_back)
+	assert_not_null(second_back)
+	assert_eq(front.cur_hp, 3, "reach should let the back-row lancer hit the front")
+	assert_eq(first_back.cur_hp, 4, "thrash 1 hits the front-most back-row unit")
+	assert_eq(second_back.cur_hp, 4, "thrash does not hit deeper back-row units")
 
 
+# dup-ok: parallel combat scenario repeats shared setup and assertions
 func test_aggro_redirects_ranged_fire() -> void:
 	var engine := _engine()
 	engine.round = 2
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "archer", 1)  # ranged 2, diagonal = enemy slot 2
-	_place(engine, "enemy", "bulwark", 0)  # aggro taunt in front
+	_place(engine, "enemy", "bulwark", 0)  # first aggro taunt in slot order
+	_place(engine, "enemy", "bulwark", 1)  # second aggro taunt, hp 5
 	_place(engine, "enemy", "brute2", 2)  # would normally be the diagonal target
 	_strip_attack(engine, "enemy", 0)
+	_strip_attack(engine, "enemy", 1)
 	_strip_attack(engine, "enemy", 2)
 	assert_eq(engine.handle_attack(), "")
 	var back = engine.enemy.get_battle_card(2)
 	if back != null:
 		assert_eq(back.cur_hp, 4, "aggro should pull the shot to the front")
-	var front = engine.enemy.get_battle_card(0)
-	if front != null:
-		assert_eq(front.cur_hp, 3, "bulwark takes the redirected ranged 2")
+	var first_taunt = engine.enemy.get_battle_card(0)
+	var second_taunt = engine.enemy.get_battle_card(1)
+	assert_not_null(first_taunt)
+	assert_not_null(second_taunt)
+	assert_eq(first_taunt.cur_hp, 3, "the first Aggro unit in slot order takes the ranged 2")
+	assert_eq(second_taunt.cur_hp, 5, "later Aggro units do not split the shot randomly")
 
 
 func test_regenerate_survives_one_lethal_blow() -> void:
@@ -1329,6 +1501,42 @@ func test_bloodlust_buffs_the_enemy_board_once() -> void:
 		assert_eq(brute.get_melee_strength(), 4, "bloodlust +1 should stick to the board")
 
 
+func test_bloodlust_waits_for_round_four_and_triggers_once() -> void:
+	var engine := _engine({"id": "bloodlust"})
+	_place(engine, "enemy", "brute2", 0)
+	var slot = engine.enemy.get_battle_card(0)
+	engine.round = 3
+	engine._fire_enemy_power()
+	assert_eq(slot.get_melee_strength(), 3, "bloodlust does not trigger before round 4")
+	assert_false(engine.enemy_power.has("used"))
+	engine.round = 4
+	engine._fire_enemy_power()
+	assert_eq(slot.get_melee_strength(), 4)
+	assert_true(bool(engine.enemy_power.get("used", false)))
+	engine.round = 5
+	engine._fire_enemy_power()
+	assert_eq(slot.get_melee_strength(), 4, "bloodlust triggers only once")
+
+
+func test_plunder_skips_before_round_two_and_with_empty_player_purse() -> void:
+	var engine := _engine({"id": "plunder"})
+	engine.own.cur_crystal = 3
+	engine.enemy.cur_crystal = 2
+	engine.round = 1
+	engine._fire_enemy_power()
+	assert_eq(engine.own.cur_crystal, 3)
+	engine.round = 2
+	engine.own.cur_crystal = 0
+	engine._fire_enemy_power()
+	assert_eq(engine.own.cur_crystal, 0)
+	assert_eq(engine.enemy.cur_crystal, 2)
+	engine.own.cur_crystal = 2
+	engine._fire_enemy_power()
+	assert_eq(engine.own.cur_crystal, 1)
+	assert_eq(engine.enemy.cur_crystal, 3)
+	assert_eq(_attack_events(_drain(engine), "crystal").size(), 1)
+
+
 # ---------------------------------------------------------- determinism
 
 func test_same_seed_and_actions_replay_identically() -> void:
@@ -1676,3 +1884,16 @@ func test_each_skipped_turn_costs_exactly_one_card() -> void:
 		assert_eq(punishes, 1, "each skipped turn sacrifices exactly one card")
 		assert_eq(pile_cards.call(), before - 1)
 	assert_eq(pile_cards.call(), cards_before - 3)
+
+
+func test_player_starting_crystal_bonus_applies_only_to_player() -> void:
+	var setup_dict := _mini_setup()
+	setup_dict["player_crystal_bonus"] = 2
+	var engine = BattleEngine.new(_mini_cards(), setup_dict, 7)
+	engine.start()
+	assert_eq(engine.own.cur_crystal, 5)
+	assert_eq(engine.enemy.cur_crystal, 3)
+	setup_dict["player_crystal_bonus"] = -4
+	var clamped = BattleEngine.new(_mini_cards(), setup_dict, 7)
+	clamped.start()
+	assert_eq(clamped.own.cur_crystal, 3)

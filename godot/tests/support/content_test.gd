@@ -2,7 +2,7 @@ extends GutTest
 
 ## GUT base for suites that need loaded starter content in cards/setup.
 
-const Fixture = preload("res://tests/support.gd")
+const Fixture = preload("res://tests/support/support.gd")
 
 var cards: Dictionary
 var setup: Dictionary

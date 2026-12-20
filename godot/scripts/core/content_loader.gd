@@ -1,7 +1,7 @@
 extends RefCounted
 
-## Thin JSON loader. Battle content validation lives in BattleEngine
-## (validate_content) so it can be exercised without booting a scene tree.
+## Thin JSON loader. Battle content validation lives in BattleContent
+## (validate_content, battle_content.gd) so it can be exercised without booting a scene tree.
 
 
 static func read_json(path: String) -> Dictionary:

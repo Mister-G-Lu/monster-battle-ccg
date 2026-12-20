@@ -3,9 +3,9 @@ extends GutTest
 ## Generated card art: every card key has a valid unique SVG, the runtime
 ## loader caches/falls back safely, and card/unit views show the overlay.
 
-const CardArtLibrary = preload("res://scripts/ui/card_art_library.gd")
-const CardView = preload("res://scripts/ui/card_view.gd")
-const UnitView = preload("res://scripts/ui/unit_view.gd")
+const CardArtLibrary = preload("res://scripts/ui/cards/card_art_library.gd")
+const CardView = preload("res://scripts/ui/cards/card_view.gd")
+const UnitView = preload("res://scripts/ui/battle/unit_view.gd")
 
 const CARDS_PATH := "res://data/cards.json"
 const ART_DIR := "res://art/cards"
