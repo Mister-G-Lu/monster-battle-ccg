@@ -1,8 +1,7 @@
 extends GutTest
 
 const Session = preload("res://scripts/core/campaign_session.gd")
-const Fixture = preload("res://tests/support.gd")
-const PlaybackSettings = preload("res://scripts/ui/playback_settings.gd")
+const Fixture = preload("res://tests/support/support.gd")
 
 
 func _session_with_campaign() -> Session:
@@ -24,7 +23,7 @@ func test_early_encounters_respect_their_limits() -> void:
 		for seed_value in range(5):
 			var rng := RandomNumberGenerator.new()
 			rng.seed = seed_value
-			var deck := session._enemy_deck(node, rng)
+			var deck := session.enemy_deck_for(node, rng)
 			assert_eq(deck.monsters.size(), int(pool.size))
 			assert_eq(deck.items.size(), int(pool.itemCount))
 			for id in deck.monsters:
@@ -67,28 +66,6 @@ func test_boss_power_and_one_shot_flags_reset_after_retry() -> void:
 	session.free()
 
 
-func test_playback_settings_include_slow_and_fast_rates() -> void:
-	assert_true(0.5 in PlaybackSettings.RATES)
-	assert_true(1.0 in PlaybackSettings.RATES)
-	assert_true(2.5 in PlaybackSettings.RATES)
-	var dialog := PlaybackSettings.new()
-	add_child(dialog)
-	dialog.free()
-
-
-func test_playback_settings_open_dialog_connects_rate_callback() -> void:
-	var host := Node.new()
-	add_child(host)
-	var seen: Array = []
-	var dialog = PlaybackSettings.open_dialog(host, func(rate: float): seen.append(rate))
-	assert_true(dialog is AcceptDialog)
-	assert_eq(host.get_child_count(), 1)
-	dialog.emit_signal("rate_changed", 0.5)
-	assert_eq(seen.size(), 1)
-	assert_almost_eq(float(seen[0]), 0.5, 0.0001)
-	remove_child(host)
-	host.free()
-
 func test_every_declared_campaign_power_is_supported() -> void:
 	var session := _session_with_campaign()
 	var campaign: Dictionary = session.campaign
@@ -118,7 +95,7 @@ func test_skirmish_pools_cap_score_and_fixed_decks_keep_items() -> void:
 		"maxScore": 200, "size": 6, "itemCount": 3,
 		"itemMaxLevel": 2, "itemMaxCost": 3,
 	}}
-	var deck: Dictionary = session._enemy_deck(pool_node, rng)
+	var deck: Dictionary = session.enemy_deck_for(pool_node, rng)
 	assert_eq(deck.monsters.size(), 6)
 	assert_eq(deck.items.size(), 3)
 	for id in deck.monsters:
@@ -130,10 +107,10 @@ func test_skirmish_pools_cap_score_and_fixed_decks_keep_items() -> void:
 		assert_lte(int(card.cost), 3)
 		assert_true(Session.item_fits_kinds(card, ["nature"]), "pool items must fit the pool kinds")
 	# Fixed decks fill only from deckIds: no random fallback items.
-	var fixed: Dictionary = session._enemy_deck({"deckIds": [120023, 120023]}, rng)
+	var fixed: Dictionary = session.enemy_deck_for({"deckIds": [120023, 120023]}, rng)
 	assert_eq(fixed.monsters, ["120023", "120023"])
 	assert_true(fixed.items.is_empty(), "fixed decks get no random items")
-	var fixed_items: Dictionary = session._enemy_deck({"deckIds": [120023, 210021]}, rng)
+	var fixed_items: Dictionary = session.enemy_deck_for({"deckIds": [120023, 210021]}, rng)
 	assert_eq(fixed_items.monsters, ["120023"])
 	assert_eq(fixed_items.items, ["210021"])
 	session.free()
@@ -153,7 +130,7 @@ func test_item_kind_legality_covers_helpers_pools_and_fixed_decks() -> void:
 			var pool: Dictionary = node.get("pool", {})
 			if not pool.is_empty():
 				for _roll in range(3):
-					var deck: Dictionary = session._enemy_deck(node, rng)
+					var deck: Dictionary = session.enemy_deck_for(node, rng)
 					for id in deck.items:
 						var item: Dictionary = session.cards[str(id)]
 						assert_true(
@@ -165,14 +142,14 @@ func test_item_kind_legality_covers_helpers_pools_and_fixed_decks() -> void:
 				continue
 			var monster_kinds: Array = []
 			for raw_id in deck_ids:
-				var card: Dictionary = session.cards[session._id(raw_id)]
+				var card: Dictionary = session.cards[Session.card_id(raw_id)]
 				if card.get("type") != "monster":
 					continue
 				for kind in card.get("kind_list", []):
 					if not kind in monster_kinds:
 						monster_kinds.append(kind)
 			for raw_id in deck_ids:
-				var card: Dictionary = session.cards[session._id(raw_id)]
+				var card: Dictionary = session.cards[Session.card_id(raw_id)]
 				if card.get("type") in ["equip", "armor"]:
 					assert_true(
 						Session.item_fits_kinds(card, monster_kinds),

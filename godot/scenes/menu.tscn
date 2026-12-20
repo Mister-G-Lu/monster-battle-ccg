@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://c6c34guv23wqj"]
 
-[ext_resource type="Script" path="res://scripts/ui/campaign_menu.gd" id="1"]
+[ext_resource type="Script" uid="uid://ix6q875o40y6" path="res://scripts/ui/campaign/campaign_menu.gd" id="1"]
 
-[node name="CampaignMenu" type="Control"]
+[node name="CampaignMenu" type="Control" unique_id=1844510276]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

@@ -114,8 +114,8 @@
             "maxCost": 4,
             "size": 7,
             "itemCount": 5,
-            "itemMaxLevel": 2,
-            "itemMaxCost": 3
+            "itemMaxLevel": 3,
+            "itemMaxCost": 4
           },
           "hp": 18,
           "exp": 14,
@@ -233,22 +233,20 @@
           "name": "Smugglers' Tunnel",
           "icon": "⚔️",
           "enemyName": "Gilded Fang Bandits",
-          "pool": {
-            "kinds": [
-              "fortune"
-            ],
-            "lvMin": 3,
-            "lvMax": 4,
-            "maxCost": 4,
-            "size": 8,
-            "itemCount": 4,
-            "itemMaxLevel": 2,
-            "itemMaxCost": 4,
-            "maxScore": 320
-          },
           "hp": 24,
           "exp": 18,
-          "desc": "The Fang found a shortcut through the caves — and a toll with your name on it."
+          "desc": "The Fang found a shortcut through the caves — and a toll with your name on it.",
+          "deckIds": [
+            150013,
+            150013,
+            150063,
+            150063,
+            150053,
+            150053,
+            150103,
+            150033,
+            150173
+          ]
         },
         {
           "id": "c4",
@@ -284,17 +282,6 @@
           "icon": "💀",
           "enemyName": "Hollow King",
           "bossTitle": "BOSS — His Hunger Unending",
-          "deckIds": [
-            150013,
-            150013,
-            150063,
-            150063,
-            150053,
-            150053,
-            150103,
-            150033,
-            150173
-          ],
           "hp": 26,
           "exp": 55,
           "desc": "A crown floating on black water. What wears it is always, always hungry.",
@@ -302,6 +289,19 @@
             "id": "hunger",
             "name": "Hungering Dark",
             "desc": "From enemy turn 4, the dark wakes: ALL of your creatures lose 1 HP each enemy turn. Keep your creatures alive so it stays hungry."
+          },
+          "pool": {
+            "kinds": [
+              "fortune"
+            ],
+            "lvMin": 3,
+            "lvMax": 4,
+            "maxCost": 4,
+            "size": 8,
+            "itemCount": 4,
+            "itemMaxLevel": 3,
+            "itemMaxCost": 4,
+            "maxScore": 320
           }
         }
       ]
@@ -365,22 +365,31 @@
           "name": "Magma Bridges",
           "icon": "⚔️",
           "enemyName": "Flame Dancers",
-          "pool": {
-            "kinds": [
-              "war"
-            ],
-            "lvMin": 4,
-            "lvMax": 4,
-            "maxCost": 3,
-            "size": 8,
-            "itemCount": 5,
-            "itemMaxLevel": 3,
-            "itemMaxCost": 4,
-            "maxScore": 400
-          },
           "hp": 30,
           "exp": 22,
-          "desc": "They fight barefoot on liquid rock, and they never blink."
+          "desc": "They fight barefoot on liquid rock, and they never blink.",
+          "deckIds": [
+            110054,
+            110054,
+            110103,
+            110103,
+            110063,
+            110063,
+            110044,
+            110044,
+            110031,
+            110031,
+            110014,
+            110014,
+            110103,
+            110103,
+            110054,
+            110054,
+            210072,
+            210022,
+            210032,
+            210052
+          ]
         },
         {
           "id": "e4",
@@ -430,28 +439,6 @@
           "icon": "🌋",
           "enemyName": "Ember Colossus",
           "bossTitle": "BOSS — Furnace of War",
-          "deckIds": [
-            110054,
-            110054,
-            110103,
-            110103,
-            110063,
-            110063,
-            110044,
-            110044,
-            110031,
-            110031,
-            110014,
-            110014,
-            110103,
-            110103,
-            110054,
-            110054,
-            210072,
-            210022,
-            210032,
-            210052
-          ],
           "hp": 27,
           "exp": 70,
           "desc": "A siege engine that climbed out of the lava, wearing the mountain as armor.",
@@ -459,6 +446,19 @@
             "id": "flamewave",
             "name": "Molten Core",
             "desc": "Every 3rd enemy turn, a Flame Wave burns ALL your creatures for 2 — keep something in hand to refill. When the Colossus has lost half its starting creatures it ENRAGES: all its creatures permanently gain +1 ATK."
+          },
+          "pool": {
+            "kinds": [
+              "war"
+            ],
+            "lvMin": 4,
+            "lvMax": 4,
+            "maxCost": 3,
+            "size": 8,
+            "itemCount": 5,
+            "itemMaxLevel": 3,
+            "itemMaxCost": 4,
+            "maxScore": 400
           }
         }
       ]
