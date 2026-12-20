@@ -7,12 +7,12 @@ edit that file directly.
 Tools:
 
 - `godot/data/cards.json` — the single canonical card database (440 player
-  cards, 1,145 enemy cards), each card tagged with its `pool`.
-- `python3 godot/tools/effect_cost_audit.py` — reports effective crystal
+  cards, 1,117 enemy cards), each card tagged with its `pool`.
+- `python3 godot/tools/checks/effect_cost_audit.py` — reports effective crystal
   costs and over/under-budget cards from `godot/data/effect_costs.json`.
-  Shared cost math lives in `godot/tools/effect_cost.py` (also defines
+  Shared cost math lives in `godot/tools/checks/effect_cost.py` (also defines
   `upgrade_cost`).
-- `godot/tests/test_content.gd::test_player_pool_design_rules` and
+- `godot/tests/unit/test_content.gd::test_player_pool_design_rules` and
   `::test_effect_cost_table_and_binary_cost_text` — enforce the rules and
   cost checks on the committed JSON in CI. `::test_all_non_consume_cards_use_active_keywords`
   keeps consume-only and inactive keywords out of every non-consume card.
@@ -56,28 +56,98 @@ faction identity and balance audit documents):
    outside the player dominance, clone, rarity-floor, kit and cost checks,
    so encounters can be unfair. Their keywords must still be active on the
    card's own type.
+7. **Monster keywords use fixed outcomes, not coin flips.** Counter returns
+   half the melee hit (rounded up); Thrash hits the front-most back-row
+   unit; Aggro ties go to the first eligible unit in slot order. Enemy
+   cards are upgraded copies of player cards, so both sides use the same
+   deterministic rules. Armor no longer has a chance to block ranged hits;
+   armor always absorbs ranged damage normally. The old `chance` consume
+   keyword has no cards. Battle randomness outside card effects is limited
+   to seeded deck draws and enemy pool draws (see Randomness decisions).
 
 ## The two pools
 
 | File | Contents |
 |---|---|
-| `godot/data/cards.json` | single canonical database: 440 `pool: "player"` cards (level-1 cards with `flags=1`) and 1,145 `pool: "enemy"` cards (levels 2+, three scripted tokens, three `flags=0` tutorial/boss cards, and 41 plain armors with durability but no powers: 26 cleaned here and 15 that were already plain) |
+| `godot/data/cards.json` | single canonical database: 440 `pool: "player"` cards (level 1; 99 monsters, 326 equipment, 15 consumes) and 1,117 `pool: "enemy"` cards (509 monsters, 307 equips, 301 armors: levels 2+, three scripted tokens, three `flags: 0` tutorial/boss cards, and 35 plain armors with durability but no powers) |
 
 - `flags=0` cards — Triglodite Brute `119001`, Gerbip king `149018`,
   Vibranium Armor `21901` — are the designed rule-breakers from the original
   balance audit: glass cannon, multi-attack boss, dur-99 armor. They stay
-  out of the player pool.
+  out of the player pool and out of random enemy pools.
 - The loader (`content_loader.gd::load_game_content`) reads `cards.json`
   into one id → card dictionary. Every card carries its `pool`, and
   `BattleContent.validate_content` rejects any player deck that references
   an enemy-pool card.
-- Tokens (`tok_sapling`, `tok_whelp`, `tok_wraith`) are enemy-pool; the
-  engine summons them by id.
+- Tokens (`tok_sapling`, `tok_whelp`, `tok_wraith`) are enemy-pool, carry
+  `token: true`, and are skipped by random enemy pools; the engine summons
+  them by id.
+- **Neutral draft offers:** all 60 neutral `all` armor and equip cards can
+  enter a player deck through the recruit draft. Every fifth draft (run
+  nodes 3, 8, 13 and 18) one shared neutral gear card fills the third
+  offer on every faction tab; the seed only picks which neutral card. The
+  two-copy deck limit still applies, and the draft screen marks it
+  `NEUTRAL GEAR AVAILABLE`. Neutral consume cards stay out of the draft.
+- **Enemy card availability:** enemy cards stay enemy-only. Every enemy card
+  is a scripted token, a `flags: 0` boss/rule-breaker, or a level 2–8
+  upgraded copy of an existing player card. None were added to the player
+  pool in the 2026-12-19 pass: they would duplicate names and break the
+  level-1 player balance rules. Player decks still reject enemy-pool cards.
 - **Enemy cleanup:** enemy non-consume cards no longer carry consume-only or
   inactive keywords. This removed 185 phantom power entries from 177 cards.
   Seventeen equipment cards had no stats or usable powers left and were
   deleted; the armor cards affected by the cleanup keep their durability.
   The cleanup does not change any art key, boss card or encounter deck.
+
+### Enemy balance pass (2026-12-19)
+
+Enemy cards stay outside the player dominance, clone, rarity and cost rules,
+but their factions were pulled closer together:
+
+- 28 enemy equipment cards costing 5 or 6 were removed; no campaign item cap
+  allowed them. Raising `w3` to item level 3 / cost 4 and `c3` to item level
+  3 makes all remaining 608 enemy equipment cards reachable in a random pool
+  or a fixed deck. Random pools also skip tokens and `flags: 0` cards.
+- Non-fixed level-2/3 faction armors were capped at +1.5 CV (level 2) and
+  +2.0 CV (level 3) by durability; under-budget Balance armors with margin
+  ≤ +1.0 CV gained +1 durability; 14 Balance equips at ≤ -0.5 CV lost 1
+  cost; three level-4 Balance monster outliers were trimmed.
+- Mean raw CV minus printed cost for level-2/3 equipment: armor War 1.34,
+  Fortune 1.24, Balance 1.11, Nature 1.20, Chaos 1.07; equip War 0.60,
+  Fortune 0.33, Balance 0.24, Nature 0.43, Chaos 0.25. Level-2/3/4 enemy
+  monster means stay within 0.34 CV of each other.
+- Neutral enemy items keep their flexibility premium (mean armor -0.04,
+  equip -0.93 CV); authored fixed-encounter cards were left unchanged.
+
+### Randomness decisions (2026-12-19)
+
+RNG is kept only where it creates variety the player can see or plan around:
+
+- **Card draws and opening hands are seeded.** Both decks use one seeded
+  Fisher-Yates shuffle, and every opening hand always has 2 monsters and 2
+  items, so a draw cannot leave a side without a body or an item. The first
+  campaign fight uses the starter's fixed opening picks.
+- **Retry is deterministic.** A campaign battle uses the shared
+  `CampaignSession.battle_seed(run.seed, node)` helper for both the enemy
+  deck and the shuffle. Retrying a lost encounter gives
+  the same enemy roster and draw order, so a loss can be learned instead of
+  rerolled. Training battles use a fresh seed each launch.
+- **Enemy pool decks are scouted.** Skirmish pools still draw a seeded
+  subset of legal monsters and capped items, but the route screen and the
+  recruit draft header list the exact enemy creatures and items before the
+  player enters the next fight. The roster stays fixed for that save and node.
+- **Neutral gear has a fixed cadence.** Neutral gear fills the third draft
+  slot every fifth draft (run nodes 3, 8, 13 and 18, four offers per run)
+  instead of a 25% chance roll. Faction offers are still seeded and
+  previewable across all five tabs with a two-copy deck limit; the seed only
+  picks which cards are offered.
+- **Unused consume RNG stays isolated.** `chance`, `entangle` and `swap`
+  are consume-only legacy effects with no cards in `cards.json`; their
+  seeded branches remain for replay determinism if content ever uses them.
+- **Cosmetic randomness has no gameplay effect.** Card art, battle effect
+  particles, sound pitch and title backdrop use local random values; token
+  ids only get a seeded unique suffix. Neither changes stats, targets or
+  turn order.
 
 ## Enforced rules (player pool only)
 
@@ -123,10 +193,19 @@ over-budget and thirteen under-budget cards). That
 one-time exporter and its override files are gone; do not add a second
 source or regenerate cards from legacy CSVs.
 
+A follow-up on 2026-12-19 tightened player gear prices: seven neutral items
+at -1.5 CV (`26004`, `26013`, `26024`, `36006`, `36015`, `36018`, `36026`)
+and Balance Medusa Shield (`23022`) dropped 1 cost; three neutral cards
+(`26012`, `36004`, `36013`) stay at -1.5 CV because the lower cost would
+create strict dominance; War Battle Axe (`31022`), Fortune Feather Cap
+(`22013`), Nature Hammer (`34020`) and Nature Hunters Bow (`34009`) went
+from cost 2 to 3, and War Molten Crossbow (`31030`) from 3 to 4 so it does
+not dominate Battle Axe.
+
 After an edit, run:
 
 ```sh
-python3 godot/tools/effect_cost_audit.py
+python3 godot/tools/checks/effect_cost_audit.py
 make godot-test
 ```
 
@@ -151,6 +230,6 @@ do not re-add consume-only or inactive keywords to non-consume cards.
 ## Validation
 
 ```bash
-python3 godot/tools/effect_cost_audit.py   # effect cost report
+python3 godot/tools/checks/effect_cost_audit.py   # effect cost report
 make godot-test                            # GUT suite incl. design rules
 ```

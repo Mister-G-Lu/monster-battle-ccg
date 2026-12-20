@@ -7,9 +7,9 @@ item can carry. It answers two questions:
 2. How should a card upgrade be priced without a hardcoded graph of levels?
 
 The machine-readable source is `godot/data/effect_costs.json`. Shared
-math lives in `godot/tools/effect_cost.py` (`build_cv`, `effective_cost`,
+math lives in `godot/tools/checks/effect_cost.py` (`build_cv`, `effective_cost`,
 `card_price`, `upgrade_cost`), imported by
-`godot/tools/effect_cost_audit.py`. The GUT test
+`godot/tools/checks/effect_cost_audit.py`. The GUT test
 `test_effect_cost_table_and_binary_cost_text` checks the player cards in
 `godot/data/cards.json` and their text against the table.
 
@@ -57,20 +57,21 @@ payment of `CV` when present, whatever the stored number says.
 | `demoralize` | 0.5 / pt | yes | -1 melee/ranged to enemy units this round. |
 | `antimagic` | 0.5 / pt | yes | -1 magic to enemy units this round. |
 | `charge` | 0.5 / pt | yes | +value melee/ranged on the first attack only. |
-| `thrash` | 0.5 / pt | yes | Splash to a random back-row unit after melee. |
+| `thrash` | 0.5 / pt | yes | Splash to the front-most back-row unit after melee. |
 | `boost` | 0.5 / pt | yes | Adds its value to the holder's armor. |
 | `reflect` | 1.0 / pt | yes | Reduces magic damage and hurts the caster. Double Thorns because it also cuts the hit. |
 | `trample` | 1.0 / pt | yes | Hits every enemy back-row unit after a front melee hit. |
-| `breaker` | 0.5 flat | no | Niche armor interaction (1.5× armor damage, ranged ignores armor block). |
-| `aggro` | 0.5 flat | no | Redirects enemy ranged; often a downside on a fragile holder. |
+| `breaker` | 0.5 flat | no | Niche armor interaction (1.5× armor damage). |
+| `aggro` | 0.5 flat | no | Redirects enemy ranged; ties go to the first Aggro unit in slot order. Often a downside on a fragile holder. |
 | `stealth` | 0.5 flat | no | Back row avoids ranged targeting; conditional. |
-| `counter` | 1.0 flat | no | 50% chance to return the entire incoming melee hit. |
+| `counter` | 1.0 flat | no | Returns half the incoming melee hit, rounded up. |
 | `reach` | 1.0 flat | no | Back-row melee can attack; unlocks a role rather than a number. |
 | `disarm` | 1.0 flat | no | On a hit removes armor/equipment; swing effect, dead vs no items. |
 | `drain_crystal` | 1.0 flat | no | +1 crystal per kill; snowballs if unanswered. |
 | `immunity` | 1.0 flat | no | Blanket protection from consume targeting and four statuses. |
 | `regenerate` | 1.0 flat | no | Survives one lethal hit at 1 HP per battle; once only and still removable. |
 | `disease` | 0.5 flat | no | Diseased units get -1 Melee, Ranged and Magic strength for 2 rounds. |
+| `crystal` | 1.0 / pt | yes | Used by enemy gear and Dragon's Tear: +1 extra crystal when the card is sacrificed from hand (items/armor); no effect while equipped. |
 | `cautious` | 0.0 flat | no | Drawback: turns off the holder's own Thorns and Counter for the round. |
 
 Notes:
@@ -94,13 +95,16 @@ A card's total CV is chassis CV plus effect CV. Chassis values are in
 | Card type | Chassis CV |
 |---|---|
 | Monster | `0.5 × (HP + attack)` |
-| Armor | `0.5 × durability` |
+| Armor | `0.5 × durability + 0.5 × attack` |
 | Equip | `1.5 + 0.5 × attack` |
 
 - **Monster:** a 3/3 melee body is `0.5 × (3 + 3) = 3.0 CV`. One attack
   point and one HP are both half a crystal. A 5/2 body is 3.5 CV.
-- **Armor:** durability 4 is 2.0 CV. Effects are added on top; armor gets
-  no free effect slot.
+- **Armor:** durability 4 is 2.0 CV. Attack powers on armor (Melee, Ranged
+  or Magic) are worth 0.5 CV per point, the same as equip attack; the engine
+  merges item attack powers on armor, so they count. Durability 3 with
+  Melee 2 is `1.5 + 1.0 = 2.5 CV`. Effects are added on top; armor gets no
+  free effect slot.
 - **Equip:** the 1.5 base pays for occupying an item slot and attaching to
   any unit; each attack point is 0.5 CV. A 1-attack weapon with a 0.5 CV
   effect totals `1.5 + 0.5 + 0.5 = 2.5 CV`.
@@ -181,9 +185,20 @@ a card fails the audit; the effect-cost audit and GUT test enforce the same limi
 Audit result after the fixes below (player pool, non-consume):
 
 - Monsters: 99 cards, mean +0.06 CV, median 0.00, 0 over, 0 under tolerance.
-- Armor: 157 cards, mean +0.01 CV, median 0.00, 0 over, 0 under tolerance.
+- Armor: 157 cards, mean +0.11 CV, median 0.00, 0 over, 0 under tolerance.
 - Equipment: 169 cards, mean +0.03 CV, median 0.00, 0 over, 0 under tolerance.
 - All player cards are within ±1.5 CV of printed cost.
+
+**2026-12-19 armor-attack, crystal and cost fixes:** `build_cv` now prices
+Melee, Ranged and Magic powers on armor at 0.5 CV per point. Fifteen player
+armors carry such powers and were undercounted by 0.5–1.0 CV before this
+fix; the armor mean is +0.11 CV after the extra trims below. `crystal` was
+added to the table for cards that give extra crystals when sacrificed
+(mostly enemy gear, plus the Dragon's Tear consume). Player cost trims: `26004`, `26013`, `26024`, `36006`, `36015`,
+`36018`, `36026` and `23022` cost 1 less; `26012`, `36004` and `36013` stay
+at -1.5 CV because a lower cost would create dominance. Legacy discounts
+were normalized: `31022`, `22013`, `34020` and `34009` went from cost 2 to
+3, and `31030` from 3 to 4 so it does not dominate `31022`.
 
 ### Five cards fixed because they exceeded the tolerance
 
@@ -288,7 +303,7 @@ Decisions for this pass:
 From the repository root:
 
 ```bash
-python3 godot/tools/effect_cost_audit.py
+python3 godot/tools/checks/effect_cost_audit.py
 make godot-test
 ```
 

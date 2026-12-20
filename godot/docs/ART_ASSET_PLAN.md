@@ -55,7 +55,7 @@ not import it.
 
 ### 1. Original generated card illustrations (implemented)
 
-`tools/generate_card_art.py` reads the player and enemy card pools, groups them
+`tools/art/generate_card_art.py` reads the player and enemy card pools, groups them
 by `art_key`, and writes one original SVG per key to `art/cards/<art_key>.svg`.
 The same key always produces the same file. All cards in both pools use these
 keys, so the current output covers every card in the game (177 keys: 174
@@ -79,7 +79,7 @@ player-pool keys plus 3 enemy tokens).
 - No third-party files, no attribution needed, no network access. The art is
   generated in-repo from original vector shapes, with no third-party inputs.
 
-`scripts/ui/card_art_library.gd` loads SVGs at runtime with
+`scripts/ui/cards/card_art_library.gd` loads SVGs at runtime with
 `FileAccess.get_file_as_string` and `Image.load_svg_from_string`, then caches
 the texture. It mounts a non-interactive `TextureRect` over the procedural
 `CardIllustration` in `CardView` and `UnitView`. If a key is missing, invalid,
@@ -89,7 +89,7 @@ Regenerate the card art after changing the generator, or after adding cards
 with new `art_key` values:
 
 ```sh
-python3 godot/tools/generate_card_art.py
+python3 godot/tools/art/generate_card_art.py
 ```
 
 The GUT suite checks that every card in the player pool points at an existing
@@ -141,7 +141,7 @@ card names, and mixing packs would break the single-style look.
   factions). Shared keys use neutral art; the UI border and type label still
   show the card's own faction and type.
 - Adding new cards with a new `art_key` means editing `cards.json` and
-  running `tools/generate_card_art.py`.
+  running `tools/art/generate_card_art.py`.
 
 ## Current status and follow-ups
 

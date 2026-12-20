@@ -32,14 +32,16 @@ Godot documentation and community guidance reviewed for this refactor:
 
 | File | Responsibility | Owns |
 |---|---|---|
-| `scripts/ui/battle_presenter.gd` | Composition root and stable facade | Child nodes, input signal forwarding, `speed`, public HUD/board properties, `setup`, `enqueue`, `pause_playback` |
-| `scripts/ui/battle_playback.gd` | Sequential command player | Command queue, busy/playing state, `_returning` lunge state, handlers, engine catch-up sync, playback/battle-over signals |
-| `scripts/ui/battle_board_view.gd` | Board view model | `board_layer`, `frames`, `units`, unit spawn/kill/compact/shift, geometry helpers, `unit_shifted`/`unit_removed` signals |
-| `scripts/ui/battle_hud_view.gd` | HUD state and rendering | Hand cards, totals, crystals, status widgets, hand/target rendering |
-| `scripts/ui/battle_log.gd` | Battle log widget and wording | panel builder, `log_box`, clear, 8-line cap, log formatters (`line`, `turn`, `card_played`, `attack`, `result`, ...) |
-| `scripts/ui/battle_effects.gd` | Feedback effects | Shake, particles, floaters, banner, ghosts, projectiles, its own `speed` scale |
+| `scripts/ui/battle/battle_presenter.gd` | Composition root and stable facade | Child nodes, input signal forwarding, `speed`, public HUD/board properties, `setup`, `enqueue`, `pause_playback` |
+| `scripts/ui/battle/battle_playback.gd` | Sequential command player | Command queue, busy/playing state, `_returning` lunge state, handlers, engine catch-up sync, playback/battle-over signals |
+| `scripts/ui/battle/battle_board_view.gd` | Board view model | `board_layer`, `frames`, `units`, unit spawn/kill/compact/shift, geometry helpers, `unit_shifted`/`unit_removed` signals |
+| `scripts/ui/battle/battle_hud_view.gd` | HUD state and rendering | Hand cards, totals, crystals, status widgets, hand/target rendering |
+| `scripts/ui/battle/battle_log.gd` | Battle log widget and wording | panel builder, `log_box`, clear, 8-line cap, log formatters (`line`, `turn`, `card_played`, `attack`, `result`, ...) |
+| `scripts/ui/battle/battle_effects.gd` | Feedback effects | Shake, particles, floaters, banner, ghosts, projectiles, its own `speed` scale |
 
-`main.gd` and existing tests keep the same presenter fields and signals
+`main.gd` is the battle scene composition root; `battle_screen_layout.gd`
+builds the screen widgets and placement it wires up. Existing tests keep
+the same presenter fields and signals
 (`hand_cards`, `totals`, `crystals`, `units`, `board_layer`, `frames`,
 `hand_buttons`, `crystal_host`, labels, `setup`, `enqueue`, `render_hand`,
 `set_targets`, `set_status`). Those properties forward to the owning helper.
@@ -48,8 +50,9 @@ target calls, so the board and HUD never hold divergent copies. HUD state
 changes go through HUD setters, board swaps and clears use board helpers,
 and `speed` propagates to playback, board view, HUD and effects. `BattleLog`
 builds the visible `BattleLogPanel`, clears it between battles and formats
-the outcome banner/log line; `main.gd` places the panel in the right strip
-beside the board, and `presenter.log_box` forwards to `battle_log`. The log
+the outcome banner/log line; `battle_screen_layout.gd` places the panel in
+the right strip beside the board, and `presenter.log_box` forwards to
+`battle_log`. The log
 is plain text state with no speed scale.
 
 ## Data flow
@@ -82,3 +85,8 @@ is plain text state with no speed scale.
 - Keep runtime tweens in code. Introduce Resources or AnimationPlayer only if
   motion or presenter configuration becomes authored data, not for ad-hoc
   state.
+- Follow the project-wide GDScript rules listed in
+  [`../README.md`](../README.md#gdscript-conventions):
+  explicit return types, typed property/method access, direct `Callable` and
+  `Signal` references, and literal `load()` paths. `check_godot_sanity.py`
+  rejects violations in production scripts.

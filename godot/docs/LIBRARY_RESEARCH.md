@@ -2,6 +2,8 @@
 
 Research checked 2026-12-15. The battle prototype intentionally keeps its rules and lane validation in local code; external card libraries should only own presentation/dragging, never decide combat legality.
 
+Paths in this document are relative to the `godot/` project root.
+
 ## Card UI and drag/drop candidates
 
 | Library | Fit | Trade-offs |
@@ -18,7 +20,7 @@ Research checked 2026-12-15. The battle prototype intentionally keeps its rules 
 - [GUT (Godot Unit Test)](https://github.com/bitwes/Gut) is the established GDScript unit-test add-on. GUT 9.x targets Godot 4; the project vendors GUT 9.7.1 (MIT).
 - [GUTCheck](https://github.com/andypoorman/GUTCheck) instruments GDScript at test time, exports LCOV/Cobertura reports, and supports a coverage gate. It is MIT-licensed and documents Godot 4.6+ support. The project vendors commit `6b98fa21728ed7c0208531e52ef9bb1a9e883742`; `.gutcheck.json` instruments `res://scripts/` (excluding `**/test_*.gd` and `**/addons/**`) with an 80% line-coverage gate, not over third-party addons or test files.
 
-The distinction matters: Godot does not provide built-in GDScript line coverage. The gate must be run in Godot (not inferred from the number of test assertions). Run `make godot-test`; it should fail if coverage is below 80% or any GUT test fails. `make godot-coverage` also runs `tools/check_changed_coverage.py` to enforce 80% line coverage on changed GDScript lines. `coverage.lcov` and `coverage.xml` are generated reports and are ignored by Git.
+The distinction matters: Godot does not provide built-in GDScript line coverage. The gate must be run in Godot (not inferred from the number of test assertions). Run `make godot-test`; it should fail if coverage is below 80% or any GUT test fails. `make godot-coverage` also runs `tools/checks/check_changed_coverage.py` to enforce 80% line coverage on changed GDScript lines. `coverage.lcov` and `coverage.xml` are generated reports and are ignored by Git.
 
 ## Vendored dependency pins
 

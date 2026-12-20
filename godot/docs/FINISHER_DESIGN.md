@@ -31,8 +31,8 @@ implemented finishers in this document close that gap.
 
 ## What a cheap deck can afford
 
-Probe: `godot/tests/economy_probe.gd` uses the same combat engine and AI as
-`tests/balance_sim.gd`. The "cheap" deck for each faction uses its 10 cheapest
+Probe: `godot/tests/simulations/economy_probe.gd` uses the same combat engine and AI as
+`tests/simulations/balance_sim.gd`. The "cheap" deck for each faction uses its 10 cheapest
 distinct monsters, its 3 cheapest equips and 2 cheapest armors, plus Potion and
 Dragon'S Tear. This is a low-cost curve (monster averages 1.8-2.7 crystals,
 item average 1.57), not an optimized deck.
@@ -114,7 +114,7 @@ Why cost 6:
   turns leave 0-1 spare crystals.
 - It arrives before the board fills and late game stalls out.
 - It uses the cost-6 chassis band (`hp 8..10`, attack `1..5`,
-  the chassis bands checked by `tests/test_content.gd`). The band
+  the chassis bands checked by `tests/unit/test_content.gd`). The band
   was widened from hp 9 only so the five finishers can have unique bodies. A
   cost-7 tier would need new band values and new validation rules, and the
   economy data gives no reason to add them.
@@ -151,7 +151,7 @@ Nature's existing Sabershark is at the +1.5 ceiling. None goes past the limit.
 If new cards later move to raw build pricing, that is a whole-pool pricing
 change; do not mix the two scales on one card.
 
-The statlines fit the player-pool rules checked by `tests/test_content.gd`:
+The statlines fit the player-pool rules checked by `tests/unit/test_content.gd`:
 
 - HP 8-10 and attack 3-5 are inside the cost-6 band (`hp 8..10`, attack
   `1..5`).
@@ -184,7 +184,7 @@ From `godot/`:
 
 ```sh
 godot --headless --path . \
-  -s res://tests/economy_probe.gd -- --seeds 25
+  -s res://tests/simulations/economy_probe.gd -- --seeds 25
 ```
 
 The probe prints the cheap-deck cost averages, the per-round crystal buckets,
