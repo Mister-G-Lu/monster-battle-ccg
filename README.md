@@ -1,88 +1,100 @@
 # Monster Battle CCG
 
-Monster Battle CCG is a standalone, data-driven lane-battler built with
-**Godot 4.7**. Build a deck, deploy creatures and equipment into three lanes,
-cast consume spells, and win by **wiping out every enemy monster** in the
-enemy draw pile, hand and board. The game includes a training battle and a
-four-act campaign, **The Shadow Road**, with faction starter decks, a recruit
-draft after each victory, deck thinning and local save files.
+Monster Battle CCG is a standalone, data-driven lane-battler built with **Godot 4.7**.
+Build a deck, deploy creatures and equipment into three lanes, cast consume spells, and
+win by **wiping out every enemy monster** in the enemy draw pile, hand and board.
+The game contains a training battle and the four-act campaign **The Shadow Road**
+(five faction starter decks, recruit drafts, deck thinning, inter-act camps, local
+save files and a run log).
 
-The Godot client is the only release target. Legacy Lua, CSV, archive and APK
-build files are not part of this repository.
+The Godot client is the only release target. Legacy Lua, CSV, archive and APK files
+are not part of this repository.
 
-## Play
+## Requirements
 
-The project targets the Godot **4.7** line (CI uses 4.7.2; 4.7.1 also works).
-Download Godot 4.7.x, or use the bundled Windows binary in `godot/tools/` if
-it is present.
+- **Godot 4.7.x** (CI uses 4.7.2; 4.7.1 also works). Use Godot 4.7.x for development.
+- **Python 3** for content checks, coverage checks, art generation and release packaging.
+- Git for hooks, changed-line coverage and repository checks.
 
-- Double-click [`godot/open_editor.bat`](godot/open_editor.bat) to open the
-  project in the editor, then press **F5** to play.
-- Double-click [`godot/play.bat`](godot/play.bat) to open the campaign menu or
-  the training battle.
-- From any terminal: `godot --path godot` (or set `GODOT_BIN` to the Godot
-  executable; the launchers check `GODOT_BIN`, bundled binaries in
-  `godot/tools/`, then `godot` on `PATH`).
+## Install and launch
 
-The launchers keep Godot settings and logs in the ignored `godot/.userdata/`
-folder. See [`godot/README.md`](godot/README.md) for controls, commands and
-architecture.
-
-In battle, open **Settings** to change battle speed and turn sound effects on
-or off. Training battles end with a **Rematch** button, and a lost campaign
-encounter can be retried from the route map. Every card, unit and equipment
-tab shows its faction colour around the border (war red, nature green,
-balance purple, chaos gold, fortune blue, neutral silver), and the battle
-backdrop is an illustrated forest clearing. Every card has an original
-generated SVG illustration in `godot/art/cards/`; the free-asset sourcing and
-licence plan is in [`godot/docs/ART_ASSET_PLAN.md`](godot/docs/ART_ASSET_PLAN.md).
-
-## One data source
-
-`godot/data/cards.json` is the single canonical card database: 440 player
-cards and 1,145 enemy cards, each tagged with its `pool`. Edit it directly.
-The other Godot content files are `battle_setup.json`, `campaign.json`,
-`factions.json`, and `effect_costs.json`. Run
-`python3 godot/tools/effect_cost_audit.py` and `make godot-test` after card
-changes. The card design and enemy-pool cleanup rules are documented in
-[`godot/docs/CARD_DESIGN.md`](godot/docs/CARD_DESIGN.md).
-
-## Export release builds
-
-Release presets for **Windows Desktop** (x86_64) and **Linux** (x86_64) are
-in [`godot/export_presets.cfg`](godot/export_presets.cfg). Install the matching
-Godot 4.7.x export templates once (Editor → **Manage Export Templates**), then
-run from the repository root:
+Clone the repository, then open `godot/` in Godot 4.7.x and press **F5**. On Windows,
+`godot/open_editor.bat` opens the editor and `godot/play.bat` runs the game from a
+terminal. From any terminal:
 
 ```sh
-./godot/tools/export_builds.sh          # both targets -> dist/
-./godot/tools/export_builds.sh linux    # only Linux
-make export                             # same as exporting both targets
+godot --path godot
 ```
 
-Builds are written to `dist/windows/MonsterBattleCCG.exe` and
-`dist/linux/MonsterBattleCCG.x86_64`; `dist/` is ignored by Git. Set
-`GODOT_BIN` if Godot is not found automatically. Exports are unsigned, and
-Android/APK packaging is not supported. Future packaging ideas (icons,
-signing, archives, CI) are collected in
-[`godot/docs/RELEASE_PACKAGING.md`](godot/docs/RELEASE_PACKAGING.md).
+Set `GODOT_BIN` to override the Godot executable. The launchers try `GODOT_BIN`, the
+bundled binary under `godot/tools/` (if present), then `godot` on `PATH`.
 
-## Checks and hooks
+- **Main entry point:** `godot/scenes/menu.tscn` (project main scene; campaign menu and
+  title screen).
+- **Battle scene:** `godot/scenes/main.tscn`.
+- **Autoload:** `CampaignSession` (`godot/scripts/core/campaign_session.gd`).
+- **Local data:** campaign saves are written to `user://shadow_road.json`; the active
+  run log is `user://run_log.json` (replaced when a new campaign starts).
 
-Shared helpers live in the Godot modules listed at
-[`godot/README.md`](godot/README.md#reuse-before-you-write).
+## Testing
 
-Run `make hooks` once per clone. The pre-commit hook runs the staged duplicate
-and sanity checks, the GUT tests, and the 80% changed-line coverage gate on
-staged GDScript; it refuses unstaged changes under `godot/` so the checks
-match the commit. The pre-push hook requires a clean `godot/` tree and
-enforces 80% changed-line coverage across every commit in the push range. CI
-runs the same checks on push and pull requests.
+Run commands from the repository root. Enable repository hooks once per clone with
+`make hooks`.
 
-`python3 godot/tools/run_checks.py --tests` runs the full local gate.
+```sh
+# full local gate: duplicate check, Godot sanity checks, GUT tests, changed-line coverage
+python3 godot/tools/checks/run_checks.py --tests
+
+# headless GUT tests only (tests/unit and tests/ui)
+make godot-test
+
+# fast static checks only (no Godot binary)
+make godot-sanity
+
+# optional headless campaign bot (smoke or full mode)
+make godot-campaign-sim ARGS="--mode smoke --runs 1"
+```
+
+GUT discovers `godot/tests/unit/` and `godot/tests/ui/` only. Shared fixtures live in
+`godot/tests/support/`; headless simulators live in `godot/tests/simulations/`.
+`godot/tools/checks/run_checks.py --tests` also enforces **80% line coverage on changed
+GDScript files and in total**. See [`CONTRIBUTING.md`](CONTRIBUTING.md) and
+[`godot/README.md`](godot/README.md#commands) for details.
+
+## Documentation
+
+| Document | Purpose |
+|---|---|
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | Primary technical reference: systems, ownership, state, dependencies, commands, known debt, proposed boundaries. |
+| [`GAME_DESIGN.md`](GAME_DESIGN.md) | Implemented rules: phases, cards, deployment, combat, damage, statuses, enemy powers, campaign flow. |
+| [`UI_DESIGN.md`](UI_DESIGN.md) | Scenes, battlefield layout, input, target highlighting, animation playback and visual synchronization. |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Conventions, architectural boundaries, testing, documentation rules and ongoing maintenance expectations. |
+| [`docs/decisions/`](docs/decisions/) | Architecture Decision Records for significant long-lived decisions. |
+| [`godot/README.md`](godot/README.md) | Setup, commands, full project map, reuse table and GDScript conventions. |
+| [`godot/docs/`](godot/docs/) | Detailed domain docs: `PRESENTER_ARCHITECTURE.md`, `PVE_ROGUELITE_PLAN.md`, `CARD_DESIGN.md`, `EFFECT_COST_DESIGN.md`, `FINISHER_DESIGN.md`, `ART_ASSET_PLAN.md`, `RELEASE_PACKAGING.md`, `LIBRARY_RESEARCH.md`. |
+
+## Content, builds and checks
+
+- **One card source:** `godot/data/cards.json` holds 440 player cards and 1,117 enemy
+  cards, each tagged with its `pool`. Campaign and encounter data live in
+  `godot/data/campaign.json`, `battle_setup.json`, `factions.json` and
+  `effect_costs.json`. After card edits, run
+  `python3 godot/tools/checks/effect_cost_audit.py` and `make godot-test`.
+- **Repository map:** `godot/scripts/core/` (rules and campaign state),
+  `godot/scripts/ui/` (`battle/`, `campaign/`, `cards/`, `common/`),
+  `godot/scenes/` (two scene roots), `godot/data/`, `godot/art/`, `godot/tests/` and
+  `godot/tools/` (`checks/`, `art/`, `release/`). See
+  [`godot/README.md#project-map`](godot/README.md#project-map).
+- **Release:** presets for Windows Desktop and Linux (x86_64) are in
+  `godot/export_presets.cfg`; version `0.2.0` lives in `VERSION`. Run
+  `python3 godot/tools/release/package_release.py` or `make release`. Builds are
+  unsigned; see [`godot/docs/RELEASE_PACKAGING.md`](godot/docs/RELEASE_PACKAGING.md).
+- **CI and hooks:** `.github/workflows/godot-test.yml` runs duplicate/sanity checks,
+  GUT tests, headless simulator smoke tests and changed-line coverage. The pre-commit
+  and pre-push hooks live in `.githooks/`.
 
 ## License
 
-This project is released under the [MIT License](LICENSE). All code and
-generated art in this repository are original to the project. It is inspired
-by the lane-battler rules of *English Card Battle* by mu77.
+This project is released under the [MIT License](LICENSE). All code and generated art
+in this repository are original to the project. It is inspired by the lane-battler rules
+of *English Card Battle* by mu77.
