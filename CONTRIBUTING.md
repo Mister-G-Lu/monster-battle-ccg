@@ -12,9 +12,12 @@ CCG. Read this with [`ARCHITECTURE.md`](ARCHITECTURE.md) (primary technical refe
    [`godot/README.md`](godot/README.md#reuse-before-you-write).
 2. Identify the **owning system** for the change. Do not implement a rule in UI, a card
    value in GDScript, or a campaign transition in a menu script.
-3. Respect the **current** boundaries in §2 below. Proposed extracts in
+3. Respect the **current** boundaries in §2 below. Implemented splits are described in
+   ADR-0006 (engine rule collaborators), ADR-0007 (playback animator, campaign session
+   helpers and campaign screen builders) and ADR-0008 (battle interaction controller and
+   keyword icon drawer); remaining proposals in
    [`ARCHITECTURE.md`](ARCHITECTURE.md#10-current-architecture-vs-proposed-improvements)
-   are not implemented; do not add files claiming to be those systems without a scoped
+   are not implemented. Do not add files claiming to be those systems without a scoped
    decision.
 4. Check whether the change affects gameplay rules, system ownership/dependencies,
    setup/launch/testing commands or UI flow. Update only the authoritative document(s)
@@ -31,20 +34,26 @@ CCG. Read this with [`ARCHITECTURE.md`](ARCHITECTURE.md) (primary technical refe
   (the `CampaignSession` autoload required to persist between scenes).
   `check_godot_sanity.py` enforces the `RefCounted` rule for core scripts other than that
   autoload.
-- **`BattleEngine` owns battle state and decisions.** Mutations happen inside engine
-  `handle_*` methods (or engine helpers invoked by `BattleAI`); every state change appends
-  `cmd_battle_*` commands through `_push()`. Randomness uses the engine's seeded
-  `RandomNumberGenerator`. No UI code or new core helper may use global RNG/time for rules.
-- **UI sends intents and renders outcomes.** `main.gd`, `battle_presenter.gd`,
-  `battle_playback.gd`, views and `campaign_menu.gd` must not mutate engine actors/slots
-  or decide outcomes. They call `engine.handle_*` / `get_place_slots` / `can_play` and
-  render engine commands and state. Every playback ends with `_sync_from_engine()`; keep
-  that catch-up authoritative.
+- **`BattleEngine` owns battle state and public decisions.** Mutations happen inside
+  engine `handle_*` methods, its `RefCounted` rule collaborators, or engine helpers
+  invoked by `BattleAI`; every state change appends `cmd_battle_*` commands through
+  `_push()`. The engine owns the facade and command stream; put rule changes in the
+  owning collaborator (ADR-0006) and never cache a collaborator on the engine. Randomness
+  uses the engine's seeded `RandomNumberGenerator`. No UI code or new core helper may use
+  global RNG/time for rules.
+- **UI sends intents and renders outcomes.** `main.gd`, `battle_interaction_controller.gd`,
+  `battle_presenter.gd`, `battle_playback.gd`, `battle_event_animator.gd`, views,
+  `campaign_menu.gd` and the campaign screen/widget builders must not mutate engine
+  actors/slots or decide outcomes.
+  They call `engine.handle_*` / `get_place_slots` / `can_play` and render engine commands
+  and state. Every playback ends with `_sync_from_engine()`; keep that catch-up
+  authoritative.
 - **Command handlers live in `BattlePlayback` only.** Add handling for new
-  `cmd_battle_*` packets or nested attack events in `battle_playback.gd`; visual helpers
-  belong in `BattleBoardView`, `BattleHudView`, `BattleEffects` or `BattleLog`. Do not
-  add new forwarding wrappers to `battle_presenter.gd` unless they preserve the facade
-  used by `main.gd`/tests.
+  `cmd_battle_*` packets in `battle_playback.gd`; nested attack events and motion visuals
+  belong in `battle_event_animator.gd`, and reusable visual helpers in
+  `BattleBoardView`, `BattleHudView`, `BattleEffects` or `BattleLog`. Do not add new
+  forwarding wrappers to `battle_presenter.gd` unless they preserve the facade used by
+  `main.gd`/tests.
 - **No new scene-changing side effects in core.** `CampaignSession` owns cross-scene run
   state and persistence behind its public methods; menu/battle scripts call those methods
   and `get_tree().change_scene_to_file(...)`.
@@ -55,17 +64,28 @@ CCG. Read this with [`ARCHITECTURE.md`](ARCHITECTURE.md) (primary technical refe
 - **Reuse before writing.** Search existing helpers (the table in
   [`godot/README.md`](godot/README.md#reuse-before-you-write)) before adding a function or
   file. Shared layout/palette constants live in `ui/battle/battle_layout.gd`; theme/widget
-  builders in `ui/common/ui_factory.gd`; keyword metadata/icons in `ui/cards/keyword_symbols.gd`;
+  builders in `ui/common/ui_factory.gd`; shared campaign widgets in
+  `ui/campaign/campaign_widgets.gd`; keyword metadata in
+  `ui/cards/keyword_symbols.gd`, icon drawing in `ui/cards/keyword_icon_drawer.gd`;
   JSON loading in `core/content_loader.gd`; fixtures in `tests/support/`.
 - **No new dependencies without a decision.** The runtime has no third-party framework;
   Godot plugins are the vendored GUT and GUTCheck addons (`godot/addons/`). Python tools
   use the standard library. A new addon, package or service requires a clear need and an
   ADR (or an explicit decision from the maintainer).
-- **Proposed boundaries are not real yet.** `BattleController`, `StatusSystem`,
-  `CombatResolver`, `DeploymentSystem`, `EncounterSystem`, `BattleEvents` and a separate
-  `BattleAnimator` do not exist as modules today. If you start one of those extractions,
-  make it a scoped architectural change with an ADR and tests; do not half-create an
-  abstraction in an unrelated feature.
+- **Implemented split boundaries stay behind their facades.** Engine rule
+  collaborators (`StatusSystem`, `CombatResolver`, `DeploymentSystem`,
+  `EncounterSystem`) stay temporary `RefCounted` helpers (ADR-0006); campaign
+  encounter/pool/scout and draft rules live in temporary `RefCounted`
+  `CampaignEncounterBuilder`/`CampaignDraftSystem` helpers behind `CampaignSession`
+  (ADR-0007); nested playback animation and all tween timing live in
+  `BattleEventAnimator` behind `BattlePlayback`; campaign layouts live in per-screen
+  builders and `CampaignWidgets` behind `CampaignMenu`; battle selection/input/actions
+  live in `BattleInteractionController` behind `main.gd`'s facade, and icon drawing in
+  `KeywordIconDrawer` behind `KeywordSymbols` wrappers (ADR-0008). New rules/visuals
+  belong in the owning helper; keep facade methods and payloads stable, and do not cache
+  helpers. `BattleController`, full `BattleModel` ownership, `BattleEvents`, narrowing
+  `BattleAI` and optional campaign session persistence/run-flow splits remain proposals;
+  start one only as a scoped architectural change with an ADR and tests.
 
 ## 3. Naming and script organization
 
@@ -87,8 +107,10 @@ CCG. Read this with [`ARCHITECTURE.md`](ARCHITECTURE.md) (primary technical refe
   type (`-> void`, `-> int`, `-> Dictionary`, ...), including `static func`.
 - **Variables/constants:** `snake_case` variables; `UPPER_SNAKE_CASE` constants
   (`MAX_ROUNDS`, `STARTING_CRYSTALS`, `BREAKER_ARMOR_MULTIPLIER`, `SUPPORTED_POWERS`).
-  Put shared rule constants at the top of the owning core script and reuse them; keep UI
-  palette/layout constants in `battle_layout.gd`/`ui_factory.gd`.
+  Put shared rule constants at the top of the owning core script and reuse them (campaign
+  pool/scout constants in `campaign_encounter_builder.gd`, draft cadence/copy limits in
+  `campaign_draft_system.gd`); keep UI palette/layout constants in
+  `battle_layout.gd`/`ui_factory.gd` and screen copy in the owning screen builder.
 - **Signals:** `snake_case` event names; past-tense/completed notifications
   (`card_selected`, `hand_dropped`, `playback_finished`, `enter_requested`,
   `rate_changed`). Connect and emit through direct Signal references
@@ -105,7 +127,12 @@ CCG. Read this with [`ARCHITECTURE.md`](ARCHITECTURE.md) (primary technical refe
   `ui/` with `include_subdirs: false`).
 - **UI paths:** UI scripts live in `godot/scripts/ui/{battle,campaign,cards,common}/`;
   do not add a new top-level UI folder without a decision. Battle layout building stays
-  in `battle_screen_layout.gd`; campaign screens are built by `campaign_menu.gd`.
+  in `battle_screen_layout.gd`; selection/input/actions stay in
+  `battle_interaction_controller.gd`; command handlers stay in `battle_playback.gd` with
+  nested event visuals and tween timing in `battle_event_animator.gd`; campaign screens
+  are built by the `campaign/campaign_*_screen.gd` builders over `campaign_widgets.gd`,
+  routed by `campaign_menu.gd`; keyword metadata stays in `keyword_symbols.gd` and icon
+  drawing in `keyword_icon_drawer.gd`.
 
 ## 4. GDScript style and type rules
 
@@ -121,6 +148,12 @@ under `godot/scripts/`:
 - Files must not mix tabs and spaces, have duplicate top-level functions, merge conflict
   markers or Python syntax errors in tracked tools. Use **tabs** for GDScript indentation
   (match the existing files).
+- CI also runs `gdparse` from `gdtoolkit` as a syntax-only parse of `godot/scripts` and
+  `godot/tests`; run it locally with `python3 godot/tools/checks/check_gdscript_parse.py`
+  (install steps and the full naming table are in
+  [`godot/README.md#linting-formatting-and-naming`](godot/README.md#linting-formatting-and-naming)).
+  The quick command reference is in the root
+  [`README.md`](README.md#useful-scripts-and-commands).
 
 Additional expectations (not all machine-checked):
 
@@ -145,10 +178,16 @@ Additional expectations (not all machine-checked):
 - `godot/scripts/ui/` may depend on core scripts for reading state and types and on
   shared card/common UI, but must not make rules decisions or mutate engine state.
 - `campaign_session.gd` loads `campaign.json`, `factions.json` and `cards.json` with its
-  own `_read` helper; battle content uses `content_loader.gd` + `battle_content.gd`.
-  Do not bypass those loaders or duplicate validation.
+  own `_read` helper and creates temporary `RefCounted` helpers in
+  `campaign_encounter_builder.gd`/`campaign_draft_system.gd`; battle content uses
+  `content_loader.gd` + `battle_content.gd`. Do not bypass those loaders or duplicate
+  validation.
 - `godot/scripts/main.gd` and `campaign_menu.gd` are composition roots; keep their direct
-  dependencies to engines/session helpers and UI collaborators.
+  dependencies to engines/session helpers and UI collaborators. `main.gd` delegates
+  selection/input/action routing to `BattleInteractionController`; `keyword_symbols.gd`
+  delegates `icon_key`/`draw_icon` to `keyword_icon_drawer.gd`. Campaign screen builders
+  and `campaign_widgets.gd` compose layouts and call menu action/lifecycle methods on the
+  host; they never mutate run state.
 - Adding a Godot addon/plugin, Python dependency, external asset or service is a
   long-lived decision: justify it, keep licences compatible (see
   `godot/docs/ART_ASSET_PLAN.md`), update `.gutcheck.json`/plugins/config if needed and
@@ -202,6 +241,10 @@ The project uses GUT with GUTCheck coverage, plus static checks, hooks and CI.
   - `make godot-test` (headless GUT), `make godot-sanity` (static only),
     `make godot-coverage` (GUT + changed-line coverage), `make hooks` (enable
     `.githooks/pre-commit` and `.githooks/pre-push`; do once per clone).
+  - Focused GUT run while iterating:
+    `python3 godot/tools/checks/run_gut.py --test tests/unit/<file>.gd`
+    (add `--name <text>` to keep matching test names; focused runs skip the
+    coverage hooks and fail if no test runs). Run the full gate before commit.
 - **Coverage gate:** `.gutcheck.json` instruments all of `res://scripts/` with an 80%
   overall target and `fail_on_skipped: true`; `check_changed_coverage.py` enforces **80%
   line coverage per changed file and in total** for the diff range (pre-commit checks

@@ -35,6 +35,7 @@ var _status_label: Control
 var _hp_bar: ProgressBar
 var _style: StyleBoxFlat
 var _faction_color := Color("#9aa7bd")
+var _faction_colors: Array = []
 var _equipment_tab: Button
 var _equipment_popup: PopupPanel
 var _info_button: Button
@@ -47,6 +48,8 @@ func _draw() -> void:
 	# for the opponent, bottom row for the player) tells the sides apart.
 	if _style != null:
 		draw_style_box(_style, Rect2(Vector2.ZERO, size))
+	if _faction_colors.size() >= 2:
+		UIFactory.draw_dual_frame(self, size, _faction_colors, 10.0, 3.0)
 
 
 func configure(
@@ -62,6 +65,7 @@ func configure(
 	item = {}
 	statuses = {}
 	_faction_color = UIFactory.faction_color(new_card)
+	_faction_colors = UIFactory.faction_colors(new_card)
 	custom_minimum_size = Vector2(0, 100)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

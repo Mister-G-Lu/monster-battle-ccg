@@ -3,12 +3,13 @@
 Monster Battle CCG is a standalone, data-driven lane-battler built with **Godot 4.7**.
 Build a deck, deploy creatures and equipment into three lanes, cast consume spells, and
 win by **wiping out every enemy monster** in the enemy draw pile, hand and board.
-The game contains a training battle and the four-act campaign **The Shadow Road**
-(five faction starter decks, recruit drafts, deck thinning, inter-act camps, local
-save files and a run log).
+The game contains a training battle, the Card Explorer collection and the four-act
+campaign **The Shadow Road** (two-faction starter decks, recruit drafts, deck thinning,
+inter-act camps, local save files and a run log). Current development version: **0.3.0**
+(see [CHANGELOG.md](CHANGELOG.md)).
 
 The Godot client is the only release target. Legacy Lua, CSV, archive and APK files
-are not part of this repository.
+are not in the current tree. Earlier Git history retains the legacy archive.
 
 ## Requirements
 
@@ -20,14 +21,15 @@ are not part of this repository.
 
 Clone the repository, then open `godot/` in Godot 4.7.x and press **F5**. On Windows,
 `godot/open_editor.bat` opens the editor and `godot/play.bat` runs the game from a
-terminal. From any terminal:
+terminal. From the repository root:
 
 ```sh
-godot --path godot
+python3 godot/tools/run_godot.py --path godot
 ```
 
-Set `GODOT_BIN` to override the Godot executable. The launchers try `GODOT_BIN`, the
-bundled binary under `godot/tools/` (if present), then `godot` on `PATH`.
+`godot/tools/run_godot.py` passes all arguments to Godot and tries `GODOT_BIN`, the
+bundled Windows binaries under `godot/tools/`, then `godot` on `PATH`. The Windows
+launchers `open_editor.bat`, `play.bat` and `tools/run_godot.bat` use the same order.
 
 - **Main entry point:** `godot/scenes/menu.tscn` (project main scene; campaign menu and
   title screen).
@@ -36,30 +38,59 @@ bundled binary under `godot/tools/` (if present), then `godot` on `PATH`.
 - **Local data:** campaign saves are written to `user://shadow_road.json`; the active
   run log is `user://run_log.json` (replaced when a new campaign starts).
 
-## Testing
+## Useful scripts and commands
 
-Run commands from the repository root. Enable repository hooks once per clone with
-`make hooks`.
+Run commands from the repository root. The Python commands work on Windows, Linux and
+macOS. `make` targets are optional shortcuts for the same checks.
 
-```sh
-# full local gate: duplicate check, Godot sanity checks, GUT tests, changed-line coverage
-python3 godot/tools/checks/run_checks.py --tests
+| Task | Command |
+|---|---|
+| Run the full gate (recommended before commit) | `python3 godot/tools/checks/run_checks.py --tests` |
+| Run all GUT tests only | `python3 godot/tools/checks/run_gut.py` |
+| Run one test file | `python3 godot/tools/checks/run_gut.py --test tests/unit/test_content.gd` |
+| Run one test by name | `python3 godot/tools/checks/run_gut.py --test tests/unit/test_content.gd --name test_player_pool_design_rules` |
+| Fast static checks only (no Godot binary) | `python3 godot/tools/checks/run_checks.py` |
+| Audit card costs after card edits | `python3 godot/tools/checks/effect_cost_audit.py` |
+| Run a campaign bot smoke test | `python3 godot/tools/run_godot.py --headless --path godot -s res://tests/simulations/campaign_sim.gd -- --mode smoke --runs 1` |
+| Optional GDScript syntax parse (needs gdtoolkit) | `python3 godot/tools/checks/check_gdscript_parse.py` |
+| Open the project in the Godot editor | `python3 godot/tools/run_godot.py --editor --path godot` (or `godot/open_editor.bat` on Windows) |
+| Run the game | `python3 godot/tools/run_godot.py --path godot` (or `godot/play.bat` on Windows) |
+| Import assets after a fresh checkout | `python3 godot/tools/run_godot.py --headless --path godot --import` |
+| Enable Git hooks once per clone | `git config core.hooksPath .githooks` (or `make hooks`) |
 
-# headless GUT tests only (tests/unit and tests/ui)
-make godot-test
+`run_godot.py` and `run_gut.py` find `GODOT_BIN`, the bundled Windows Godot binary,
+or `godot` on `PATH`, so they work without Godot on `PATH`. `run_godot.py` keeps
+user data under `godot/.userdata`. If `godot` is on `PATH`, you can call it directly
+with the same arguments.
 
-# fast static checks only (no Godot binary)
-make godot-sanity
+The full gate runs the duplicate-code check, project sanity checks, all GUT tests and
+the **80% line coverage gate on changed GDScript files and in total**. Focused GUT runs
+(`--test` or `--name`) skip the coverage hooks. GUT discovers `godot/tests/unit/` and
+`godot/tests/ui/` only; shared fixtures live in `godot/tests/support/` and headless
+simulators live in `godot/tests/simulations/`. See
+[`godot/README.md#commands`](godot/README.md#commands) for every command, flag and
+simulator option.
 
-# optional headless campaign bot (smoke or full mode)
-make godot-campaign-sim ARGS="--mode smoke --runs 1"
-```
+### Linting, formatting and naming
 
-GUT discovers `godot/tests/unit/` and `godot/tests/ui/` only. Shared fixtures live in
-`godot/tests/support/`; headless simulators live in `godot/tests/simulations/`.
-`godot/tools/checks/run_checks.py --tests` also enforces **80% line coverage on changed
-GDScript files and in total**. See [`CONTRIBUTING.md`](CONTRIBUTING.md) and
-[`godot/README.md`](godot/README.md#commands) for details.
+There is no ESLint/Black-style linter or formatter in the gate. The project lint is
+`check_godot_sanity.py` (scenes, JSON data, art keys, literal `res://` paths, explicit
+return types, direct typed access, signal references, `RefCounted` core rules, no
+mixed tab/space indentation) plus `check_duplication.py` (copied files, functions and
+blocks); the full gate runs both. Card edits also run `effect_cost_audit.py`.
+
+CI parses `godot/scripts` and `godot/tests` with `gdparse` from `gdtoolkit`. To run
+it locally: `python3 -m pip install --user "gdtoolkit==4.*"`, then
+`python3 godot/tools/checks/check_gdscript_parse.py`. `gdtoolkit` also includes
+`gdlint` and `gdformat`, but the project does not run or enforce them
+(see [ADR-0005](docs/decisions/0005-automated-quality-gates.md)). Godot's built-in
+GDScript warnings show in the editor script status bar
+(**Project Settings → Debug → GDScript**).
+
+Naming and type rules: [CONTRIBUTING.md §3](CONTRIBUTING.md#3-naming-and-script-organization)
+and [§4](CONTRIBUTING.md#4-gdscript-style-and-type-rules). The full convention table
+and lint details are in
+[godot/README.md#linting-formatting-and-naming](godot/README.md#linting-formatting-and-naming).
 
 ## Documentation
 
@@ -69,6 +100,7 @@ GDScript files and in total**. See [`CONTRIBUTING.md`](CONTRIBUTING.md) and
 | [`GAME_DESIGN.md`](GAME_DESIGN.md) | Implemented rules: phases, cards, deployment, combat, damage, statuses, enemy powers, campaign flow. |
 | [`UI_DESIGN.md`](UI_DESIGN.md) | Scenes, battlefield layout, input, target highlighting, animation playback and visual synchronization. |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Conventions, architectural boundaries, testing, documentation rules and ongoing maintenance expectations. |
+| [`CHANGELOG.md`](CHANGELOG.md) | Development snapshots and version highlights. |
 | [`docs/decisions/`](docs/decisions/) | Architecture Decision Records for significant long-lived decisions. |
 | [`godot/README.md`](godot/README.md) | Setup, commands, full project map, reuse table and GDScript conventions. |
 | [`godot/docs/`](godot/docs/) | Detailed domain docs: `PRESENTER_ARCHITECTURE.md`, `PVE_ROGUELITE_PLAN.md`, `CARD_DESIGN.md`, `EFFECT_COST_DESIGN.md`, `FINISHER_DESIGN.md`, `ART_ASSET_PLAN.md`, `RELEASE_PACKAGING.md`, `LIBRARY_RESEARCH.md`. |
@@ -79,14 +111,15 @@ GDScript files and in total**. See [`CONTRIBUTING.md`](CONTRIBUTING.md) and
   cards, each tagged with its `pool`. Campaign and encounter data live in
   `godot/data/campaign.json`, `battle_setup.json`, `factions.json` and
   `effect_costs.json`. After card edits, run
-  `python3 godot/tools/checks/effect_cost_audit.py` and `make godot-test`.
+  `python3 godot/tools/checks/effect_cost_audit.py` and
+  `python3 godot/tools/checks/run_gut.py`.
 - **Repository map:** `godot/scripts/core/` (rules and campaign state),
   `godot/scripts/ui/` (`battle/`, `campaign/`, `cards/`, `common/`),
   `godot/scenes/` (two scene roots), `godot/data/`, `godot/art/`, `godot/tests/` and
   `godot/tools/` (`checks/`, `art/`, `release/`). See
   [`godot/README.md#project-map`](godot/README.md#project-map).
 - **Release:** presets for Windows Desktop and Linux (x86_64) are in
-  `godot/export_presets.cfg`; version `0.2.0` lives in `VERSION`. Run
+  `godot/export_presets.cfg`; version `0.3.0` lives in `VERSION`. Run
   `python3 godot/tools/release/package_release.py` or `make release`. Builds are
   unsigned; see [`godot/docs/RELEASE_PACKAGING.md`](godot/docs/RELEASE_PACKAGING.md).
 - **CI and hooks:** `.github/workflows/godot-test.yml` runs duplicate/sanity checks,

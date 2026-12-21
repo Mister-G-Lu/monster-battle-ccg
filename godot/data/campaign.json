@@ -46,6 +46,38 @@
       "powers": []
     }
   },
+  "difficultyTiers": [
+    {
+      "id": "hardened_elite",
+      "name": "Hardened Elite",
+      "desc": "Elite creatures gain +1 HP.",
+      "modifiers": {"elite_hp": 1}
+    },
+    {
+      "id": "iron_bosses",
+      "name": "Iron Bosses",
+      "desc": "Elite and boss creatures gain +1 HP.",
+      "modifiers": {"elite_hp": 1, "boss_hp": 1}
+    },
+    {
+      "id": "lean_camps",
+      "name": "Lean Camps",
+      "desc": "Elite and boss creatures gain +1 HP. Camp Rest removes 1 fewer card.",
+      "modifiers": {"elite_hp": 1, "boss_hp": 1, "camp_rest_delta": -1}
+    },
+    {
+      "id": "scarce_start",
+      "name": "Scarce Start",
+      "desc": "Elite and boss creatures gain +1 HP. Camp Rest removes 1 fewer card. Start each battle with 1 less crystal.",
+      "modifiers": {"elite_hp": 1, "boss_hp": 1, "camp_rest_delta": -1, "start_crystal_delta": -1}
+    },
+    {
+      "id": "early_powers",
+      "name": "Early Powers",
+      "desc": "Elite and boss creatures gain +1 HP. Camp Rest removes 1 fewer card. Start each battle with 1 less crystal. Timed enemy powers start 1 round earlier (Warding unchanged; Overgrowth reaches two Saplings sooner).",
+      "modifiers": {"elite_hp": 1, "boss_hp": 1, "camp_rest_delta": -1, "start_crystal_delta": -1, "power_shift": 1}
+    }
+  ],
   "regions": [
     {
       "id": "act1",
@@ -290,19 +322,15 @@
             "name": "Hungering Dark",
             "desc": "From enemy turn 4, the dark wakes: ALL of your creatures lose 1 HP each enemy turn. Keep your creatures alive so it stays hungry."
           },
-          "pool": {
-            "kinds": [
-              "fortune"
-            ],
-            "lvMin": 3,
-            "lvMax": 4,
-            "maxCost": 4,
-            "size": 8,
-            "itemCount": 4,
-            "itemMaxLevel": 3,
-            "itemMaxCost": 4,
-            "maxScore": 320
-          }
+          "deckIds": [            120133,
+            120073,
+            120064,
+            120104,
+            120054,
+            120044,
+            120014,
+            120024
+          ]
         }
       ]
     },

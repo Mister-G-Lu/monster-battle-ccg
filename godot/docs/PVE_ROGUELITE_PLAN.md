@@ -1,7 +1,9 @@
 # PVE Plan — The Shadow Road (Godot)
 
-Status: **M0–M4 implemented (M4 uses option A, the wipeout-only final boss);
-inter-act camps, camp boons and the persistent run log are live.**
+Status: **M0–M5 implemented (v0.3.0; M4 uses option A, the wipeout-only final boss).
+Inter-act camps, camp boons, the persistent run log, optional difficulty tiers,
+per-run help options, the persistent clear and card-discovery profile, the `c5`
+fixed-deck fix, two-faction starter decks and the Card Explorer are live.**
 
 Goal: an exciting PVE campaign whose encounter goal is **wipe out the enemy
 deck**, with authored acts and a recruit draft after every victory.
@@ -18,44 +20,121 @@ The hybrid structure below is live in `godot/` and covered by the GUT suite:
   file.
 - **Route map** (`scripts/ui/campaign/route_map.gd`): beat-by-beat act path with the
   active node, cleared nodes and an ENTER prompt.
-- **Faction starter decks** (`data/factions.json`): pick one of five factions,
-  get its 10-creature/7-item deck and matching opening hand.
-- **Recruit draft after each win** (`campaign_session.gd`, `campaign_menu.gd`):
+- **Duo-faction starter decks** (`data/factions.json`, `campaign_session.gd`):
+  starter mode asks for a first faction, then a second (`choose_primary_faction`
+  -> `choose_secondary_faction`), and builds a 10-creature/7-item deck from the
+  primary's explicit `duo.core` (7 creatures + 3 faction items), the partner's
+  explicit `duo.partner` (3 creatures + 2 faction items) and the 2 shared items.
+  Duo data is validated against the faction starter (counts, pool, type, no
+  duplicate inside a group); missing or invalid duo data rejects the pick. The
+  secondary screen tooltip lists the exact 5 partner cards. The deck stays 17
+  cards and the 15 + 15
+  recruit cap stays unchanged. Every solo starter still mixes melee, ranged and
+  magic answers across its monsters and items; monsters use at least two attack
+  types (no type above 80%), items add at least two attack choices (no type above
+  70%), no attack type exceeds 70% of all attacking cards, and the opening 2
+  monsters + 2 items show at least two attack types including a non-melee option
+  (covered by `test_starter_decks_offer_varied_attack_choices`). The 5 partner
+  cards meet `MIXED_DECK_MIN_CARDS`, so a duo starter begins every battle with 4
+  crystals (base 3 + mixed bonus 1). `clear_primary_faction` returns to step 1;
+  old saves without `secondary_faction` load as solo warbands; the simulator's
+  `--duo solo` reproduces the old mono starter. Pack draft keeps one faction pick
+  because it already opens all five faction packs.
+- **Pack draft opening (optional alternate opening)** (`campaign_pack_system.gd`,
+  `campaign_deck_screen.gd`): the faction picker toggles **Starter deck** / **Pack
+  draft** (`run.opening`; starter is still the default). Pack draft opens one seeded
+  pack per faction: the chosen faction pack gives 4 monsters + 4 items (3 faction items
+  + 1 neutral gear), each other pack gives 3 monsters + 3 items (2 faction items +
+  1 neutral gear), for 32 cards (16 monsters + 16 items). Every card is player-pool,
+  cost ≤ 4, and at most 2 copies across all packs; each pack has one faction equip, one
+  faction armor, one neutral `all` non-consume gear, at least one monster costing ≤ 2
+  and at least two monster attack types. Cards go to `run.reserve`; the build screen
+  requires 10 monsters + 10 items (10/10 build cap; **Auto-build** fills the top 10 by
+  card score). The route gains **Edit deck** (phase `deck`), where the deck cap is 12
+  monsters + 12 items (`MAX_DECK_MONSTERS`/`MAX_DECK_ITEMS`) and **Auto-build** (in the
+  build screen and the editor) refills the top 10 or 12; recruit picks go to the reserve,
+  skip/Rest removal searches the deck then the reserve, and removal keeps the last
+  monster in the deck. Starter decks grow with
+  recruit picks up to 15 monsters + 15 items (`STARTER_MAX_MONSTERS`/`STARTER_MAX_ITEMS`);
+  a pick for a full pile finishes the reward without adding the card.
+- **Recruit draft after each win** (`campaign_draft_system.gd`, `campaign_draft_screen.gd`
+  with `campaign_session.gd` facade):
   preview all five factions' three offers, recruit one card, or skip to remove
   a card from the deck. Offers are deterministic for the save. Every fifth
   draft (run nodes 3, 8, 13 and 18) one shared neutral `all` armor or equip
   card fills the third slot on every faction tab (two-copy limit), marked
   `NEUTRAL GEAR AVAILABLE`; the seed only picks which neutral card.
   Neutral consumes stay out of the draft.
-- **Inter-act camps and boons** (`campaign_session.gd`, `campaign_menu.gd`):
+- **Mixed deck bonus** (`campaign_session.gd`): a battle deck with at least 4 cards
+  that add a real faction other than the starter faction starts every battle with +1
+  crystal (`MIXED_DECK_MIN_CARDS` = 4, `MIXED_DECK_CRYSTAL_BONUS` = 1). Neutral `all`
+  cards do not count; a dual-faction bridge card counts once. Only `run.deck` counts
+  (pack reserve cards do not). The bonus stacks with camp Crystal boons and the Crystal
+  help option, and is computed from the deck, so it needs no save field. It is shown on
+  the faction picker, the draft, the route summary (`Mixed deck +1`) and the camp
+  starting-crystal line. A duo starter already holds 5 partner cards, so its bonus is
+  active from battle 1; pack decks are mixed by construction and get the same bonus.
+  Reward drafts are never limited to the starter's two factions: all five tabs,
+  including War, stay open for every pick.
+- **Inter-act camps and boons** (`campaign_session.gd`, `campaign_camp_screen.gd`):
   after the victory draft that opens Acts II, III and IV (node indices 5,
   10 and 15) the run enters a camp. Each camp offers one choice: Rest
-  (remove up to two cards from the deck), Recruit (bonus recruit draft; backing
-  out returns to the camp) or Crystal (+1 starting crystal for the rest of
-  the run, applied only to the player's side). A camp does not consume a
-  route node.
+  (remove up to `camp_rest_removals()` cards: base 2, -1 on Tier 3+, +1 with
+  the Camp Rest help option), Recruit (bonus recruit draft; backing out
+  returns to the camp) or Crystal (+1 starting crystal for the rest of the
+  run, applied only to the player's side). A camp does not consume a route
+  node.
+- **Optional difficulty tiers, help options and profile**
+  (`campaign_session.gd`, `campaign_faction_screen.gd`, `campaign.json`
+  `difficultyTiers`): five cumulative tiers unlock one at a time on campaign
+  completion and are stored in `user://shadow_road_profile.json` (schema version 2:
+  `version`, `clears`, `best_tier_cleared`, `highest_tier_unlocked`,
+  `discovered_cards`). Version 1 profiles migrate with empty discoveries. Tier 1 adds +1 HP
+  to elite deck monsters, Tier 2 also +1 HP to bosses, Tier 3 removes one
+  fewer card on Camp Rest, Tier 4 starts each battle with 1 less crystal and
+  Tier 5 starts timed enemy powers 1 round earlier (warding is passive and
+  unchanged; overgrowth reaches two Saplings one round sooner). Help options are
+  per-run toggles on the faction screen, not permanent stats: Crystal +1
+  (start every battle with 1 more crystal) and Camp Rest +1 (remove 1 more
+  card at Camp Rest). Help never changes the profile or tier unlocks. The
+  run-end screen shows best clear and next unlocked tier.
+  Card discovery (`discover_cards`) records player-pool ids on faction choice
+  (starter cards), pack opening (all pack cards), recruit picks and Training
+  battle entry; discoveries persist across clears. The home **Card Explorer**
+  shows only player cards, greys undiscovered cards and filters/sorts by faction
+  (`any`, War/Fortune/Balance/Nature/Chaos, neutral, dual) and crystal cost
+  (`core/card_explorer.gd`).
 - **Run log** (`user://run_log.json`, schema version 1): every run writes
   battle (with rounds), recruit, remove and camp events; reward and camp
   events record the source battle node. The active log is
   capped at 64 entries and is deleted and rewritten when a new run starts,
   so old runs cannot pile up.
 - **Run save** (`user://shadow_road.json`, schema version 1): route, deck,
-  opening hand, draft phase, camp phase and retry state survive a reload.
-- **Scripted encounter powers** in `battle_engine.gd`: `muster`, `plunder`,
-  `bloodlust`, `overgrowth`, `hunger`, `flamewave`, `warding` and `toll`.
-- **Content**: 440 player cards and 1,117 enemy cards in a single canonical
+  opening hand, opening mode, pack reserve/opening packs, draft phase, camp phase,
+  selected `tier`, `help` toggles and retry state survive a reload. The profile is
+  stored separately in `user://shadow_road_profile.json` (schema version 2; version 1
+  loads with clears/tier kept and empty discoveries).
+- **Scripted encounter powers** in `battle_encounter_system.gd` (called through the
+  `battle_engine.gd` facade): `muster`, `plunder`, `bloodlust`, `overgrowth`, `hunger`,
+  `flamewave`, `warding` and `toll`. An optional `round_shift` (Tier 5 sets 1) moves
+  their first trigger round earlier; `warding` is passive and unchanged.
+- **Content**: 445 player cards and 1,117 enemy cards in a single canonical
   `godot/data/cards.json`. Random enemy pools skip tokens and `flags: 0`
-  rule-breakers; every remaining enemy equipment card is reachable in a pool
-  or fixed deck. Enemy non-consume cards carry only active keywords.
+  rule-breakers; every non-Fortune enemy equipment card is reachable in a pool
+  or fixed deck. `c5` is now a fixed Fortune monster deck, so Fortune enemy
+  equipment has no campaign pool. Enemy non-consume cards carry only active keywords.
   Disease is live: Diseased units get -1 Melee, Ranged and Magic strength for
-  2 rounds; consume `Disease` and `Disease All` apply it too. See
-  `CARD_DESIGN.md`.
+  2 rounds; consume `Disease` and `Disease All` apply it too. Five cost-5
+  two-faction bridge monsters (`190101`-`190105`) are draft-only because packs
+  cap at cost 4; they show in both parent recruit tabs with one two-copy limit.
+  See `CARD_DESIGN.md`.
 
 ## 2. Encounter goal: deck wipeout
 
 Every encounter is won by **wiping out the enemy's monsters everywhere they
 exist — draw pile, hand and board**. You lose the moment your own forces hit
-zero. This is implemented and locked by tests in `battle_engine.gd`.
+zero. This is implemented and locked by battle engine tests through the
+`battle_engine.gd` facade.
 
 Design consequences:
 
@@ -87,25 +166,27 @@ Implemented node types:
   optional opening-deploy limit. Pools draw monsters and capped items that
   fit the pool faction; neutral `all` items and consume cards are always
   legal, but equip/armor must match a pool monster kind. Tokens and
-  `flags: 0` cards never enter random pools; `w3` allows item level 3/cost 4
-  and the pool now at `c5` (moved from `c3`) allows item level 3, so Nature
-  and Fortune enemy gear is reachable. Acts II and III swap late-skirmish
-  and boss battle designs: `c3` and `e3` use fixed decks (no scripted
-  power), while `c5` and `e5` use the old late-skirmish pools with their
-  `hunger` and `flamewave` powers. The route screen and recruit draft
-  header scout the exact seeded enemy creatures and items before the
-  player enters the encounter.
+  `flags: 0` cards never enter random pools; `w3` allows item level 3/cost 4,
+  so Nature enemy gear is reachable. Acts II and III use fixed late-skirmish
+  decks for `c3` and `e3` (no scripted power); `e5` keeps a seeded pool with
+  power `flamewave`, and `c5` is a fixed eight-monster Fortune deck with no
+  items and power `hunger` (the 2026-12-20 c5 fix). The route screen shows a visual
+  `ENEMY SCOUT` of up to three actual cards from the exact seeded enemy deck
+  (two creatures plus one item, or three creatures when the deck has no
+  items) as clickable `CardView`s before the player enters the encounter.
+  The recruit draft header names only the next encounter and act, with a
+  `SCOUT ENEMY` button that opens the same visual scout in a popup.
 - **Elite** — fixed deck (monsters plus any authored items in `deckIds`,
   each equip/armor matching a deck monster faction) and one scripted power;
   no random items are added.
 - **Boss** — scripted power and boss card; the final node has `final: true`.
-  Acts I and IV bosses use fixed decks. After the 2026-12-20 swap, `c5`
-  and `e5` use seeded pools (the former late-skirmish pools) and `c3`/`e3`
-  use fixed decks with no scripted power, making the act boss the harder
-  fight.
+  Act I (`w5`), Act II (`c5`: eight Fortune monsters, 59 HP, no items) and
+  Act IV (`s4`) bosses use fixed decks; Act III boss `e5` keeps a seeded war
+  pool with power `flamewave`. The `c5` fix replaced its random Fortune pool
+  with the fixed monster deck to lower Act II arrival loss.
 - **Camp** — between acts after the boss victory recruit: Rest (remove up to
-  two cards), Recruit (bonus draft) or Crystal (+1 starting crystal for the
-  rest of the run).
+  `camp_rest_removals()` cards), Recruit (bonus draft) or Crystal (+1 starting
+  crystal for the rest of the run).
 - **Recruit draft** — after every victory, with deterministic offers and the
   skip-to-thin alternative.
 - **Retry** — a loss marks the run failed but does not advance the node;
@@ -115,8 +196,9 @@ Implemented node types:
 
 Not implemented yet:
 
-- No run boons beyond the three camp choices above (`run.boons` currently
-  stores only `start_crystals`).
+- No additional meta-progression beyond the profile's clear count, difficulty
+  tier unlocks and card discovery. Help options are per-run toggles and never change
+  permanent stats; `run.boons` still stores only `start_crystals`.
 
 ## 4. Content pipeline
 
@@ -129,7 +211,8 @@ two JSON files directly, then run:
 python3 godot/tools/checks/run_checks.py --tests
 ```
 
-`campaign_session.gd` validates node decks, pools and faction starters when it
+`campaign_session.gd` (with `campaign_encounter_builder.gd` for enemy decks, pools
+and scout previews) validates node decks, pools and faction starters when it
 loads a run; `test_campaign_session.gd`, `test_campaign_encounters.gd`,
 `test_campaign_factions.gd` and `tests/simulations/campaign_sim.gd` cover the flow.
 
@@ -139,9 +222,10 @@ loads a run; `test_campaign_session.gd`, `test_campaign_encounters.gd`,
 |---|---|---|
 | **M0 — Engine parity** | Done | Full battle rules, deck-wipeout win condition, seeded determinism, scripted powers, GUT suite, CI. |
 | **M1 — Battle feel** | Done | Presenter animations, sound hooks, shake, log, fast mode, settings dialog, hand fan layout. |
-| **M2 — Run scaffold** | Done | `campaign.json`, route map, encounter launch, five-faction starter picker, recruit draft, deck thinning, save/reload, retry. |
+| **M2 — Run scaffold** | Done | `campaign.json`, route map, encounter launch, five-faction starter picker, optional pack-draft opening with deck build/editor, recruit draft, deck thinning, save/reload, retry. |
 | **M3 — Encounter variety** | Done | Seeded pools, fixed elite/boss decks, scripted powers (muster, plunder, bloodlust, overgrowth, hunger, flamewave, warding, toll), opening-deploy limits, inter-act camps (rest/recruit/crystal), camp boons and the persistent run log. |
 | **M4 — Boss climax** | Done (option A) | `s4` uses the wipeout-compatible `toll` power: Umbral Toll drain from enemy turn 3 and ECLIPSE Wraithguard below half starting monsters. Hero-health phase B remains deferred behind the gate below. |
+| **M5 — Faction variety and code health** | Done (v0.3.0, 2026-12-21) | Two-faction starter decks with explicit duo data; reward drafts stay open to all five factions; Card Explorer and card discovery; five two-faction bridge cards; difficulty tiers, help options and profile; ADR-0006–0008 helper splits. |
 
 ## 6. Final boss decision: hero-health phase
 
@@ -259,8 +343,9 @@ eligible slot. Armor's 25% ranged block was removed, so armor always absorbs
 ranged damage normally. Enemy cards are upgraded copies of player cards, so
 they keep the same deterministic rules instead of asymmetric chance. The
 same pass made neutral gear appear on a fixed every-fifth-draft cadence
-instead of a 25% roll and added the route and draft enemy roster previews. See
-`CARD_DESIGN.md` for the full randomness decisions.
+instead of a 25% roll and added route enemy scouting, now shown as a visual
+three-card sneak peek from the seeded deck instead of a text roster or deck
+name. See `CARD_DESIGN.md` for the full randomness decisions.
 
 ### Reward and difficulty pacing (2026-12-20, before camps and the boss swap)
 
@@ -323,7 +408,7 @@ challenge. Fewer rewards fail to reach the late acts. That decision
 applied before camps; the current camp and boss-swap measurements follow
 below.
 
-### Camp rewards and Act II–III boss swap (2026-12-20, current build)
+### Camp rewards and Act II–III boss swap (2026-12-20, before the c5 fix)
 
 Camps open after each Act I–III boss victory recruit (node indices 5, 10,
 15). Rest removes up to two cards (`CAMP_REST_REMOVALS`); backing out before
@@ -336,7 +421,8 @@ to the player. The run log (`user://run_log.json`) records battle, recruit,
 remove and camp events for the current run, caps at 64 entries, and is
 replaced when a new campaign starts. `tests/simulations/campaign_sim.gd --camp
 rest|recruit|crystal|cycle` measures the choices (`cycle` picks crystal,
-recruit, rest in order). The simulator uses only public session helpers
+recruit, rest in order); `--opening starter|pack|both` compares the two openings with
+the same seeds. The simulator uses only public session helpers
 (including `phase()`, `camp_after_node()`, `decline_reward()` and
 `open_bonus_draft()`) and reloads the save into a fresh session to verify
 persistence.
@@ -369,6 +455,278 @@ balance 4; rest cleared war 2 and balance 1. Rest remains the weakest bot
 choice even after removing two cards (thinning rarely outpaces a bonus
 card); keep it as the low-power option for thin decks, not the default.
 These are bot runs with 10 campaigns per faction, not human playtests.
+
+### c5 fix, help options and difficulty tiers (2026-12-20, legacy War-first simulator ties)
+
+All rows below are bot runs, not human playtests: `tests/simulations/campaign_sim.gd
+--mode full --opening starter --faction all --seed 20261219 --camp cycle --draft pick`.
+The base comparison uses 50 campaigns per faction (250 runs). "Arrival loss" is losses
+at a node divided by runs that reached that node (clears, later losses, or the node's
+own losses). These c5, help and tier tables predate the 2026-12-21 simulator tie-break
+fix below; they remain historical legacy-tie results and overstate War's clear share. The
+tie-fair baseline and War probe are at the end of this section.
+
+**c5 fix:** the old `c5` used a random Fortune pool with items. The new `c5` uses the
+fixed eight-monster Fortune deck `120133, 120073, 120064, 120104, 120054, 120044,
+120014, 120024` (59 HP, no items) and keeps power `hunger`.
+
+| `c5` version | Clears | Battle wins | `c5` arrival loss | `e5` arrival loss |
+|---|---|---|---|---|
+| Old random Fortune pool (250 runs) | 22/250 (8.8%) | 2687/2915 (92.2%) | 88/166 (53.0%) | 28/80 (35.0%) |
+| Fixed Fortune monster deck (250 runs) | 26/250 (10.4%) | 2928/3152 (92.9%) | 45/149 (30.2%) | 45/114 (39.5%) |
+
+The fixed deck cuts `c5` arrival loss from 53.0% to 30.2% and raises clears from 8.8%
+to 10.4%. `c5` is still one of the two hardest nodes (`e5` 45 losses, `c5` 45 losses in
+the new baseline). More runs reach `e5` now (114 vs 80), so its loss count rises even
+though its arrival loss changes less. The `c5` deck also removes the campaign's only
+Fortune-kind pool, so Fortune enemy equipment is no longer reachable.
+
+**Help options (250 runs each, fixed `c5`, tier 0):**
+
+| Help | Clears | Battle wins | `c5` arrival loss | `e5` arrival loss | Clears by faction |
+|---|---|---|---|---|---|
+| none (baseline) | 26/250 (10.4%) | 2928/3152 (92.9%) | 45/149 (30.2%) | 45/114 (39.5%) | war 19, fortune 2, balance 2, nature 2, chaos 1 |
+| Crystal +1 | 24/250 (9.6%) | 2903/3129 (92.8%) | 44/152 (28.9%) | 39/109 (35.8%) | war 17, fortune 1, balance 5, nature 1, chaos 0 |
+| Camp Rest +1 | 21/250 (8.4%) | 2921/3150 (92.7%) | 45/149 (30.2%) | 45/114 (39.5%) | war 13, fortune 2, balance 3, nature 2, chaos 1 |
+| both | 25/250 (10.0%) | 2894/3119 (92.8%) | 44/152 (28.9%) | 39/109 (35.8%) | war 13, fortune 3, balance 5, nature 4, chaos 0 |
+
+**Answer on +1 crystal:** Crystal +1 does not raise the clear rate in these runs
+(24/250 vs 26/250 without help, a 0.8-point drop within sample noise). It slightly
+lowers `c5` arrival loss (30.2% to 28.9%) and `e5` arrival loss (39.5% to 35.8%),
+but does not make the full run measurably easier for the bot. Camp Rest +1 also does
+not raise clears (21/250). Both options are still available as optional per-run help
+and never change the profile or unlock tiers.
+
+**Difficulty tiers (150 runs each, 30 per faction, no help, fixed `c5`):**
+
+| Tier | Clears | Battle wins | `c5` arrival loss | `e5` arrival loss |
+|---|---|---|---|---|
+| 0 Standard (250-run baseline) | 26/250 (10.4%) | 2928/3152 (92.9%) | 45/149 (30.2%) | 45/114 (39.5%) |
+| 1 Hardened Elite | 14/150 (9.3%) | 1686/1822 (92.5%) | 23/84 (27.4%) | 22/60 (36.7%) |
+| 2 Iron Bosses | 9/150 (6.0%) | 1575/1716 (91.8%) | 37/84 (44.0%) | 21/48 (43.8%) |
+| 3 Lean Camps | 8/150 (5.3%) | 1562/1704 (91.7%) | 37/84 (44.0%) | 21/48 (43.8%) |
+| 4 Scarce Start | 3/150 (2.0%) | 1476/1623 (91.0%) | 37/79 (46.8%) | 15/43 (34.9%) |
+| 5 Early Powers | 3/150 (2.0%) | 1425/1572 (90.6%) | 46/85 (54.1%) | 10/35 (28.6%) |
+
+Clears follow the intended ladder: 10.4% at Standard, 9.3% at Tier 1, 6.0% at Tier 2,
+5.3% at Tier 3, and 2.0% at Tiers 4 and 5. Tier 1 clears came from war 12, fortune 1
+and balance 1; every Tier 2-5 clear was war. Tier 2 and Tier 3 are close in these bot
+runs because Camp Rest is only one of three camp choices in the cycle policy. The +1
+boss HP and the crystal penalty are the largest steps; Tier 5 raises `c5` arrival loss
+to 54.1% through the earlier `hunger` trigger. Every tier still clears at least once,
+so no tier is unwinnable. The simulator writes a temporary unlocked profile for
+`--tier N`; normal play unlocks Tier N only after clearing Tier N-1.
+
+**Tie-fair simulator baseline and War probe (2026-12-21):** `_best_offer()` in
+`campaign_sim.gd` now breaks equal-score offers with a seeded pick from the run seed,
+node and score. Before, it scanned factions in fixed order (War first) and kept the
+first card on equal scores, so every score tie favored War. The legacy rule remains
+reproducible with `--probe legacy-ties`.
+
+Tie-fair baseline (`--mode full --opening starter --faction all --seed 20261219 --camp
+cycle --draft pick --help none --runs 50`, 250 runs):
+
+| Run set | Clears | Battle wins | `c5` arrival loss | `e5` arrival loss | Clears by faction |
+|---|---|---|---|---|---|
+| Tie-fair (current bot) | 15/250 (6.0%) | 2746/2981 (92.1%) | 48/178 (27.0%) | 40/103 (38.8%) | war 14, nature 1 |
+| Legacy War-first ties (previous 250-run baseline) | 26/250 (10.4%) | 2928/3152 (92.9%) | 45/149 (30.2%) | 45/114 (39.5%) | war 19, fortune 2, balance 2, nature 2, chaos 1 |
+
+The tie rule inflated the old clear count (26 vs 15 of 250) and gave War extra picks, but
+War still holds 14 of the 15 tie-fair clears. A first 50 runs (10 per faction, same
+options with `--runs 10`) compare the analysis probes; the options are documented in the
+simulator header:
+
+| Probe (`--probe ...`) | What it changes | Clears | Battle wins | Rounds |
+|---|---|---|---|---|
+| none | tie-fair baseline | 3/50 (war 3) | 519/566 (91.7%) | 7176 |
+| `no-reach` | removes Reach from the 7 War player cards | 1/50 (nature 1; war 0/10) | 522/571 (91.4%) | 7328 |
+| `no-rally` | removes Rally from the 36 War player items | 1/50 (war 1) | 487/536 (90.9%) | 6925 |
+| `mono-draft` | offers only the starter faction tab | 2/50 (war 2) | 441/489 (90.2%) | 5392 |
+| `legacy-ties` | old War-first score ties | 5/50 (war 4, fortune 1) | 571/616 (92.7%) | 7890 |
+
+**Post-bridge snapshot (2026-12-21):** after the five two-faction bridge cards
+joined the draft pool, the same 50-run command (`--runs 10`) cleared 4/50
+campaigns (war 4; fortune, balance, nature and chaos 0), with 646/692 battles
+won (93.3%) and 9,033 rounds. The tie-fair tables above were recorded before
+those cards existed, so seed-matched offer sequences shift slightly; this is a
+directional bot check, not a human playtest.
+
+**Why War still clears more:**
+
+- **Reach is the clearest driver.** The 2026-12-20 back-row pass added Reach to five War
+  player cards (Lost Explorer `110041`, Headless `110061`, Red Dragon `110091`, Twinaxe
+  `110101`, Long Spear `31019`). That brought War to seven player-pool Reach cards,
+  including older Heavy Gloves (`21004`) and Obsidian Spear (`31031`). War's starter has
+  3 Reach sources; the other starters have 0-1, and their pools have 0-1 Reach monsters
+  against War's 4. Removing Reach from War's current cards removed all War clears in the
+  50-run probe (0/10 against 3/10) and cut the total from 3/50 to 1/50. This probe keeps
+  the pass's stat trades (Headless, Twinaxe, Lost Explorer and Red Dragon do not get
+  their old Melee/Shield points back) and also removes Reach from the two older items, so
+  it is directional, not an exact replay of the old deck.
+- **Rally is a smaller but real factor.** War has Rally on 36/47 player items (starter:
+  4 items and 3 monsters) against Fortune 4/57, Balance 11/55, Nature 5/58 and Chaos
+  3/49. Removing Rally from War items lowered battle wins (487/536 vs 519/566) and left
+  War with 1 clear in 10; Reach removal was more decisive for full clears.
+- **Late boss powers punish slower decks.** Other factions lose heavily at `c5`/`e5`
+  (tie-fair 250-run failures: Balance `e5` 19 and `c5` 13; Nature `c5` 11 and `e5` 6;
+  Chaos `c5` 15 and `e5` 5; Fortune `e4` 11, `w5` 9 and `c5` 6). War's Reach and Rally
+  attacks end fights sooner, before Hunger, Flamewave and Toll/Eclipse take over.
+- **No War-first ties now.** In the first 50 runs the old tie rule gave 5 clears
+  (war 4, fortune 1) against 3 (war 3) with seeded ties; mono-faction drafts gave 2
+  (war 2). War's lead does not depend on the simulator tie order, but the old 250-run
+  baseline overstates its size.
+
+These are bot runs, not human playtests. The AI favors proactive attacks; the earlier
+20-seed random-deck balance sim had Balance (65.6%) above War (59.4%), and reactive kits
+(Thorns, Counter, Reflect, Regenerate, Disease, Disarm) may do better in human hands.
+
+**Balance pass (2026-12-21):** after the probes above, War's Reach package was trimmed,
+its Rally items were eased, and the mixed deck bonus was added:
+
+- `110041` Lost Explorer and `110101` Twinaxe lost Reach and got Melee 2 back; Reach
+  melee now stays on Headless (`110061`) and Red Dragon (`110091`). War's starter has one
+  Reach monster (Headless) plus Long Spear instead of two monsters plus Long Spear.
+- War Rally 2 items went from 8 to 2: Heavy Gloves, Protector, Ring of Mages and
+  Excalibur now carry Rally 1; Ring of Poison is Thorns 2 · Rally 1; Combat Staff is
+  Magic 2 · Counter · Rally 1; Spiked Helmet is Magic 1 · Rally 2; Captains Shield stays
+  Rally 2 · Shield 1. Every card stays inside the +1.5 CV tolerance and the design rules
+  still pass.
+- **New starter 50-run snapshot** (same seed/options): 3/50 campaigns cleared (war 2,
+  fortune 1), 629/676 battles won (93.0%), 8,763 rounds. War no longer takes every clear
+  and its starter clear rate fell from 4/10 to 2/10 in this sample. The mixed deck bonus
+  gave every mixed bot deck +1 starting crystal after four second-faction cards joined
+  the deck.
+- The faction picker, draft and route now explain the mixed deck bonus: mix 4 cards from
+  another faction into your battle deck for +1 starting crystal each battle.
+
+### Pack-draft A/B test (2026-12-20)
+
+`tests/simulations/campaign_sim.gd --opening starter|pack|both` runs the same base
+seeds and factions for each opening (`both` runs starter then pack). The pack bot opens
+packs, builds 10M+10I, and opens the route deck editor + auto-build after every reward;
+the editor cap is also 10M+10I, so pack can swap cards with the reserve but cannot grow
+past 10 + 10. The starter bot takes recruit picks into its deck while the pile is below
+15; at 15 + 15 it picks a fitting offer or skips to thin. Command used:
+`--mode full --runs 10 --opening both` (50 campaigns per row, camp `cycle`, draft
+`pick`; bot runs, not human playtests).
+
+| Opening | Clears | Battle wins | Total battles | Rounds | Avg rounds/battle |
+|---|---|---|---|---|---|
+| `starter` (15+15 cap) | 4/50 (8%) | 516/562 (91.8%) | 562 | 6945 | 12.4 |
+| `pack` (10 build, 10+10 cap) | 0/50 (0%) | 413/463 (89.2%) | 463 | 4776 | 10.3 |
+
+Starter clears were all war (4); its four clear decks ended at 15M/15I. Pack never
+reached Act IV: failures were `c5` 19, `c1` 10, `c4` 7, `e4` 5, `e3` 3, then 2 or fewer
+elsewhere. **A 10 + 10 pack deck is still not winnable in these bot runs, even with
+starter capped at 15 + 15.** The starter cap does not change pack encounters (pack
+runs use the same seeded nodes and enemy decks), so pack at 10 + 10 keeps its earlier
+0/50 result.
+
+**Cap history (same base seeds; bot runs, not human playtests):**
+
+| Rule | Clears | Battle wins |
+|---|---|---|
+| Starter, uncapped (earlier run) | 6/50 (12%) | 557/601 (92.7%) |
+| Starter, 15+15 cap (current) | 4/50 (8%) | 516/562 (91.8%) |
+| Pack, fixed 10+10 cap | 0/50 (0%) | 413/463 (89.2%) |
+| Pack, 12+12 editor cap | 2/50 (4%) | 481/529 (90.9%) |
+| Pack, 14+14 editor cap | 3/50 (6%) | 610/657 (92.8%) |
+| Pack, 20+20 editor cap | 23/50 (46%) | 790/817 (96.7%) |
+| Pack, 14+14 editor cap + mixed bonus (2026-12-21) | 6/50 (12%) | 728/772 (94.3%) |
+| Pack, 12+12 editor cap + mixed bonus (2026-12-21, current) | 3/50 (6%) | 605/652 (92.8%) |
+
+The matching 2026-12-21 starter run (15+15 cap + mixed bonus) cleared 3/50 (6%) with
+629/676 battles won (93.0%); the pack run cleared fortune 1 and balance 2, while the
+starter run cleared war 2 and fortune 1.
+
+**Decision (updated 2026-12-21): keep pack mode and use the 12 + 12 editor cap.**
+Pack at 10 + 10 was not winnable (0/50, never Act IV); the 14 + 14 editor cap alone
+reached 3/50, and with the mixed bonus it reached 6/50. Pack decks are mixed by
+construction, so they get the +1 crystal bonus from the first battle; at 14 + 14 that
+made pack easier than the starter (6/50 against 3/50). Lowering the editor cap to
+12 + 12 and adding the **Auto-build** button to the deck editor brings pack level with
+the starter: the same 50-campaign command cleared **3/50** pack campaigns (605/652
+battles won, 92.8%, 8,159 rounds) and **3/50** starter campaigns (629/676 battles won,
+93.0%, 8,763 rounds). These are 50-run bot results, so small gaps are directional.
+Pack is no longer an unwinnable experiment, so it stays as an optional opening instead
+of being removed; the 10 + 10 cap and the old "pack is not winnable" conclusion are
+retired.
+
+### Duo-faction starter experiment (2026-12-21)
+
+**Question:** the five mono-faction starters replay the same 15 faction cards every
+run (plus the same Potion and Dragon's Tear). Are they too boring, and does mixing 5
+cards from a second starter improve variety without breaking balance?
+
+**Starter audit (bot-run context):** every starter has the same 10-creature + 7-item
+shape, but the attack mix is lopsided: War has 8 melee / 3 ranged / 1 magic cards,
+Fortune 4 / 6 / 2, Balance 4 / 1 / 8, Nature 7 / 1 / 4, Chaos 7 / 1 / 5 (attack
+powers on all starter cards, items included). The first 100 solo campaigns cleared
+10 times (war 7, fortune 2, balance 1; 1,229/1,319 battles won, 93.2%). The first
+50 cleared 3 times (war 2, fortune 1). So the starters are functional, but runs repeat
+one fixed package and War still takes most bot clears.
+
+**Variants tested** (same seeds, `--mode full --opening starter --draft pick --camp
+cycle --seed 20261219 --duo cycle` against `--duo solo`, 50 campaigns = 10 per
+faction). These 50 campaigns are the first half of the paired 100-campaign sample
+below, not a second independent sample:
+
+| Starter rule | Clears | Battle wins | Rounds | Clears by primary faction |
+|---|---|---|---|---|
+| Solo (current mono starter) | 3/50 (6%) | 629/676 (93.0%) | 8,763 | war 2, fortune 1 |
+| Add 5 (22 cards: full primary + partner 3M+2I) | 7/50 (14%) | 647/690 (93.8%) | 8,538 | war 4, fortune 1, balance 2 |
+| Swap 5 (17 cards: primary 10 + partner 5 + shared 2) | 5/50 (10%) | 593/638 (92.9%) | 8,267 | war 1, fortune 2, balance 1, nature 1 |
+
+The add-5 variant cleared more but kept War dominant and started at 13M/9I, leaving
+only 2 creature slots under the 15 + 15 recruit cap (so most later monster drafts were
+dead picks). The swap-5 variant kept the deck at 10M+7I and the cap unchanged, and
+spread clears across four primary factions.
+
+**Paired 100-campaign check (`--runs 20`, same seeds):**
+
+| Starter rule | Clears | Battle wins | Rounds | Clears by primary faction |
+|---|---|---|---|---|
+| Solo (`--duo solo`) | 10/100 (10%) | 1,229/1,319 (93.2%) | 17,397 | war 7, fortune 2, balance 1 |
+| Swap-5 duo (`--duo cycle`) | 9/100 (9%) | 1,181/1,272 (92.9%) | 16,761 | fortune 6, war 1, balance 1, nature 1 |
+
+The paired 100-campaign sample shows the clear rate is close (10% solo vs 9% duo)
+and battle wins are close (93.2% vs 92.9%), while War-led clears fall from 7 to 1
+and Fortune-led clears rise from 2 to 6. Duo clears spread across four primary
+factions instead of three. Chaos had no clear in this sample (the bot's Chaos picks
+remain weak); this is a small directional bot sample, not a human playtest.
+
+**Independent 100-campaign check (`--runs 20 --seed 20261220`, same options):**
+
+| Starter rule | Clears | Battle wins | Rounds | Clears by primary faction |
+|---|---|---|---|---|
+| Solo (`--duo solo`) | 13/100 (13%) | 1,229/1,316 (93.4%) | 16,836 | war 11, fortune 2 |
+| Swap-5 duo (`--duo cycle`) | 12/100 (12%) | 1,240/1,328 (93.4%) | 17,233 | war 4, fortune 4, chaos 2, balance 1, nature 1 |
+
+Both 100-campaign checks give the same direction: clear rate and battle win rate
+stay close, War-led clears drop (7 -> 1 and 11 -> 4), and duo clears spread wider
+(four primary factions in the first check, all five in the second). The bot still
+picks Chaos poorly in some runs, but duo Chaos clears rose from 0 to 2 on the second
+seed. These are small bot samples, not a human playtest.
+
+**Decision (2026-12-21): ship the swap-5 duo starter as the default starter opening.**
+- Step 1 picks the first faction, Step 2 picks any other faction as partner. Each
+  faction's `duo` block in `factions.json` names the exact split: `core` has 7
+  creatures + 3 faction items, `partner` has 3 creatures + 2 faction items; the 2
+  shared items come from the primary starter. Deck size is still 10 creatures + 7
+  items.
+- Every duo deck holds 5 partner cards, so the existing mixed deck bonus (+1 starting
+  crystal) is active from the first battle. That makes the duo deck stronger in raw
+  crystals but balances against losing 5 primary cards; the two 100-run clear rates
+  are close to solo (9% vs 10%, and 12% vs 13%).
+- Reward drafts stay open: all five faction tabs, including War, are offered every
+  time. The picker and draft say so, and tests cover a Fortune + Nature run drafting
+  and recruiting a War card.
+- Pack draft keeps its single faction pick because it already opens one pack per
+  faction (all five factions in the 32-card pool). Its picker heading says
+  `CHOOSE YOUR PACK FACTION` / `Pick your pack faction`; the two-step picker
+  applies to the default Starter deck opening.
+- `campaign_sim.gd --duo cycle|solo` (default `cycle`) lets future balance passes
+  compare duo and old mono starters on the same seeds.
 
 ## 8. Guardrails
 

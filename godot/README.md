@@ -28,13 +28,17 @@ New to the codebase? Follow this path:
 
 1. **Play it:** open `godot/` in Godot 4.7.x (or run `godot/open_editor.bat`)
    and press **F5**. `scenes/menu.tscn` is the main scene.
-2. **Run the checks:** from the repo root, run `make godot-test` or
-   `python3 godot/tools/checks/run_checks.py --tests`. See [Commands](#commands).
+2. **Run the checks:** from the repo root, run `python3 godot/tools/checks/run_gut.py`
+   or the full gate `python3 godot/tools/checks/run_checks.py --tests`. See
+   [Commands](#commands) and the [useful scripts in the root README](../README.md#useful-scripts-and-commands).
 3. **Follow one battle:** `scenes/main.tscn` -> `scripts/main.gd` (composition
-   root) -> `scripts/ui/battle/battle_presenter.gd` ->
-   `scripts/ui/battle/battle_playback.gd` -> `scripts/core/battle_engine.gd`.
+   root) -> `scripts/ui/battle/battle_interaction_controller.gd` (input/actions) and
+   `scripts/ui/battle/battle_presenter.gd` -> `battle_playback.gd` ->
+   `battle_event_animator.gd` -> `scripts/core/battle_engine.gd`.
 4. **Follow the campaign:** `scripts/ui/campaign/campaign_menu.gd` ->
-   `scripts/core/campaign_session.gd`; saves are `user://shadow_road.json` and
+   `campaign_*_screen.gd` / `campaign_widgets.gd` ->
+   `scripts/core/campaign_session.gd` -> `campaign_encounter_builder.gd` /
+   `campaign_draft_system.gd`; saves are `user://shadow_road.json` and
    the run log is `user://run_log.json`.
 5. **Pick your task:** use [Where to change what](#where-to-change-what) and the
    [Project map](#project-map) below, and check
@@ -47,16 +51,16 @@ The short repository overview is in the root [`README.md`](../README.md#reposito
 | Task | Start here | Checks and docs |
 |---|---|---|
 | Card stats, text, costs or art keys | `data/cards.json` | cost audit, unit content/card-art tests |
-| Card rules or battle flow | `scripts/core/battle_engine.gd` | `tests/unit/test_battle_engine.gd`; keep core Node-free |
-| Battle scene wiring or input | `scripts/main.gd`, `scripts/ui/battle/battle_screen_layout.gd` | `tests/ui/test_main_scene.gd` |
-| Battle presentation or animation | `scripts/ui/battle/` (`battle_presenter.gd`, `battle_playback.gd`, views) | `tests/ui/test_battle_*.gd`; `docs/PRESENTER_ARCHITECTURE.md` |
-| Campaign progression, saves, drafts, camps | `scripts/core/campaign_session.gd`, `campaign_run_log.gd` | `tests/unit/test_campaign_*.gd`; `docs/PVE_ROGUELITE_PLAN.md` |
-| Campaign menu, route map, title backdrop | `scripts/ui/campaign/` | `tests/ui/test_campaign_factions.gd` |
-| Card faces, keyword symbols, card art | `scripts/ui/cards/` | UI keyword tests, `tests/unit/test_card_art.gd` |
+| Card rules or battle flow | `scripts/core/battle_engine.gd` facade plus `battle_status_system.gd`, `battle_combat_resolver.gd`, `battle_deployment_system.gd`, `battle_encounter_system.gd` | `tests/unit/test_battle_engine.gd`; keep core Node-free |
+| Battle scene wiring or input | `scripts/main.gd`, `battle_interaction_controller.gd`, `battle_screen_layout.gd` | `tests/ui/test_main_scene.gd` |
+| Battle presentation or animation | `scripts/ui/battle/` (`battle_presenter.gd`, `battle_playback.gd`, `battle_event_animator.gd`, views) | `tests/ui/test_battle_*.gd`; `docs/PRESENTER_ARCHITECTURE.md` |
+| Campaign progression, saves, drafts, camps, discovery | `scripts/core/campaign_session.gd` facade, `campaign_encounter_builder.gd`, `campaign_draft_system.gd`, `card_explorer.gd` | `tests/unit/test_campaign_*.gd`, `tests/unit/test_card_explorer.gd`; `docs/PVE_ROGUELITE_PLAN.md` |
+| Campaign menu, Card Explorer, route map, title backdrop | `scripts/ui/campaign/` (`campaign_menu.gd` controller, `campaign_*_screen.gd`, `campaign_widgets.gd`) | `tests/ui/test_campaign_factions.gd` |
+| Card faces, keyword symbols, keyword icons, card art | `scripts/ui/cards/` (`keyword_symbols.gd` metadata, `keyword_icon_drawer.gd` drawing) | UI keyword tests, `tests/unit/test_card_art.gd` |
 | Shared widgets, backdrop, SFX, theme | `scripts/ui/common/` | `tests/ui/test_ui_components.gd`, `test_sfx.gd` |
 | Encounter definitions | `data/battle_setup.json`, `data/campaign.json` | `tests/unit/test_campaign_encounters.gd` |
 | Factions and starter decks | `data/factions.json` | unit campaign tests, `tests/ui/test_campaign_factions.gd` |
-| Card illustrations or backdrops | `tools/art/generate_*.py`, output in `art/` | `make godot-test`; `docs/ART_ASSET_PLAN.md` |
+| Card illustrations or backdrops | `tools/art/generate_*.py`, output in `art/` | `python3 godot/tools/checks/run_gut.py`; `docs/ART_ASSET_PLAN.md` |
 | Balance numbers and probes | `tests/simulations/` | simulation sections below; `docs/FINISHER_DESIGN.md` |
 | Release builds and packaging | `tools/release/` | `docs/RELEASE_PACKAGING.md` |
 | Tests and fixtures | `tests/unit/`, `tests/ui/`, `tests/support/` | `tests/simulations/` are headless bots, not GUT tests |
@@ -65,12 +69,27 @@ The short repository overview is in the root [`README.md`](../README.md#reposito
 
 Open this directory in Godot **4.7.2** (4.7.1 also works) and press F5 to
 open the main menu.
-Choose New campaign to enter The Shadow Road, or Training battle to open the
-standalone encounter. Campaign progress and recruit choices are saved locally.
-A new campaign starts with the faction picker: five crests explain each
-faction's identity (War, Fortune, Balance, Nature, Chaos) and choosing one
-starts a full 10-creature, 7-item starter deck in that faction's colours. The
-first two creatures and two items become your first battle hand. After a win,
+Choose New campaign to enter The Shadow Road, Training battle to open the
+standalone encounter, or Card Explorer to browse the 445 player cards. Card
+Explorer greys out cards you have not discovered yet; cards become discovered
+when owned in a campaign (starter, opening packs, recruit pick) or in Training
+battle. Filter pills cover All, each faction, Neutral and Dual; sort pills cover
+Faction and Crystal. Discoveries, clears and unlocked tiers live in the local
+profile (`user://shadow_road_profile.json`); campaign progress and recruit
+choices are saved locally.
+A new campaign with the default Starter deck starts with a two-step faction
+picker: five crests explain each faction's identity (War, Fortune, Balance,
+Nature, Chaos). Pick your first faction, then pick a different second faction.
+The partner adds 5 cards from its starter (3 creatures and 2 faction items) to
+your 10 first-faction cards and 2 shared items, keeping a full 10-creature,
+7-item deck. Each faction's exact split lives in its `duo` block in
+`factions.json` (`core` and `partner`); invalid duo data rejects the pick. The
+second-step faction cards show a tooltip with the exact 5 partner card names.
+The 5 partner cards turn on the mixed deck bonus, so every battle starts with 4
+crystals. The first two creatures and two items become your first battle hand.
+Pack draft keeps a single faction pick because it opens all five faction packs.
+Reward drafts always offer all five faction tabs, including War,
+so a duo start never locks you out of War cards. After a win,
 the recruit screen lets you switch between all five factions to compare their
 offer before taking a card; offers always include a creature and an item from
 that faction and never offer a third copy of a card already in your deck.
@@ -131,20 +150,37 @@ python3 godot/tools/art/generate_battle_art.py
 python3 godot/tools/art/generate_card_art.py
 
 # after a fresh checkout, import once first if assets are not imported:
-godot --headless --path godot --import >/dev/null 2>&1
+python3 godot/tools/run_godot.py --headless --path godot --import
+
+# run the full gate: duplicate + sanity checks, GUT tests, changed-line coverage
+python3 godot/tools/checks/run_checks.py --tests
 
 # run GUT tests headlessly (from the repo root; uses bundled/PATH Godot)
 python3 godot/tools/checks/run_gut.py
 # or: make godot-test
 
+# run one GUT test file, or one test by name (focused runs skip coverage hooks)
+python3 godot/tools/checks/run_gut.py --test tests/unit/test_content.gd
+python3 godot/tools/checks/run_gut.py --test tests/unit/test_content.gd --name test_war_rally_pass
+
+# fast duplicate-code and Godot project sanity checks (no engine required)
+python3 godot/tools/checks/run_checks.py
+# or: make godot-sanity
+
 # enable the repository Git hooks once per clone
 make hooks
 
-# fast duplicate-code and Godot project sanity checks (no engine required)
-make godot-sanity
-
-# run GUT tests + check 80% line coverage on changed GDScript lines
+# GUT tests + 80% line coverage gate on changed GDScript lines
 make godot-coverage
+
+# open the editor / run the game (Windows launchers: open_editor.bat, play.bat)
+python3 godot/tools/run_godot.py --editor --path godot
+python3 godot/tools/run_godot.py --path godot
+
+# headless simulator smoke runs
+python3 godot/tools/run_godot.py --headless --path godot -s res://tests/simulations/campaign_sim.gd -- --mode smoke --runs 1
+python3 godot/tools/run_godot.py --headless --path godot -s res://tests/simulations/economy_probe.gd -- --seeds 1
+python3 godot/tools/run_godot.py --headless --path godot -s res://tests/simulations/balance_sim.gd -- --seeds 1 --deck-mode fixed
 
 # raw release builds only -> dist/ (needs Godot export templates)
 ./godot/tools/release/export_builds.sh
@@ -154,15 +190,24 @@ make export
 python3 godot/tools/release/package_release.py
 make release
 
-# static syntax check (no engine required)
-find godot/scripts godot/tests -name '*.gd' -print0 | xargs -0 gdparse
+# optional GDScript syntax parse, same files as CI (needs gdtoolkit; see below)
+python3 godot/tools/checks/check_gdscript_parse.py
 ```
 
-`make godot-test` uses `tools/checks/run_gut.py`, which finds the bundled Windows
-binary or `godot` on `PATH` (override with `GODOT_BIN`) and fails when GUT
-reports a broken or ignored test script. `.gutconfig.json` discovers the GUT
-suites in `tests/unit/` and `tests/ui/`; shared fixtures live in
-`tests/support/`, and headless bots live in `tests/simulations/` (run with
+`godot/tools/run_godot.py` passes every argument to Godot and finds the binary in
+this order: `GODOT_BIN`, the bundled Windows binaries under `tools/`, then
+`godot`/`godot4` on `PATH`; it keeps user data under `godot/.userdata`. The Windows
+launchers `open_editor.bat`, `play.bat` and `tools/run_godot.bat` use the same
+order. If `godot` is on `PATH`, the same arguments work directly.
+`run_gut.py --test` accepts a `res://` path, a `godot/...` path, a path relative
+to `godot/`, or an absolute path under `godot/`, and can be repeated. `--name`
+keeps only tests whose name contains the text; a filter that runs zero tests
+fails. Focused runs (`--test` or `--name`) skip the GUTCheck coverage hooks so
+they do not apply the full-suite 80% coverage gate. `make godot-test` uses
+`tools/checks/run_gut.py`, which finds the bundled Windows binary, `GODOT_BIN`
+or `godot` on `PATH` and fails when GUT reports a broken or ignored test script.
+`.gutconfig.json` discovers the GUT suites in `tests/unit/` and `tests/ui/`; shared
+fixtures live in `tests/support/`, and headless bots live in `tests/simulations/` (run with
 `-s`, not discovered by GUT). CI runs the duplicate check,
 Godot sanity checks, shell syntax checks, the same headless test runner,
 short simulator smoke runs, and the 80% changed-line coverage check via
@@ -172,6 +217,50 @@ in total. The pre-commit hook diffs the staged index against HEAD; the
 pre-push hook measures the whole pushed range from the merge-base with the
 remote branch (or with `origin/main` for a new branch), so every pushed
 commit is checked. Set `COVERAGE_BASE=<commit>` or `--base` to override.
+
+## Linting, formatting and naming
+
+The project has no ESLint/Black-style separate linter or formatter in the gate.
+`run_checks.py` runs the project lint: `check_godot_sanity.py` (scene, data,
+resource, JSON and art invariants; literal `res://` paths; explicit return types;
+direct typed access; signal references; `RefCounted` core rules; no mixed tab/space
+indentation; duplicate top-level functions) and `check_duplication.py` (copied
+files, functions and blocks). Card edits also run `effect_cost_audit.py`. CI
+(`.github/workflows/godot-test.yml`) runs `gdparse` from `gdtoolkit` as a
+syntax-only check and `sh -n` on shell scripts:
+
+```sh
+# optional local syntax parse of godot/scripts and godot/tests (needs gdtoolkit;
+# the full gate does not need it)
+python3 -m pip install --user "gdtoolkit==4.*"
+python3 godot/tools/checks/check_gdscript_parse.py
+
+# shell script syntax check (CI runs sh -n on these three files)
+for script in godot/tools/release/export_builds.sh .githooks/pre-commit .githooks/pre-push; do
+  sh -n "$script"
+done
+```
+
+`check_gdscript_parse.py` runs `gdparse` over the same two trees as CI.
+`gdtoolkit` is used only for that syntax parse; the project does not run or
+enforce `gdlint` or `gdformat` (ADR-0005), so do not reformat unrelated files.
+Godot's built-in GDScript warnings appear in the script editor status bar and
+are configured in **Project Settings → Debug → GDScript**; the project sets no
+custom warning levels. Naming and type rules are in
+[`CONTRIBUTING.md` §3-§4](../CONTRIBUTING.md#3-naming-and-script-organization)
+and [GDScript conventions](#gdscript-conventions) below.
+
+| Item | Convention | Example |
+|---|---|---|
+| Files | `snake_case.gd` | `battle_engine.gd`, `card_view.gd` |
+| Scripts / classes | Preload constant, PascalCase when needed | `const BattleEngine = preload("res://scripts/core/battle_engine.gd")` |
+| Functions | `snake_case`, leading `_` for private | `handle_attack`, `_apply_card_powers` |
+| Variables | `snake_case` | `hand_index`, `crystal_count` |
+| Constants | `UPPER_SNAKE_CASE` | `MAX_ROUNDS`, `STARTING_CRYSTALS` |
+| Signals | `snake_case`, past tense | `card_selected`, `playback_finished` |
+| Tests | `test_<behavior>.gd`, `func test_<description>() -> void` | `tests/unit/test_content.gd` |
+| Indentation | Tabs (project convention) | no mixed tabs and spaces |
+| Types | Explicit return types and typed parameters/fields | `func run() -> void`, `hand_index: int` |
 
 ## Export
 
@@ -239,19 +328,29 @@ godot/
     PVE_ROGUELITE_PLAN.md    # Shadow Road structure, balance, camps and milestones
     RELEASE_PACKAGING.md     # export status and release packaging checklist
   scripts/
-    main.gd                  # battle scene composition root: load, flow, input, presenter wiring
+    main.gd                  # battle scene composition root: load, flow, results, layout/presenter wiring
     core/                    # rules and state; no Node UI, testable headlessly
-      battle_engine.gd       # full battle rules state machine
+      battle_engine.gd       # facade: state, flow, command stream, facade helpers
+      battle_combat_resolver.gd   # attacks, damage/heal, consume-card powers
+      battle_status_system.gd     # statuses, auras, durations, immunity
+      battle_deployment_system.gd # moves, equipment, consume gating, targets
+      battle_encounter_system.gd  # scripted enemy powers, tokens, warding hook
       battle_ai.gd           # enemy and simulation preparation AI
       battle_content.gd      # card + encounter validation shared with tests
       battle_model.gd        # Actor/Slot/side data, power/status constants
-      campaign_session.gd    # campaign autoload: run state, encounters, drafts, camps, saves
+      campaign_session.gd    # campaign autoload/facade: run state, camps, saves, discovery profile
+      card_explorer.gd       # pure Card Explorer player-pool filter/sort helper
+      campaign_encounter_builder.gd # temporary encounter/pool/scout builder
+      campaign_draft_system.gd # temporary deterministic draft-offer helper
+      campaign_pack_system.gd # temporary deterministic opening-pack generator
       campaign_run_log.gd    # bounded, versioned run-log persistence
       content_loader.gd      # JSON config loading and card-index validation
     ui/
       battle/                # battle scene views and presentation collaborators
         battle_presenter.gd  # composition root, facade and input signal wiring
-        battle_playback.gd   # queued engine command playback and sync
+        battle_interaction_controller.gd # selection/input/shortcuts/equip confirm/actions for main.gd
+        battle_playback.gd   # queued engine command handlers, sync and signals
+        battle_event_animator.gd # nested event/lunge/motion visuals and timing
         battle_board_view.gd # unit views, slot geometry and board tweens
         battle_hud_view.gd   # hand, totals, crystal and status HUD state
         battle_hand_view.gd  # fanned hand layout, hover lift and inspect signal
@@ -266,7 +365,16 @@ godot/
         forces_bar.gd        # wipeout meter (forces remaining) per side
         crystal_gem.gd       # crystal counter beside the hand
       campaign/              # title and campaign flow views
-        campaign_menu.gd     # title, faction picker, route map, recruit/camp/thinning screens
+        campaign_menu.gd     # campaign controller: phase routing, actions and popups
+        campaign_screen.gd   # RefCounted base for campaign screen builders
+        campaign_home_screen.gd # home and run-end screen builders
+        campaign_faction_screen.gd # faction picker builder
+        campaign_route_screen.gd # route map, route power notes and enemy scout builder
+        campaign_draft_screen.gd # recruit/bonus draft builder
+        campaign_remove_screen.gd # deck-thinning/remove builder
+        campaign_camp_screen.gd # inter-act camp builder
+        campaign_explorer_screen.gd # home Card Explorer (discovery grey, filter/sort, paging)
+        campaign_widgets.gd  # shared labels, title actions, faction/camp/scout widgets
         route_map.gd         # animated act route with the ENTER prompt
         title_action.gd      # title menu command button
         title_backdrop.gd    # title landscape parallax and drifting motes
@@ -276,7 +384,8 @@ godot/
         card_art_library.gd  # SVG card art cache and overlay
         card_detail_popup.gd # full keyword/equipment explanation popup
         card_tilt.gdshader   # subtle tilt shader for card views
-        keyword_symbols.gd   # keyword metadata, explanations and icons
+        keyword_symbols.gd   # keyword metadata, explanations, active/value rules
+        keyword_icon_drawer.gd # icon-key mapping and code-drawn keyword shapes
         keyword_icon.gd      # one drawn keyword symbol control
         keyword_strip.gd     # compact symbol row for cards and unit panels
       common/                # shared widgets, audio and theming
@@ -291,6 +400,7 @@ godot/
       test_content.gd        # loader validation and setup/deck integrity
       test_campaign_session.gd # faction start, route, saves, drafts, camps
       test_campaign_encounters.gd # encounter pools, limits and boss flags
+      test_card_explorer.gd  # Card Explorer filters, counts, faction/crystal sort
       test_card_art.gd       # every art_key has valid SVG; loader/overlay fallback
     ui/                      # GUT scene/UI suites
       test_main_scene.gd     # content errors, shortcuts, drag guards, campaign routing
@@ -300,7 +410,7 @@ godot/
       test_ui_components.gd  # hand view, result overlay, error screen, bars/map/settings
       test_drag_drop.gd      # configure, drag payload, click-to-move
       test_equipment_view.gd # equipped item banner on unit panels
-      test_campaign_factions.gd # crests, starter decks, picker and camp UI
+      test_campaign_factions.gd # crests, starter decks, picker, explorer and camp UI
       test_crystal_gem.gd    # crystal value, font fit, bounds
       test_sfx.gd            # synthesized sounds and persisted toggle
       test_faction_borders.gd # faction border colours, labels, arena backdrop
@@ -319,9 +429,10 @@ godot/
   tools/
     checks/                  # local/CI quality gates and card-cost audit
       run_checks.py          # duplicate/sanity checks, plus GUT + coverage with --tests
-      run_gut.py             # headless GUT runner (bundled or PATH Godot binary)
+      run_gut.py             # headless GUT runner; --test/--name filter suites or tests
       check_duplication.py   # duplicate file/function/block gate
       check_godot_sanity.py  # project/scene/resource/JSON/art/convention checks
+      check_gdscript_parse.py # optional gdparse syntax parse (same files as CI)
       check_changed_coverage.py # 80% changed-line gate from coverage.lcov
       effect_cost.py         # shared CV math (build_cv, effective_cost, upgrade_cost)
       effect_cost_audit.py   # card cost audit against data/effect_costs.json
@@ -333,6 +444,8 @@ godot/
     release/                 # export and packaging helpers
       export_builds.sh       # raw Windows/Linux export -> dist/
       package_release.py     # versioned archives, rcedit metadata, SHA256SUMS
+    godot_binary.py          # shared binary lookup and isolated userdata for Python tools
+    run_godot.py             # cross-platform Godot runner wrapper (same lookup as .bat)
     run_godot.bat            # shared Windows launcher (bundled, GODOT_BIN or PATH)
 ```
 
@@ -348,28 +461,34 @@ Campaign simulation: `tests/simulations/campaign_sim.gd` is a headless campaign 
 plays real `CampaignSession` runs with the battle AI on both sides and no
 scene, window or animation, so a full campaign can be smoke-tested in
 seconds. From the repo root run `make godot-campaign-sim` (default: one run
-per faction), or from `godot/` run
-`godot --headless --path . -s res://tests/simulations/campaign_sim.gd -- --faction all --runs 1` (use your Godot 4.7.x binary or `GODOT_BIN`).
+per faction), or run
+`python3 godot/tools/run_godot.py --headless --path godot -s res://tests/simulations/campaign_sim.gd -- --faction all --runs 1`.
 The default `--mode smoke` shortens each enemy deck to 1 monster, removes
 its items and scripted power, so every node is reached quickly for logic
 checks (not a balance result). `--mode full` uses the real encounter and
 fails on a loss.
 Other options: `--faction all|war|fortune|balance|nature|chaos`, `--runs N`,
-`--seed N`, `--draft pick|skip` (skip also thins the deck and keeps a small
-deck, so a campaign can still lose), `--bonus N`, `--elite-extra N`,
+`--seed N`, `--duo cycle|solo` (starter opening: `cycle` picks a partner faction
+for each run and evens out all four partners per primary; `solo` runs the old
+mono-faction starter), `--draft pick|skip` (skip also thins the deck and keeps a
+small deck, so a campaign can still lose), `--bonus N`, `--elite-extra N`,
 `--reward-every N`, `--camp rest|recruit|crystal|cycle`, and `--verbose`
 for one line per battle. The script drives the session through its public
 phase and reward APIs, prints battles, wins, losses, rounds, camp choices
 and elapsed time, reloads the save file into a fresh session to check it,
 and exits non-zero on a logic error or a lost campaign. On the current
-data, `--mode full --runs 20` clears 21/100 campaigns and wins 1164/1243
-battles (93.6%, 79 losses), 17,195 rounds; the bot stops at the first loss.
+data, `--mode full --runs 20` (duo cycle default) clears 9/100 campaigns and
+wins 1,181/1,272 battles (92.9%, 91 losses), 16,761 rounds; `--duo solo` on the
+same seeds clears 10/100 and wins 1,229/1,319 battles (93.2%). A second 100-run
+check with `--seed 20261220` gives duo 12/100 clears (1,240/1,328 wins, 93.4%) and
+solo 13/100 clears (1,229/1,316 wins, 93.4%); duo clears reach all five primary
+factions. The bot stops at the first loss.
 See [`docs/PVE_ROGUELITE_PLAN.md`](docs/PVE_ROGUELITE_PLAN.md) for camp
 policy probes and balance history.
 
 Balance simulation: `tests/simulations/balance_sim.gd` runs headless AI-vs-AI games with
-mono-faction decks (both sides use the battle AI). From `godot/` run:
-`godot --headless --path . -s res://tests/simulations/balance_sim.gd -- --seeds 20 --deck-mode random`
+mono-faction decks (both sides use the battle AI). From the repo root run:
+`python3 godot/tools/run_godot.py --headless --path godot -s res://tests/simulations/balance_sim.gd -- --seeds 20 --deck-mode random`
 `random` draws a fresh deck each game and is the primary faction sample;
 `--deck-mode fixed` plays one hand-picked example deck per faction (illustrative
 only, not a balance estimate). Mono decks use faction-specific gear only
@@ -382,7 +501,7 @@ Flight x2, Ebony Staff, Armor Of Darkness x2, Potion and Dragon'S Tear) against
 fresh random mono-faction decks from both side assignments. Random decks sample
 10 distinct monsters, 3 random equips and 2 random armors from the faction
 pool, so crafted's 2-copy limit and chosen gear are the deckbuilding edge. Run:
-`godot --headless --path . -s res://tests/simulations/balance_sim.gd -- --seeds 100 --deck-mode crafted`.
+`python3 godot/tools/run_godot.py --headless --path godot -s res://tests/simulations/balance_sim.gd -- --seeds 100 --deck-mode crafted`.
 On the current card data and default base seed, `--seeds 100` gives 81.0%
 same-faction (162W-38L, 1 timeout) and 89.2% against all random mono-factions
 (892W-108L, 7 timeouts); the mode exits non-zero if the same-faction winrate
@@ -390,8 +509,9 @@ is not above 50%. The fixed
 example decks are not optimized lists; crafted mode is the hand-built-vs-random
 check.
 
-Crystal-economy probe: run `tests/simulations/economy_probe.gd` with
-`-- --seeds 25` to print per-round crystal buckets for cheap and random decks,
+Crystal-economy probe: run
+`python3 godot/tools/run_godot.py --headless --path godot -s res://tests/simulations/economy_probe.gd -- --seeds 25`
+to print per-round crystal buckets for cheap and random decks,
 the Sabershark comparison, and cost-5/6/7 boss castability. See
 `docs/FINISHER_DESIGN.md` for the results and the implemented per-faction
 6-cost finishers.
@@ -415,16 +535,29 @@ logic already exists, call the existing helper instead of copying it.
 | Hand fan math, palette constants, playback/result/error helpers | `scripts/ui/battle/battle_layout.gd` |
 | Fanned hand widget: four card slots, hover lift and inspect signal | `scripts/ui/battle/battle_hand_view.gd` |
 | Battle presentation facade, input signals, shared speed and public fields | `scripts/ui/battle/battle_presenter.gd` |
-| Battle command queue, command handlers, lunge logic and event playback | `scripts/ui/battle/battle_playback.gd` |
+| Battle selection/input state, shortcuts, equip confirmation and action routing | `scripts/ui/battle/battle_interaction_controller.gd` |
+| Battle command queue, command handlers, sync and playback signals | `scripts/ui/battle/battle_playback.gd` |
+| Nested attack event/motion visuals, lunge state and event timing | `scripts/ui/battle/battle_event_animator.gd` (`playback.animator`) |
 | Battle board unit views, slot geometry, spawn/kill/compact/shift tweens | `scripts/ui/battle/battle_board_view.gd` |
 | Battle HUD state/render: hand, totals, crystals, status | `scripts/ui/battle/battle_hud_view.gd` |
 | Battle log widget, 8-line cap and line wording | `scripts/ui/battle/battle_log.gd` |
-| Campaign run state, encounter decks, draft/skip/remove and save | `scripts/core/campaign_session.gd` |
+| Campaign run state, save/reload, camps, discovery and session facade | `scripts/core/campaign_session.gd` |
+| Card Explorer player-pool filter/sort (factions, neutral, dual, crystal) | `scripts/core/card_explorer.gd` |
+| Seeded encounter decks, pool legality and enemy scout preview | `scripts/core/campaign_encounter_builder.gd` (`CampaignEncounterBuilder`) |
+| Deterministic draft offers, copy limits and neutral cadence | `scripts/core/campaign_draft_system.gd` (`CampaignDraftSystem`) |
+| Campaign menu controller, phase routing and screen builders | `scripts/ui/campaign/campaign_menu.gd`, `campaign_*_screen.gd` |
+| Shared campaign widgets, enemy scout panel, faction cards/tabs | `scripts/ui/campaign/campaign_widgets.gd` |
 | Battle feedback: shake, particles, floaters, action cues, banner, ghost/projectile | `scripts/ui/battle/battle_effects.gd` |
 | Result overlay, stats and primary/menu signals | `scripts/ui/battle/battle_result_overlay.gd` |
 | Enemy/simulation preparation AI | `scripts/core/battle_ai.gd` (`prep`) |
+| Battle facade, state and command stream | `scripts/core/battle_engine.gd` (`start`, `handle_*`, `take_commands`) |
+| Combat resolution: attacks, damage/heal, consume-card powers | `scripts/core/battle_combat_resolver.gd` (`BattleCombatResolver`) |
+| Statuses, auras, durations and immunity | `scripts/core/battle_status_system.gd` (`BattleStatusSystem`) |
+| Deployment, equipment, consume gating, legal targets | `scripts/core/battle_deployment_system.gd` (`BattleDeploymentSystem`) |
+| Scripted enemy powers, tokens and Warding hook | `scripts/core/battle_encounter_system.gd` (`BattleEncounterSystem`) |
 | Card + encounter validation | `scripts/core/battle_content.gd` (`validate_content`) |
-| Keyword metadata, explanations, values, merged powers, status rows, icons | `scripts/ui/cards/keyword_symbols.gd` (`merge_powers`, `status_items`) |
+| Keyword metadata, explanations, values, merged powers, status rows | `scripts/ui/cards/keyword_symbols.gd` (`merge_powers`, `status_items`) |
+| Keyword/status icon mapping and vector drawing | `scripts/ui/cards/keyword_icon_drawer.gd` (`KeywordSymbols.icon_key`/`draw_icon` facade) |
 | Card/unit detail popup lifecycle | `scripts/ui/cards/card_detail_popup.gd` (`open`, `replace`, `dismiss`) |
 | SVG card art loading, cache and overlay | `scripts/ui/cards/card_art_library.gd` |
 | Card type/status constants and deterministic shuffle | `scripts/core/battle_model.gd` (`shuffle_in_place`) |
@@ -454,6 +587,11 @@ Rules:
   4-line blocks across files. Mark a real intentional duplicate with
   `# dup-ok: <reason>` above it, or as the first
   line inside a function to exempt that function.
+- Add nested event/motion visuals and tween timing to `battle_event_animator.gd`, command
+  handlers to `battle_playback.gd`, selection/input/equip-confirm behavior to
+  `battle_interaction_controller.gd`, campaign encounter/draft rules to their session
+  helper, campaign layouts to `campaign_*_screen.gd` builders over `campaign_widgets.gd`,
+  and icon drawing to `keyword_icon_drawer.gd`.
 - Run `make godot-sanity` before a manual commit if hooks are not enabled.
 
 ### GDScript conventions
@@ -478,12 +616,15 @@ Rules:
 Recommended patterns (not auto-checked):
 
 - Put shared rule constants at the top of the owning core script
-  (`BREAKER_ARMOR_MULTIPLIER`, `COUNTER_DAMAGE_RATIO`, `OVERGROWTH_DOUBLE_ROUND`
-  in `battle_engine.gd`; deck, pool and seed tunables in `campaign_session.gd`)
-  and reuse them instead of repeating literals or seed formulas. UI layout and
-  palette constants stay in `battle_layout.gd`; card type names come from
-  `Model.TYPE_*`. Use `CampaignSession.battle_seed(run_seed, node_index)` for
-  campaign battle seeds so the session, UI and simulator stay in sync.
+  (`BREAKER_ARMOR_MULTIPLIER` and `COUNTER_DAMAGE_RATIO` in
+  `battle_combat_resolver.gd`; `OVERGROWTH_DOUBLE_ROUND` and `OVERGROWTH_MAX_SAPLINGS`
+  in `battle_encounter_system.gd`; deck/pool/scout tunables in
+  `campaign_encounter_builder.gd`, draft cadence/copy limits in
+  `campaign_draft_system.gd`, route power notes in `campaign_route_screen.gd`) and
+  reuse them instead of repeating literals or seed formulas. UI layout and palette
+  constants stay in `battle_layout.gd`; card type names come from `Model.TYPE_*`. Use
+  `CampaignSession.battle_seed(run_seed, node_index)` for campaign battle seeds so the
+  session, UI and simulator stay in sync.
 
 
 ## Design boundaries
@@ -491,17 +632,24 @@ Recommended patterns (not auto-checked):
 - Rules stay in `scripts/core/` with **no Node dependencies** so they are
   testable headlessly. All core scripts extend `RefCounted`; the only core
   autoload is `campaign_session.gd`, which owns cross-scene run state and
-  save/load signals. `battle_engine.gd` is a pure state machine driven by
-  input commands and returning UI command packets. AI (`battle_ai.gd`) and
-  validation (`battle_content.gd`) are separate helpers around that state
-  machine.
+  save/load signals. `battle_engine.gd` is a pure facade and state machine driven by
+  input commands and returning UI command packets; it delegates status, combat,
+  deployment and encounter rules to temporary `RefCounted` collaborators (ADR-0006),
+  and campaign encounter/draft rules to temporary helpers `campaign_encounter_builder.gd`
+  and `campaign_draft_system.gd` (ADR-0007). AI (`battle_ai.gd`) and validation
+  (`battle_content.gd`) are separate helpers around that state machine.
 - Main scene scripts stay thin composition roots: `main.gd` owns content
-  loading, flow, input and presenter wiring only; layout construction lives in
-  `battle_screen_layout.gd`. Campaign log persistence lives in the
-  `RefCounted` helper `campaign_run_log.gd`.
+  loading, lifecycle, settings/results and presenter/layout wiring; selection, shortcuts
+  and action routing live in `BattleInteractionController`, and layout construction lives
+  in `battle_screen_layout.gd`. Campaign log persistence lives in the `RefCounted`
+  helper `campaign_run_log.gd`; `campaign_menu.gd` routes phases over
+  `campaign_*_screen.gd` builders and `campaign_widgets.gd`, which call menu
+  action/lifecycle methods and never mutate run state. Keyword metadata lives in
+  `keyword_symbols.gd`; icon drawing lives in `keyword_icon_drawer.gd`.
 - UI (`scripts/ui/`, `main.gd`) never decides outcomes — it sends intents to
   the engine and animates what the engine emits. Every playback ends with a
-  sync from engine state.
+  sync from engine state; nested event visuals and all tween timing stay in
+  `battle_event_animator.gd` and never mutate engine state.
 - Campaign tests and tools use the public session API (`phase()`,
   `current_node()`, `draft_offers_for()`, `enemy_deck_for()`,
   `decline_reward()`, `open_bonus_draft()`, `camp_after_node()`) instead of

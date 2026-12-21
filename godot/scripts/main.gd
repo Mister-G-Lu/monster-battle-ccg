@@ -11,6 +11,7 @@ const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const BattleContent = preload("res://scripts/core/battle_content.gd")
 const ContentLoader = preload("res://scripts/core/content_loader.gd")
 const Presenter = preload("res://scripts/ui/battle/battle_presenter.gd")
+const BattleInteractionController = preload("res://scripts/ui/battle/battle_interaction_controller.gd")
 const BattleHandView = preload("res://scripts/ui/battle/battle_hand_view.gd")
 const BattleResultOverlay = preload("res://scripts/ui/battle/battle_result_overlay.gd")
 const BattleErrorScreen = preload("res://scripts/ui/battle/battle_error_screen.gd")
@@ -28,9 +29,27 @@ var engine: BattleEngine = null
 var load_error := ""
 
 var presenter := Presenter.new()
-var selected := -1
-var sacrifice_armed := false
-var _status_before_sacrifice := ""
+var interaction: BattleInteractionController = null
+var selected: int:
+	get:
+		return interaction.selected
+	set(value):
+		interaction.selected = value
+var sacrifice_armed: bool:
+	get:
+		return interaction.sacrifice_armed
+	set(value):
+		interaction.sacrifice_armed = value
+var _status_before_sacrifice: String:
+	get:
+		return interaction.status_before_sacrifice
+	set(value):
+		interaction.status_before_sacrifice = value
+var _equip_confirm: ConfirmationDialog:
+	get:
+		return interaction._equip_confirm
+	set(value):
+		interaction._equip_confirm = value
 
 var round_label: Label
 var status_label: Label
@@ -51,8 +70,11 @@ var show_action_errors := OS.is_debug_build()
 var _result_overlay: Control = null
 var _result_title := ""
 var _detail_popup: PopupPanel = null
-var _equip_confirm: ConfirmationDialog = null
 var _banner_host: Control = null
+
+
+func _init() -> void:
+	interaction = BattleInteractionController.new(self)
 
 
 func _ready() -> void:
@@ -91,44 +113,13 @@ func _apply_loaded_content(loaded: Dictionary) -> bool:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if engine == null or not (event is InputEventKey):
-		return
-	var key := event as InputEventKey
-	if not key.pressed or key.echo:
-		return
-	match key.keycode:
-		KEY_N:
-			_start_new_battle_shortcut()
-		KEY_F:
-			_toggle_fast()
-		KEY_ESCAPE:
-			_cancel_selection()
-		KEY_SPACE:
-			_end_turn()
-
-
-func _start_new_battle_shortcut() -> void:
-	if not campaign_battle:
-		_start_battle()
-
-
-func _cancel_selection() -> void:
-	if selected < 0 and not sacrifice_armed:
-		return
-	var was_sacrifice := sacrifice_armed
-	selected = -1
-	sacrifice_armed = false
-	_render_ui(true)
-	if was_sacrifice:
-		_restore_sacrifice_status()
+	interaction.handle_key(event)
 
 
 func _notification(what: int) -> void:
 	# A drag released outside a legal slot must not leave the card selected.
 	if what == NOTIFICATION_DRAG_END and not get_viewport().gui_is_drag_successful():
-		if selected >= 0 and not _input_locked() and not sacrifice_armed:
-			selected = -1
-			_render_ui(true)
+		interaction.handle_drag_end()
 
 
 # ---------------------------------------------------------------- battle flow
@@ -146,16 +137,12 @@ func _start_battle() -> void:
 
 
 func _reset_battle_state() -> void:
-	selected = -1
-	sacrifice_armed = false
+	interaction.reset()
 	result_shown = false
 	_result_title = ""
 	_dismiss_result_overlay()
 	CardDetailPopup.dismiss(_detail_popup)
 	_detail_popup = null
-	if _equip_confirm != null and is_instance_valid(_equip_confirm):
-		_equip_confirm.queue_free()
-	_equip_confirm = null
 	sacrifice_button.disabled = false
 	end_turn_button.disabled = false
 	surrender_button.disabled = false
@@ -195,176 +182,54 @@ func _after_action() -> void:
 	presenter.enqueue(engine.take_commands())
 
 
-func _try_move(hand_index: int, side: String, pos: int) -> void:
-	var targets: Dictionary = engine.get_place_slots(hand_index)
-	var legal: Array = targets.get("own" if side == "player" else "enemy", [])
-	if pos not in legal:
-		_show_error("That is not a legal target for this card.")
-		return
-	var card = engine.own.get_hand_card(hand_index)
-	var replaced = _item_being_replaced(card, side, pos)
-	if replaced != null:
-		_confirm_equip_replace(hand_index, side, pos, card, replaced)
-		return
-	_commit_move(hand_index, side, pos)
-
-
-## The equipped item that playing `card` on this target would overwrite, or null.
-func _item_being_replaced(card: Variant, side: String, pos: int) -> Variant:
-	if side != "player" or not (card is Dictionary):
-		return null
-	var card_type := str((card as Dictionary).get("type", ""))
-	if card_type != "equip" and card_type != "armor":
-		return null
-	var slot = engine.own.get_battle_card(pos)
-	if slot == null or slot.item == null:
-		return null
-	return slot.item
-
-
-func _confirm_equip_replace(
-	hand_index: int, side: String, pos: int, card: Dictionary, old_item: Dictionary
-) -> void:
-	if _input_locked() or (_equip_confirm != null and is_instance_valid(_equip_confirm)):
-		return
-	var slot = engine.own.get_battle_card(pos)
-	var monster_name := str(slot.monster.get("name", "This creature"))
-	var old_name := str(old_item.get("name", "the equipped item"))
-	var new_name := str(card.get("name", "this item"))
-	var dialog := ConfirmationDialog.new()
-	dialog.theme = UIFactory.dark_theme()
-	dialog.title = "Replace equipment?"
-	dialog.dialog_text = "%s already has %s equipped.\nEquip %s in its place?" % [
-		monster_name, old_name, new_name
-	]
-	dialog.ok_button_text = "Replace"
-	dialog.cancel_button_text = "Cancel"
-	dialog.confirmed.connect(func():
-		_equip_confirm = null
-		_commit_move(hand_index, side, pos))
-	dialog.visibility_changed.connect(func():
-		if not dialog.visible:
-			if _equip_confirm == dialog:
-				_equip_confirm = null
-				if selected >= 0:
-					selected = -1
-					if not _input_locked():
-						_render_ui(true)
-			dialog.queue_free())
-	_equip_confirm = dialog
-	add_child(dialog)
-	dialog.popup_centered(Vector2i(460, 220))
-
-
-func _commit_move(hand_index: int, side: String, pos: int) -> void:
-	if _input_locked():
-		return
-	var error_code: String = engine.handle_move(
-		{"src_pos": hand_index, "is_enemy": side == "enemy", "target_pos": pos}
-	)
-	if not error_code.is_empty():
-		_show_error(error_code)
-		return
-	_after_action()
-
-
-func _submit_sacrifice(is_hand: bool, pos: int) -> void:
-	var error_code: String = engine.handle_sacrifice({"is_hand": is_hand, "pos": pos})
-	if not error_code.is_empty():
-		_show_error(error_code)
-		return
-	_after_action()
-
-
-func _end_turn() -> void:
-	if _input_locked():
-		return
-	Sfx.play(self, "click", -5.0)
-	var error_code: String = engine.handle_attack()
-	if not error_code.is_empty():
-		_show_error(error_code)
-		return
-	_after_action()
-
-
-func _surrender() -> void:
-	if _input_locked():
-		return
-	engine.handle_surrender()
-	_after_action()
-
-
 # ------------------------------------------------------------------- input
 
+func _try_move(hand_index: int, side: String, pos: int) -> void:
+	interaction._try_move(hand_index, side, pos)
+
+
+func _item_being_replaced(card: Variant, side: String, pos: int) -> Variant:
+	return interaction._item_being_replaced(card, side, pos)
+
+
 func _on_hand_pressed(index: int) -> void:
-	if _input_locked():
-		return
-	if sacrifice_armed:
-		_submit_sacrifice(true, index)
-		return
-	Sfx.play(self, "select", -6.0)
-	selected = index if selected != index else -1
-	_render_ui(true)
+	interaction.on_hand_pressed(index)
 
 
 func _on_hand_drag(index: int) -> void:
-	if _input_locked() or sacrifice_armed:
-		return
-	# Highlight targets without rebuilding the hand mid-drag.
-	selected = index
-	var targets: Dictionary = engine.get_place_slots(index)
-	presenter.set_targets(targets)
+	interaction.on_hand_drag(index)
 
 
 func _on_slot_pressed(side: String, pos: int) -> void:
-	if _input_locked():
-		return
-	if sacrifice_armed:
-		if side == "player":
-			_submit_sacrifice(false, pos)
-		return
-	if selected < 0:
-		return
-	_try_move(selected, side, pos)
+	interaction.on_slot_pressed(side, pos)
 
 
 func _on_hand_dropped(hand_index: int, side: String, pos: int, uid: String) -> void:
-	if _input_locked() or sacrifice_armed:
-		return
-	var card = presenter.hand_cards["player"][hand_index]
-	if card == null or str((card as Dictionary).get("uid", "")) != uid:
-		_show_error("That card changed while dragging; try again.")
-		return
-	_try_move(hand_index, side, pos)
-
-
-func _restore_sacrifice_status() -> void:
-	if status_label != null:
-		presenter.set_status(_status_before_sacrifice)
+	interaction.on_hand_dropped(hand_index, side, pos, uid)
 
 
 func _toggle_sacrifice() -> void:
-	if _input_locked() or not bool(engine.own.is_sacrifice):
-		return
-	if not sacrifice_armed and status_label != null:
-		_status_before_sacrifice = status_label.text
-	sacrifice_armed = not sacrifice_armed
-	Sfx.play(self, "click", -6.0)
-	_render_ui(true)
-	if not sacrifice_armed:
-		_restore_sacrifice_status()
+	interaction.toggle_sacrifice()
+
+
+func _end_turn() -> void:
+	interaction.end_turn()
+
+
+func _surrender() -> void:
+	interaction.surrender()
 
 
 func _toggle_fast() -> void:
 	Sfx.play(self, "click", -6.0)
-	var current := 1.0 / presenter.speed if presenter.speed > 0.0 else 1.0
+	var current := PlaybackSettings.rate_for_speed(presenter.speed)
 	var next_rate := Layout.next_playback_rate(current)
 	_set_playback_rate(next_rate)
 	PlaybackSettings.save_rate(next_rate)
 
 
 func _set_playback_rate(rate: float) -> void:
-	presenter.speed = 1.0 / rate
+	presenter.speed = PlaybackSettings.speed_for_rate(rate)
 	_show_speed_indicator(rate)
 
 

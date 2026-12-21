@@ -160,6 +160,11 @@ class Canvas:
 
 
 ELEMENT_RULES = [
+    (("briar_oathkeeper",), "#4f7a4a", "#e08a5a"),
+    (("thornwrit_oracle",), "#5c5fa8", "#8fd68a"),
+    (("ledger_sphinx",), "#4f5aa8", "#f0cf7a"),
+    (("mirage_corsair",), "#356a94", "#f0b45a"),
+    (("cinderbrand_reaver",), "#6a3b36", "#ff9a4a"),
     (("red_dragon", "red dragon"), "#c7473b", "#f48755"),
     (("blue_dragon", "blue dragon"), "#3b6fd0", "#7fd7f4"),
     (("sky_drake",), "#4a90c9", "#bfe8ff"),
@@ -226,6 +231,9 @@ ENV_OVERRIDES = {
     "infectious_armor": "swamp", "brittle_ointment": "swamp", "medusa_shield": "swamp",
     "triglodite": "swamp", "bloglodyte": "swamp", "mushrhum": "forest",
     "kingmushrhum": "forest", "sapling": "forest", "gerbip": "forest",
+    "briar_oathkeeper": "forest", "thornwrit_oracle": "astral",
+    "ledger_sphinx": "astral", "mirage_corsair": "sea",
+    "cinderbrand_reaver": "volcano",
 }
 ENV_RULES = [
     ("volcano", ("lava", "molten", "volcano", "ember", "forge")),
@@ -259,13 +267,19 @@ def load_records():
         group = groups[key]
         card = group["canonical"]
         seen = {}
+        dual = False
         for entry in group["cards"]:
             kinds = entry.get("kind_list") or ["all"]
-            faction = str(kinds[0]) if kinds else "all"
-            seen[faction] = QUALITY_RANK.get(str(entry.get("quality", "normal")), 0)
+            if len(kinds) > 1:
+                dual = True
+            rank = QUALITY_RANK.get(str(entry.get("quality", "normal")), 0)
+            for kind in kinds:
+                seen[str(kind)] = rank
         factions = list(seen.keys())
         if len(factions) == 1 and factions[0] in FACTION_TINT:
             tint = FACTION_TINT[factions[0]]
+        elif dual and len(factions) == 2 and all(f in FACTION_TINT for f in factions):
+            tint = mix(FACTION_TINT[factions[0]], FACTION_TINT[factions[1]], 0.5)
         else:
             tint = NEUTRAL_TINT
         quality = max(seen.values()) if seen else 0

@@ -17,11 +17,14 @@ runtime tweens that match the tabletop feel, without adding an editor/art pipeli
   all child widgets and screens in code:
   - `godot/scripts/ui/battle/battle_screen_layout.gd` constructs and anchors battle
     widgets and returns references for `main.gd` to wire.
-  - `godot/scripts/ui/campaign/campaign_menu.gd` builds all campaign screens into one
-    `VBoxContainer` body and swaps content per phase.
+  - `godot/scripts/ui/campaign/campaign_menu.gd` is the campaign controller/composition
+    root over per-screen builders (`campaign_*_screen.gd`) and `campaign_widgets.gd`,
+    swapping content into one `VBoxContainer` body per phase (ADR-0007).
 - Split battle presentation under a composition-root `BattlePresenter` (`Node`) with a
   stable facade used by `main.gd` and tests. Helpers own the work:
-  - `BattlePlayback` (`Node`): command queue, handlers, playback timing and final sync;
+  - `BattlePlayback` (`Node`): command queue, handlers, sync and signals;
+  - `BattleEventAnimator` (`Node`, child of playback): nested event/motion playback,
+    lunges and speed-scaled timing (ADR-0007);
   - `BattleBoardView` (`Node`): unit views, slot geometry, board tweens;
   - `BattleHudView` (`RefCounted`): HUD state/render and target glow;
   - `BattleHandView` (`Control`) + `CardView` (`Button`): fan, hover, inspect, drag payload;
@@ -37,8 +40,8 @@ runtime tweens that match the tabletop feel, without adding an editor/art pipeli
   code-drawn keyword icons in `ui/cards/keyword_symbols.gd`; generated SVG art via
   `CardArtLibrary` with procedural fallback.
 - Test public presenter/collaborator contracts (`presenter.playback`,
-  `presenter.board_view`, `presenter.hud`, `presenter.effects`, `presenter.battle_log`)
-  rather than private fields of a monolith.
+  `presenter.playback.animator`, `presenter.board_view`, `presenter.hud`,
+  `presenter.effects`, `presenter.battle_log`) rather than private fields of a monolith.
 
 ## Alternatives considered
 
@@ -60,11 +63,17 @@ runtime tweens that match the tabletop feel, without adding an editor/art pipeli
   covered by headless UI tests. No binary assets are required: SVGs, keyword icons and
   SFX are generated/synthesised.
 - Presentation still has a broad facade (`BattlePresenter` forwards layout/HUD fields and
-  `speed` to collaborators for `main.gd`/tests), and `BattlePlayback` is large
-  (~789 lines) and repeats some rules/display logic. `main.gd` still mixes flow, selection,
-  modal dialogs and error presentation; `campaign_menu.gd` builds every campaign screen.
-- Proposed future splits (UI controllers, BattleAnimator) and migration constraints are
-  listed in `ARCHITECTURE.md` §10; they are not part of this decision's current
+  `speed` to collaborators for `main.gd`/tests). ADR-0007 split `BattlePlayback` (~389
+  lines: queue/handlers/sync) from `BattleEventAnimator` (~473 lines: event/motion
+  visuals and timing), but playback/animator still repeat some rule/display logic. `main.gd` still
+  mixes lifecycle, results, rendering, modal dialogs and error presentation; ADR-0008
+  moved selection/input/equip-confirm actions into `BattleInteractionController`.
+  `campaign_menu.gd` (~289 lines) is now a controller over per-screen builders and
+  `campaign_widgets.gd`.
+- ADR-0008 also extracted `KeywordIconDrawer` from `keyword_symbols.gd`. Remaining
+  proposed splits (typed `BattleEvents`, `BattleController`/full `BattleModel`, narrowing
+  `BattleAI`, optional campaign session persistence helpers) and migration constraints
+  are listed in `ARCHITECTURE.md` §10; they are not part of this decision's current
   implementation.
 - Changes to runtime tweens or layout should respect the existing helper ownership and
   fix/update tests and docs in the same change.
@@ -72,5 +81,7 @@ runtime tweens that match the tabletop feel, without adding an editor/art pipeli
 ## Current status
 
 **Accepted — implemented.** See `godot/scenes/menu.tscn`, `main.tscn`,
-`godot/scripts/main.gd`, `godot/scripts/ui/`, and
+`godot/scripts/main.gd`, `godot/scripts/ui/`,
+`docs/decisions/0007-presentation-and-campaign-helper-splits.md`,
+`docs/decisions/0008-battle-interaction-and-keyword-icon-splits.md`, and
 `godot/docs/PRESENTER_ARCHITECTURE.md`.

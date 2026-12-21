@@ -404,6 +404,77 @@ func test_player_pool_design_rules() -> void:
 	)
 
 
+## War stays melee-first with a small back-row Reach package: Headless and
+## Red Dragon strike from the back, Long Spear and other War gear equip Reach,
+## and Lost Explorer and Twinaxe stay pure melee after the balance pass.
+# dup-ok: data audit repeats shared card-scan loop
+func test_war_pool_mixes_melee_with_back_row_roles() -> void:
+	var war_monsters: Array = []
+	for id in cards:
+		var card: Dictionary = cards[id]
+		if str(card.get("pool", "")) != "player" or str(card.get("type", "")) != "monster":
+			continue
+		if "war" in card.get("kind_list", []):
+			war_monsters.append(card)
+	assert_gte(war_monsters.size(), 18, "expected the full War monster kit")
+	var melee_count := 0
+	var reach_melee := 0
+	for card in war_monsters:
+		var has_melee := false
+		var has_reach := false
+		for power in card["power_list"]:
+			match str(power["name"]):
+				"melee": has_melee = true
+				"reach": has_reach = true
+		if has_melee:
+			melee_count += 1
+		if has_melee and has_reach:
+			reach_melee += 1
+	assert_gte(melee_count * 5, war_monsters.size() * 4, "War should stay a melee-first faction")
+	assert_gte(reach_melee, 2, "War needs a small melee Reach package for the back row")
+	for id in ["110061", "110091"]:
+		var card: Dictionary = cards[id]
+		var has_melee := false
+		var has_reach := false
+		for power in card["power_list"]:
+			if str(power["name"]) == "melee":
+				has_melee = true
+			if str(power["name"]) == "reach":
+				has_reach = true
+		assert_true(has_melee and has_reach, "%s should be a Reach melee unit" % str(card["name"]))
+	for id in ["110041", "110101"]:
+		var card: Dictionary = cards[id]
+		var melee_value := 0
+		var has_reach := false
+		for power in card["power_list"]:
+			if str(power["name"]) == "melee":
+				melee_value = int(power["value"])
+			if str(power["name"]) == "reach":
+				has_reach = true
+		assert_eq(melee_value, 2, "%s keeps its full melee attack" % str(card["name"]))
+		assert_false(has_reach, "%s trades back-row Reach for melee" % str(card["name"]))
+	var spear_reach := false
+	for power in cards["31019"]["power_list"]:
+		if str(power["name"]) == "reach":
+			spear_reach = true
+	assert_true(spear_reach, "Long Spear should carry Reach")
+
+
+## The 2026-12-21 balance pass leaves Rally 2 on only four War cards:
+## the two starter eagles, Spiked Helmet (traded Magic 2 -> 1) and Captains Shield.
+func test_war_rally_pass_leaves_four_rally_two_cards() -> void:
+	var rally_two: Array = []
+	for id in cards:
+		var card: Dictionary = cards[id]
+		if str(card.get("pool", "")) != "player" or not ("war" in card.get("kind_list", [])):
+			continue
+		for power in card["power_list"]:
+			if str(power["name"]) == "rally" and int(power["value"]) >= 2:
+				rally_two.append(str(id))
+	rally_two.sort()
+	assert_eq(rally_two, ["110071", "110191", "21015", "21021"], "only the two eagles and two armors keep Rally 2")
+
+
 ## Each faction has one cost-6 finisher. Their stat spreads differ so each
 ## card reads as its own style instead of five copies of a 9/5 body.
 func test_each_faction_has_unique_cost_six_finisher() -> void:
@@ -450,6 +521,79 @@ func test_each_faction_has_unique_cost_six_finisher() -> void:
 	assert_gte(attack_values.size(), 3, "finishers should vary attack, not all use 5")
 
 
+## The five cost-5 dual-faction bridges form one ring: every faction meets two
+## neighbours, each keywords comes from a parent faction, and the lore says why
+## the combined role is worth saving five crystals for.
+# dup-ok: data audit repeats shared card-scan loop
+func test_two_faction_cards_form_cost_five_bridge_cycle() -> void:
+	var expected := {
+		"190101": {"name": "Briar Oathkeeper", "kinds": ["war", "nature"], "mask": 18, "attack": "melee", "effects": {"reach": 1, "thorns": 1, "regenerate": 1}},
+		"190102": {"name": "Thornwrit Oracle", "kinds": ["nature", "balance"], "mask": 24, "attack": "magic", "effects": {"antimagic": 1, "thorns": 1, "regenerate": 1}},
+		"190103": {"name": "Ledger Sphinx", "kinds": ["balance", "fortune"], "mask": 12, "attack": "magic", "effects": {"reflect": 2, "mshield": 1, "antimagic": 1}},
+		"190104": {"name": "Mirage Corsair", "kinds": ["fortune", "chaos"], "mask": 36, "attack": "ranged", "effects": {"stealth": 1, "drain_crystal": 1, "demoralize": 1}},
+		"190105": {"name": "Cinderbrand Reaver", "kinds": ["chaos", "war"], "mask": 34, "attack": "melee", "effects": {"demoralize": 2, "charge": 1, "rally": 1}},
+	}
+	var coverage := {"war": 0, "fortune": 0, "balance": 0, "nature": 0, "chaos": 0}
+	var single_kits := {}
+	var dual_count := 0
+	for id in cards:
+		var card: Dictionary = cards[id]
+		if str(card.get("pool", "")) != "player" or str(card.get("type", "")) != "monster":
+			continue
+		var kinds: Array = card.get("kind_list", [])
+		if kinds.size() > 1:
+			dual_count += 1
+			continue
+		var fid := str(kinds[0])
+		if not single_kits.has(fid):
+			single_kits[fid] = {}
+		for power in card["power_list"]:
+			var pname := str(power["name"])
+			if pname not in ["melee", "ranged", "magic"]:
+				single_kits[fid][pname] = true
+	assert_eq(dual_count, 5, "expected one bridge ring of five dual-faction cards")
+	for id in expected:
+		var spec: Dictionary = expected[id]
+		assert_true(cards.has(id), id)
+		var card: Dictionary = cards[id]
+		assert_eq(str(card["pool"]), "player")
+		assert_eq(str(card["type"]), "monster")
+		assert_eq(str(card["quality"]), "epic")
+		assert_eq(str(card["name"]), str(spec["name"]))
+		assert_eq(int(card["cost"]), 5)
+		assert_eq(int(card["hp"]), 7)
+		assert_eq(int(card["level"]), 1)
+		assert_eq(card["kind_list"], spec["kinds"])
+		var mask := 0
+		for fid in spec["kinds"]:
+			mask += int({"war": 2, "fortune": 4, "balance": 8, "nature": 16, "chaos": 32}[str(fid)])
+			coverage[str(fid)] = int(coverage[str(fid)]) + 1
+		assert_eq(int(card["kind"]), int(spec["mask"]), "%s bitmask" % id)
+		assert_eq(int(card["kind"]), mask, "%s bitmask matches kind_list" % id)
+		var unit := _stats(card)
+		assert_eq(int(unit[0]), 7)
+		assert_eq(int(unit[1]), 2)
+		assert_eq(_effect_map(card), spec["effects"])
+		var attack := ""
+		for power in card["power_list"]:
+			var pname := str(power["name"])
+			if pname in ["melee", "ranged", "magic"]:
+				attack = pname
+			else:
+				var in_kit := false
+				for fid in spec["kinds"]:
+					if single_kits.get(str(fid), {}).has(pname):
+						in_kit = true
+				assert_true(in_kit, "%s keyword %s must come from a parent faction" % [id, pname])
+		assert_eq(attack, str(spec["attack"]), "%s attack type" % id)
+		var lore := str(card.get("lore", ""))
+		assert_gte(lore.length(), 80, "%s needs lore" % id)
+		assert_true(lore.contains("five crystals"), "%s lore must explain the heavier cost" % id)
+		assert_eq(str(card.get("art_key", "")), str(spec["name"]).to_lower().replace(" ", "_"))
+	for fid in coverage:
+		assert_eq(int(coverage[fid]), 2, "%s should sit in the two-faction ring" % str(fid))
+
+
 ## Every script in the project must parse and load: the headless CI run does
 ## not instantiate the main scene, so this test is what keeps the UI and boot
 ## scripts honest (Godot parse/type errors fail here).
@@ -489,9 +633,12 @@ func _write_file(path: String, content: String) -> void:
 func _pair_enforced(a: Dictionary, b: Dictionary) -> bool:
 	var fa: Array = a["kind_list"]
 	var fb: Array = b["kind_list"]
-	if fa == fb:
+	if fa.has("all") or fb.has("all"):
 		return true
-	return fa.has("all") or fb.has("all")
+	for kind in fa:
+		if kind in fb:
+			return true
+	return false
 
 
 func _effect_map(card: Dictionary) -> Dictionary:

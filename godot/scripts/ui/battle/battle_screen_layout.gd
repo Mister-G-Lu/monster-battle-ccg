@@ -31,7 +31,7 @@ static func build(
 
 	var frames := {"player": [], "enemy": []}
 	var enemy_caption := _quiet_label(
-		str(setup.get("enemy_name", "OPPONENT")).to_upper() if campaign_battle else "OPPONENT",
+		str(setup.get("title", "ENEMY")).to_upper() if campaign_battle else "OPPONENT",
 		11, Color("#e9c5a0"), true)
 	_place(host, enemy_caption, Vector2(0.115, 0.145), Vector2(0.18, 0.035))
 	var player_caption := _quiet_label("YOUR CREATURES", 11, Color("#c5d5a7"), true)

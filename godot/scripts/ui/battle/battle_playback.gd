@@ -1,8 +1,9 @@
 extends Node
 
 ## Sequential battle command player. It drains the engine command stream one
-## command at a time, drives board/HUD/effects collaborators, and emits
-## `playback_finished` and `battle_over` for the presenter to forward.
+## command at a time, runs command handlers, synchronizes HUD/board state and
+## emits `playback_finished` and `battle_over` for the presenter to forward.
+## Event-level animation and lunge state live in BattleEventAnimator.
 
 signal playback_finished()
 signal battle_over(winner: String)
@@ -12,26 +13,34 @@ const BattleBoardView = preload("res://scripts/ui/battle/battle_board_view.gd")
 const BattleHudView = preload("res://scripts/ui/battle/battle_hud_view.gd")
 const BattleEffects = preload("res://scripts/ui/battle/battle_effects.gd")
 const BattleLog = preload("res://scripts/ui/battle/battle_log.gd")
+const BattleEventAnimator = preload("res://scripts/ui/battle/battle_event_animator.gd")
 const Sfx = preload("res://scripts/ui/common/sfx.gd")
 
 const MUTED := Color("#9aabc6")
 const C_BLUE := BattleEffects.FX_BLUE
 const C_RED := BattleEffects.FX_RED
-const C_GOLD := BattleEffects.FX_GOLD
-const C_GREEN := BattleEffects.FX_GREEN
-const C_PURPLE := BattleEffects.FX_PURPLE
 
 var engine: BattleEngine = null
 var board: BattleBoardView = null
 var hud: BattleHudView = null
 var effects: BattleEffects = null
 var battle_log: BattleLog = null
-var speed := 1.0
+var animator: BattleEventAnimator = null
+var speed := 1.0:
+	set(value):
+		speed = value
+		if animator != null:
+			animator.speed = value
 var busy := false
 
 var _queue: Array = []
 var _playing := false
-var _returning: Dictionary = {}
+
+
+func _init() -> void:
+	animator = BattleEventAnimator.new()
+	animator.name = "EventAnimator"
+	add_child(animator)
 
 
 func bind(new_board: BattleBoardView, new_hud: BattleHudView, new_effects: BattleEffects, new_log: BattleLog) -> void:
@@ -39,25 +48,15 @@ func bind(new_board: BattleBoardView, new_hud: BattleHudView, new_effects: Battl
 	hud = new_hud
 	effects = new_effects
 	battle_log = new_log
-	board.unit_shifted.connect(_on_unit_shifted)
-	board.unit_removed.connect(_on_unit_removed)
+	animator.bind_views(new_board, new_hud, new_effects, new_log)
 
 
 func setup(new_engine: BattleEngine) -> void:
 	engine = new_engine
+	animator.setup(new_engine)
 	_queue.clear()
-	_returning.clear()
 	_playing = false
 	busy = false
-
-
-func _on_unit_shifted(side: String, unit: Control) -> void:
-	if _returning.has(unit):
-		_returning[unit]["from"] = board.unit_origin(side, unit.pos)
-
-
-func _on_unit_removed(unit: Control) -> void:
-	_returning.erase(unit)
 
 
 ## Enqueue engine commands; drains one at a time with tweens.
@@ -176,69 +175,10 @@ func _apply_move(data: Dictionary) -> void:
 	if played is Dictionary and not played.is_empty():
 		battle_log.card_played(src_side, played)
 		if str(played.get("type", "")) == "monster":
-			await _animate_deploy(src_side, desc_side, src_pos, target_pos, played)
+			await animator.animate_deploy(src_side, desc_side, src_pos, target_pos, played)
 		else:
-			await _animate_attach(src_side, desc_side, src_pos, target_pos, played)
+			await animator.animate_attach(src_side, desc_side, src_pos, target_pos, played)
 	hud.set_hand(src_side, src_pos, new_card)
-
-
-func _animate_deploy(
-	src_side: String, desc_side: String, src_pos: int, target_pos: int, played: Dictionary
-) -> void:
-	Sfx.play(self, "deploy", -4.0, randf_range(0.95, 1.05))
-	# The engine shifts residents right when deploying into an occupied slot
-	# (DeployMonster); mirror it so no unit view is overwritten or orphaned.
-	var shifted := board.shift_residents_right(desc_side, target_pos)
-	var unit := board.spawn_unit(desc_side, target_pos, played, int(played.get("hp", 1)), 0, null)
-	var target := board.unit_origin(desc_side, target_pos)
-	if src_side == "player" and src_pos >= 0 and src_pos < 4:
-		# The hand card flies from its button into the slot frame.
-		unit.position = _hand_center(src_pos) - unit.size * 0.5
-		unit.scale = Vector2(0.72, 0.72)
-		unit.modulate.a = 0.85
-	else:
-		# Enemy deploys drop in from above the enemy row.
-		unit.position = target + Vector2(0, -44)
-		unit.modulate.a = 0.0
-		unit.scale = Vector2(0.86, 0.86)
-	var tw := create_tween()
-	tw.set_parallel(true)
-	for resident in shifted:
-		tw.tween_property(resident, "position", board.unit_origin(desc_side, resident.pos), _dur(0.18)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(unit, "position", target, _dur(0.18)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(unit, "scale", Vector2.ONE, _dur(0.20)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(unit, "modulate:a", 1.0, _dur(0.10))
-	await tw.finished
-	effects.burst(board.unit_position(desc_side, target_pos), C_GOLD if desc_side == "player" else C_RED, 5, 44.0)
-
-
-func _animate_attach(
-	src_side: String, desc_side: String, src_pos: int, target_pos: int, played: Dictionary
-) -> void:
-	var card_type := str(played.get("type", ""))
-	if src_side == "player" and src_pos >= 0 and src_pos < 4:
-		var ghost := effects.make_ghost(played, _hand_center(src_pos))
-		var target := board.unit_origin(desc_side, target_pos)
-		var tw := create_tween()
-		tw.tween_property(ghost, "position", target, _dur(0.11)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-		tw.parallel().tween_property(ghost, "modulate:a", 0.15, _dur(0.11))
-		tw.tween_callback(ghost.queue_free)
-		await tw.finished
-	else:
-		await _wait(0.03)
-	if card_type == "equip" or card_type == "armor":
-		var unit = board.units[desc_side][target_pos]
-		Sfx.play(self, "equip", -4.0, randf_range(0.96, 1.05))
-		if unit != null:
-			unit.attach_item(played)
-			unit.set_armor(int(played.get("hp", 0)) + _boost_value(played))
-			await effects.pulse(unit, C_GOLD, 0.10)
-	elif card_type == "consume":
-		var unit = board.units[desc_side][target_pos]
-		Sfx.play(self, "spell", -4.0, randf_range(0.96, 1.05))
-		if unit != null:
-			effects.burst(board.unit_position(desc_side, target_pos), C_PURPLE, 6, 40.0)
-			await effects.pulse(unit, C_PURPLE, 0.09)
 
 
 ## Turn skipped with no creature on the board: the engine sacrificed one of
@@ -267,7 +207,7 @@ func _apply_punish(data: Dictionary) -> void:
 	var notice := "NO CREATURE ON THE FIELD — %s was sacrificed from %s %s." % [card_name, owner_word, place]
 	battle_log.no_creature(card_name, owner_word, place)
 	hud.set_status(notice)
-	effects.spawn_number(_crystal_float_anchor(), "-1 CARD", C_RED, true)
+	effects.spawn_number(animator.crystal_float_anchor(), "-1 CARD", C_RED, true)
 	Sfx.play(self, "error", -4.0)
 	await effects.show_banner("HAND PENALTY" if place == "hand" else "DECK PENALTY", C_RED, 0.45)
 
@@ -302,225 +242,7 @@ func _apply_discard(data: Dictionary) -> void:
 
 func _apply_attack(data: Dictionary) -> void:
 	var events: Array = data.get("event_list", [])
-	var index := 0
-	while index < events.size():
-		var event = events[index]
-		index += 1
-		if event is not Dictionary:
-			continue
-		if str(event.get("type", "")) == "anim" and str(event.get("power_name", "")) == "melee":
-			var attacker = _unit_of(event.get("src_user_id", ""), int(event.get("src_pos", -1)))
-			var target = _unit_of(event.get("tar_user_id", ""), int(event.get("tar_pos", -1)))
-			if attacker != null and target != null:
-				await _begin_lunge(attacker, target, event)
-			else:
-				await _wait(0.04)
-			continue
-		await _play_event(event)
-	await _return_lungers()
-
-
-func _play_event(event: Dictionary) -> void:
-	var type := str(event.get("type", ""))
-	match type:
-		"anim":
-			await _play_anim(event)
-		"damage":
-			_apply_damage(event)
-			_schedule_returns()
-			await get_tree().process_frame
-		"heal":
-			_apply_heal(event)
-			await get_tree().process_frame
-		"armor":
-			_apply_armor(event)
-			await get_tree().process_frame
-		"dead":
-			await _apply_dead(event)
-		"status":
-			_apply_status(event)
-			await get_tree().process_frame
-		"crystal":
-			_apply_crystal(event)
-			await get_tree().process_frame
-		"armor_block":
-			effects.spawn_number(_event_position(event), "BLOCKED", C_BLUE)
-			Sfx.play(self, "status", -4.0)
-			await _wait(0.05)
-		"destroy":
-			_apply_destroy(event)
-			await _wait(0.05)
-		"unsummon":
-			await _apply_unsummon(event)
-		"swap":
-			await _apply_swap(event)
-		_:
-			await _wait(0.02)
-
-
-func _play_anim(event: Dictionary) -> void:
-	var power := str(event.get("power_name", ""))
-	var attacker = _unit_of(event.get("src_user_id", ""), int(event.get("src_pos", -1)))
-	var target = _unit_of(event.get("tar_user_id", ""), int(event.get("tar_pos", -1)))
-	if power in ["melee", "ranged", "magic", "heal", "heal_all", "damage", "damage_all"]:
-		var cue_at := _event_position(event)
-		if attacker != null:
-			cue_at = board.board_layer.get_global_transform().affine_inverse() * attacker.get_global_rect().get_center()
-		effects.action_cue(cue_at, power, int(event.get("value", 0)))
-	if attacker != null and target != null and power in ["melee", "ranged", "magic"]:
-		battle_log.attack(
-			str(attacker.card.get("name", "?")),
-			str(target.card.get("name", "?")),
-			power,
-			int(event.get("value", 0))
-		)
-	match power:
-		"melee":
-			# Real melee pairs are handled in _apply_attack so the hit lands
-			# at the point of impact instead of after the attacker returns.
-			await _wait(0.04)
-		"ranged":
-			if attacker != null and target != null:
-				Sfx.play(self, "ranged", -3.0, randf_range(0.94, 1.06))
-				await effects.projectile(attacker, target, Color("#ffd27a"))
-			else:
-				await _wait(0.05)
-		"magic":
-			Sfx.play(self, "magic", -4.0, randf_range(0.95, 1.05))
-			if target != null:
-				await effects.pulse(target, C_PURPLE, 0.10)
-			if attacker != null:
-				effects.flash(attacker, C_PURPLE, 0.08)
-		"heal", "heal_all":
-			if target != null:
-				await effects.pulse(target, C_GREEN, 0.10)
-			else:
-				await _wait(0.04)
-		_:
-			# thorns / counter / reflect / chance / entangle / crystal taps
-			if target != null:
-				effects.flash(target, C_RED, 0.08)
-			if attacker != null and power in ["thorns", "counter", "reflect"]:
-				effects.flash(attacker, Color("#ffb3a0"), 0.08)
-			await _wait(0.05)
-
-
-func _apply_damage(event: Dictionary) -> void:
-	var side := _side_of(str(event.get("tar_user_id", "")))
-	var pos := int(event.get("tar_pos", -1))
-	var value := int(event.get("value", 0))
-	var unit = board.units[side][pos] if pos >= 0 and pos < 3 else null
-	if unit != null and is_instance_valid(unit):
-		unit.set_hp(unit.hp - value)
-		effects.flash(unit, C_RED, 0.12)
-		effects.nudge(unit)
-	effects.spawn_number(_event_position(event), "-%d" % value, C_RED, value >= 4)
-	Sfx.play(self, "hit", -2.0, randf_range(0.92, 1.08))
-	if value >= 4:
-		effects.shake(7.0)
-
-
-func _apply_heal(event: Dictionary) -> void:
-	var unit = _unit_of(event.get("tar_user_id", ""), int(event.get("tar_pos", -1)))
-	var value := int(event.get("value", 0))
-	if unit != null:
-		unit.set_hp(unit.hp + value)
-		effects.flash(unit, C_GREEN, 0.12)
-	effects.spawn_number(_event_position(event), "+%d" % value, C_GREEN)
-	Sfx.play(self, "heal", -5.0, randf_range(0.96, 1.05))
-
-
-func _apply_armor(event: Dictionary) -> void:
-	var side := _side_of(str(event.get("tar_user_id", "")))
-	var pos := int(event.get("tar_pos", -1))
-	var value := int(event.get("value", 0))
-	var unit = board.units[side][pos]
-	if unit != null:
-		unit.set_armor(unit.armor + value)
-		if unit.armor <= 0:
-			unit.detach_item()
-	effects.spawn_number(_event_position(event), "%+d ARMOR" % value, C_BLUE)
-
-
-func _apply_status(event: Dictionary) -> void:
-	var side := _side_of(str(event.get("tar_user_id", "")))
-	var pos := int(event.get("tar_pos", -1))
-	var unit = board.units[side][pos]
-	if unit != null:
-		var sname := str(event.get("power_name", ""))
-		var statuses: Dictionary = unit.statuses.duplicate()
-		statuses[sname] = int(event.get("round", 1))
-		unit.set_statuses(statuses)
-		effects.spawn_number(_event_position(event), sname.to_upper(), C_PURPLE)
-		Sfx.play(self, "status", -6.0)
-
-
-func _apply_crystal(event: Dictionary) -> void:
-	var side := _side_of(str(event.get("tar_user_id", "")))
-	var delta := int(event.get("value", 0))
-	hud.adjust_crystal_count(side, delta)
-	hud.render_crystals()
-	if side == "player":
-		effects.spawn_number(_crystal_float_anchor(), "%+d" % delta, Color("#7ee0ff"))
-		Sfx.play(self, "crystal" if delta >= 0 else "status", -5.0)
-
-
-func _apply_dead(event: Dictionary) -> void:
-	var side := _side_of(str(event.get("tar_user_id", "")))
-	var pos := int(event.get("tar_pos", -1))
-	var unit = board.units[side][pos] if pos >= 0 and pos < 3 else null
-	if unit != null:
-		battle_log.destroyed(str(unit.card.get("name", "A unit")))
-		var tint := Color(str(unit.card.get("tint", "#d8aa5c")))
-		effects.burst(board.unit_position(side, pos), tint.lerp(C_GOLD, 0.4), 9, 62.0)
-		Sfx.play(self, "death", -3.0, randf_range(0.92, 1.08))
-		effects.shake(6.0)
-	await board.kill_unit(side, pos)
-	hud.adjust_monster_total(side, -1)
-	await board.compact(side)
-
-
-func _apply_destroy(event: Dictionary) -> void:
-	var unit = _unit_of(event.get("tar_user_id", ""), int(event.get("tar_pos", -1)))
-	if unit != null:
-		unit.detach_item()
-		unit.set_armor(0)
-		var pos := int(event.get("tar_pos", -1))
-		effects.spawn_number(board.unit_position(_side_of(str(event.get("tar_user_id", ""))), pos), "SHATTERED", C_BLUE)
-		Sfx.play(self, "status", -5.0)
-
-
-func _apply_unsummon(event: Dictionary) -> void:
-	var side := _side_of(str(event.get("tar_user_id", "")))
-	var pos := int(event.get("tar_pos", -1))
-	var unit = board.units[side][pos]
-	Sfx.play(self, "spell", -6.0, 0.82)
-	if unit != null:
-		var tw := create_tween()
-		tw.tween_property(unit, "modulate:a", 0.0, _dur(0.12))
-		tw.parallel().tween_property(unit, "position", unit.position + Vector2(0, 26), _dur(0.12))
-		tw.tween_callback(unit.queue_free)
-		await tw.finished
-		board.clear_unit(side, pos)
-	hud.adjust_monster_total(side, 1)
-	await board.compact(side)
-
-
-func _apply_swap(event: Dictionary) -> void:
-	var side := _side_of(str(event.get("tar_user_id", "")))
-	var src_pos := int(event.get("src_pos", -1))
-	var tar_pos := int(event.get("tar_pos", -1))
-	if not board.swap_unit_slots(side, src_pos, tar_pos):
-		return
-	var a = board.units[side][tar_pos]
-	var b = board.units[side][src_pos]
-	var pos_a := board.unit_origin(side, src_pos)
-	var pos_b := board.unit_origin(side, tar_pos)
-	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(a, "position", pos_b, _dur(0.18)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(b, "position", pos_a, _dur(0.18)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	await tw.finished
+	await animator.play_attack(events)
 
 
 func _apply_sync(data: Dictionary) -> void:
@@ -553,19 +275,14 @@ func _apply_sync(data: Dictionary) -> void:
 					unit.queue_free()
 					board.clear_unit(side, pos)
 				var fresh := board.spawn_unit(side, pos, monster, hp, armor, null)
-				fresh.modulate.a = 0.0
-				fresh.scale = Vector2(0.82, 0.82)
-				var tw := create_tween()
-				tw.tween_property(fresh, "modulate:a", 1.0, _dur(0.14))
-				tw.parallel().tween_property(fresh, "scale", Vector2.ONE, _dur(0.16)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-				await tw.finished
+				await animator.fade_in_unit(fresh)
 			else:
 				unit.set_hp(hp)
 				unit.set_armor(armor)
 				if unit.pos != pos:
 					unit.pos = pos
 					unit.position = board.unit_origin(side, pos)
-					_returning.erase(unit)
+					animator.forget_unit(unit)
 				var item = slot_info.get("item", null)
 				if item is Dictionary:
 					unit.attach_item(item)
@@ -577,7 +294,7 @@ func _apply_sync(data: Dictionary) -> void:
 
 
 func _apply_over(data: Dictionary) -> void:
-	await _wait(0.12)
+	await animator.wait(0.12)
 	var winner := str(data.get("win_user_id", ""))
 	var outcome := battle_log.result(winner, engine.own.user_id)
 	var log_line := str(outcome.get("log", ""))
@@ -589,74 +306,6 @@ func _apply_over(data: Dictionary) -> void:
 	var banner_color: Color = outcome.get("color", MUTED)
 	await effects.show_banner(str(outcome.get("banner", "DEFEAT")), banner_color, 0.42)
 	battle_over.emit(winner)
-
-
-## Dash into the target and stay there for the following damage event; the
-## return tween starts on impact, so damage, flash and sound land together.
-func _begin_lunge(attacker: Control, target: Control, event: Dictionary) -> void:
-	if _returning.has(attacker):
-		await _return_lunger(attacker)
-	var from: Vector2 = attacker.position
-	var delta: Vector2 = target.position - from
-	var direction := delta.normalized() if delta.length() > 1.0 else Vector2.RIGHT
-	var offset := direction * minf(78.0, maxf(36.0, delta.length() * 0.42))
-	attacker.z_index = 4
-	_returning[attacker] = {"from": from}
-	var cue_at := board.board_layer.get_global_transform().affine_inverse() * attacker.get_global_rect().get_center()
-	effects.action_cue(cue_at, "melee", int(event.get("value", 0)))
-	battle_log.attack(
-		str(attacker.card.get("name", "?")),
-		str(target.card.get("name", "?")),
-		"melee",
-		int(event.get("value", 0))
-	)
-	Sfx.play(self, "melee", -4.0, randf_range(0.94, 1.06))
-	var tw := create_tween()
-	tw.tween_property(attacker, "position", from + offset, _dur(0.08)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(attacker, "scale", Vector2(1.05, 1.05), _dur(0.08))
-	await tw.finished
-
-
-func _schedule_returns() -> void:
-	if _returning.is_empty():
-		return
-	for unit in _returning.keys():
-		var info: Dictionary = _returning[unit]
-		_returning.erase(unit)
-		if not is_instance_valid(unit):
-			continue
-		var tw := create_tween()
-		tw.tween_interval(_dur(0.03))
-		tw.tween_property(unit, "position", info.from, _dur(0.11)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-		tw.parallel().tween_property(unit, "scale", Vector2.ONE, _dur(0.11)).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-		tw.tween_callback(_reset_z.bind(unit))
-
-
-func _return_lunger(unit: Control) -> void:
-	if not _returning.has(unit):
-		return
-	var info: Dictionary = _returning[unit]
-	_returning.erase(unit)
-	if not is_instance_valid(unit):
-		return
-	var tw := create_tween()
-	tw.tween_property(unit, "position", info.from, _dur(0.07)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(unit, "scale", Vector2.ONE, _dur(0.07))
-	await tw.finished
-	unit.z_index = 0
-
-
-func _return_lungers() -> void:
-	if _returning.is_empty():
-		return
-	_schedule_returns()
-	# Full return tween: 0.03 impact hold + 0.11 slide back.
-	await _wait(0.14)
-
-
-func _reset_z(unit) -> void:
-	if is_instance_valid(unit):
-		unit.z_index = 0
 
 
 ## Authoritative catch-up once the queue drains.
@@ -691,7 +340,7 @@ func _sync_from_engine() -> void:
 					if unit.pos != pos or unit.position != board.unit_origin(side, pos):
 						unit.pos = pos
 						unit.position = board.unit_origin(side, pos)
-						_returning.erase(unit)
+						animator.forget_unit(unit)
 			elif unit != null:
 				unit.queue_free()
 				board.clear_unit(side, pos)
@@ -701,21 +350,7 @@ func _sync_from_engine() -> void:
 		hud.round_label.text = "ROUND %02d / %02d" % [engine.round, int(engine.opts.get("max_rounds", 50))]
 
 
-
-
 # ------------------------------------------------------------------- timing
-
-func _dur(base: float) -> float:
-	return base * speed
-
-
-func _wait(base: float) -> void:
-	var duration := _dur(base)
-	if duration <= 0.005:
-		await get_tree().process_frame
-		return
-	await get_tree().create_timer(duration).timeout
-
 
 # ------------------------------------------------------------------ lookups
 
@@ -752,38 +387,3 @@ func _side_of(user_id: String) -> String:
 	if engine != null and user_id == engine.own.user_id:
 		return "player"
 	return "enemy"
-
-
-func _unit_of(user_id: String, pos: int) -> Control:
-	if pos < 0 or pos >= 3:
-		return null
-	return board.units[_side_of(user_id)][pos]
-
-
-func _event_position(event: Dictionary) -> Vector2:
-	var side := _side_of(str(event.get("tar_user_id", "")))
-	var pos := int(event.get("tar_pos", -1))
-	if pos >= 0 and pos < 3:
-		return board.unit_position(side, pos)
-	return board.board_layer.size * 0.5
-
-
-## Extra armor granted by an equip's "boost" power (Slot.SetItem).
-func _boost_value(card: Dictionary) -> int:
-	for power in card.get("power_list", []):
-		if power is Dictionary and str(power.get("name", "")) == "boost":
-			return int(power.get("value", 0))
-	return 0
-
-
-func _hand_center(pos: int) -> Vector2:
-	var button: Control = hud.hand_buttons[pos]
-	return board.control_center(button)
-
-
-func _crystal_float_anchor() -> Vector2:
-	if hud.crystal_host == null:
-		return Vector2.ZERO
-	var local := hud.crystal_host.gem_top_center() - Vector2(0, 34)
-	var world := hud.crystal_host.get_global_transform() * local
-	return board.to_board(world)

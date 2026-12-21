@@ -6,7 +6,7 @@ edit that file directly.
 
 Tools:
 
-- `godot/data/cards.json` — the single canonical card database (440 player
+- `godot/data/cards.json` — the single canonical card database (445 player
   cards, 1,117 enemy cards), each card tagged with its `pool`.
 - `python3 godot/tools/checks/effect_cost_audit.py` — reports effective crystal
   costs and over/under-budget cards from `godot/data/effect_costs.json`.
@@ -69,7 +69,7 @@ faction identity and balance audit documents):
 
 | File | Contents |
 |---|---|
-| `godot/data/cards.json` | single canonical database: 440 `pool: "player"` cards (level 1; 99 monsters, 326 equipment, 15 consumes) and 1,117 `pool: "enemy"` cards (509 monsters, 307 equips, 301 armors: levels 2+, three scripted tokens, three `flags: 0` tutorial/boss cards, and 35 plain armors with durability but no powers) |
+| `godot/data/cards.json` | single canonical database: 445 `pool: "player"` cards (level 1; 104 monsters, 326 equipment, 15 consumes) and 1,117 `pool: "enemy"` cards (509 monsters, 307 equips, 301 armors: levels 2+, three scripted tokens, three `flags: 0` tutorial/boss cards, and 35 plain armors with durability but no powers) |
 
 - `flags=0` cards — Triglodite Brute `119001`, Gerbip king `149018`,
   Vibranium Armor `21901` — are the designed rule-breakers from the original
@@ -153,12 +153,13 @@ RNG is kept only where it creates variety the player can see or plan around:
 
 Checked by `test_player_pool_design_rules` in CI:
 
-- **Dominance**: no pair `(a, b)` where `a` is same-faction as `b` (or
-  either side is neutral `all`), `a.cost ≤ b.cost`, chassis ≥, effects ⊇,
-  and at least one strict. Color-vs-color pairs are exempt (faction
-  chassis identities differ by design).
-- **Clones**: no two same-faction cards with identical type, cost, stats,
-  attack powers and effect map.
+- **Dominance**: no pair `(a, b)` where `a` shares a faction with `b`
+  (dual-faction cards count as both parents; either side neutral `all` also
+  counts), `a.cost ≤ b.cost`, chassis ≥, effects ⊇, and at least one strict.
+  Pairs with no shared faction are exempt (faction chassis identities differ
+  by design).
+- **Clones**: no two cards with the same full `kind_list` and identical type,
+  cost, stats, attack powers and effect map.
 - **Rarity floor**: `rarity`/`epic` monsters, equips and armors carry ≥ 2
   non-attack effects. Consumes are exempt (one-shot identity).
 - **Chassis bands** (player monsters): hp within `(4,4) (3,4) (5,5)
@@ -179,7 +180,8 @@ Checked by `test_player_pool_design_rules` in CI:
   not a second hardcoded list.
 - **Kits**: every non-consume keyword is inside the card's data-derived
   faction kit ∩ `REAL_PASSIVES` (monsters additionally stay on their own
-  faction's monster keywords).
+  faction's monster keywords; dual-faction monsters may use the union of both
+  parent monster kits).
 - **Starters are sacred**: cards listed in `battle_setup.json`'s player
   deck keep their simple one-keyword teaching text.
 
@@ -214,10 +216,110 @@ and `test_all_non_consume_cards_use_active_keywords` reject any edit that
 breaks the rules above. The enemy cleanup was one-time data maintenance:
 do not re-add consume-only or inactive keywords to non-consume cards.
 
+### War back-row pass (2026-12-20; partly rolled back 2026-12-21)
+
+War keeps Melee as its identity (18 of 20 player monsters still carry Melee;
+Admiral Eagle and Eagle Archer stay the two dedicated Ranged units), but its
+melee line no longer sits idle in the back row while the front waits to die:
+
+- **Reach melee** (`110041` Lost Explorer, `110061` Headless, `110091` Red
+  Dragon, `110101` Twinaxe) can attack from slots 1-2. Lost Explorer,
+  Twinaxe and Headless each trade one Melee point (2 -> 1) for Reach, so
+  Charge, Thrash and Breaker still fire through Reach. Red Dragon trades
+  Shield 1 for Reach to give Thrash 2 a protected back-row home. Long Spear
+  (`31019`) now carries Reach (Thorns 1 · Rally 1 · Reach), so any War melee
+  unit can gain the role through equipment.
+- **Starter effect:** War's starter has two Reach melee monsters (Headless
+  and Twinaxe) plus Long Spear, which replaces Short Sword in the starter
+  item list, alongside the two dedicated ranged eagles. Eight of ten starter
+  monsters remain melee-capable.
+- **Draft effect:** Lost Explorer and Red Dragon bring the same formation
+  choice to the draft pool, so Reach is not only an opening-deck trick.
+- **Costs:** every changed card lands at +0.0 or +0.5 CV over printed cost
+  (inside the +1.5 tolerance), keeps the effect budget, and introduces no
+  clones or enforced dominance pairs. Lost Explorer, Twinaxe, Headless and
+  Red Dragon sit at 3.0/3.0/3.0/4.0 effective CV for costs 3/3/3/4; Long
+  Spear moves from 2.5 to 3.5 effective CV at cost 3.
+- **Simulation check:** the 20-seed random-deck balance sim moved War from
+  52.5% to 59.4% (still under Balance's 65.6%); the fixed melee-heavy deck
+  rose from 37.5% to 66.3%. A full-mode War campaign bot run cleared 19/19
+  battles. Follow-up campaign probes (2026-12-21, `PVE_ROGUELITE_PLAN.md`)
+  link War's campaign clear lead mainly to Reach: the pass added Reach to five
+  War player cards (seven total with Heavy Gloves and Obsidian Spear). With
+  tie-fair draft picks, removing Reach from War's current player cards cut a
+  50-run probe from 3 clears (war 3/10) to 1 (war 0/10); removing Rally left 1
+  clear and fewer battle wins. The probes are directional and keep the pass's
+  stat trades.
+
+### War balance pass (2026-12-21)
+
+Follow-up to the Reach/Rally probes in `PVE_ROGUELITE_PLAN.md`: War lost part of its
+back-row and Rally edge while keeping its identity.
+
+- **Reach trimmed:** Lost Explorer (`110041`) and Twinaxe (`110101`) lose Reach and get
+  Melee 2 back (`Melee 2 · Charge 1`, `Melee 2 · Thrash 1`). Reach melee stays on
+  Headless (`110061`) and Red Dragon (`110091`); Long Spear (`31019`), Heavy Gloves
+  (`21004`), Obsidian Spear (`31031`) and Briar Oathkeeper (`190101`) still carry Reach.
+  War's starter has one Reach monster (Headless) plus Long Spear.
+- **Rally eased:** only four War cards keep Rally 2: Spiked Helmet (`21015`, now
+  Magic 1 · Rally 2), Captains Shield (`21021`, Rally 2 · Shield 1) and the two starter
+  eagles (Admiral Eagle `110071`, Eagle Archer `110191`). Every other War Rally card is
+  Rally 1: Heavy Gloves (`21004`), Protector (`21027`), Ring of Mages (`31021`) and
+  Excalibur (`31029`) drop to Rally 1; Ring of Poison (`31006`) is Thorns 2 · Rally 1;
+  Combat Staff (`31013`) is Magic 2 · Counter · Rally 1. All sit inside the +1.5 CV
+  tolerance, keep the effect budget, and pass the dominance, clone and rarity-floor
+  rules.
+- **Result:** the 50-run starter bot snapshot moved from 4/50 clears (all War) to 3/50
+  clears (War 2, Fortune 1), and War's starter clear share fell from 4/10 to 2/10.
+- **Mixed deck reward:** a battle deck with 4 or more second-faction cards (dual cards
+  count once, neutral `all` never) starts every battle with +1 crystal. See
+  `PVE_ROGUELITE_PLAN.md` and `GAME_DESIGN.md`.
+
+### Two-faction bridge cards (2026-12-21)
+
+The five `190101`-`190105` cards are the first two-colored player cards. They
+answer two gaps: mixing a second faction was allowed but no card rewarded it,
+and the cost-5 player monster tier had only Fortune's Lazydragon and Chaos's
+Blue Dragon. Each bridge costs 5, has a 7 HP / 2 attack body, carries three
+non-attack effects taken only from its two parent monster kits, and has a
+`lore` paragraph that explains why the two factions joined and why the combined
+role is worth five crystals.
+
+| ID | Name | Factions | Body | Attack & effects | Role |
+|---|---|---|---|---|---|
+| `190101` | Briar Oathkeeper | War / Nature | 7 HP | Melee 2, Reach, Thorns 1, Regenerate | Back-row line-holder that sustains itself |
+| `190102` | Thornwrit Oracle | Nature / Balance | 7 HP | Magic 2, Antimagic 1, Thorns 1, Regenerate | Durable anti-magic caster |
+| `190103` | Ledger Sphinx | Balance / Fortune | 7 HP | Magic 2, Reflect 2, Mshield 1, Antimagic 1 | Self-protecting back-rank support |
+| `190104` | Mirage Corsair | Fortune / Chaos | 7 HP | Ranged 2, Stealth, Drain Crystal, Demoralize 1 | Evasive raider that starves enemy crystals |
+| `190105` | Cinderbrand Reaver | Chaos / War | 7 HP | Melee 2, Demoralize 2, Charge 1, Rally 1 | Shock bruiser that breaks and rallies lines |
+
+They form a ring: every faction meets exactly two neighbors. All five sit at
++0.0 to +1.0 effective CV over printed cost (Briar Oathkeeper +0.5, Thornwrit
+Oracle 0.0, Ledger Sphinx +1.0, Mirage Corsair 0.0, Cinderbrand Reaver 0.0;
+effect budgets 3/3/4/3/4). Rules for them:
+
+- **Drafting:** a dual card appears in each parent faction's recruit tab (the
+  existing `faction_id in kind_list` filter) and shares one two-copy limit.
+  Pack opening caps cards at cost 4, so bridge cards are draft-only.
+- **Balance checks:** dominance is enforced whenever two cards share a faction,
+  so a dual card is compared against both parent factions. Clones use the full
+  `kind_list`, so only cards with the same pair can clone each other. Keywords
+  stay inside the union of the two parent monster kits.
+- **UI:** `CardView` and `UnitView` draw a split rounded frame (first faction
+  color left, second right), the type/name label reads `War / Nature`-style
+  names, and right-click details add a `LORE` block. `BattleEngine` carries
+  `lore` on card instances so battle popups show it too. The draft
+  second-faction hint counts a dual card once as a card crossing the starter.
+- **Art:** each card has a unique key and SVG; the art generator matches dual
+  records to both faction tints and custom palettes/environments for the five
+  keys. Total art keys: 182.
+
+
 ## Known exemptions, documented on purpose
 
 - **Color-vs-color dominance** (~70 pairs): two different factions' cards
-  are different identities, not two choices inside one deck. Not enforced.
+  with no shared faction are different identities, not two choices inside one
+  deck. Pairs that share a faction (including dual-faction cards) are enforced.
 - **Faction variants** (Plain Clothes × 5 etc.): same chassis and cost
   across colors with the color's own keyword — that *is* the faction
   rule, not a clone (clones are same-faction only).

@@ -152,14 +152,32 @@ const FACTION_NAMES := {
 
 
 static func faction_id(card: Dictionary) -> String:
-	var kinds = card.get("kind_list", [])
-	if kinds is Array and not kinds.is_empty():
-		return str(kinds[0])
-	return "all"
+	return str(faction_ids(card)[0])
 
 
 static func faction_name(card: Dictionary) -> String:
-	return str(FACTION_NAMES.get(faction_id(card), "Neutral"))
+	var ids := faction_ids(card)
+	if ids.size() <= 1:
+		return str(FACTION_NAMES.get(str(ids[0]), "Neutral"))
+	var names: PackedStringArray = []
+	for fid in ids:
+		names.append(str(FACTION_NAMES.get(str(fid), "Neutral")))
+	return " / ".join(names)
+
+
+## Every named faction on the card, in kind_list order. Dual-faction cards
+## return both parents; neutral gear returns ["all"].
+static func faction_ids(card: Dictionary) -> Array:
+	var out: Array = []
+	var kinds = card.get("kind_list", [])
+	if kinds is Array:
+		for raw in kinds:
+			var fid := str(raw)
+			if FACTION_NAMES.has(fid) and not (fid in out):
+				out.append(fid)
+	if out.is_empty():
+		out.append("all")
+	return out
 
 
 static func faction_color(card: Dictionary) -> Color:
@@ -167,6 +185,51 @@ static func faction_color(card: Dictionary) -> Color:
 	if not raw.is_empty():
 		return Color(raw)
 	return Color(FACTION_COLORS.get(faction_id(card), Color("#9aa7bd")))
+
+
+## One colour per named faction. Single-faction cards keep their tint override;
+## dual cards use both faction table colours so each half of the frame reads.
+static func faction_colors(card: Dictionary) -> Array:
+	var ids := faction_ids(card)
+	if ids.size() <= 1:
+		return [faction_color(card)]
+	var colors: Array = []
+	for fid in ids:
+		colors.append(Color(FACTION_COLORS.get(str(fid), Color("#9aa7bd"))))
+	return colors
+
+
+## Draw a rounded frame split down the middle: first colour on the left half,
+## second colour on the right half. Shared by card faces and unit panels.
+static func draw_dual_frame(canvas: CanvasItem, frame_size: Vector2, colors: Array, radius: float, width: float, lift := 0.0) -> void:
+	if canvas == null or colors.size() < 2 or frame_size.x <= width * 2.0 or frame_size.y <= width * 2.0:
+		return
+	var first: Color = colors[0]
+	var second: Color = colors[1]
+	if lift > 0.0:
+		first = first.lightened(lift)
+		second = second.lightened(lift)
+	var inset := width * 0.5
+	var left := inset
+	var top := inset
+	var right := frame_size.x - inset
+	var bottom := frame_size.y - inset
+	var r := maxf(0.0, radius - inset)
+	var mid := frame_size.x * 0.5
+	var x_left := left + r
+	var x_right := right - r
+	var y_top := top + r
+	var y_bottom := bottom - r
+	canvas.draw_arc(Vector2(x_left, y_top), r, PI, PI * 1.5, 10, first, width, true)
+	canvas.draw_arc(Vector2(x_left, y_bottom), r, PI * 0.5, PI, 10, first, width, true)
+	canvas.draw_line(Vector2(left, y_top), Vector2(left, y_bottom), first, width, true)
+	canvas.draw_line(Vector2(x_left, top), Vector2(mid, top), first, width, true)
+	canvas.draw_line(Vector2(x_left, bottom), Vector2(mid, bottom), first, width, true)
+	canvas.draw_arc(Vector2(x_right, y_top), r, PI * 1.5, TAU, 10, second, width, true)
+	canvas.draw_arc(Vector2(x_right, y_bottom), r, 0.0, PI * 0.5, 10, second, width, true)
+	canvas.draw_line(Vector2(right, y_top), Vector2(right, y_bottom), second, width, true)
+	canvas.draw_line(Vector2(mid, top), Vector2(x_right, top), second, width, true)
+	canvas.draw_line(Vector2(mid, bottom), Vector2(x_right, bottom), second, width, true)
 
 
 ## Display name for a card type shared by card faces and the detail popup.

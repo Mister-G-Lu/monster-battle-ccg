@@ -14,7 +14,8 @@ and pre-push gate, and matching CI so a clean check means a clean review.
 - **Headless GUT test suites:** `.gutconfig.json` discovers only `tests/unit/` and
   `tests/ui/` (`include_subdirs: false`, prefix `test_`). Shared fixtures live in
   `tests/support/`; headless simulations live in `tests/simulations/` and run with
-  `godot -s`. `run_gut.py` fails on broken/ignored tests.
+  `godot -s`. `run_gut.py` fails on broken/ignored tests and on exit-time ObjectDB or
+  resource leak warnings.
 - **Coverage gate:** `.gutcheck.json` instruments `res://scripts/` (tests/addons excluded)
   with an 80% overall target and `fail_on_skipped: true`; `check_changed_coverage.py`
   enforces **80% line coverage per changed file and in total** from LCOV for the diff range.
@@ -38,11 +39,12 @@ and pre-push gate, and matching CI so a clean check means a clean review.
   runs `run_checks.py --staged --tests`; `.githooks/pre-push` requires a clean `godot/`
   tree and checks committed coverage for the whole push range (base from `COVERAGE_BASE`,
   merge-base with the remote branch/`origin/main`, or `HEAD~1`).
-- **CI:** `.github/workflows/godot-test.yml` runs shell syntax checks, duplicate/sanity
-  checks, headless import, GUT, simulator smoke runs (`campaign_sim --mode smoke`,
-  `economy_probe --seeds 1`, `balance_sim --seeds 1 --deck-mode fixed`) and changed-line
-  coverage against the PR/push base. `.github/workflows/release.yml` handles tag/manual
-  packaging.
+- **CI:** `.github/workflows/godot-test.yml` runs shell syntax checks (`sh -n`), a
+  syntax-only `gdparse` pass from `gdtoolkit` over `godot/scripts` and `godot/tests`,
+  duplicate/sanity checks, headless import, GUT, simulator smoke runs
+  (`campaign_sim --mode smoke`, `economy_probe --seeds 1`,
+  `balance_sim --seeds 1 --deck-mode fixed`) and changed-line coverage against the
+  PR/push base. `.github/workflows/release.yml` handles tag/manual packaging.
 
 ## Alternatives considered
 
@@ -55,8 +57,10 @@ and pre-push gate, and matching CI so a clean check means a clean review.
   property/method/signal access and dynamic paths hide rename/path bugs from static
   analysis and break the sanity scanner's guarantees.
 - **Separate third-party linters or coverage services:** rejected/not needed; GUT +
-  GUTCheck + standard-library Python checks keep dependencies small. GUTCheck and GUT are
-  vendored with pinned research notes (`godot/docs/LIBRARY_RESEARCH.md`).
+  GUTCheck + standard-library Python checks keep dependencies small. `gdtoolkit` is used
+  only for the `gdparse` syntax parse in CI, not as a linter or formatter; `gdlint` and
+  `gdformat` are not part of the gate. GUTCheck and GUT are vendored with pinned
+  research notes (`godot/docs/LIBRARY_RESEARCH.md`).
 
 ## Consequences
 
@@ -76,6 +80,8 @@ and pre-push gate, and matching CI so a clean check means a clean review.
 
 ## Current status
 
-**Accepted — implemented.** See `godot/tools/checks/`, `.githooks/`,
-`.github/workflows/godot-test.yml`, `godot/.gutconfig.json`, `godot/.gutcheck.json`,
-`Makefile`, and `godot/README.md` (`Commands`, `GDScript conventions`).
+**Accepted — implemented.** See `godot/tools/checks/`, `godot/tools/run_godot.py`,
+`.githooks/`, `.github/workflows/godot-test.yml`, `godot/.gutconfig.json`,
+`godot/.gutcheck.json`, `Makefile`, root `README.md` (`Useful scripts and commands`),
+and `godot/README.md` (`Commands`, `Linting, formatting and naming`,
+`GDScript conventions`).

@@ -24,8 +24,12 @@ var _footer_label: Label
 var _art: CardIllustration
 var _art_texture: TextureRect
 var _gem: PanelContainer
+var _dual_frame: Control
+var _dual_colors: Array = []
 var _accent := Color("#8f6047")
 var _selected := false
+var _affordable := true
+var dimmed := false
 var _viewport: SubViewport
 var _surface: Panel
 var _material: ShaderMaterial
@@ -67,6 +71,8 @@ func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool
 	_data = card.duplicate(true) if card is Dictionary else {}
 	_card_uid = str(_data.get("uid", ""))
 	_selected = selected
+	_affordable = affordable
+	dimmed = false
 	disabled = not playable or _card_uid.is_empty()
 	if _face == null:
 		return
@@ -83,11 +89,20 @@ func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool
 		_footer_label.add_theme_color_override("font_color", Color("#78583a"))
 		_art.card_type = "empty"
 		_art.tint = _accent
+		_dual_colors = []
+		if _dual_frame != null:
+			_dual_frame.visible = false
+		_type_label.add_theme_font_size_override("font_size", 12)
 		CardArtLibrary.show_art(_art_texture, "")
 		tooltip_text = "Empty hand slot"
 	else:
 		var card_type := str(_data.get("type", "monster"))
 		_accent = UIFactory.faction_color(_data)
+		_dual_colors = UIFactory.faction_colors(_data)
+		if _dual_frame != null:
+			_dual_frame.visible = _dual_colors.size() >= 2
+			_dual_frame.queue_redraw()
+		_type_label.add_theme_font_size_override("font_size", 11 if _dual_colors.size() >= 2 else 12)
 		_cost_label.text = str(int(_data.get("cost", 0)))
 		_type_label.text = "%s  ·  %s" % [UIFactory.card_type_name(card_type).to_upper(), UIFactory.faction_name(_data).to_upper()]
 		_title_label.text = str(_data.get("name", "")).strip_edges()
@@ -109,10 +124,14 @@ func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool
 		_art.card_name = _title_label.text
 		_art.tint = _accent
 		CardArtLibrary.show_art(_art_texture, str(_data.get("art_key", "")))
-		tooltip_text = "%s · %s · %s\nRight-click for keyword details" % [
+		var details_hint := "Right-click for keyword details"
+		if not str(_data.get("lore", "")).strip_edges().is_empty():
+			details_hint = "Right-click for lore and keyword details"
+		tooltip_text = "%s · %s · %s\n%s" % [
 			_title_label.text,
 			UIFactory.faction_name(_data),
 			str(_data.get("quality", "normal")).capitalize(),
+			details_hint,
 		]
 		_cost_label.add_theme_color_override("font_color", Color("#fff4d4"))
 		# Darkened faction ink on parchment clears 4.5:1 contrast for every faction.
@@ -131,8 +150,21 @@ func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool
 		# The whole border carries the faction colour so cards read at a glance.
 		var border := _accent.lightened(0.14) if selected else _accent
 		_surface.add_theme_stylebox_override("panel", UIFactory.flat_style(paper, border, 13, 6 if selected else 4, 0, 0))
-	modulate = Color.WHITE if affordable else Color(0.8, 0.78, 0.72)
+	_apply_modulate()
 	queue_redraw()
+
+
+## Grey a card the player has not discovered. Clicks and inspection stay on.
+func set_dimmed(value: bool) -> void:
+	dimmed = value
+	_apply_modulate()
+
+
+func _apply_modulate() -> void:
+	if dimmed:
+		modulate = Color(0.42, 0.42, 0.42, 0.78)
+	else:
+		modulate = Color.WHITE if _affordable else Color(0.8, 0.78, 0.72)
 
 
 func _make_face() -> void:
@@ -146,6 +178,12 @@ func _make_face() -> void:
 	_surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_surface.add_theme_stylebox_override("panel", UIFactory.flat_style(Color("#ead9b5"), Color("#806c4a"), 13, 2, 0, 0))
 	_viewport.add_child(_surface)
+	_dual_frame = Control.new()
+	_dual_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_surface.add_child(_dual_frame)
+	_dual_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dual_frame.visible = false
+	_dual_frame.draw.connect(_draw_dual_frame)
 	_material = ShaderMaterial.new()
 	_material.shader = TiltShader
 	var display := TextureRect.new()
@@ -223,6 +261,13 @@ func _draw() -> void:
 	shadow.shadow_size = 12
 	shadow.shadow_offset = Vector2(3, 7)
 	draw_style_box(shadow, Rect2(Vector2(2, 3), size - Vector2(4, 6)))
+
+
+func _draw_dual_frame() -> void:
+	UIFactory.draw_dual_frame(
+		_dual_frame, _dual_frame.size, _dual_colors, 13.0,
+		6.0 if _selected else 4.0, 0.14 if _selected else 0.0
+	)
 
 
 func build_drag_payload() -> Dictionary:

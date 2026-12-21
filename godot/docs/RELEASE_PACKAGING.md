@@ -1,17 +1,17 @@
 # Release Packaging
 
-Current release version: **v0.2.0**, stored in the root `VERSION` file.
-`godot/tools/release/package_release.py` syncs that version into `godot/project.godot`
-and the Windows export preset before it exports and packages.
+Current version: **v0.3.0**, stored in the root `VERSION` file. The last packaged
+release was **v0.2.0**. `godot/tools/release/package_release.py` syncs the version into
+`godot/project.godot` and the Windows export preset before it exports and packages.
 
 ## Current pipeline
 
 - Presets in `godot/export_presets.cfg`: **Windows Desktop** (x86_64) and
   **Linux** (x86_64). Exports exclude `tests/`, `addons/`, `docs/` and GUT
   config.
-- Version metadata: `VERSION` holds `0.2.0`; `project.godot` has
-  `config/version="0.2.0"`; the Windows preset has file version `0.2.0.0`,
-  product version `0.2.0`, company/product/description and copyright
+- Version metadata: `VERSION` holds `0.3.0`; `project.godot` has
+  `config/version="0.3.0"`; the Windows preset has file version `0.3.0.0`,
+  product version `0.3.0`, company/product/description and copyright
   metadata, plus `res://icon.ico` for both executable and console wrapper icons.
   `application/modify_resources` stays `false` because the packaging script
   stamps the exported executable directly.
@@ -60,7 +60,7 @@ is not found automatically.
 
 ## Release steps
 
-1. Edit `VERSION` (for example `0.2.1`) and update release notes.
+1. Edit `VERSION` (for example `0.3.1`), update `CHANGELOG.md` and update release notes.
 2. Run `python3 godot/tools/release/package_release.py` (or `make release`). This
    updates the version fields in `godot/project.godot` and
    `godot/export_presets.cfg`.
@@ -72,7 +72,7 @@ is not found automatically.
    Linux binary, and compare hashes with
    `sha256sum -c SHA256SUMS` (or `Get-FileHash` on Windows).
 
-## Verified locally (2026-12-20, v0.2.0)
+## Verified locally (2026-12-20, v0.2.0 — last packaged release)
 
 - `python3 godot/tools/release/package_release.py` exited 0 with the local Godot
   4.7.1 templates and local `rcedit`.
@@ -90,6 +90,8 @@ is not found automatically.
 - The exported Windows exe started with `--headless --quit` and exit code 0.
 - The Linux binary was not launched, and neither build was play-tested in a
   window. The new GitHub release workflow has not run on GitHub yet.
+- The v0.3.0 tree has synced version metadata in `VERSION`, `godot/project.godot`
+  and `godot/export_presets.cfg`, but its archives are not built or verified yet.
 
 ## Still open before a public release
 

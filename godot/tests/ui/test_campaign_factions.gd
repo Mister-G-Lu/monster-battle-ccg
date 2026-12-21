@@ -5,6 +5,7 @@ extends GutTest
 const CampaignMenu = preload("res://scripts/ui/campaign/campaign_menu.gd")
 const FactionEmblem = preload("res://scripts/ui/common/faction_emblem.gd")
 const CardView = preload("res://scripts/ui/cards/card_view.gd")
+const CardExplorer = preload("res://scripts/core/card_explorer.gd")
 const UIFactory = preload("res://scripts/ui/common/ui_factory.gd")
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const BattleContent = preload("res://scripts/core/battle_content.gd")
@@ -12,6 +13,9 @@ const Fixture = preload("res://tests/support/support.gd")
 const CampaignFixture = preload("res://tests/support/campaign_support.gd")
 const TEST_SAVE := "user://campaign_faction_menu_test.json"
 const TEST_LOG := "user://campaign_faction_menu_test_log.json"
+const STARTER_DECK_MAX_SHARE := 0.70
+const STARTER_MONSTER_MAX_SHARE := 0.80
+const STARTER_ITEM_MAX_SHARE := 0.70
 
 var _saved_campaign: Dictionary = {}
 
@@ -100,6 +104,27 @@ func _tabs_by_id(root: Node) -> Dictionary:
 	return result
 
 
+func _attack_counts(ids: Array, attack_types: Array) -> Dictionary:
+	var counts := {}
+	for raw_id in ids:
+		var card: Dictionary = CampaignSession.cards.get(str(raw_id), {})
+		for power in card.get("power_list", []):
+			var power_name := str(power.get("name", "")) if power is Dictionary else ""
+			if power_name in attack_types:
+				counts[power_name] = int(counts.get(power_name, 0)) + 1
+				break
+	return counts
+
+
+func _max_attack_share(counts: Dictionary) -> float:
+	var total := 0
+	var largest := 0
+	for count in counts.values():
+		total += int(count)
+		largest = maxi(largest, int(count))
+	return float(largest) / float(total) if total > 0 else 0.0
+
+
 func test_faction_emblem_draws_every_faction_and_skips_tiny_sizes() -> void:
 	var emblem = FactionEmblem.new()
 	add_child(emblem)
@@ -181,6 +206,75 @@ func test_every_faction_starter_starts_a_valid_battle() -> void:
 		assert_not_null(engine.own.get_hand_card(0), "%s opening hand should fill" % fid)
 
 
+func test_starter_decks_offer_varied_attack_choices() -> void:
+	var attack_types := ["melee", "ranged", "magic"]
+	for info in CampaignSession.factions:
+		var fid := str(info.get("id", ""))
+		var starter: Dictionary = info.get("starter", {})
+		var monsters: Array = starter.get("monsters", [])
+		var items: Array = starter.get("items", [])
+		var monster_counts := _attack_counts(monsters, attack_types)
+		var item_counts := _attack_counts(items, attack_types)
+		var deck_counts := _attack_counts(monsters + items, attack_types)
+		assert_gte(monster_counts.size(), 2, "%s starter monsters should use at least two attack types" % fid)
+		assert_lte(
+			_max_attack_share(monster_counts), STARTER_MONSTER_MAX_SHARE,
+			"%s starter monsters should not be dominated by one attack type" % fid
+		)
+		assert_gte(item_counts.size(), 2, "%s starter items should add at least two attack choices" % fid)
+		assert_lte(_max_attack_share(item_counts), STARTER_ITEM_MAX_SHARE, "%s starter items should stay varied" % fid)
+		for attack in attack_types:
+			assert_true(deck_counts.has(attack), "%s starter should offer %s attacks" % [fid, attack])
+		assert_lte(
+			_max_attack_share(deck_counts), STARTER_DECK_MAX_SHARE,
+			"%s starter should not be dominated by one attack type" % fid
+		)
+		var opening_ids: Array = monsters.slice(0, 2) + items.slice(0, 2)
+		var opening_counts := _attack_counts(opening_ids, attack_types)
+		assert_gte(opening_counts.size(), 2, "%s opening hand should show at least two attack types" % fid)
+		var has_non_melee := false
+		for attack in opening_counts:
+			if str(attack) != "melee":
+				has_non_melee = true
+		assert_true(has_non_melee, "%s opening hand should include a non-melee attack" % fid)
+
+
+func test_war_starter_keeps_melee_identity_and_can_act_from_back_row() -> void:
+	var info: Dictionary = CampaignSession.faction_info("war")
+	var monsters: Array = info.get("starter", {}).get("monsters", [])
+	var items: Array = info.get("starter", {}).get("items", [])
+	var melee_capable := 0
+	var back_row_melee := 0
+	for raw_id in monsters:
+		var card: Dictionary = CampaignSession.cards.get(str(raw_id), {})
+		var has_melee := false
+		var has_back_row_attack := false
+		for power in card.get("power_list", []):
+			if not power is Dictionary:
+				continue
+			var power_name := str(power.get("name", ""))
+			if power_name == "melee":
+				has_melee = true
+			if power_name in ["ranged", "reach"]:
+				has_back_row_attack = true
+		if has_melee:
+			melee_capable += 1
+		if has_melee and has_back_row_attack:
+			back_row_melee += 1
+	assert_gte(melee_capable, 8, "War starter should stay melee-first")
+	assert_eq(back_row_melee, 1, "War starter keeps Headless as its Reach melee unit beside Long Spear")
+	assert_true(monsters.has("110061"), "War starter should include Reach melee Headless")
+	assert_true(monsters.has("110101"), "War starter keeps Twinaxe as a melee damage unit")
+	assert_true(items.has("31019"), "War starter should include Long Spear")
+	var has_reach_item := false
+	for raw_id in items:
+		var item: Dictionary = CampaignSession.cards.get(str(raw_id), {})
+		for power in item.get("power_list", []):
+			if power is Dictionary and str(power.get("name", "")) == "reach":
+				has_reach_item = true
+	assert_true(has_reach_item, "Long Spear should carry Reach for other War melee units")
+
+
 func test_faction_picker_shows_logos_identities_and_starts_chosen_deck() -> void:
 	var menu = CampaignMenu.new()
 	add_child(menu)
@@ -189,8 +283,9 @@ func test_faction_picker_shows_logos_identities_and_starts_chosen_deck() -> void
 	menu._start_run()
 	assert_eq(str(CampaignSession.run.get("phase", "")), "faction")
 	assert_true(FileAccess.file_exists(TEST_SAVE))
-	assert_true(_has_label(menu.body, "Pick your starting deck"))
-	assert_true(_has_label(menu.body, "CAMPAIGN  /  CHOOSE YOUR FACTION"))
+	assert_true(_has_label(menu.body, "Pick your first faction"))
+	assert_true(_has_label(menu.body, "CAMPAIGN  /  PICK YOUR FIRST FACTION"))
+	assert_true(_has_label(menu.body, "TWO-FACTION STARTER  ·  Pick your second faction next to mix 5 cards from its starter into your deck. Every reward draft still offers all five factions."))
 	for fid in ["war", "fortune", "balance", "nature", "chaos"]:
 		var info: Dictionary = CampaignSession.faction_info(fid)
 		assert_true(_has_label(menu.body, str(info.get("name", "")).to_upper()))
@@ -214,23 +309,73 @@ func test_faction_picker_shows_logos_identities_and_starts_chosen_deck() -> void
 	# Unknown ids do not leave the picker.
 	menu._choose_faction("not_a_faction")
 	assert_eq(str(CampaignSession.run.get("phase", "")), "faction")
-	# Pressing the War button starts the War starter deck and opens the route.
+	# Pressing the War button picks the first faction and opens the partner step.
 	war_button.pressed.emit()
+	assert_eq(str(CampaignSession.run.get("phase", "")), "faction")
+	assert_eq(str(CampaignSession.run.get("faction", "")), "war")
+	assert_eq(str(CampaignSession.run.get("secondary_faction", "")), "")
+	assert_true(CampaignSession.awaiting_second_faction())
+	assert_true(CampaignSession.run.deck.monsters.is_empty())
+	assert_true(_has_label(menu.body, "Pick your second faction"))
+	assert_true(_has_label(menu.body, "CAMPAIGN  /  PICK YOUR SECOND FACTION"))
+	assert_true(_has_label(menu.body, "First faction: War."))
+	assert_true(_has_caption(menu.body, "Change first faction"))
+	var partner_cards: Array = []
+	_find_meta(menu.body, "faction_id", partner_cards)
+	assert_eq(partner_cards.size(), 4, "only the four other factions are offered as partners")
+	assert_eq(_tabs_by_id(menu.body).size(), 0)
+	var partner_buttons: Array = []
+	_find_meta(menu.body, "choose_faction", partner_buttons)
+	assert_eq(partner_buttons.size(), 4)
+	for raw in partner_buttons:
+		assert_ne(str(raw.get_meta("choose_faction")), "war", "the first faction cannot be its own partner")
+	var fortune_panel: Control = null
+	for raw in partner_cards:
+		if str(raw.get_meta("faction_id")) == "fortune":
+			fortune_panel = raw
+	assert_not_null(fortune_panel)
+	assert_true(str(fortune_panel.tooltip_text).contains("Partner cards: Dust Maiden, Notarat, Tux Shooter, Short Bow, Plain Clothes"), "partner tooltip names the exact 5 cards")
+	menu._choose_second_faction("war")
+	menu._choose_second_faction("not_a_faction")
+	assert_true(CampaignSession.awaiting_second_faction(), "invalid partners keep the partner step open")
+	await get_tree().process_frame
+	var partner_size: Vector2 = menu.body.get_combined_minimum_size()
+	assert_lte(partner_size.y, 764.0, "partner picker fits 1600x900")
+	assert_lte(partner_size.x, 1400.0, "partner picker fits the margins")
+	_find_caption(menu.body, "Change first faction").pressed.emit()
+	assert_eq(str(CampaignSession.run.get("faction", "")), "")
+	assert_false(CampaignSession.awaiting_second_faction())
+	assert_true(_has_label(menu.body, "Pick your first faction"))
+	_meta_button(menu.body, "choose_faction", "war").pressed.emit()
+	var fortune_button := _meta_button(menu.body, "choose_faction", "fortune")
+	assert_not_null(fortune_button)
+	fortune_button.pressed.emit()
 	assert_eq(str(CampaignSession.run.get("phase", "")), "route")
 	assert_eq(str(CampaignSession.run.get("faction", "")), "war")
+	assert_eq(str(CampaignSession.run.get("secondary_faction", "")), "fortune")
 	assert_eq(CampaignSession.run.deck.monsters.size(), 10)
 	assert_eq(CampaignSession.run.deck.items.size(), 7)
-	assert_true(_has_label(menu.body, "War warband"))
+	assert_eq(CampaignSession.mixed_deck_card_count(), 5)
+	assert_eq(CampaignSession.starting_crystals(), 4)
+	assert_true(_has_label(menu.body, "War + Fortune warband"))
+	assert_true(_has_label(menu.body, "Mixed deck +1"))
 	assert_true(_has_label(menu.body, "Whispering Woods"))
-	var preview: Dictionary = CampaignSession.encounter({})
-	var preview_deck: Dictionary = preview.get("enemy_deck", {})
-	assert_gt(preview_deck.get("monsters", []).size(), 0)
-	assert_gt(preview_deck.get("items", []).size(), 0)
-	var lead_id := str(preview_deck.monsters[0])
-	var lead_name := str(CampaignSession.cards[lead_id].get("name", ""))
-	assert_true(_has_label(menu.body, "ENEMY CREATURES"), "route screen scouts enemy creatures")
-	assert_true(_has_label(menu.body, lead_name))
-	assert_true(_has_label(menu.body, "ENEMY ITEMS"), "route screen scouts enemy items")
+	var preview: Dictionary = CampaignSession.enemy_preview()
+	var scout_cards: Array = preview.get("cards", [])
+	assert_eq(scout_cards.size(), 3, "route scout shows three enemy cards")
+	var scout_views: Array = []
+	_find_card_views(menu.body, scout_views)
+	assert_eq(scout_views.size(), 3, "route screen renders the enemy scout as CardViews")
+	for i in range(scout_views.size()):
+		assert_eq(str(scout_views[i]._data.get("id", "")), str(scout_cards[i].get("id", "")))
+	assert_true(_has_label(menu.body, "ENEMY SCOUT"), "route screen labels the visual enemy scout")
+	assert_false(_has_label(menu.body, "ENEMY CREATURES"), "route screen drops the text roster")
+	assert_false(_has_label(menu.body, "Thicket Prowlers"), "route screen drops the enemy deck name")
+	assert_true(_has_label(menu.body, "SKIRMISH  ·  Forest Trail"), "route line names the encounter, not the deck")
+	await get_tree().process_frame
+	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "route screen fits the 1600x900 window")
+	scout_views[0].pressed.emit()
+	assert_not_null(menu._detail_popup, "clicking a scout card opens its keyword details")
 	# The home screen offers Continue while a faction choice is pending.
 	CampaignSession.run["phase"] = "faction"
 	menu._show_home()
@@ -263,6 +408,7 @@ func test_faction_picker_shows_logos_identities_and_starts_chosen_deck() -> void
 	menu.free()
 
 
+# dup-ok: scenario test repeats standard campaign screen setup and assertions
 func test_draft_screen_marks_a_shared_neutral_item_offer() -> void:
 	CampaignSession.new_run()
 	CampaignSession.choose_faction("nature")
@@ -273,7 +419,9 @@ func test_draft_screen_marks_a_shared_neutral_item_offer() -> void:
 	add_child(menu)
 	await get_tree().process_frame
 	menu._show_draft()
+	await get_tree().process_frame
 	assert_true(_has_label(menu.body, "NEUTRAL GEAR AVAILABLE"), "neutral cadence offer is called out")
+	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "neutral draft fits the 1600x900 window")
 	remove_child(menu)
 	menu.free()
 
@@ -303,13 +451,19 @@ func test_draft_screen_previews_faction_offers_then_recruits_or_skips() -> void:
 	menu._choose_draft_faction("not_a_faction")
 	assert_eq(str(CampaignSession.run.phase), "draft")
 	assert_true(CampaignSession.run.draft.is_empty())
+	var next_preview: Dictionary = CampaignSession.enemy_preview()
+	var next_cards: Array = next_preview.get("cards", [])
+	assert_false(next_cards.is_empty())
+	var next_enemy_name := str(next_cards[0].get("name", ""))
+	assert_false(next_enemy_name.is_empty())
 	var header := _find_label(menu.body, "NEXT ENCOUNTER")
 	assert_not_null(header, "recruit screen shows the next encounter")
 	if header != null:
 		assert_true(header.text.contains("Wolf Den"), "header names the next encounter")
 		assert_true(header.text.contains("Act I"))
-		assert_true(header.text.contains("Enemy:"), "draft header scouts the next enemy creatures")
-		assert_true(header.text.contains("Items:"), "draft header scouts the next enemy items")
+		assert_false(header.text.contains("Enemy:"), "draft header drops the enemy card-name list")
+		assert_false(header.text.contains("Items:"), "draft header drops the enemy item list")
+		assert_false(header.text.contains(next_enemy_name), "draft header no longer names specific enemy cards")
 		assert_false(header.text.contains("NATURE"), "draft header must not imply a single faction")
 	# Pressing the Chaos tab shows its three faction cards and identity.
 	tabs["chaos"].pressed.emit()
@@ -397,6 +551,146 @@ func test_draft_screen_previews_faction_offers_then_recruits_or_skips() -> void:
 	menu.free()
 
 
+# dup-ok: scenario test repeats standard campaign screen setup and assertions
+func test_faction_picker_and_draft_encourage_a_second_faction() -> void:
+	CampaignSession.new_run()
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._show_faction_pick()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "TWO-FACTION STARTER  ·  Pick your second faction next to mix 5 cards from its starter into your deck. Every reward draft still offers all five factions."))
+	var pick_size: Vector2 = menu.body.get_combined_minimum_size()
+	assert_lte(pick_size.y, 764.0, "faction picker with the second-faction hint fits 1600x900")
+	assert_lte(pick_size.x, 1400.0, "faction picker hint fits the margins")
+	menu._choose_faction("war")
+	menu._choose_second_faction("fortune")
+	CampaignSession.finish_battle(true)
+	menu._show_draft()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "Duo War + Fortune: 5 cards with another faction. All five tabs stay open for rewards; check them for gaps:"))
+	assert_true(_has_label(menu.body, "MIXED DECK BONUS  ·  +1 starting crystal each battle"))
+	for note in ["Fortune adds crystals", "Balance adds Reflect", "Nature adds Regeneration", "Chaos adds disruption"]:
+		assert_true(_has_label(menu.body, note), "hint names what a second faction adds: %s" % note)
+	var draft_size: Vector2 = menu.body.get_combined_minimum_size()
+	assert_lte(draft_size.y, 764.0, "draft with the second-faction hint fits 1600x900")
+	assert_lte(draft_size.x, 1400.0, "draft hint fits the margins")
+	CampaignSession.choose_draft_faction("fortune")
+	var pick_id := ""
+	for raw_id in CampaignSession.run.draft:
+		if "fortune" in CampaignSession.cards[str(raw_id)].get("kind_list", []):
+			pick_id = str(raw_id)
+			break
+	assert_false(pick_id.is_empty())
+	CampaignSession.choose_recruit(pick_id)
+	assert_eq(str(CampaignSession.run.phase), "route")
+	CampaignSession.finish_battle(true)
+	menu._show_draft()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "Duo War + Fortune: 6 cards with another faction. All five tabs stay open for rewards; check them for gaps:"))
+	assert_true(_has_label(menu.body, "MIXED DECK BONUS  ·  +1 starting crystal each battle"))
+	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "mixed draft hint fits 1600x900")
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: scenario test repeats standard campaign screen setup and assertions
+func test_mixed_deck_bonus_shows_in_draft_route_and_camp() -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("war")
+	for id in ["120021", "120031", "120041", "120101"]:
+		CampaignSession.run.deck.monsters.append(id)
+	CampaignSession.finish_battle(true, 1)
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._show_draft()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "MIXED DECK BONUS  ·  +1 starting crystal each battle"))
+	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "mixed bonus draft fits 1600x900")
+	CampaignSession.run["phase"] = "route"
+	menu._show_route()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "Mixed deck +1"))
+	CampaignSession.run["node"] = 5
+	CampaignSession.run["phase"] = "camp"
+	menu._show_camp()
+	assert_true(_has_label(menu.body, "STARTING CRYSTALS  ·  4 each battle"))
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: scenario test repeats standard campaign screen setup and assertions
+func test_draft_second_faction_hint_lists_war_for_other_starters() -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("fortune")
+	CampaignSession.finish_battle(true)
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._show_draft()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "No second faction yet. Try another tab to cover Fortune's gaps:"))
+	assert_true(_has_label(menu.body, "War adds Reach and Rally"))
+	assert_true(_has_label(menu.body, "Chaos adds disruption"))
+	var hint_size: Vector2 = menu.body.get_combined_minimum_size()
+	assert_lte(hint_size.y, 764.0, "Fortune hint fits 1600x900")
+	assert_lte(hint_size.x, 1400.0, "Fortune hint fits the margins")
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: scenario test repeats standard campaign screen setup and assertions
+func test_pack_draft_hint_counts_reserve_cards() -> void:
+	CampaignSession.new_run("pack")
+	CampaignSession.choose_faction("war")
+	assert_true(CampaignSession.auto_build_deck())
+	assert_true(CampaignSession.finish_build())
+	assert_eq(CampaignSession.phase(), "route")
+	CampaignSession.finish_battle(true)
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._show_draft()
+	await get_tree().process_frame
+	# Pack collection: 32 cards = 5 neutral gear + 7 War faction cards + 20 cards from
+	# the other four packs. Deck and reserve both count.
+	assert_true(_has_label(menu.body, "Mixed deck: 20 cards with another faction beside War."), "pack hint counts deck and reserve cards")
+	assert_true(_has_label(menu.body, "MIXED DECK BONUS  ·  +1 starting crystal each battle"))
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: scenario test repeats standard campaign screen setup and assertions
+func test_draft_hint_counts_dual_faction_card_as_mixed() -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("war")
+	CampaignSession.finish_battle(true)
+	CampaignSession.run.deck.monsters.append("190101")
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._show_draft()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "Mixed deck: 1 card with another faction beside War. Check the other tabs for gaps:"))
+	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "dual-card draft hint fits 1600x900")
+	remove_child(menu)
+	menu.free()
+	# The same bridge card counts as mixed when its second faction is the starter.
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("nature")
+	CampaignSession.finish_battle(true)
+	CampaignSession.run.deck.monsters.append("190101")
+	menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._show_draft()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "Mixed deck: 1 card with another faction beside Nature. Check the other tabs for gaps:"))
+	remove_child(menu)
+	menu.free()
+
+
 func test_camp_screen_offers_three_boons_and_opens_reward_flows() -> void:
 	CampaignSession.new_run()
 	CampaignSession.choose_faction("nature")
@@ -407,7 +701,7 @@ func test_camp_screen_offers_three_boons_and_opens_reward_flows() -> void:
 	menu._show_camp()
 	assert_true(_has_label(menu.body, "INTERLUDE  /  CAMP"))
 	assert_true(_has_label(menu.body, "Make camp before"))
-	assert_true(_has_label(menu.body, "CURRENT CAMP BOON"))
+	assert_true(_has_label(menu.body, "STARTING CRYSTALS"))
 	var panels: Array = []
 	_find_meta(menu.body, "camp_option", panels)
 	assert_eq(panels.size(), 3)
@@ -492,6 +786,78 @@ func test_camp_screen_offers_three_boons_and_opens_reward_flows() -> void:
 	menu.free()
 
 
+# dup-ok: scenario test repeats standard campaign screen setup and assertions
+func test_draft_scout_button_opens_visual_enemy_preview_popup() -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("war")
+	CampaignSession.finish_battle(true)
+	CampaignSession.choose_draft_faction("war")
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._show_draft()
+	await get_tree().process_frame
+	var preview: Dictionary = CampaignSession.enemy_preview()
+	var preview_cards: Array = preview.get("cards", [])
+	assert_eq(preview_cards.size(), 3)
+	var buttons: Array = []
+	_find_meta(menu.body, "enemy_scout", buttons)
+	assert_eq(buttons.size(), 1, "draft header offers an enemy scout button")
+	var header := _find_label(menu.body, "NEXT ENCOUNTER")
+	assert_not_null(header)
+	if header != null:
+		assert_false(header.text.contains(str(preview_cards[0].get("name", ""))), "draft header keeps enemy names out of the text")
+	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "draft header scout button keeps the screen inside the window")
+	buttons[0].pressed.emit()
+	var first_popup = menu._scout_popup
+	assert_not_null(first_popup, "scout button opens the visual enemy popup")
+	buttons[0].pressed.emit()
+	assert_not_null(menu._scout_popup, "pressing the scout button again reopens the popup")
+	assert_ne(menu._scout_popup, first_popup)
+	await get_tree().process_frame
+	assert_false(is_instance_valid(first_popup), "reopening frees the old scout popup")
+	var popup_views: Array = []
+	_find_card_views(menu._scout_popup, popup_views)
+	assert_eq(popup_views.size(), 3, "scout popup shows three actual enemy cards")
+	for i in range(popup_views.size()):
+		assert_eq(str(popup_views[i]._data.get("id", "")), str(preview_cards[i].get("id", "")))
+	assert_true(_has_label(menu._scout_popup, "ENEMY SCOUT"))
+	popup_views[0].pressed.emit()
+	assert_not_null(menu._detail_popup, "scout popup cards open keyword details")
+	menu._show_draft()
+	assert_null(menu._scout_popup, "rebuilding the draft dismisses the scout popup")
+	await get_tree().process_frame
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: scenario test repeats standard campaign screen setup and assertions
+func test_route_screen_fits_every_campaign_node() -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("war")
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	var node_index := 0
+	for region in CampaignSession.campaign.get("regions", []):
+		for raw_node in region.get("nodes", []):
+			CampaignSession.run["node"] = node_index
+			CampaignSession.run["phase"] = "route"
+			menu._show_route_map()
+			await get_tree().process_frame
+			var node_id := str(raw_node.get("id", "?"))
+			var min_size: Vector2 = menu.body.get_combined_minimum_size()
+			assert_lte(min_size.y, 764.0, "%s route screen fits the 1600x900 window" % node_id)
+			assert_lte(min_size.x, 1400.0, "%s route screen fits the 1600x900 margins" % node_id)
+			var scout_views: Array = []
+			_find_card_views(menu.body, scout_views)
+			assert_eq(scout_views.size(), 3, "%s route scout shows three cards" % node_id)
+			node_index += 1
+	assert_eq(node_index, 19)
+	remove_child(menu)
+	menu.free()
+
+
 func test_menu_startup_and_unknown_state_edges() -> void:
 	CampaignSession.new_run()
 	CampaignSession.choose_faction("war")
@@ -517,6 +883,7 @@ func test_menu_startup_and_unknown_state_edges() -> void:
 	menu.free()
 
 
+# dup-ok: scenario test repeats standard campaign screen setup and assertions
 func test_menu_guards_reject_invalid_actions_and_launch_states() -> void:
 	CampaignSession.new_run()
 	CampaignSession.choose_faction("war")
@@ -604,7 +971,7 @@ func test_new_campaign_confirm_reuses_dialog_and_cancel_keeps_run() -> void:
 	if next_confirm != null:
 		next_confirm.confirmed.emit()
 	assert_eq(str(CampaignSession.run.get("phase", "")), "faction")
-	assert_true(_has_label(menu.body, "Pick your starting deck"))
+	assert_true(_has_label(menu.body, "Pick your first faction"))
 	await get_tree().process_frame
 	var leftover := 0
 	for child in menu.get_children():
@@ -700,3 +1067,504 @@ func test_menu_home_buttons_settings_and_camp_main_menu() -> void:
 	assert_eq(str(CampaignSession.run.phase), "camp")
 	remove_child(menu)
 	menu.free()
+
+
+func _meta_button(root: Node, key: String, value: String) -> Button:
+	var nodes: Array = []
+	_find_meta(root, key, nodes)
+	for node in nodes:
+		if node is Button and str(node.get_meta(key)) == value:
+			return node
+	return null
+
+
+# dup-ok: scenario test repeats standard campaign screen setup and assertions
+func test_starter_draft_disables_offers_at_pile_cap() -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("war")
+	var monster_id := str(CampaignSession.run.deck.monsters[0])
+	while CampaignSession.run.deck.monsters.size() < 15:
+		CampaignSession.run.deck.monsters.append(monster_id)
+	CampaignSession.finish_battle(true, 1)
+	CampaignSession.choose_draft_faction("war")
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._show_draft()
+	assert_true(_has_label(menu.body, "Deck full: creatures 15/15"))
+	var views: Array = []
+	_find_card_views(menu.body, views)
+	assert_gt(views.size(), 0)
+	var checked_monster := false
+	var checked_item := false
+	for view in views:
+		var card_type := str(view._data.get("type", ""))
+		if card_type == "monster":
+			assert_true(view.disabled, "full creature pile disables creature offers")
+			checked_monster = true
+		else:
+			assert_false(view.disabled, "open item pile keeps item offers clickable")
+			checked_item = true
+	assert_true(checked_monster and checked_item, "draft shows both creature and item offers")
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: scenario test repeats standard campaign screen setup and assertions
+func test_pack_draft_toggle_build_and_deck_editor_flow() -> void:
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._start_run()
+	assert_eq(CampaignSession.phase(), "faction")
+	assert_true(_has_label(menu.body, "Starter deck: 10 creatures and 7 items = 10 first-faction cards + 5 partner cards + 2 shared items. Recruits can grow it to 15 creatures and 15 items."))
+	var pack_tab := _meta_button(menu.body, "opening_mode", CampaignSession.OPENING_PACK)
+	assert_not_null(pack_tab)
+	pack_tab.pressed.emit()
+	assert_eq(CampaignSession.opening_mode(), CampaignSession.OPENING_PACK)
+	assert_true(_has_label(menu.body, "CAMPAIGN  /  CHOOSE YOUR PACK FACTION"))
+	assert_true(_has_label(menu.body, "Pick your pack faction"))
+	assert_false(_has_label(menu.body, "PICK YOUR FIRST FACTION"), "pack mode is a single pick")
+	assert_true(_has_label(menu.body, "Each choice opens 5 faction packs. Build a 10-creature, 10-item deck from the cards."))
+	var starter_tab := _meta_button(menu.body, "opening_mode", CampaignSession.OPENING_STARTER)
+	assert_not_null(starter_tab)
+	starter_tab.pressed.emit()
+	assert_eq(CampaignSession.opening_mode(), CampaignSession.OPENING_STARTER)
+	assert_true(_has_label(menu.body, "CAMPAIGN  /  PICK YOUR FIRST FACTION"))
+	assert_true(_has_label(menu.body, "Pick your first faction"))
+	assert_true(_has_label(menu.body, "Starter deck: 10 creatures and 7 items = 10 first-faction cards + 5 partner cards + 2 shared items. Recruits can grow it to 15 creatures and 15 items."))
+	_meta_button(menu.body, "opening_mode", CampaignSession.OPENING_PACK).pressed.emit()
+	await get_tree().process_frame
+	var pick_size: Vector2 = menu.body.get_combined_minimum_size()
+	assert_lte(pick_size.y, 764.0, "faction picker with the opening toggle fits 1600x900")
+	assert_lte(pick_size.x, 1400.0, "faction picker with the opening toggle fits the margins")
+	var war_button := _meta_button(menu.body, "choose_faction", "war")
+	assert_not_null(war_button)
+	war_button.pressed.emit()
+	assert_eq(CampaignSession.phase(), "build")
+	assert_true(_has_label(menu.body, "PACK DRAFT  /  BUILD YOUR DECK"))
+	assert_true(_has_label(menu.body, "Build your starting deck"))
+	assert_true(_has_label(menu.body, "Pick 10 creatures and 10 items from the packs. Extra cards stay in the reserve."))
+	assert_true(_has_label(menu.body, "DECK  0/10 creatures  ·  0/10 items   |   RESERVE  16 creatures  ·  16 items"))
+	await get_tree().process_frame
+	var build_size: Vector2 = menu.body.get_combined_minimum_size()
+	assert_lte(build_size.y, 764.0, "pack build screen fits 1600x900")
+	assert_lte(build_size.x, 1400.0, "pack build screen fits the margins")
+	var back_home := _find_caption(menu.body, "Main menu")
+	assert_not_null(back_home)
+	back_home.pressed.emit()
+	assert_true(_has_caption(menu.body, "Continue campaign"))
+	assert_eq(CampaignSession.phase(), "build")
+	_find_caption(menu.body, "Continue campaign").pressed.emit()
+	assert_eq(CampaignSession.phase(), "build")
+	assert_true(_has_label(menu.body, "DECK  0/10 creatures  ·  0/10 items   |   RESERVE  16 creatures  ·  16 items"))
+	var views: Array = []
+	_find_card_views(menu.body, views)
+	assert_eq(views.size(), 32, "the reserve starts with all 32 pack cards")
+	var start := _find_caption(menu.body, "Start run")
+	assert_not_null(start)
+	assert_true(start.disabled, "start is locked until the deck has 10 creatures and 10 items")
+	assert_not_null(_find_caption(menu.body, "Auto-build"))
+	_meta_button(menu.body, "deck_tab", "deck").pressed.emit()
+	assert_true(_has_label(menu.body, "Your deck is empty. Add cards from the reserve."))
+	views.clear()
+	_find_card_views(menu.body, views)
+	assert_eq(views.size(), 0)
+	_meta_button(menu.body, "deck_tab", "reserve").pressed.emit()
+	views.clear()
+	_find_card_views(menu.body, views)
+	assert_eq(views.size(), 32)
+	views[0].pressed.emit()
+	assert_eq(CampaignSession.deck_card_count(), 1)
+	assert_eq(CampaignSession.collection_card_count(), 32)
+	_find_caption(menu.body, "Auto-build").pressed.emit()
+	assert_eq(int(CampaignSession.deck_pile_sizes().monsters), 10)
+	assert_eq(int(CampaignSession.deck_pile_sizes().items), 10)
+	assert_true(_has_label(menu.body, "DECK  10/10 creatures  ·  10/10 items   |   RESERVE  6 creatures  ·  6 items"))
+	views.clear()
+	_find_card_views(menu.body, views)
+	assert_eq(views.size(), 20, "auto-build opens the deck tab")
+	var moved_id := ""
+	for view in views:
+		if str(view._data.get("type", "")) == "monster":
+			moved_id = str(view._data.get("id", ""))
+			view.pressed.emit()
+			break
+	assert_ne(moved_id, "")
+	assert_eq(int(CampaignSession.deck_pile_sizes().monsters), 9)
+	assert_eq(int(CampaignSession.reserve_pile_sizes().monsters), 7)
+	_meta_button(menu.body, "deck_tab", "reserve").pressed.emit()
+	views.clear()
+	_find_card_views(menu.body, views)
+	assert_eq(views.size(), 13)
+	var returned := false
+	for view in views:
+		if str(view._data.get("id", "")) == moved_id:
+			view.pressed.emit()
+			returned = true
+			break
+	assert_true(returned, "the moved card appears in the reserve")
+	assert_eq(int(CampaignSession.deck_pile_sizes().monsters), 10)
+	assert_eq(int(CampaignSession.deck_pile_sizes().items), 10)
+	start = _find_caption(menu.body, "Start run")
+	assert_false(start.disabled, "start unlocks at 10 creatures and 10 items")
+	start.pressed.emit()
+	assert_eq(CampaignSession.phase(), "route")
+	assert_true(_has_label(menu.body, "War warband"))
+	assert_true(_has_label(menu.body, "in reserve"))
+	await get_tree().process_frame
+	var route_size: Vector2 = menu.body.get_combined_minimum_size()
+	assert_lte(route_size.y, 764.0, "pack route fits 1600x900")
+	assert_lte(route_size.x, 1400.0, "pack route fits the margins")
+	var edit_button := _find_caption(menu.body, "Edit deck")
+	assert_not_null(edit_button)
+	edit_button.pressed.emit()
+	assert_eq(CampaignSession.phase(), "deck")
+	assert_true(_has_label(menu.body, "WARBAND  /  DECK EDITOR"))
+	assert_true(_has_label(menu.body, "Edit your deck"))
+	await get_tree().process_frame
+	var editor_size: Vector2 = menu.body.get_combined_minimum_size()
+	assert_lte(editor_size.y, 764.0, "deck editor fits 1600x900")
+	assert_lte(editor_size.x, 1400.0, "deck editor fits the margins")
+	assert_true(_has_label(menu.body, "DECK  10/12 creatures  ·  10/12 items   |   RESERVE  6 creatures  ·  6 items"))
+	assert_true(_has_label(menu.body, "The deck holds up to 12 creatures and 12 items."))
+	views.clear()
+	_find_card_views(menu.body, views)
+	assert_eq(views.size(), 12, "the editor opens on the reserve")
+	_meta_button(menu.body, "deck_tab", "deck").pressed.emit()
+	views.clear()
+	_find_card_views(menu.body, views)
+	assert_eq(views.size(), 20)
+	var editor_moved := ""
+	for view in views:
+		if str(view._data.get("type", "")) == "monster":
+			editor_moved = str(view._data.get("id", ""))
+			view.pressed.emit()
+			break
+	assert_ne(editor_moved, "")
+	assert_eq(int(CampaignSession.deck_pile_sizes().monsters), 9)
+	_meta_button(menu.body, "deck_tab", "reserve").pressed.emit()
+	views.clear()
+	_find_card_views(menu.body, views)
+	assert_eq(views.size(), 13)
+	for view in views:
+		if str(view._data.get("id", "")) == editor_moved:
+			view.pressed.emit()
+			break
+	assert_eq(int(CampaignSession.deck_pile_sizes().monsters), 10)
+	var done := _find_caption(menu.body, "Done")
+	assert_not_null(done)
+	done.pressed.emit()
+	assert_eq(CampaignSession.phase(), "route")
+	assert_true(CampaignSession.can_edit_deck())
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: scenario test repeats standard campaign screen setup and assertions
+func test_pack_deck_editor_auto_build_grows_to_cap() -> void:
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	CampaignSession.new_run(CampaignSession.OPENING_PACK)
+	CampaignSession.choose_faction("war")
+	CampaignSession.auto_build_deck()
+	CampaignSession.finish_build()
+	menu._show_route()
+	await get_tree().process_frame
+	var edit_button := _find_caption(menu.body, "Edit deck")
+	assert_not_null(edit_button)
+	edit_button.pressed.emit()
+	assert_eq(CampaignSession.phase(), "deck")
+	assert_true(_has_label(menu.body, "DECK  10/12 creatures  ·  10/12 items   |   RESERVE  6 creatures  ·  6 items"))
+	var auto := _find_caption(menu.body, "Auto-build")
+	assert_not_null(auto, "the deck editor exposes Auto-build")
+	auto.pressed.emit()
+	assert_eq(int(CampaignSession.deck_pile_sizes().monsters), 12)
+	assert_eq(int(CampaignSession.deck_pile_sizes().items), 12)
+	assert_eq(CampaignSession.reserve_card_ids().size(), 8)
+	assert_true(_has_label(menu.body, "DECK  12/12 creatures  ·  12/12 items   |   RESERVE  4 creatures  ·  4 items"))
+	await get_tree().process_frame
+	var editor_size: Vector2 = menu.body.get_combined_minimum_size()
+	assert_lte(editor_size.y, 764.0, "auto-built deck editor fits 1600x900")
+	assert_lte(editor_size.x, 1400.0, "auto-built deck editor fits the margins")
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: scenario test repeats standard campaign screen setup and assertions
+func test_pack_remove_screen_lists_the_whole_collection() -> void:
+	CampaignSession.new_run(CampaignSession.OPENING_PACK)
+	CampaignSession.choose_faction("war")
+	CampaignSession.auto_build_deck()
+	CampaignSession.finish_build()
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	CampaignSession.finish_battle(true, 1)
+	CampaignSession.choose_draft_faction("war")
+	CampaignSession.skip_recruit()
+	assert_eq(CampaignSession.phase(), "remove")
+	menu._navigate_to_phase()
+	assert_true(_has_label(menu.body, "SKIPPED RECRUIT  /  DECK THINNING"))
+	var total := CampaignSession.collection_card_count()
+	var deck_before: Array = CampaignSession.deck_card_ids()
+	var reserve_only_id := ""
+	for raw_id in CampaignSession.reserve_card_ids():
+		if str(raw_id) not in deck_before:
+			reserve_only_id = str(raw_id)
+			break
+	assert_ne(reserve_only_id, "")
+	var views: Array = []
+	_find_card_views(menu.body, views)
+	assert_eq(views.size(), total, "the remove screen shows deck and reserve")
+	var target: CardView = null
+	for view in views:
+		if str(view._data.get("id", "")) == reserve_only_id:
+			target = view
+			break
+	assert_not_null(target)
+	target.pressed.emit()
+	assert_eq(CampaignSession.phase(), "route")
+	assert_eq(CampaignSession.collection_card_count(), total - 1)
+	assert_eq(CampaignSession.deck_card_ids(), deck_before)
+	remove_child(menu)
+	menu.free()
+
+# dup-ok: scenario test repeats standard campaign screen setup and assertions
+func test_difficulty_and_help_controls_change_picker_state_and_route_summary() -> void:
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._start_run()
+	assert_eq(CampaignSession.phase(), "faction")
+	var next_tier := _meta_button(menu.body, "tier_step", "1")
+	var prev_tier := _meta_button(menu.body, "tier_step", "-1")
+	assert_not_null(next_tier)
+	assert_not_null(prev_tier)
+	assert_true(prev_tier.disabled)
+	assert_true(next_tier.disabled, "tier 1 is locked before the first clear")
+	assert_true(_has_label(menu.body, "Standard rules: no modifiers."))
+	assert_true(_has_label(menu.body, "Clear Standard to unlock Tier 1."))
+	var crystal := _meta_button(menu.body, "help_option", CampaignSession.HELP_OPTION_CRYSTAL)
+	assert_not_null(crystal)
+	crystal.pressed.emit()
+	assert_true(CampaignSession.help_option_enabled(CampaignSession.HELP_OPTION_CRYSTAL))
+	assert_true(_has_label(menu.body, "Standard rules: no modifiers."))
+	await get_tree().process_frame
+	var pick_size: Vector2 = menu.body.get_combined_minimum_size()
+	assert_lte(pick_size.y, 764.0, "faction picker with difficulty and help controls fits 1600x900")
+	assert_lte(pick_size.x, 1400.0, "faction picker with controls fits the margins")
+	var rest := _meta_button(menu.body, "help_option", CampaignSession.HELP_OPTION_REST)
+	rest.pressed.emit()
+	assert_true(CampaignSession.help_option_enabled(CampaignSession.HELP_OPTION_REST))
+	CampaignSession.profile["highest_tier_unlocked"] = 5
+	menu._show_faction_pick()
+	assert_false(_meta_button(menu.body, "tier_step", "1").disabled)
+	for _i in range(5):
+		_meta_button(menu.body, "tier_step", "1").pressed.emit()
+	assert_eq(CampaignSession.selected_tier(), 5)
+	assert_true(_has_label(menu.body, "Tier 5: Early Powers"))
+	assert_true(_has_label(menu.body, "Timed enemy powers start 1 round earlier"))
+	assert_true(_meta_button(menu.body, "tier_step", "1").disabled)
+	assert_false(_meta_button(menu.body, "tier_step", "-1").disabled)
+	await get_tree().process_frame
+	var tier5_size: Vector2 = menu.body.get_combined_minimum_size()
+	assert_lte(tier5_size.y, 764.0, "tier 5 faction picker fits 1600x900")
+	assert_lte(tier5_size.x, 1400.0, "tier 5 faction picker fits the margins")
+	var war := _meta_button(menu.body, "choose_faction", "war")
+	war.pressed.emit()
+	assert_eq(CampaignSession.phase(), "faction")
+	_meta_button(menu.body, "choose_faction", "fortune").pressed.emit()
+	assert_eq(CampaignSession.phase(), "route")
+	assert_true(_has_label(menu.body, "War + Fortune warband"))
+	assert_true(_has_label(menu.body, "Tier 5: Early Powers  ·  Help: Crystal +1, Camp Rest +1"))
+	assert_true(_has_label(menu.body, "Mixed deck +1"))
+	CampaignSession.run["node"] = 9
+	menu._show_route()
+	assert_true(_has_label(menu.body, "Tier 5: Hunger starts 1 round earlier."))
+	await get_tree().process_frame
+	var route_size: Vector2 = menu.body.get_combined_minimum_size()
+	assert_lte(route_size.y, 764.0, "tier 5 route screen fits 1600x900")
+	assert_lte(route_size.x, 1400.0, "tier 5 route screen fits the margins")
+	CampaignSession.run["node"] = 17  # s3 elite, passive warding
+	menu._show_route()
+	assert_false(_has_label(menu.body, "starts 1 round earlier"), "warding never shows a shift note")
+	CampaignSession.run["node"] = 4  # w5 boss, overgrowth
+	menu._show_route()
+	assert_true(_has_label(menu.body, "Tier 5: Overgrowth reaches two Saplings 1 round earlier."))
+	CampaignSession.run["tier"] = 0
+	CampaignSession.run["help"] = {"crystal": true, "rest": true}
+	CampaignSession.run["phase"] = "camp"
+	CampaignSession.run["node"] = 5
+	menu._show_camp()
+	assert_true(_has_caption(menu.body, "Rest & remove 3 cards"))
+	assert_true(_has_label(menu.body, "STARTING CRYSTALS  ·  5 each battle"))
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: scenario test repeats standard campaign menu setup and assertions
+func test_card_explorer_home_button_greys_undiscovered_cards_and_inspects() -> void:
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._show_home()
+	var home_button := _find_caption(menu.body, "Card Explorer")
+	assert_not_null(home_button, "home menu offers Card Explorer")
+	var explorer := CardExplorer.new(CampaignSession.cards, CampaignSession.factions)
+	var page_ids: Array = CardExplorer.page_ids(explorer.visible_ids(), 0, 5)
+	var discovered_id := str(page_ids[0])
+	assert_true(CampaignSession.discover_card(discovered_id))
+	home_button.pressed.emit()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "CARD EXPLORER"))
+	assert_true(_has_label(menu.body, "DISCOVERED  1 / 445"))
+	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "explorer fits the 1600x900 window")
+	assert_lte(menu.body.get_combined_minimum_size().x, 1400.0)
+	var views: Array = []
+	_find_card_views(menu.body, views)
+	assert_eq(views.size(), 5, "explorer pages one visible row of five cards")
+	var scrolls: Array = menu.body.find_children("*", "ScrollContainer", true, false)
+	assert_eq(scrolls.size(), 1)
+	var scroll: ScrollContainer = scrolls[0]
+	assert_lte(
+		scroll.get_child(0).get_combined_minimum_size().y, scroll.custom_minimum_size.y,
+		"the whole page row fits without an inner scroll")
+	var saw_discovered := false
+	var saw_greyed := false
+	for view in views:
+		assert_false(view.disabled, "explorer cards stay clickable")
+		if str(view._data.get("id", "")) == discovered_id:
+			assert_false(view.dimmed)
+			assert_almost_eq(view.modulate.v, 1.0, 0.001)
+			saw_discovered = true
+		else:
+			assert_true(view.dimmed)
+			assert_lt(view.modulate.v, 1.0)
+			saw_greyed = true
+	assert_true(saw_discovered and saw_greyed)
+	views[1].pressed.emit()
+	assert_not_null(menu._detail_popup, "clicking an explorer card opens its details")
+	var back := _find_caption(menu.body, "Main menu")
+	assert_not_null(back)
+	back.pressed.emit()
+	assert_true(_has_caption(menu.body, "Card Explorer"))
+	assert_true(_has_caption(menu.body, "New campaign"))
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: scenario test repeats standard campaign menu setup and assertions
+func test_card_explorer_sort_filter_and_paging() -> void:
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._show_card_explorer()
+	await get_tree().process_frame
+	var explorer := CardExplorer.new(CampaignSession.cards, CampaignSession.factions)
+	var total := explorer.all_ids().size()
+	var pages := CardExplorer.page_count(total, 5)
+	assert_eq(total, 445)
+	assert_true(_has_label(menu.body, "DISCOVERED  0 / 445"))
+	var expected: Array = explorer.visible_ids()
+	var views: Array = []
+	_find_card_views(menu.body, views)
+	assert_eq(views.size(), 5)
+	for i in range(views.size()):
+		assert_eq(str(views[i]._data.get("id", "")), str(expected[i]), "faction sort page order")
+	var prev := _meta_button(menu.body, "explorer_page", "prev")
+	var next := _meta_button(menu.body, "explorer_page", "next")
+	assert_not_null(prev)
+	assert_not_null(next)
+	assert_true(prev.disabled)
+	assert_false(next.disabled)
+	assert_true(_has_label(menu.body, "Page 1 / %d" % pages))
+	next.pressed.emit()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "Page 2 / %d" % pages))
+	prev = _meta_button(menu.body, "explorer_page", "prev")
+	assert_false(prev.disabled)
+	prev.pressed.emit()
+	assert_true(_has_label(menu.body, "Page 1 / %d" % pages))
+	menu._step_explorer_page(-1)
+	assert_true(_has_label(menu.body, "Page 1 / %d" % pages), "paging clamps at the first page")
+	var crystal := _meta_button(menu.body, "explorer_sort", "crystal")
+	assert_not_null(crystal)
+	crystal.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(str(menu.explorer_sort), "crystal")
+	explorer.set_sort(CardExplorer.SORT_CRYSTAL)
+	expected = explorer.visible_ids()
+	views.clear()
+	_find_card_views(menu.body, views)
+	assert_eq(views.size(), 5)
+	for i in range(views.size()):
+		assert_eq(str(views[i]._data.get("id", "")), str(expected[i]), "crystal sort page order")
+	var war := _meta_button(menu.body, "explorer_filter", "war")
+	assert_not_null(war)
+	war.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(str(menu.explorer_filter), "war")
+	assert_eq(int(menu.explorer_page), 0)
+	assert_true(_has_label(menu.body, "SHOWING  69 CARDS"))
+	views.clear()
+	_find_card_views(menu.body, views)
+	assert_eq(views.size(), 5)
+	for view in views:
+		assert_true("war" in view._data.get("kind_list", []))
+	var neutral := _meta_button(menu.body, "explorer_filter", "neutral")
+	assert_not_null(neutral)
+	neutral.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(str(menu.explorer_filter), "neutral")
+	assert_true(_has_label(menu.body, "SHOWING  75 CARDS"))
+	views.clear()
+	_find_card_views(menu.body, views)
+	for view in views:
+		assert_true("all" in view._data.get("kind_list", []))
+	var dual := _meta_button(menu.body, "explorer_filter", "dual")
+	assert_not_null(dual)
+	dual.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(str(menu.explorer_filter), "dual")
+	assert_true(_has_label(menu.body, "SHOWING  5 CARDS"))
+	assert_true(_has_label(menu.body, "Page 1 / 1"))
+	assert_true((_meta_button(menu.body, "explorer_page", "prev") as Button).disabled)
+	assert_true((_meta_button(menu.body, "explorer_page", "next") as Button).disabled)
+	views.clear()
+	_find_card_views(menu.body, views)
+	assert_eq(views.size(), 5)
+	for view in views:
+		assert_gte((view._data.get("kind_list", []) as Array).size(), 2)
+	menu._set_explorer_filter("bogus")
+	assert_eq(str(menu.explorer_filter), "any")
+	menu._set_explorer_sort("bogus")
+	assert_eq(str(menu.explorer_sort), "faction")
+	remove_child(menu)
+	menu.free()
+
+
+func test_card_view_dimmed_keeps_clicks_and_restores_modulate() -> void:
+	var view = CardView.new()
+	add_child(view)
+	var sample := {
+		"uid": "explorer_dim", "id": "110011", "name": "Dim Test",
+		"type": "monster", "kind_list": ["war"], "cost": 2,
+	}
+	view.configure(sample, -1, false, true)
+	assert_false(view.dimmed)
+	assert_false(view.disabled)
+	assert_almost_eq(view.modulate.v, 1.0, 0.001)
+	view.set_dimmed(true)
+	assert_true(view.dimmed)
+	assert_false(view.disabled)
+	assert_lt(view.modulate.v, 1.0)
+	view.set_dimmed(false)
+	assert_almost_eq(view.modulate.v, 1.0, 0.001)
+	view.configure(sample, -1, false, true, false)
+	assert_lt(view.modulate.v, 1.0, "unaffordable card keeps its warm dim")
+	view.set_dimmed(true)
+	assert_lt(view.modulate.v, 0.5, "undiscovered grey overrides affordable state")
+	remove_child(view)
+	view.free()

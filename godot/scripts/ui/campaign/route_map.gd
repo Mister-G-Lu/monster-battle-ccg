@@ -12,6 +12,8 @@ const TRAIL_DONE := Color("#c9a35e")
 const TRAIL_TODO := Color("#5c6a5e")
 const TEXT_LIGHT := Color("#f0e6cc")
 const TEXT_DIM := Color("#a9b4a4")
+const NAME_FONT_SIZE := 20
+const NAME_MIN_FONT_SIZE := 12
 
 var nodes: Array = []
 var current_id := ""
@@ -64,6 +66,21 @@ func _place_button() -> void:
 			enter_button.size = Vector2(78, 78)
 			enter_button.position = _point(i) - Vector2(39, 39)
 	queue_redraw()
+
+
+func _label_width() -> float:
+	if nodes.size() <= 1:
+		return clampf(size.x - 40.0, 80.0, 260.0)
+	return maxf(72.0, (size.x - 210.0) / float(nodes.size() - 1) - 8.0)
+
+
+func _name_font_size(font: Font, text: String, width: float) -> int:
+	var font_size := NAME_FONT_SIZE
+	while font_size > NAME_MIN_FONT_SIZE:
+		if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x <= width:
+			break
+		font_size -= 1
+	return font_size
 
 
 func _segment(a: Vector2, b: Vector2) -> PackedVector2Array:
@@ -127,7 +144,8 @@ func _draw() -> void:
 		if font != null:
 			var name_text := str(node.get("name", ""))
 			var kind_label := "FINAL BOSS" if bool(node.get("final", false)) else kind.to_upper()
-			var width := maxf(150.0, (size.x - 100.0) / maxf(1.0, float(nodes.size())))
+			var width := _label_width()
+			var name_size := _name_font_size(font, name_text, width)
 			var name_color := TEXT_LIGHT if active else (Color("#d7e0cc") if cleared else TEXT_DIM)
-			draw_string(font, p + Vector2(-width * 0.5, radius + 27.0), name_text, HORIZONTAL_ALIGNMENT_CENTER, width, 20, name_color)
+			draw_string(font, p + Vector2(-width * 0.5, radius + 27.0), name_text, HORIZONTAL_ALIGNMENT_CENTER, width, name_size, name_color)
 			draw_string(font, p + Vector2(-width * 0.5, radius + 49.0), kind_label, HORIZONTAL_ALIGNMENT_CENTER, width, 13, Color(rim, 0.95))

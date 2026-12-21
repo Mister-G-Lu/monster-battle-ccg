@@ -5,11 +5,15 @@
       "id": "war",
       "name": "War",
       "tagline": "Break the line. Hold the field.",
-      "identity": "Aggressive melee and tempo. Trample, Breaker and Rally crack armored lines while Charge and Thrash keep the pressure on.",
-      "keywords": ["Trample", "Breaker", "Rally"],
+      "identity": "Aggressive melee and tempo. Trample, Breaker and Rally crack armored lines while Reach melee keeps the back row in the fight.",
+      "keywords": ["Trample", "Breaker", "Rally", "Reach"],
       "starter": {
-        "monsters": ["110011", "110181", "110051", "110041", "110061", "110101", "110121", "110031", "110071", "110191"],
-        "items": ["31001", "21001", "31022", "21010", "31007", "40003", "40012"]
+        "monsters": ["110011", "110071", "110181", "110051", "110161", "110061", "110101", "110121", "110031", "110191"],
+        "items": ["31019", "21001", "31009", "21010", "31003", "40003", "40012"]
+      },
+      "duo": {
+        "core": {"monsters": ["110011", "110071", "110181", "110051", "110161", "110061", "110101"], "items": ["31019", "21001", "31009"]},
+        "partner": {"monsters": ["110011", "110071", "110181"], "items": ["31019", "21001"]}
       }
     },
     {
@@ -19,8 +23,12 @@
       "identity": "Fast ranged strikes and crystal ramp. Stealth and Charge seize the first move while Drain Crystal turns every kill into more options.",
       "keywords": ["Drain Crystal", "Stealth", "Charge"],
       "starter": {
-        "monsters": ["120041", "120021", "120031", "120101", "120111", "120011", "120161", "120181", "120061", "120191"],
+        "monsters": ["120021", "120031", "120041", "120101", "120111", "120011", "120161", "120181", "120061", "120191"],
         "items": ["32002", "22001", "32008", "22010", "32003", "40003", "40012"]
+      },
+      "duo": {
+        "core": {"monsters": ["120021", "120031", "120041", "120101", "120111", "120011", "120161"], "items": ["32002", "22001", "32008"]},
+        "partner": {"monsters": ["120021", "120031", "120041"], "items": ["32002", "22001"]}
       }
     },
     {
@@ -30,8 +38,12 @@
       "identity": "Magic control and layered defense. Antimagic and Magic Shield blunt the enemy's best spells before Reflect turns their attack back.",
       "keywords": ["Antimagic", "Magic Shield", "Reflect"],
       "starter": {
-        "monsters": ["130011", "130021", "130031", "130041", "130051", "130101", "130161", "130061", "130111", "130151"],
-        "items": ["33003", "23001", "33014", "23010", "33025", "40003", "40012"]
+        "monsters": ["130011", "130161", "130091", "130021", "130031", "130041", "130051", "130101", "130111", "130151"],
+        "items": ["33003", "23001", "33002", "23010", "33025", "40003", "40012"]
+      },
+      "duo": {
+        "core": {"monsters": ["130011", "130161", "130091", "130021", "130031", "130041", "130051"], "items": ["33003", "23001", "33002"]},
+        "partner": {"monsters": ["130011", "130161", "130091"], "items": ["33003", "23001"]}
       }
     },
     {
@@ -41,8 +53,12 @@
       "identity": "Sturdy melee and relentless growth. Thorns punish attackers while Regenerate and Aggro keep your board alive and swinging.",
       "keywords": ["Thorns", "Regenerate", "Aggro"],
       "starter": {
-        "monsters": ["140011", "140021", "140031", "140051", "140041", "140091", "140161", "140171", "140191", "140081"],
+        "monsters": ["140011", "140091", "140021", "140051", "140041", "140101", "140161", "140171", "140191", "140081"],
         "items": ["34001", "24001", "34009", "24010", "34014", "40003", "40012"]
+      },
+      "duo": {
+        "core": {"monsters": ["140011", "140091", "140021", "140051", "140041", "140101", "140161"], "items": ["34001", "24001", "34009"]},
+        "partner": {"monsters": ["140011", "140091", "140021"], "items": ["34001", "24001"]}
       }
     },
     {
@@ -53,7 +69,11 @@
       "keywords": ["Demoralize", "Disarm", "Disease"],
       "starter": {
         "monsters": ["150151", "150021", "150161", "150041", "150031", "150051", "150061", "150101", "150071", "150131"],
-        "items": ["35001", "25001", "35017", "25010", "35007", "40003", "40012"]
+        "items": ["35001", "25001", "35017", "25010", "35024", "40003", "40012"]
+      },
+      "duo": {
+        "core": {"monsters": ["150151", "150021", "150161", "150041", "150031", "150051", "150061"], "items": ["35001", "25001", "35017"]},
+        "partner": {"monsters": ["150151", "150021", "150161"], "items": ["35001", "25001"]}
       }
     }
   ]

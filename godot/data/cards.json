@@ -180,7 +180,7 @@
    "power_list": [
     {
      "name": "melee",
-     "value": 2,
+     "value": 1,
      "target_type": "enemy",
      "type": "active"
     },
@@ -189,9 +189,15 @@
      "value": 1,
      "target_type": "",
      "type": "passive"
+    },
+    {
+     "name": "reach",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
     }
    ],
-   "description": "Melee 2 · Breaker",
+   "description": "Melee 1 · Breaker · Reach",
    "pool": "player"
   },
   {
@@ -299,13 +305,13 @@
      "type": "active"
     },
     {
-     "name": "shield",
+     "name": "reach",
      "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Melee 1 · Thrash 2 · Shield 1",
+   "description": "Melee 1 · Thrash 2 · Reach",
    "pool": "player"
   },
   {
@@ -3804,12 +3810,12 @@
     },
     {
      "name": "rally",
-     "value": 2,
+     "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Reach · Rally 2",
+   "description": "Reach · Rally 1",
    "pool": "player"
   },
   {
@@ -5670,7 +5676,7 @@
    "power_list": [
     {
      "name": "magic",
-     "value": 2,
+     "value": 1,
      "target_type": "enemy",
      "type": "active"
     },
@@ -5681,7 +5687,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Rally 2",
+   "description": "Magic 1 · Rally 2",
    "pool": "player"
   },
   {
@@ -7598,12 +7604,12 @@
     },
     {
      "name": "rally",
-     "value": 2,
+     "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Shield 3 · Rally 2",
+   "description": "Shield 3 · Rally 1",
    "pool": "player"
   },
   {
@@ -8956,18 +8962,18 @@
    "power_list": [
     {
      "name": "thorns",
-     "value": 1,
+     "value": 2,
      "target_type": "own",
      "type": "passive"
     },
     {
      "name": "rally",
-     "value": 2,
+     "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Thorns 1 · Rally 2",
+   "description": "Thorns 2 · Rally 1",
    "pool": "player"
   },
   {
@@ -10204,7 +10210,7 @@
    "power_list": [
     {
      "name": "magic",
-     "value": 1,
+     "value": 2,
      "target_type": "enemy",
      "type": "active"
     },
@@ -10216,12 +10222,12 @@
     },
     {
      "name": "rally",
-     "value": 2,
+     "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Counter · Rally 2",
+   "description": "Magic 2 · Counter · Rally 1",
    "pool": "player"
   },
   {
@@ -11217,9 +11223,15 @@
      "value": 1,
      "target_type": "own",
      "type": "passive"
+    },
+    {
+     "name": "reach",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
     }
    ],
-   "description": "Thorns 1 · Rally 1",
+   "description": "Thorns 1 · Rally 1 · Reach",
    "pool": "player"
   },
   {
@@ -11596,12 +11608,12 @@
     },
     {
      "name": "rally",
-     "value": 2,
+     "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Magic 1 · Reflect 1 · Rally 2",
+   "description": "Magic 1 · Reflect 1 · Rally 1",
    "pool": "player"
   },
   {
@@ -13114,7 +13126,7 @@
     },
     {
      "name": "rally",
-     "value": 2,
+     "value": 1,
      "target_type": "own",
      "type": "passive"
     },
@@ -13125,7 +13137,7 @@
      "type": "passive"
     }
    ],
-   "description": "Melee 3 · Rally 2 · Shield 1",
+   "description": "Melee 3 · Rally 1 · Shield 1",
    "pool": "player"
   },
   {
@@ -50996,6 +51008,236 @@
    "description": "Melee 2",
    "token": true,
    "pool": "enemy"
+  },
+  {
+   "id": "190101",
+   "name": "Briar Oathkeeper",
+   "type": "monster",
+   "quality": "epic",
+   "kind": 18,
+   "kind_list": [
+    "war",
+    "nature"
+   ],
+   "level": 1,
+   "cost": 5,
+   "hp": 7,
+   "score": 320,
+   "art_key": "briar_oathkeeper",
+   "tint": "#e06c60",
+   "power_list": [
+    {
+     "name": "melee",
+     "value": 2,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "reach",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    },
+    {
+     "name": "thorns",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    },
+    {
+     "name": "regenerate",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    }
+   ],
+   "description": "Melee 2 · Reach · Thorns 1 · Regenerate",
+   "lore": "When the war-host burned the old grove, its dryad queen swore a spear-oath to the surviving captain. Their bonded body fights from the second rank, turns blades with bark and mends its wounds each turn. A line-holder no single faction could field alone, it is worth waiting five crystals for.",
+   "pool": "player"
+  },
+  {
+   "id": "190102",
+   "name": "Thornwrit Oracle",
+   "type": "monster",
+   "quality": "epic",
+   "kind": 24,
+   "kind_list": [
+    "nature",
+    "balance"
+   ],
+   "level": 1,
+   "cost": 5,
+   "hp": 7,
+   "score": 320,
+   "art_key": "thornwrit_oracle",
+   "tint": "#58c78a",
+   "power_list": [
+    {
+     "name": "magic",
+     "value": 2,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "antimagic",
+     "value": 1,
+     "target_type": "enemy",
+     "type": "passive"
+    },
+    {
+     "name": "thorns",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    },
+    {
+     "name": "regenerate",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    }
+   ],
+   "description": "Magic 2 · Antimagic 1 · Thorns 1 · Regenerate",
+   "lore": "A Balance archivist read the forest's oldest rings until roots grew through her robes. She wards the line against hostile magic, lets thorns answer anyone who breaks through and heals each turn. This durable caster needs no second support, so the warband saves five crystals for her.",
+   "pool": "player"
+  },
+  {
+   "id": "190103",
+   "name": "Ledger Sphinx",
+   "type": "monster",
+   "quality": "epic",
+   "kind": 12,
+   "kind_list": [
+    "balance",
+    "fortune"
+   ],
+   "level": 1,
+   "cost": 5,
+   "hp": 7,
+   "score": 320,
+   "art_key": "ledger_sphinx",
+   "tint": "#b48ae0",
+   "power_list": [
+    {
+     "name": "magic",
+     "value": 2,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "reflect",
+     "value": 2,
+     "target_type": "own",
+     "type": "passive"
+    },
+    {
+     "name": "mshield",
+     "value": 1,
+     "target_type": "",
+     "type": "passive"
+    },
+    {
+     "name": "antimagic",
+     "value": 1,
+     "target_type": "enemy",
+     "type": "passive"
+    }
+   ],
+   "description": "Magic 2 · Reflect 2 · Mshield 1 · Antimagic 1",
+   "lore": "Fortune's mint struck a living vault and bound it with Balance ward-runes. The sphinx guards the back rank behind mirrored wards, shrugs off hostile magic and turns enemy spells back on their caster. A support that protects itself and pays its keep in saved units is worth five crystals.",
+   "pool": "player"
+  },
+  {
+   "id": "190104",
+   "name": "Mirage Corsair",
+   "type": "monster",
+   "quality": "epic",
+   "kind": 36,
+   "kind_list": [
+    "fortune",
+    "chaos"
+   ],
+   "level": 1,
+   "cost": 5,
+   "hp": 7,
+   "score": 320,
+   "art_key": "mirage_corsair",
+   "tint": "#5aa7e8",
+   "power_list": [
+    {
+     "name": "ranged",
+     "value": 2,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "stealth",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    },
+    {
+     "name": "drain_crystal",
+     "value": 1,
+     "target_type": "enemy",
+     "type": "passive"
+    },
+    {
+     "name": "demoralize",
+     "value": 1,
+     "target_type": "enemy",
+     "type": "passive"
+    }
+   ],
+   "description": "Ranged 2 · Stealth · Drain Crystal · Demoralize 1",
+   "lore": "A Fortune freebooter sailed into a Chaos storm and came back sharing one skin with its djinn. She plunders enemy crystals from the back rank, slips behind a veil of smoke and saps the foe's will before the charge. A raider who starves the enemy is worth saving five crystals for.",
+   "pool": "player"
+  },
+  {
+   "id": "190105",
+   "name": "Cinderbrand Reaver",
+   "type": "monster",
+   "quality": "epic",
+   "kind": 34,
+   "kind_list": [
+    "chaos",
+    "war"
+   ],
+   "level": 1,
+   "cost": 5,
+   "hp": 7,
+   "score": 320,
+   "art_key": "cinderbrand_reaver",
+   "tint": "#e0a458",
+   "power_list": [
+    {
+     "name": "melee",
+     "value": 2,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "demoralize",
+     "value": 2,
+     "target_type": "enemy",
+     "type": "passive"
+    },
+    {
+     "name": "charge",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    },
+    {
+     "name": "rally",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    }
+   ],
+   "description": "Melee 2 · Demoralize 2 · Charge 1 · Rally 1",
+   "lore": "A Chaos warband and a War legion once burned each other to ash; from the pyre rose a commander wrapped in both banners. His roar breaks enemy formations, his charge hits before the line is ready and his rally brings allies forward. This shock bruiser is what a cheap line cannot be, if the warband waits five crystals.",
+   "pool": "player"
   }
  ]
 }

@@ -237,6 +237,35 @@ func test_route_map_draws_seals_trails_and_enter_prompt() -> void:
 	map.free()
 
 
+func test_route_map_fits_long_names_into_narrow_columns() -> void:
+	var names := ["Cave Mouth", "Fungal Depths", "Smugglers' Tunnel", "Fangmaster Vault", "The Drowned Throne"]
+	var route_nodes: Array = []
+	for i in range(names.size()):
+		route_nodes.append({"id": "c%d" % (i + 1), "name": names[i], "type": "skirmish"})
+	route_nodes[3]["type"] = "elite"
+	route_nodes[4]["type"] = "boss"
+	route_nodes[4]["final"] = true
+	var map = RouteMap.new()
+	add_child(map)
+	map.size = Vector2(818, 255)
+	map.configure(route_nodes, "c5", [])
+	await get_tree().process_frame
+	var font := ThemeDB.fallback_font
+	assert_not_null(font)
+	var width: float = map._label_width()
+	assert_gt(width, 0.0)
+	for raw_node in route_nodes:
+		var label_text := str(raw_node.get("name", ""))
+		var font_size: int = map._name_font_size(font, label_text, width)
+		assert_gte(font_size, RouteMap.NAME_MIN_FONT_SIZE)
+		var measured: float = font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		assert_lte(measured, width, "%s should fit its route column" % label_text)
+	map.queue_redraw()
+	await get_tree().process_frame
+	remove_child(map)
+	map.free()
+
+
 func test_battle_table_renders_animated_overlay() -> void:
 	var table = BattleTable.new()
 	add_child(table)
@@ -260,6 +289,11 @@ func test_playback_settings_include_slow_and_fast_rates() -> void:
 	assert_true(0.5 in PlaybackSettings.RATES)
 	assert_true(1.0 in PlaybackSettings.RATES)
 	assert_true(2.5 in PlaybackSettings.RATES)
+	assert_almost_eq(PlaybackSettings.speed_for_rate(1.0), 2.0, 0.0001, "new 1.0× matches the old 0.5× pace")
+	assert_almost_eq(PlaybackSettings.speed_for_rate(2.0), 1.0, 0.0001)
+	assert_almost_eq(PlaybackSettings.rate_for_speed(2.0), 1.0, 0.0001)
+	assert_almost_eq(PlaybackSettings.speed_for_rate(0.0), 2.0, 0.0001)
+	assert_almost_eq(PlaybackSettings.rate_for_speed(0.0), 1.0, 0.0001)
 	var dialog := PlaybackSettings.new()
 	add_child(dialog)
 	dialog.free()

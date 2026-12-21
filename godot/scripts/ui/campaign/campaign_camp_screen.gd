@@ -1,0 +1,32 @@
+extends "res://scripts/ui/campaign/campaign_screen.gd"
+
+## Builds the inter-act camp screen into the campaign menu body.
+
+const CampaignWidgets = preload("res://scripts/ui/campaign/campaign_widgets.gd")
+
+
+# dup-ok: campaign screen build interface shared by sibling screens
+func build(body: VBoxContainer) -> void:
+	menu._begin_screen(Color("#101c1c", 0.84), 12)
+	body.add_child(CampaignWidgets.center_label("INTERLUDE  /  CAMP", 18, CampaignWidgets.GOLD, true))
+	var act: Dictionary = CampaignSession.current_act()
+	var act_name := str(act.get("name", "the road ahead"))
+	body.add_child(CampaignWidgets.center_label("Make camp before %s" % act_name, 42, CampaignWidgets.TEXT, true))
+	body.add_child(CampaignWidgets.center_label("Choose one camp reward. It lasts for the rest of this run.", 18, CampaignWidgets.MUTED))
+	var crystals := CampaignSession.starting_crystals()
+	body.add_child(CampaignWidgets.center_label(
+		"STARTING CRYSTALS  ·  %d each battle" % crystals,
+		16, CampaignWidgets.GOLD))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 18)
+	body.add_child(row)
+	var rest_count := CampaignSession.camp_rest_removals()
+	var rest_desc := "Remove up to %s from your warband." % ("one card" if rest_count == 1 else "%d cards" % rest_count)
+	var rest_caption := "Rest & remove %d card%s" % [rest_count, "" if rest_count == 1 else "s"]
+	row.add_child(CampaignWidgets.camp_choice(menu, "Rest", rest_desc, rest_caption, "rest", menu._choose_camp))
+	row.add_child(CampaignWidgets.camp_choice(menu, "Recruit", "Take one extra recruit from any faction.", "Recruit a bonus card", "recruit", menu._choose_camp))
+	row.add_child(CampaignWidgets.camp_choice(menu, "Crystal", "Start every later battle with +1 crystal.", "Take crystal boon", "crystal", menu._choose_camp))
+	var back := CampaignWidgets.title_action(menu, "Main menu", menu._show_home, false)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	body.add_child(back)

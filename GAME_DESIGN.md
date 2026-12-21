@@ -1,8 +1,10 @@
 # Game Design — Implemented Rules
 
 This document describes gameplay that **is implemented in the current code and data**.
-Authoritative implementation: `godot/scripts/core/battle_engine.gd`,
-`battle_model.gd`, `battle_ai.gd`, `campaign_session.gd`, and `godot/data/*.json`.
+Authoritative implementation: `godot/scripts/core/battle_engine.gd` facade and its
+`battle_combat_resolver.gd`, `battle_status_system.gd`, `battle_deployment_system.gd`
+and `battle_encounter_system.gd` collaborators, plus `battle_model.gd`, `battle_ai.gd`,
+`campaign_session.gd`, and `godot/data/*.json`.
 Design rationale and balance history live in
 [`godot/docs/CARD_DESIGN.md`](godot/docs/CARD_DESIGN.md),
 [`EFFECT_COST_DESIGN.md`](godot/docs/EFFECT_COST_DESIGN.md),
@@ -48,9 +50,12 @@ inventing an answer.
   (`player_###`/`enemy_###` for monsters, `player_i###`/`enemy_i###` for items), card
   definition fields, `id`, `cost`, `hp`, `kind` bitmask, `kind_list`, `power_list`,
   `user_id` and `hand_pos`. Cards missing from `cards` are skipped during deck loading.
-- **Starting crystals:** player starts with `3 + player_crystal_bonus`; enemy starts with
-  `3`. Both gain `+3` crystals at the start of each new round. Unspent crystals carry
-  over. (Constant names: `STARTING_CRYSTALS = 3`, `ROUND_CRYSTAL_GAIN = 3`.)
+- **Starting crystals:** player starts with
+  `max(0, 3 + max(0, player_crystal_bonus) - max(0, player_crystal_penalty))`; enemy starts
+  with `3`. Campaign encounters set the bonus from camp crystal boons plus the Crystal help
+  option, and the penalty from the selected difficulty tier. Both sides gain `+3` crystals
+  at the start of each new round. Unspent crystals carry over. (Constant names:
+  `STARTING_CRYSTALS = 3`, `ROUND_CRYSTAL_GAIN = 3`.)
 - **Opening deployment limit:** campaign node `w1` sets `openingDeployLimit: 1`, which
   `encounter()` maps to `enemy_opening_deploy_limit`. The AI limits enemy monster
   deployments on **round 1 only** to that count (`BattleAI.prep`); the player has no
@@ -147,7 +152,7 @@ dead units are skipped.
   `"enemy"` offers enemy occupied slots, `"own"` offers own occupied slots, `"all"` offers
   both sides' occupied slots. Immune targets (`immunity` power) are excluded from legal
   targets.
-- **Gating (`_consume_gating_error`):**
+- **Gating (`BattleDeploymentSystem.consume_gating_error`):**
   - A consume whose only power is `crystal` is rejected: `extra_crystal_use_desc`
     ("sacrifice fuel only").
   - The cast must match a power's side: any power with `target_type "enemy"` for an
@@ -160,11 +165,11 @@ dead units are skipped.
   `cmd_battle_move` is emitted; non-empty effect events are emitted in a following
   `cmd_battle_attack` (`is_fight_stage: false`), then `check_game_over()`. A consume cast
   can therefore end the battle.
-- **Damage/heal powers** (`_apply_damage_heal_power`): `damage` (single target), `heal`
+- **Damage/heal powers** (`BattleCombatResolver.apply_damage_heal_power`): `damage` (single target), `heal`
   (single target, capped at max HP), `damage_all` (every unit on the anchored target
   side), `heal_all` (every unit on that side), `chance` (random victim on that side,
   70%–130% of value, minimum 1).
-- **Control/utility powers** (`_apply_control_power`):
+- **Control/utility powers** (`BattleCombatResolver.apply_control_power`):
   - `entangle`: 50% roll; applies Entangled for 1 round if not already entangled.
   - `silence`: applies Silenced for 1 round to every non-immune unit on the anchored
     side.
@@ -220,9 +225,10 @@ AI prepares before attacking.
 
 ## 5. Combat resolution
 
-Each side's attack phase runs `_prepare_attack_auras(actor)` (clears round buffs on both
-sides and reapplies auras, activating charge for the attacking side), then collects
-living board slots in order and calls `_slot_attack` for each. A unit attacks with **one**
+Each side's attack phase runs `_prepare_attack_auras(actor)` (facade to
+`BattleStatusSystem.prepare_attack_auras`, which clears round buffs on both sides and
+reapplies auras, activating charge for the attacking side), then collects living board
+slots in order and calls `BattleCombatResolver.slot_attack` for each. A unit attacks with **one**
 mode, chosen in this order:
 
 1. **Magic** — if `get_magic_strength() > 0` and not Silenced.
@@ -251,8 +257,9 @@ mode, chosen in this order:
 
 **Entangled** units skip their entire attack (`Slot.can_attack()` returns false).
 
-**On-hit resolution (`_after_hit`):** `_strike_target` emits the attack animation event,
-applies damage via `_damage_slot`, then calls `_after_hit`. `_after_hit` first checks
+**On-hit resolution (`BattleCombatResolver.after_hit`):** `strike_target` emits the attack
+animation event, applies damage via `_damage_slot` (facade to `damage_slot`), then calls
+`after_hit`. `after_hit` first checks
 whether the target is dead (or gone):
 
 - If the target died, and the attacker has `drain_crystal`, the attacker gains +1 extra
@@ -263,7 +270,7 @@ whether the target is dead (or gone):
     back to the attacker (`damage_type="melee"`).
   - `counter`: if target is not `cautious` and attack is **melee**, deals
     `max(1, ceil(attack_damage * 0.5))` back to the attacker (only if the attacker is
-    still alive). `attack_damage` is the attack strength passed into `_after_hit` before
+    still alive). `attack_damage` is the attack strength passed into `after_hit` before
     target mitigation, not the final HP damage dealt.
   - `disease` (attacker's power): if attack is **melee or ranged** and target is not
     immune to disease (`immunity`), applies Diseased for 2 rounds (value 1) and emits a
@@ -276,7 +283,7 @@ whether the target is dead (or gone):
 - `trample` runs after the primary hit's damage/death/compaction, so the units occupying
   back-row slots when trample resolves are evaluated after any death compaction. The
   engine tests cover much of combat but this ordering is subtle.
-- `_after_hit` only fires reactive effects if the primary target survived; a lethal hit
+- `BattleCombatResolver.after_hit` only fires reactive effects if the primary target survived; a lethal hit
   does not trigger the dead target's thorns/counter/disease/disarm.
 - `Aggro` uses the first aggro unit in slot order; multiple aggro units do not stack.
 - `Thrash` hits only the first occupied back slot; `trample` hits every occupied
@@ -318,7 +325,7 @@ damage in this order:
      `dead_num`, and if `src_slot != null` (an attack or reactive source) grant the
      source unit's side **+1 crystal** and emit a `crystal` event. Consume/scripted damage
      with no source slot does not grant killer crystal. `drain_crystal` grants an
-     additional +1 on a kill in `_after_hit` for attack kills.
+     additional +1 on a kill in `after_hit` for attack kills.
 6. **Healing:** `heal`/`heal_all` restore HP up to the monster's printed `hp`; events use
    actual healed amount. Heal does not revive the dead or restore armor.
 7. **Armor events and `destroy`:** armor-granting effects (`boost`/`armor` consume
@@ -348,7 +355,7 @@ for the attacking side.
 
 Additional status notes:
 
-- **Aura sources** (`_apply_auras`) are the attacking/defending board units' powers:
+- **Aura sources** (`BattleStatusSystem.apply_auras`) are the attacking/defending board units' powers:
   `rally` (allies), `demoralize`/`antimagic` (foes, skipped if foe has `immunity`),
   `charge` (self, once per battle, only when `activate_charge` is true), `cautious`
   (self).
@@ -357,10 +364,10 @@ Additional status notes:
   the side currently attacking gets `charge` activated. So round buffs last through the
   next attack-phase refresh, not across rounds indefinitely.
 - **Non-round statuses** (`entangled`, `silenced`, `diseased`) decrement at the end of
-  the affected side's attack phase (`_advance_attack_statuses(actor)`), after its attacks
+  the affected side's attack phase (`BattleStatusSystem.advance_attack_statuses(actor)`), after its attacks
   and damage events have been emitted. Statuses with `round` reaching 0 are removed.
 - **Immunity power:** blocks consume targeting on both sides (legal target lists exclude
-  immune units and `_move_consume` rejects them). It also blocks `silence`, `disease`,
+  immune units and `BattleDeploymentSystem.move_consume` rejects them). It also blocks `silence`, `disease`,
   `disease_all`, and aura `demoralize`/`antimagic`. It does not by itself block
   `entangle`, `destroy`, `disarm`, `unsummon`, `swap` or attack/damage; note that a
   consume card carrying those effects cannot target an immune unit because consume
@@ -405,9 +412,11 @@ Additional status notes:
 Enemy powers are configured by `enemy_power.id` in `campaign.json` or
 `battle_setup.json`, passed through `CampaignSession.encounter()` (only IDs in
 `SUPPORTED_POWERS = ["muster", "plunder", "bloodlust", "overgrowth", "hunger", "flamewave", "warding", "toll"]`
-are kept), and fired once per round by `BattleEngine._fire_enemy_power()` **immediately
-before enemy AI preparation** (after the player's attack phase on rounds >1). Warding is
-passive and applies inside `_damage_slot`.
+are kept), and fired once per round by `BattleEncounterSystem.fire_enemy_power()` (called
+by the `BattleEngine` facade) **immediately before enemy AI preparation** (after the
+player's attack phase on rounds >1). Warding is passive and applied by
+`BattleEncounterSystem.reduce_incoming_damage()` when `BattleCombatResolver.damage_slot()`
+resolves a hit.
 
 `start_total` is captured at engine construction as `max(1, enemy.get_monster_total())`
 from the opening enemy deck (before tokens). **Below half** means
@@ -424,6 +433,13 @@ from the opening enemy deck (before tokens). **Below half** means
 | `warding` | Passive: whenever an enemy unit is damaged by a source-headed attack (`src_slot != null`) of type melee/ranged/magic for **≥ 3** damage, reduce that damage by 1 before other mitigation. | Does not reduce consume/`others` damage. |
 | `toll` | From round **3**, deal 1 to the player's front unit; if any damage was dealt, heal the enemy's most wounded unit by 1 (capped at max HP). Once when enemy is below half, summon up to two **Wraithguard** (`tok_wraith`: 2/2 melee, balance) into empty enemy slots. | Final boss power on `s4`. "Most wounded" = largest missing HP; no heal if no front target or zero damage. Pushes board sync if any Wraithguard spawned. |
 
+**Round shift:** an optional `enemy_power.round_shift` (default 0; Tier 5 sets 1) moves
+the first trigger round earlier: `muster` uses rounds `max(1, 3 - shift)` and the next
+round; `plunder` starts at `max(1, 2 - shift)`; `bloodlust` and `hunger` start at
+`max(1, 4 - shift)`; `toll` starts at `max(1, 3 - shift)` (3 without shift); `flamewave` first hits at
+`max(1, 3 - shift)` and then every third round; `overgrowth` reaches two Saplings from
+`max(1, 5 - shift)`; `warding` is passive and unchanged.
+
 Token cards are defined in `godot/data/cards.json` and duplicate definitions/tokens in
 `campaign.json`; token UIDs use `tok_<key>_<round>_<rand 1000..9999>`. Board-changing
 scripted powers emit `cmd_battle_sync`; direct damage/crystal effects emit
@@ -439,12 +455,17 @@ Campaign data lives in `godot/data/campaign.json`; starter decks and identities 
 | Act | Region | Faction theme | Nodes (in order) |
 |---|---|---|---|
 | I | Whispering Woods | nature | `w1` skirmish (pool, opening limit 1), `w2` skirmish (pool), `w3` skirmish (pool), `w4` elite (fixed, power `muster`), `w5` boss (fixed, power `overgrowth`) |
-| II | Sunken Caverns | chaos | `c1` skirmish (pool), `c2` skirmish (pool), `c3` skirmish (fixed), `c4` elite (fixed, power `plunder`), `c5` boss (pool, power `hunger`) |
+| II | Sunken Caverns | chaos | `c1` skirmish (pool), `c2` skirmish (pool), `c3` skirmish (fixed), `c4` elite (fixed, power `plunder`), `c5` boss (fixed Fortune deck, power `hunger`) |
 | III | Emberpeak | war | `e1` skirmish (pool), `e2` skirmish (pool), `e3` skirmish (fixed), `e4` elite (fixed, power `bloodlust`), `e5` boss (pool, power `flamewave`) |
 | IV | Shadowspire | balance | `s1` skirmish (pool), `s2` skirmish (pool), `s3` elite (fixed, power `warding`), `s4` boss (fixed, final, power `toll`) |
 
 - **19 nodes total.** Every node uses either a fixed `deckIds` list or a seeded `pool`;
   fixed decks keep their exact authored monsters/items (no random item fallback).
+  - **`c5` fixed deck:** the Act II boss The Drowned Throne uses eight Fortune monsters
+    with no items (`120133, 120073, 120064, 120104, 120054, 120044, 120014, 120024`;
+    59 total HP) and keeps power `hunger`. `c5` has no pool, so no campaign pool draws
+    Fortune enemy equipment any more; the other Fortune nodes are fixed decks or use
+    chaos-kind pools.
   - **Skirmish pools:** `enemy_deck_for` draws monsters from the enemy pool matching
   `kinds`, level range (`lvMin..lvMax`), optional `maxCost` and `maxScore`, excluding
   tokens and cards with `flags == 0`; draws up to `pool.size` monsters by cycling if the
@@ -456,18 +477,84 @@ Campaign data lives in `godot/data/campaign.json`; starter decks and identities 
 - **Encounter seeding:** `battle_seed(run_seed, node_index) = run_seed + node_index * 1009`;
   used both for `enemy_deck_for` and passed as the battle RNG seed. Retrying a node
   therefore reproduces the same enemy roster and shuffle.
-- **Enemy preview:** the route screen and draft header call `CampaignSession.enemy_preview()`,
-  which builds the exact seeded enemy deck for the current node and formats card names.
+- **Enemy scout preview:** the route screen calls `CampaignSession.enemy_preview()`, which
+  builds the exact seeded enemy deck for the current node and returns up to three distinct
+  actual card definitions (two monsters plus one item, or three monsters when the deck
+  has no items) plus the deck's total creature/item counts. The UI renders those cards
+  as scaled `CardView`s (click to inspect keywords) instead of listing names or deck
+  names. The recruit draft header names only the next encounter and act, and its
+  `SCOUT ENEMY` button opens a popup with the same visual three-card preview.
 
-### 9.2 Faction start and opening hand
+### 9.2 Faction start, opening modes and opening hand
 
 - New run starts in phase `"faction"` with a random seed (`1..MAX_RUN_SEED-1`).
-- Choosing one of five factions (`war`, `fortune`, `balance`, `nature`, `chaos`) requires
-  exactly 10 valid player-pool monsters and 7 valid player-pool items from
-  `factions.json` (invalid/incomplete starters are rejected). The deck becomes
-  `run.deck = {"monsters": [...], "items": [...]}` in starter order.
-- `run.opening_hand` stores the first 2 monsters and first 2 items of the starter lists;
-  it is passed to the first battle only (`node == 0`), then cleared as the run advances.
+  `new_run()` uses opening mode `"starter"`; `new_run("pack")` or
+  `set_opening_mode("pack")` (faction phase only) selects the optional pack draft.
+  The mode is stored in `run.opening`; unknown values fall back to `"starter"`.
+- **Two-faction starter pick:** starter mode uses two steps in phase `"faction"`.
+  `choose_primary_faction(primary_id)` validates the starter and its duo split and
+  stores `run.faction`, then the UI asks for the second faction
+  (`awaiting_second_faction()` is true while `run.faction` is set,
+  `run.secondary_faction` is empty and the opening is `"starter"`).
+  `choose_secondary_faction(partner_id)` rejects the same or an unknown faction and an
+  incomplete partner starter or duo split, stores `run.secondary_faction`, builds the deck and
+  enters `"route"`. `clear_primary_faction()` returns to the first pick before the deck
+  exists. Pack draft opens all five faction packs, so it stays one pick:
+  `choose_primary_faction` delegates to `choose_faction` there.
+- **Starter validity and duo mix:** every faction in `factions.json` must have exactly
+  10 valid player-pool monsters and 7 valid player-pool items (invalid/incomplete
+  starters are rejected). Each faction also has an explicit `duo` block:
+  `duo.core` names the 7 creatures + 3 faction items kept by the primary, and
+  `duo.partner` names the 3 creatures + 2 faction items the faction adds as partner
+  (`DUO_SECONDARY_MONSTERS` = 3, `DUO_SECONDARY_ITEMS` = 2, `DUO_SECONDARY_CARDS` = 5,
+  `STARTER_SHARED_ITEMS` = 2). Duo validation requires those counts, ids from the
+  faction's starter (core items must be that faction's items), and no duplicate inside
+  a group; missing or invalid duo data rejects the pick. `duo_partner_cards(faction_id)`
+  exposes the validated partner package (used by the picker tooltip). The duo deck
+  keeps 10 creatures + 7 items: primary `duo.core` + partner `duo.partner` + the 2
+  shared `all` items from the primary starter. Every duo deck therefore has 10
+  primary-faction cards, 5 partner cards and 2 shared cards.
+  `run.deck = {"monsters": [...], "items": [...]}`. Recruit picks grow
+  the starter deck up to 15 monsters and 15 items (`STARTER_MAX_MONSTERS`/
+  `STARTER_MAX_ITEMS`); a pick for a full pile still finishes the reward but does not
+  add the card. The 5 partner cards already meet `MIXED_DECK_MIN_CARDS`, so a duo
+  starter starts every battle with 4 crystals (base 3 + mixed bonus 1).
+- `run.opening_hand` stores the first 2 monsters and first 2 items of the deck (primary
+  cards in a duo starter); it is passed to the first battle only (`node == 0`), then
+  cleared as the run advances.
+- **Direct solo start:** `choose_faction(faction_id)` still builds a solo starter deck
+  directly (legacy path, pack draft and simulator `--duo solo`). The starter UI uses
+  `choose_primary_faction` then `choose_secondary_faction`, so players always pick two
+  factions in starter mode. A solo run keeps the existing `"<Faction> warband"` name;
+  a duo run uses `warband_name()` = `"<Primary> + <Partner> warband"`.
+- Starter lists are ordered for a varied opening hand. Every faction starter offers melee,
+  ranged and magic answers across its monsters and items; its monsters use at least two
+  attack types with no type above 80%, its items add at least two attack choices with no
+  type above 70%, and no attack type is more than 70% of all attacking cards. The opening
+  2 monsters + 2 items show at least two attack types including a non-melee option
+  (covered by `test_starter_decks_offer_varied_attack_choices`).
+- **Pack draft opening (optional):** in `"pack"` mode `choose_faction` opens one seeded
+  pack per faction instead of the starter deck. The chosen faction pack has 4 monsters +
+  4 items (3 faction items + 1 neutral gear); each other pack has 3 monsters + 3 items
+  (2 faction items + 1 neutral gear), for 32 cards (16 monsters + 16 items). Every card is
+  in the player pool and costs at most 4; each card id appears at most twice across all
+  packs; each pack has one faction equip, one faction armor, one neutral `all` equip or
+  armor (non-consume), at least one monster costing 2 or less, and at least two monster
+  attack types. `CampaignPackSystem.generate_packs()` is deterministic from the run seed.
+- All 32 pack cards start in `run.reserve`; `run.deck` starts empty and phase becomes
+  `"build"`. `move_to_deck`/`move_to_reserve` move one copy. During build the deck is
+  capped at 10 monsters and 10 items (`BUILD_DECK_MONSTERS`/`BUILD_DECK_ITEMS`), and
+  `finish_build()` requires exactly 10 + 10 to enter `"route"`. `auto_build_deck()`
+  fills from deck + reserve with the highest-score cards (card `score` descending, id
+  ascending): the top 10 + 10 in build, or the top 12 + 12 in the deck editor
+  (`MAX_DECK_MONSTERS`/`MAX_DECK_ITEMS` are 12), so after the run starts the pack deck
+  can grow from 10 + 10 to 12 + 12 with reserve cards and recruits. In pack mode the
+  opening hand is the first 2 monsters and first 2 items of the built deck when
+  `node == 0`; build/editor changes at node 0 refresh it.
+- **Deck editor:** on the route, `open_deck_editor()` enters phase `"deck"` and
+  `close_deck_editor()` returns to `"route"`. The editor may leave fewer than 12 + 12
+  cards but cannot remove the last monster; both build and editor screens expose
+  **Auto-build**, and `auto_build_deck()` works in `"build"` and `"deck"` phases.
 - Phase becomes `"route"`, run is saved, and the run log is initialised with the faction.
 - Deck copy limit during recruitment is **2 copies** of any card id (`MAX_CARD_COPIES`).
 
@@ -489,15 +576,50 @@ Campaign data lives in `godot/data/campaign.json`; starter decks and identities 
     and faction index (neutral uses a salt).
   - If copy limits exhaust a faction's available pool, fewer than three offers can be
     returned (including zero); the draft UI handles partial/empty offer lists.
+  - **Dual-faction cards:** the five cost-5 bridge cards (`190101`-`190105`) carry two
+    entries in `kind_list` (for example `["war", "nature"]`). They appear in either
+    parent faction's offer pool, share one two-copy limit across both tabs, and carry a
+    `lore` field shown in `CardDetailPopup`. Packs still exclude them because packs cap
+    cost at 4.
+- **Mixed deck bonus and second-faction hint:** the faction picker explains the
+  two-faction starter and the mixed bonus, and says every reward draft still offers all
+  five factions. Reward drafts are never limited to the starter's two factions: a
+  Fortune + Nature player can still pick the War tab and take War cards. The recruit
+  draft shows a gold hint built from owned cards (deck plus reserve in pack mode):
+  a duo run says `Duo <Primary> + <Partner>: N card(s) with another faction. All five
+  tabs stay open for rewards; check them for gaps: ...`; a legacy pure deck says
+  `No second faction yet...`; a mixed solo deck shows `Mixed deck: N card(s) with
+  another faction beside <starter>...`. A dual-faction card counts once, even when it
+  includes the starter. All name what the other factions add (Reach/Rally, crystals,
+  Reflect, Regeneration, disruption). A second gold line shows the bonus state:
+  `MIXED DECK BONUS · Deck: N/4 cards from another faction for +1 starting crystal
+  each battle` or `MIXED DECK BONUS · +1 starting crystal each battle`. The hint does
+  not change offers or saves; the bonus changes only the player's starting crystals.
+- **Mixed deck bonus rule:** `mixed_deck_card_count()` counts cards in `run.deck`
+  (monsters and items) whose `kind_list` has a real faction other than `run.faction`;
+  neutral `all` does not count and a dual card counts once. With at least 4
+  (`MIXED_DECK_MIN_CARDS`), `mixed_deck_crystal_bonus()` returns 1
+  (`MIXED_DECK_CRYSTAL_BONUS`). `starting_crystal_bonus()` adds it to camp Crystal
+  boons and the Crystal help option; reserve cards do not count. `setup_summary()` adds
+  `Mixed deck +1` while active. The bonus is computed from the deck, so it needs no
+  extra save field.
 - The player may preview all five faction tabs (`choose_draft_faction`) before choosing;
   recruiting (`choose_recruit(id)`) requires the id to be in the current draft offers
-  and a known card. Recruited cards append to the deck's monster or item pile; log event
-  `recruit` is recorded with the source (`victory` or `camp`).
+  and a known card. In starter mode recruited cards append to the deck's monster or item
+  pile while that pile is below 15; `can_add_recruit(id)` reports whether it has room,
+  and the draft disables offers for a full starter pile. If a full-pile pick reaches the
+  API anyway, the reward still finishes without adding the card. In pack mode recruits
+  always go to `run.reserve`, and the deck editor moves them into the 12 + 12 deck. A
+  `recruit` log event is recorded when the card is added, with the source (`victory` or
+  `camp`).
 - **Skipping a victory recruit** (`skip_recruit`) enters phase `"remove"` with
   `remove_source = "victory"`: remove one card from the deck (searches monsters then
-  items) then finish the reward. `cancel_remove` from victory removal finishes the reward
-  without removing anything (deck unchanged, phase advances). If no card remains, the
-  reward still advances.
+  items) then finish the reward. In pack mode `remove_card` searches the deck first and
+  then the reserve, so thinning can remove any owned copy from the collection. Removal
+  never removes the last monster from the deck; a matching reserve copy can still be
+  removed instead.
+  `cancel_remove` from victory removal finishes the reward without removing anything
+  (deck unchanged, phase advances). If no owned card remains, the reward still advances.
 - After a victory recruit finishes (`_finish_reward`), phase becomes `"camp"` if the next
   node is an act boundary (5, 10, 15), else `"route"`.
 - **Camp bonus recruit:** if draft source is `"camp"`, choosing a card calls
@@ -509,16 +631,19 @@ Campaign data lives in `godot/data/campaign.json`; starter decks and identities 
 After the victory draft that opens Acts II, III and IV (run node index 5, 10, 15),
 `choose_camp_option` offers one of three choices; a camp does not consume a route node:
 
-- **Rest (`rest`):** enters phase `"remove"` with `remove_source="camp"` and up to two
-  removals (`CAMP_REST_REMOVALS = 2`). Each valid `remove_card` removes one matching id and
-  records a `remove` event with source `camp`. After the second removal, or when the deck
+- **Rest (`rest`):** enters phase `"remove"` with `remove_source="camp"` and up to
+  `camp_rest_removals()` removals: `max(1, 2 + camp_rest_delta + help_rest)` (base 2, −1
+  on Tier 3+, +1 with the Camp Rest help option). Each valid `remove_card` removes one matching id and
+  records a `remove` event with source `camp`. In pack mode Rest removes from the whole
+  collection (deck first, then reserve). After the second removal, or when the collection
   is empty, `_finish_camp("rest")` runs. Leaving remove with no removal returns to phase
   `"camp"`; leaving after at least one removal commits the rest and returns to route.
 - **Recruit (`recruit`):** opens a bonus recruit draft (`draft_source="camp"`); choosing
   one card finishes the camp, skipping returns to camp.
 - **Crystal (`crystal`):** increments `run.boons.start_crystals` by 1 (stackable across
-  camps), clamped to ≥0 for old/corrupt saves; every later player battle starts with
-  `3 + starting_crystal_bonus()` crystals. Finishes the camp immediately.
+  camps), clamped to ≥0 for old/corrupt saves. Every later player battle starts with
+  `starting_crystals() = max(0, 3 + camp_crystal_bonus + help_crystal + mixed_deck_bonus - tier_crystal_penalty)`
+  crystals. Finishes the camp immediately.
 - Camp log event records node (reward node), current act id, and option. Finishing any
   camp clears draft/remove/camp fields and returns phase to `"route"`.
 
@@ -528,10 +653,22 @@ After the victory draft that opens Acts II, III and IV (run node index 5, 10, 15
   event with `won: false` and rounds, sets phase `"failed"`, and does **not** advance the
   node. `retry_current()` (only in `"failed"`) returns phase to `"route"` with the same
   deck/node/seed; the next launch rebuilds the same encounter.
-- Winning the final node (`s4`) sets phase `"complete"`; run-end menu shows completion.
+- Winning the final node (`s4`) sets phase `"complete"` and records the clear in the
+  persistent profile (once per run): `clears` increases, `best_tier_cleared` updates, and
+  `highest_tier_unlocked` rises by one tier up to the tier count. The run-end menu shows
+  completion and the profile progress line.
 - Run save: `user://shadow_road.json` stores `run` (version 1) as formatted JSON; a new
-  campaign replaces it. Enabled legacy upgrade maps old `"opening"` phase to `"faction"`,
-  defaults missing `faction`/`draft_faction`/`camp_removed`, and resets old opening drafts.
+  campaign replaces it. Pack mode saves `opening`, `reserve` and `opening_packs` with the
+  deck, so build/editor state survives reload. Enabled legacy upgrade maps old `"opening"`
+  phase to `"faction"`, defaults missing `faction`/`secondary_faction`/`draft_faction`/
+  `camp_removed`, clears a partner when the primary is missing/invalid, the partner equals
+  the primary, or the partner is unknown, defaults missing or invalid `opening` to
+  `"starter"`, normalizes malformed `reserve`/`opening_packs`
+  to empty piles/array, and resets old opening drafts (partner cleared too).
+  Save fields `tier` (clamped to unlocked tiers), `help` (`crystal`, `rest` booleans) and
+  `profile_recorded` (profile counted once) are normalized on load for old saves.
+  `secondary_faction` records the chosen partner for the warband name and draft hint;
+  the mixed deck bonus itself is computed from `run.deck`, so it needs no save field.
   Save failures set `CampaignSession.save_error` (shown on the home screen) and clear on
   the next successful save. Missing/invalid/version-mismatched saves are ignored on load.
 - Run log: `user://run_log.json` (version 1, `MAX_ENTRIES = 64`), written by
@@ -539,6 +676,73 @@ After the victory draft that opens Acts II, III and IV (run node index 5, 10, 15
   oldest dropped past 64. Events logged today: `battle` (node, node_id, node_type, won,
   rounds), `recruit` (card, source, node), `remove` (card, source, node), `camp` (act,
   option, node), plus faction set at run creation.
+
+### 9.6 Difficulty tiers
+
+`campaign.json` `difficultyTiers` defines five optional cumulative tiers. Tier 0 is
+**Standard**; each tier adds its modifiers to the previous tier. Tiers unlock one at a
+time on campaign completion: `highest_tier_unlocked` starts at 0, a clear unlocks
+`min(tier_count, cleared_tier + 1)`. A new run starts on Standard; the player picks an
+unlocked tier on the faction screen before choosing a faction (`set_tier`, faction phase
+only), and the choice is saved with the run. Help options do not restrict unlocks.
+
+| Tier | Name | Cumulative rule modifiers |
+|---|---|---|
+| 0 | Standard | none |
+| 1 | Hardened Elite | `elite_hp: 1` - elite deck monsters start with +1 HP |
+| 2 | Iron Bosses | plus `boss_hp: 1` - boss deck monsters start with +1 HP |
+| 3 | Lean Camps | plus `camp_rest_delta: -1` - Camp Rest removes 1 fewer card |
+| 4 | Scarce Start | plus `start_crystal_delta: -1` - player starts each battle with 1 less crystal |
+| 5 | Early Powers | plus `power_shift: 1` - timed enemy powers start 1 round earlier (warding unchanged; overgrowth reaches two Saplings sooner) |
+
+`CampaignEncounterBuilder.build_encounter()` maps the selected tier modifiers to
+`enemy_hp_bonus` (elite/boss only; skirmishes get 0), `enemy_power.round_shift` (only when
+the node has a supported power) and `player_crystal_penalty`. `BattleEngine` adds
+`enemy_hp_bonus` to enemy monster card HP while loading the enemy deck (tokens and player
+cards are unchanged) and subtracts `player_crystal_penalty` from the player's starting
+crystals. `CampaignEncounterBuilder.power_shift_note()` is the single source for the route
+note: active timed powers name the earlier start, overgrowth says its two-Sapling round
+moves earlier, and passive warding shows no shift note.
+
+### 9.7 Optional help options
+
+Help options are per-run toggles on the faction screen, not permanent stats. They never
+change the player's profile or unlocks. Both persist in the run save (`run.help`) and are
+locked once the run starts (faction phase only):
+
+- **Crystal Cache (`crystal`, caption "Crystal +1"):** adds 1 to every battle's starting
+  crystal bonus (`starting_crystal_bonus = camp_crystal_bonus + 1`).
+- **Camp Rest +1 (`rest`, caption "Camp Rest +1"):** adds 1 to `camp_rest_removals()`.
+
+`CampaignSession.setup_summary()` lists the selected tier and active help for the route
+roster line. The camp screen shows `starting_crystals()` as the total
+("STARTING CRYSTALS  ·  N each battle") and the dynamic Rest caption/description.
+
+### 9.8 Persistent profile
+
+`user://shadow_road_profile.json` (version 2, overridable via
+`CampaignSession.profile_path` for tests and the simulator) stores `version`, `clears`,
+`best_tier_cleared` (starts at -1), `highest_tier_unlocked` (starts at 0) and
+`discovered_cards` (player-pool card ids, starts empty). Version 1 profiles load with
+their clears and unlocked tier kept and empty discoveries; missing, broken or
+other-version profiles load as defaults. Values are clamped and discovered ids are
+filtered to valid player-pool cards without duplicates. Profile writes use the same
+`save_error` message path as run saves; a failed discovery write reverts the in-memory
+change.
+
+A card becomes discovered when the player first owns it in a run: all starter deck cards
+(including the 5 partner cards) when the starter is completed, every card in the opening
+packs in pack mode, and the chosen card of
+a recruit draft. Entering Training battle also discovers the cards in its fixed player
+deck. Discoveries persist across runs and profile clears. The home **Card Explorer**
+shows player-pool cards only: discovered cards render at full colour while undiscovered
+cards stay greyed out and remain clickable for details. Filter pills cover All, each
+faction (dual cards match both parent factions), Neutral and Dual; sort pills cover
+Faction (pure factions in `factions.json` order, then dual, then neutral; cost ascending
+inside each group) and Crystal (cost ascending, then faction rank). This lets
+developers check faction rosters and spot gaps quickly.
+`profile_progress_text()` reports "No campaign cleared yet.", "Best clear: ... - Next
+tier unlocked: ..." or "Best clear: ... - All difficulty tiers cleared."
 
 ## 10. Training battle (standalone)
 
@@ -572,7 +776,7 @@ them as verification items before changing behavior or documenting new rules els
   is not active on consume cards even though the engine's control-power handler accepts
   `"boost"`/`"armor"` for consume effects. Verify intent before adding such cards.
 - **Consume target side uses only the first power for legal targets** (`get_place_slots`)
-  while `_consume_gating_error` scans all powers for a matching side. Cards whose powers
+  while `BattleDeploymentSystem.consume_gating_error` scans all powers for a matching side. Cards whose powers
   disagree on target side could highlight targets that gating rejects or allow casts
   with a different anchor than the first power suggests. Current data uses consistent
   consume layouts; keep it that way or add validation.

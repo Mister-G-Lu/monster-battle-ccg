@@ -25,6 +25,22 @@ func _war_card() -> Dictionary:
 	}
 
 
+func _dual_card() -> Dictionary:
+	return {
+		"uid": "d1",
+		"id": "190101",
+		"name": "Briar Oathkeeper",
+		"type": "monster",
+		"cost": 5,
+		"hp": 7,
+		"tint": "#e06c60",
+		"kind_list": ["war", "nature"],
+		"quality": "epic",
+		"lore": "A shared oath binds two banners.",
+		"power_list": [{"name": "melee", "value": 2}, {"name": "reach", "value": 1}],
+	}
+
+
 func _equip_card() -> Dictionary:
 	return {
 		"uid": "i1",
@@ -154,6 +170,62 @@ func test_unit_and_equipment_use_faction_borders() -> void:
 	unit.detach_item()
 	var reset := unit._equipment_tab.get_theme_stylebox("normal") as StyleBoxFlat
 	assert_eq(reset.border_color, Color("#e06c60").lightened(0.08))
+	remove_child(unit)
+	unit.free()
+
+
+func test_dual_faction_cards_use_split_frame_and_both_names() -> void:
+	var dual := _dual_card()
+	assert_eq(UIFactory.faction_ids(dual), ["war", "nature"])
+	assert_eq(UIFactory.faction_name(dual), "War / Nature")
+	assert_eq(UIFactory.faction_color(dual), Color("#e06c60"))
+	assert_eq(UIFactory.faction_colors(dual), [Color("#e06c60"), Color("#58c78a")])
+	assert_eq(UIFactory.faction_colors({"kind_list": ["fortune", "chaos"]}), [Color("#5aa7e8"), Color("#e0a458")])
+	assert_eq(UIFactory.faction_colors(_war_card()), [Color("#e06c60")])
+	assert_eq(UIFactory.faction_colors({"kind_list": ["all"]}), [Color("#9aa7bd")])
+	assert_eq(UIFactory.faction_id(dual), "war")
+	assert_eq(UIFactory.faction_id({"kind_list": ["bogus"]}), "all")
+	assert_eq(UIFactory.faction_id({}), "all")
+	assert_eq(UIFactory.faction_name({"kind_list": ["bogus"]}), "Neutral")
+	# Guard branches return before drawing; no canvas draw call is made outside _draw.
+	var probe_control := Control.new()
+	add_child(probe_control)
+	UIFactory.draw_dual_frame(null, Vector2(100, 100), [Color.RED, Color.BLUE], 10.0, 4.0)
+	UIFactory.draw_dual_frame(probe_control, Vector2(100, 100), [Color.RED], 10.0, 4.0)
+	UIFactory.draw_dual_frame(probe_control, Vector2(2, 2), [Color.RED, Color.BLUE], 10.0, 4.0)
+	remove_child(probe_control)
+	probe_control.free()
+	var card = CardView.new()
+	card.size = Vector2(208, 237)
+	add_child(card)
+	card.configure(dual, 0, false, true)
+	assert_eq(card._dual_colors.size(), 2)
+	assert_true(card._dual_frame.visible)
+	assert_true(card._type_label.text.contains("WAR / NATURE"))
+	assert_eq(card._type_label.get_theme_font_size("font_size"), 11)
+	var type_font: Font = card._type_label.get_theme_font("font")
+	var type_width := type_font.get_string_size(card._type_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+	assert_lte(type_width, card.size.x - 22.0, "dual type line fits the 208px card face")
+	assert_true(card.tooltip_text.contains("War / Nature"))
+	assert_true(card.tooltip_text.contains("lore and keyword details"))
+	card.configure(dual, 0, true, true)
+	assert_true(card._dual_frame.visible, "selected dual card keeps the split frame")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	card.configure(_war_card(), 0, false, true)
+	assert_false(card._dual_frame.visible)
+	assert_eq(card._dual_colors.size(), 1)
+	assert_eq(card._type_label.get_theme_font_size("font_size"), 12)
+	card.configure({}, -1, false, false)
+	assert_false(card._dual_frame.visible)
+	assert_eq(card._dual_colors.size(), 0)
+	remove_child(card)
+	card.free()
+	var unit = UiFixture.add_unit(self, dual)
+	assert_eq(unit._faction_colors.size(), 2)
+	assert_true(unit._powers_label.text.contains("WAR / NATURE"))
+	await get_tree().process_frame
+	await get_tree().process_frame
 	remove_child(unit)
 	unit.free()
 

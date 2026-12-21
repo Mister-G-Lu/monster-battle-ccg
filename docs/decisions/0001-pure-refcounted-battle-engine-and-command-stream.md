@@ -24,6 +24,14 @@ replay if they are mixed into UI code.
 - Keep `BattleModel` (data classes/status helpers), `BattleAI` (decision heuristic) and
   `BattleContent` (validation) as separate `RefCounted` core scripts. `CampaignSession`
   is the only core `Node`/autoload, because it must survive scene changes.
+- Keep rule families in focused `RefCounted` collaborators behind the `BattleEngine`
+  facade (ADR-0006): `BattleStatusSystem`, `BattleCombatResolver`,
+  `BattleDeploymentSystem` and `BattleEncounterSystem`. The engine creates them per call
+  and never stores them.
+- Keep `RefCounted` ownership acyclic: owners hold strong references, while backlinks
+  are weak. `Actor.battle_slot` strongly owns its `Slot` entries and `Slot.actor` is a
+  weak backlink; `BattleEngine` does not cache `BattleAI` or the rule-system
+  collaborators because they hold a strong engine reference while a call runs.
 - The UI (`main.gd` → `BattlePresenter` → `BattlePlayback`) never mutates engine state.
   It sends intents to the engine, replays commands sequentially with tweens, and runs a
   final `_sync_from_engine()` catch-up when the queue drains. Engine state is
@@ -48,19 +56,24 @@ replay if they are mixed into UI code.
 
 - Battle rules, AI and campaign simulations run headlessly and deterministically; seeded
   replay tests exist in `test_battle_engine.gd` and simulations.
+- Core object ownership stays acyclic so headless runs exit cleanly. Breaking the
+  `Slot.actor` weak backlink or caching `BattleAI` or a rule-system collaborator on
+  `BattleEngine` restores exit-time ObjectDB leaks, and `run_gut.py` fails on those leak
+  warnings.
 - UI animation order and engine state cannot diverge permanently, thanks to the final
   catch-up sync; input is locked while playback is busy.
-- `BattleEngine` is large and combines several responsibilities (state, deployment,
-  combat, statuses, scripted powers, command emission). Command/event dictionaries are
+- The engine facade delegates combat, status, deployment and encounter rules to focused
+  collaborators (ADR-0006). `BattleEngine` still owns state, flow, setup, sacrifice,
+  empty-board punishment, AI prep and command emission. Command/event dictionaries remain
   untyped, so payload knowledge is repeated in `BattlePlayback`, `BattleAI`, tests and
   presentation.
 - `BattlePlayback` reads some engine fields and duplicates display formulas; some
   intermediate visual deltas (for example `unsummon` monster total) are corrected only at
-  the end-of-queue sync. Future typed event definitions/extractions are discussed in
-  `ARCHITECTURE.md` §10 as proposals, not implemented systems.
+  the end-of-queue sync. Remaining typed event definitions and further extractions are
+  discussed in `ARCHITECTURE.md` §10 as proposals, not implemented systems.
 
 ## Current status
 
 **Accepted — implemented.** See `godot/scripts/core/battle_engine.gd`,
-`battle_model.gd`, `battle_ai.gd`, `godot/scripts/ui/battle/battle_playback.gd`, and
-`tests/unit/test_battle_engine.gd`.
+`battle_model.gd`, `battle_ai.gd`, the collaborator scripts in ADR-0006,
+`godot/scripts/ui/battle/battle_playback.gd`, and `tests/unit/test_battle_engine.gd`.

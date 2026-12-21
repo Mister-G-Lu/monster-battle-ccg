@@ -135,7 +135,7 @@ func _build_deploy_insert_scene() -> Dictionary:
 	_build_presenter(engine)
 	var front = _spawn("player", 0, _unit_card("p0", "Front"))
 	var back = _spawn("player", 1, _unit_card("p1", "Back"))
-	await _presenter.playback._animate_deploy("enemy", "player", -1, 0, _unit_card("p2", "New"))
+	await _presenter.playback.animator.animate_deploy("enemy", "player", -1, 0, _unit_card("p2", "New"))
 	return {"engine": engine, "front": front, "back": back, "fresh": _presenter.units["player"][0]}
 
 
@@ -259,7 +259,7 @@ func test_dying_front_unit_disappears_and_survivors_shift_left() -> void:
 	var first = _spawn("player", 0, _unit_card("p0", "First"))
 	var second = _spawn("player", 1, _unit_card("p1", "Second"))
 	var third = _spawn("player", 2, _unit_card("p2", "Third"))
-	await _presenter.playback._apply_dead({"tar_user_id": engine.own.user_id, "tar_pos": 0})
+	await _presenter.playback.animator.apply_dead({"tar_user_id": engine.own.user_id, "tar_pos": 0})
 	await get_tree().process_frame
 	assert_false(is_instance_valid(first), "dead unit view must be freed")
 	assert_eq(_presenter.units["player"], [second, third, null])
@@ -323,7 +323,7 @@ func test_death_after_insert_deploy_removes_the_right_view_and_shifts_survivors(
 	var back = scene["back"]
 	var fresh = scene["fresh"]
 	# The engine holds [New, Front, Back]; a dead event at pos 1 removes Front.
-	await _presenter.playback._apply_dead({"tar_user_id": engine.own.user_id, "tar_pos": 1})
+	await _presenter.playback.animator.apply_dead({"tar_user_id": engine.own.user_id, "tar_pos": 1})
 	await get_tree().process_frame
 	assert_false(is_instance_valid(front), "Front is the unit that died")
 	assert_true(is_instance_valid(fresh))
@@ -345,7 +345,7 @@ func test_unsummon_removes_the_view_and_compacts_survivors() -> void:
 	var front = _spawn("enemy", 0, _unit_card("e0", "Recalled"))
 	var middle = _spawn("enemy", 1, _unit_card("e1", "Middle"))
 	var back = _spawn("enemy", 2, _unit_card("e2", "Back"))
-	await _presenter.playback._apply_unsummon({"tar_user_id": engine.enemy.user_id, "tar_pos": 0})
+	await _presenter.playback.animator.apply_unsummon({"tar_user_id": engine.enemy.user_id, "tar_pos": 0})
 	await get_tree().process_frame
 	assert_false(is_instance_valid(front), "returned unit view must leave the screen")
 	assert_eq(_presenter.units["enemy"], [middle, back, null])
@@ -365,7 +365,7 @@ func test_swap_moves_views_onto_slot_origins() -> void:
 	var front = _spawn("enemy", 0, _unit_card("e0", "Front"))
 	var middle = _spawn("enemy", 1, _unit_card("e1", "Middle"))
 	var back = _spawn("enemy", 2, _unit_card("e2", "Back"))
-	await _presenter.playback._apply_swap({"tar_user_id": engine.enemy.user_id, "src_pos": 0, "tar_pos": 2})
+	await _presenter.playback.animator.apply_swap({"tar_user_id": engine.enemy.user_id, "src_pos": 0, "tar_pos": 2})
 	assert_eq(_presenter.units["enemy"], [back, middle, front])
 	assert_eq(back.pos, 0)
 	assert_eq(front.pos, 2)
@@ -571,7 +571,7 @@ func test_playback_empty_board_skip_falls_back_to_item_deck_then_hand() -> void:
 func test_crystal_float_anchor_sits_above_the_gem() -> void:
 	var engine := _make_engine()
 	_build_presenter(engine)
-	var anchor: Vector2 = _presenter.playback._crystal_float_anchor()
+	var anchor: Vector2 = _presenter.playback.animator.crystal_float_anchor()
 	assert_lt(anchor.y, _crystal_host.position.y, "floats spawn above the crystal hexagon")
 	assert_gt(anchor.x, _crystal_host.position.x)
 	assert_lt(anchor.x, _crystal_host.position.x + _crystal_host.size.x)
@@ -940,3 +940,22 @@ func test_playback_lifecycle_commands_empty_queue_busy_and_over() -> void:
 	assert_true(_log_contains("Victory"))
 	assert_true(_log_contains("Defeat"))
 	assert_true(round_label.text.begins_with("ROUND"))
+
+
+func test_playback_animator_is_child_bound_and_shares_speed() -> void:
+	var engine := _make_engine()
+	_build_presenter(engine)
+	var animator = _presenter.playback.animator
+	assert_not_null(animator)
+	assert_eq(animator.get_parent(), _presenter.playback)
+	assert_eq(str(animator.name), "EventAnimator")
+	assert_eq(animator.engine, engine)
+	assert_eq(animator.board, _presenter.board_view)
+	assert_eq(animator.hud, _presenter.hud)
+	assert_eq(animator.effects, _presenter.effects)
+	assert_eq(animator.battle_log, _presenter.battle_log)
+	_presenter.speed = 0.4
+	assert_almost_eq(_presenter.playback.speed, 0.4, 0.0001)
+	assert_almost_eq(animator.speed, 0.4, 0.0001)
+	_presenter.playback.speed = 0.75
+	assert_almost_eq(animator.speed, 0.75, 0.0001)

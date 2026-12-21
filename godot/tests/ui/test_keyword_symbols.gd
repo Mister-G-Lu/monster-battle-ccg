@@ -6,6 +6,7 @@ extends GutTest
 
 const UIFactory = preload("res://scripts/ui/common/ui_factory.gd")
 const KeywordSymbols = preload("res://scripts/ui/cards/keyword_symbols.gd")
+const KeywordIconDrawer = preload("res://scripts/ui/cards/keyword_icon_drawer.gd")
 const KeywordIcon = preload("res://scripts/ui/cards/keyword_icon.gd")
 const KeywordStrip = preload("res://scripts/ui/cards/keyword_strip.gd")
 const CardView = preload("res://scripts/ui/cards/card_view.gd")
@@ -360,6 +361,32 @@ func test_detail_popup_lists_full_keyword_names_and_explanations() -> void:
 	popup.free()
 
 
+func test_detail_popup_shows_dual_card_lore() -> void:
+	var popup = CardDetailPopup.new()
+	add_child(popup)
+	var card := _war_card()
+	card["kind_list"] = ["war", "nature"]
+	card["lore"] = "A shared oath binds two banners. Five crystals buys both roles in one body."
+	popup.build_details(card)
+	assert_true(popup._has_lore)
+	assert_eq(popup._detail_height(0), 306)
+	assert_eq(popup._detail_height(2), 470)
+	assert_eq(popup._detail_height(10), 820)
+	var texts := _label_texts(popup._content)
+	assert_true("LORE" in texts)
+	assert_true(str(card["lore"]) in texts)
+	assert_true(" | ".join(PackedStringArray(texts)).contains("War / Nature"))
+	popup.show_details(card)
+	assert_true(popup._has_lore, "show_details keeps the lore block")
+	popup.build_details(_war_card())
+	assert_false(popup._has_lore)
+	assert_eq(popup._detail_height(0), 230)
+	assert_eq(popup._detail_height(2), 394)
+	assert_false("LORE" in _label_texts(popup._content))
+	remove_child(popup)
+	popup.free()
+
+
 func test_popup_covers_empty_cards_armor_and_unknown_types() -> void:
 	var popup = CardDetailPopup.new()
 	add_child(popup)
@@ -508,3 +535,10 @@ func test_unit_panel_uses_symbols_and_info_button_opens_detail() -> void:
 	remove_child(unit)
 	unit.free()
 	UIFactory._dark_theme = null
+
+
+func test_keyword_icon_drawer_matches_symbols_facade() -> void:
+	assert_eq(KeywordIconDrawer.icon_key("entangled"), KeywordSymbols.icon_key("entangled"))
+	assert_eq(KeywordIconDrawer.icon_key("melee"), KeywordSymbols.icon_key("melee"))
+	assert_eq(str(KeywordIconDrawer.icon_key("unknown")), "unknown")
+	assert_true(KeywordIconDrawer.STATUS_ICONS.has("painted"))

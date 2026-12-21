@@ -1,6 +1,7 @@
 extends GutTest
 
 const Session = preload("res://scripts/core/campaign_session.gd")
+const EncounterBuilder = preload("res://scripts/core/campaign_encounter_builder.gd")
 const Fixture = preload("res://tests/support/support.gd")
 
 
@@ -37,6 +38,35 @@ func test_early_encounters_respect_their_limits() -> void:
 	session.run = {"node": 0, "seed": 42, "deck": {"monsters": [], "items": []}}
 	session.campaign = campaign
 	assert_eq(int(session.encounter({}).enemy_opening_deploy_limit), 1)
+	session.free()
+
+
+func test_enemy_scout_preview_returns_exact_seeded_cards() -> void:
+	var session := _session_with_campaign()
+	session.run = {"node": 0, "seed": 42, "deck": {"monsters": [], "items": []}}
+	var preview: Dictionary = session.enemy_preview()
+	var scout: Array = preview.get("cards", [])
+	assert_eq(scout.size(), 3)
+	assert_eq(int(preview.get("creature_total", 0)), 5)
+	assert_eq(int(preview.get("item_total", 0)), 3)
+	var deck: Dictionary = session.encounter({}).enemy_deck
+	assert_true(str(scout[0].id) in deck.monsters, "first scout card is a seeded monster")
+	assert_true(str(scout[1].id) in deck.monsters, "second scout card is a seeded monster")
+	assert_true(str(scout[2].id) in deck.items, "third scout card is a seeded item")
+	assert_ne(str(scout[0].id), str(scout[1].id), "the scout avoids duplicate card entries")
+	assert_eq(preview, session.enemy_preview(), "the scout is deterministic for the save")
+	# Fixed decks without items still show three distinct creatures.
+	session.run["node"] = 3
+	var fixed_preview: Dictionary = session.enemy_preview()
+	var fixed_cards: Array = fixed_preview.get("cards", [])
+	assert_eq(fixed_cards.size(), 3)
+	var fixed_deck: Dictionary = session.encounter({}).enemy_deck
+	var seen := {}
+	for card in fixed_cards:
+		assert_eq(str(card.get("type", "")), "monster")
+		assert_true(str(card.get("id", "")) in fixed_deck.monsters)
+		seen[str(card.get("id", ""))] = true
+	assert_eq(seen.size(), 3)
 	session.free()
 
 
@@ -156,3 +186,114 @@ func test_item_kind_legality_covers_helpers_pools_and_fixed_decks() -> void:
 						"%s fixed item %s must fit %s" % [node_id, raw_id, monster_kinds]
 					)
 	session.free()
+
+
+func test_fresh_encounter_builder_matches_session_facade() -> void:
+	var session := _session_with_campaign()
+	session.run = {
+		"seed": 424242,
+		"node": 0,
+		"deck": {"monsters": [], "items": []},
+		"boons": {},
+	}
+	var base := {"battle_id": "base", "title": "Base"}
+	assert_eq(EncounterBuilder.new(session).build_encounter(base), session.encounter(base))
+	assert_eq(EncounterBuilder.new(session).enemy_preview(), session.enemy_preview())
+	assert_eq(EncounterBuilder.new(session).enemy_preview(), EncounterBuilder.new(session).enemy_preview())
+	var node: Dictionary = session.current_node()
+	var rng_a := RandomNumberGenerator.new()
+	rng_a.seed = 99
+	var rng_b := RandomNumberGenerator.new()
+	rng_b.seed = 99
+	assert_eq(
+		EncounterBuilder.new(session).enemy_deck_for(node, rng_a),
+		session.enemy_deck_for(node, rng_b)
+	)
+	session.free()
+
+func test_c5_boss_uses_fixed_fortune_monster_deck() -> void:
+	var session := _session_with_campaign()
+	var nodes: Array = session.nodes()
+	var c5_index := -1
+	for index in range(nodes.size()):
+		if str(nodes[index].get("id", "")) == "c5":
+			c5_index = index
+	assert_gte(c5_index, 0)
+	var c5: Dictionary = nodes[c5_index]
+	assert_false(c5.has("pool"), "c5 must not have a random pool")
+	var expected: Array = ["120133", "120073", "120064", "120104", "120054", "120044", "120014", "120024"]
+	var authored: Array = []
+	for raw_id in c5.get("deckIds", []):
+		authored.append(Session.card_id(raw_id))
+	assert_eq(authored, expected)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var deck: Dictionary = session.enemy_deck_for(c5, rng)
+	assert_eq(deck.monsters, expected)
+	assert_true(deck.items.is_empty(), "c5 fixed deck has no items")
+	for id in deck.monsters:
+		var card: Dictionary = session.cards[id]
+		assert_eq(str(card.get("type", "")), "monster")
+		assert_true("fortune" in card.get("kind_list", []))
+	session.free()
+
+
+func test_tier_modifiers_apply_to_elite_boss_powers_and_crystals() -> void:
+	var session := _session_with_campaign()
+	session.run = {
+		"seed": 42, "node": 3, "deck": {"monsters": [], "items": []},
+		"boons": {}, "tier": 0, "help": {},
+	}
+	var base: Dictionary = session.encounter({})
+	assert_eq(int(base.enemy_hp_bonus), 0)
+	assert_eq(int(base.player_crystal_penalty), 0)
+	session.run["node"] = 8  # c4 elite, plunder
+	session.run["tier"] = 1
+	var elite_t1: Dictionary = session.encounter({})
+	assert_eq(int(elite_t1.enemy_hp_bonus), 1)
+	assert_eq(str(elite_t1.enemy_power.get("id", "")), "plunder")
+	assert_false(elite_t1.enemy_power.has("round_shift"))
+	session.run["node"] = 9  # c5 boss, hunger
+	session.run["tier"] = 2
+	var boss_t2: Dictionary = session.encounter({})
+	assert_eq(int(boss_t2.enemy_hp_bonus), 1)
+	assert_false(boss_t2.enemy_power.has("round_shift"))
+	session.run["node"] = 0
+	session.run["tier"] = 5
+	var skirmish: Dictionary = session.encounter({})
+	assert_eq(int(skirmish.enemy_hp_bonus), 0, "skirmishes never get the HP bonus")
+	assert_eq(int(skirmish.player_crystal_penalty), 1)
+	session.run["node"] = 9
+	session.run["help"] = {"crystal": true, "rest": false}
+	var boss_t5: Dictionary = session.encounter({})
+	assert_eq(int(boss_t5.enemy_hp_bonus), 1)
+	assert_eq(str(boss_t5.enemy_power.get("id", "")), "hunger")
+	assert_eq(int(boss_t5.enemy_power.get("round_shift", 0)), 1)
+	assert_eq(int(boss_t5.player_crystal_bonus), 1)
+	assert_eq(int(boss_t5.player_crystal_penalty), 1)
+	session.run["tier"] = 4
+	var boss_t4: Dictionary = session.encounter({})
+	assert_false(boss_t4.enemy_power.has("round_shift"), "power shift unlocks at tier 5")
+	assert_eq(int(boss_t4.player_crystal_penalty), 1)
+	session.run["tier"] = 5
+	session.run["node"] = 8
+	var elite_t5: Dictionary = session.encounter({})
+	assert_eq(int(elite_t5.enemy_hp_bonus), 1)
+	assert_eq(int(elite_t5.enemy_power.get("round_shift", 0)), 1)
+	session.run["node"] = 17  # s3 elite, passive warding
+	var warding_t5: Dictionary = session.encounter({})
+	assert_eq(int(warding_t5.enemy_hp_bonus), 1)
+	assert_false(warding_t5.enemy_power.has("round_shift"), "passive warding never gains a round shift")
+	session.free()
+
+func test_power_shift_notes_follow_shiftable_powers() -> void:
+	assert_true(EncounterBuilder.supports_round_shift("muster"))
+	assert_true(EncounterBuilder.supports_round_shift("overgrowth"))
+	assert_false(EncounterBuilder.supports_round_shift("warding"))
+	assert_false(EncounterBuilder.supports_round_shift("unknown"))
+	assert_eq(EncounterBuilder.power_shift_note("warding", 1, 5), "")
+	assert_eq(EncounterBuilder.power_shift_note("hunger", 0, 5), "")
+	assert_eq(EncounterBuilder.power_shift_note("unknown", 1, 5), "")
+	assert_eq(EncounterBuilder.power_shift_note("hunger", 1, 5), "Tier 5: Hunger starts 1 round earlier.")
+	assert_eq(EncounterBuilder.power_shift_note("overgrowth", 1, 5), "Tier 5: Overgrowth reaches two Saplings 1 round earlier.")
+	assert_eq(EncounterBuilder.power_shift_note("muster", 2, 5), "Tier 5: Muster starts 2 rounds earlier.")

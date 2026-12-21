@@ -69,6 +69,12 @@ func test_campaign_battle_finish_passes_real_rounds_to_session() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_true(main.campaign_battle)
+	var enemy_caption := ""
+	for raw_label in main.find_children("*", "Label", true, false):
+		var label_text := str(raw_label.text)
+		if label_text in ["FOREST TRAIL", "THICKET PROWLERS"]:
+			enemy_caption = label_text
+	assert_eq(enemy_caption, "FOREST TRAIL", "battle caption shows the encounter title, not the deck name")
 	UiFixture.pause_battle_playback(main)
 	main.engine.round = 7
 	main.engine.is_over = true
@@ -87,6 +93,34 @@ func test_campaign_battle_finish_passes_real_rounds_to_session() -> void:
 	assert_eq(main._result_title, str(main.setup.get("title", "")))
 	remove_child(main)
 	_free_main(main)
+
+
+func test_started_battle_uses_new_normal_speed_baseline() -> void:
+	var previous_rate := PlaybackSettings.load_rate()
+	PlaybackSettings.save_rate(1.0)
+	CampaignSession.battle_active = false
+	var main = await UiFixture.open_training_battle(self)
+	UiFixture.pause_battle_playback(main)
+	var normal_speed: float = main.presenter.speed
+	var playback_speed: float = main.presenter.playback.speed
+	var board_speed: float = main.presenter.board_view.speed
+	var hud_speed: float = main.presenter.hud.speed
+	var effects_speed: float = main.presenter.effects.speed
+	remove_child(main)
+	_free_main(main)
+	PlaybackSettings.save_rate(1.5)
+	var fast = await UiFixture.open_training_battle(self)
+	UiFixture.pause_battle_playback(fast)
+	var fast_speed: float = fast.presenter.speed
+	remove_child(fast)
+	_free_main(fast)
+	PlaybackSettings.save_rate(previous_rate)
+	assert_almost_eq(normal_speed, 2.0, 0.0001, "a started 1.0× battle uses the old 0.5× duration base")
+	assert_almost_eq(playback_speed, 2.0, 0.0001)
+	assert_almost_eq(board_speed, 2.0, 0.0001)
+	assert_almost_eq(hud_speed, 2.0, 0.0001)
+	assert_almost_eq(effects_speed, 2.0, 0.0001)
+	assert_almost_eq(fast_speed, PlaybackSettings.speed_for_rate(1.5), 0.0001, "a started 1.5× battle uses its saved faster rate")
 
 
 func test_keyboard_shortcuts_and_guards() -> void:
@@ -187,3 +221,19 @@ func test_leave_to_menu_clears_return_to_route_for_campaign_battles() -> void:
 	assert_false(CampaignSession.return_to_route)
 	assert_eq(stub.left_to, ["res://scenes/menu.tscn"])
 	_free_main(stub)
+
+
+func test_interaction_controller_owns_selection_state() -> void:
+	var main := Main.new()
+	assert_not_null(main.interaction)
+	main.selected = 2
+	assert_eq(main.interaction.selected, 2)
+	main.interaction.selected = -1
+	assert_eq(main.selected, -1)
+	main.sacrifice_armed = true
+	assert_true(main.interaction.sacrifice_armed)
+	main._status_before_sacrifice = "Ready"
+	assert_eq(main.interaction.status_before_sacrifice, "Ready")
+	main.interaction.reset()
+	assert_false(main.sacrifice_armed)
+	_free_main(main)

@@ -108,6 +108,10 @@ cost 5 as stepping stones: they use different magic/control effects and give
 Fortune and Chaos a cheaper bridge to their bosses. Do not introduce cost 7
 now.
 
+> Follow-up (2026-12-21): five cost-5 dual-faction bridge monsters now fill the
+> cheaper stepping-stone tier for every faction pair; see `CARD_DESIGN.md`.
+> The cost-6 finishers remain the top tier.
+
 Why cost 6:
 
 - It is expensive enough to be a real "save for it" decision: normal early

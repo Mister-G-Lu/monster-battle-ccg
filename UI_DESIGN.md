@@ -2,7 +2,7 @@
 
 This document describes the **implemented UI**: scene organization, layout, interaction,
 target highlighting, animation responsibilities and UI↔engine synchronization.
-Architecture and proposed UI-controller/animator extractions are in
+Architecture and the remaining proposed core splits are in
 [`ARCHITECTURE.md`](ARCHITECTURE.md#10-current-architecture-vs-proposed-improvements);
 battle presentation details are in
 [`godot/docs/PRESENTER_ARCHITECTURE.md`](godot/docs/PRESENTER_ARCHITECTURE.md).
@@ -18,12 +18,15 @@ Everything inside is constructed in code:
 
 | Scene | Root node / script | Purpose |
 |---|---|---|
-| `godot/scenes/menu.tscn` | `CampaignMenu` → `ui/campaign/campaign_menu.gd` | Project main scene. Title/home, faction picker, route map, recruit draft, deck thinning, camp, run end. |
+| `godot/scenes/menu.tscn` | `CampaignMenu` → `ui/campaign/campaign_menu.gd` | Project main scene. Title/home, Card Explorer, faction picker, pack deck build/editor, route map, recruit draft, deck thinning, camp, run end. |
 | `godot/scenes/main.tscn` | `LaneBattle` → `main.gd` | Battle screen for training and campaign encounters. |
 
 ### Campaign menu (`menu.tscn`)
 
-`campaign_menu.gd:_ready()` builds a fixed visual stack:
+`campaign_menu.gd:_ready()` builds a fixed visual stack. The menu is the controller and
+composition root; each phase body is built by a `campaign_*_screen.gd` builder over
+shared helpers in `campaign_widgets.gd`; builders invoke menu action/lifecycle methods on
+the host and never mutate run state (ADR-0007):
 
 ```text
 CampaignMenu (Control, full rect)
@@ -32,40 +35,70 @@ CampaignMenu (Control, full rect)
 ├── ColorRect veil (dimming layer; alpha/color changes per screen)
 └── MarginContainer (100px left/right, 68px top/bottom)
     └── VBoxContainer body (alignment/separation set per screen)
-        └── screen widgets (rebuilt by _clear() on each navigation)
+        └── screen widgets (rebuilt by _clear() + the owning screen builder on navigation)
 ```
 
 On ready: if `CampaignSession.return_to_route` is true, it clears the flag and jumps to
 the phase screen (`_show_route()`); otherwise it shows the home screen. `_clear()`
 removes all body children, dismisses the new-campaign confirmation and keyword popup,
 and hides the title backdrop. `_begin_screen()` re-shows backdrop, sets veil color and
-body spacing.
+body spacing. Screen methods instantiate the owning builder (`CampaignHomeScreen`,
+`CampaignFactionScreen`, `CampaignDeckScreen`, `CampaignRouteScreen`,
+`CampaignDraftScreen`, `CampaignRemoveScreen`, `CampaignCampScreen`,
+`CampaignExplorerScreen`) with the menu host
+reference; builders lay out widgets and invoke menu action Callables without mutating run
+state. In pack mode the menu also owns `deck_tab` (`"reserve"` or `"deck"`) for the
+shared build/editor screen.
 
 Phase routing (`_show_route`) uses `CampaignSession.phase()`:
 
 | Phase | Screen | Main content/actions |
 |---|---|---|
-| `faction` | Faction picker | Five faction cards/crests (War, Fortune, Balance, Nature, Chaos) with identity/keywords/starter preview; choose a faction to start the run. |
-| `route` | Route map (`_show_route_map`) | Act heading, step count, custom-drawn `RouteMap` with act nodes/ENTER button, current node type/enemy name/description, power note (`POWER_NOTES`), exact seeded enemy creature/item preview, warband roster sizes, **Enter encounter** and **Main menu**. |
-| `draft` | Recruit draft | Header (`VICTORY / RECRUIT` or `CAMP / BONUS RECRUIT`) and next encounter scout; five faction tabs; selected faction identity/tagline; three `CardView` offers; neutral badge when neutral gear is present; **Skip & remove a card** or **Back to camp**. |
-| `remove` | Remove card | Heading and blurb (skipped recruit thinning vs camp Rest), scrollable 5-column grid of `CardView`s from `deck_card_ids()`, **Keep warband / Back to camp / Finish rest**. |
-| `camp` | Camp | Interlude heading, current crystal boon, three option panels (Rest, Recruit, Crystal), **Main menu**. |
-| `failed` / `complete` | Run end | `RUN ENDED` + **Retry encounter** / **Main menu**, or `RUN COMPLETE` + **Main menu**. |
+| `faction` | Faction picker (`campaign_faction_screen.gd`) | **Starter deck** uses two steps. Step 1 (`CAMPAIGN / PICK YOUR FIRST FACTION`, `Pick your first faction`); **Pack draft** shows a single-pick heading (`CAMPAIGN / CHOOSE YOUR PACK FACTION`, `Pick your pack faction`, subtitle: every faction pack is included, choose the faction that gets the bigger pack): **Starter deck / Pack draft** pill toggle (calls `CampaignSession.set_opening_mode`), compact **DIFFICULTY** pager (`tier_step` ◀/▶ buttons, tier title, disabled at locked/bound tiers; calls `CampaignSession.set_tier`), **HELP** toggles (`help_option` pills **Crystal +1** and **Camp Rest +1**; calls `CampaignSession.set_help_option`; optional per-run help, no permanent stats), a tier-description/unlock hint line, footnote (starter: 10 creatures + 7 items = 10 first-faction + 5 partner + 2 shared; grows to 15 + 15; pack builds 10 + 10 and edits up to 12 + 12), gold `TWO-FACTION STARTER` line (pick a second faction next to mix 5 cards from its starter; every reward draft still offers all five factions; pack mode shows the mixed deck bonus instead), and five faction cards/crests with identity/keywords/starter preview; choosing a faction stores the primary and opens Step 2. Step 2 (`CAMPAIGN / PICK YOUR SECOND FACTION`, `Pick your second faction`, `First faction: <name>.`): four partner faction cards (no primary) with `Adds 3 creatures · 2 items` and a card tooltip (`<Name> · <tagline>` + `Partner cards: <5 exact card names from duo.partner>`), footnote (starter swaps out 3 primary creatures + 2 primary faction items for the partner's 5 cards; 2 shared items stay), gold line (5 partner cards turn on the mixed bonus: +1 starting crystal each battle; every reward draft still offers all five factions), **Change first faction** (clears the primary pick) and **Main menu**; choosing a partner starts the run on the route. In pack mode a single faction pick starts the build screen. Copy counts (10/7/5/3/2) come from the `CampaignSession` constants. |
+| `build` | Deck build (`campaign_deck_screen.gd`) | `PACK DRAFT / BUILD YOUR DECK`, hint, deck/reserve counts, **Deck / Reserve** pill tabs, scrollable `CardView` grid (click moves a card between deck and reserve; right-click inspects), **Auto-build**, **Start run** (disabled unless the deck has 10 creatures + 10 items), and **Main menu**. |
+| `deck` | Deck editor (`campaign_deck_screen.gd`) | `WARBAND / DECK EDITOR`, hint (deck holds up to 12 creatures and 12 items), counts (12 creatures / 12 items cap; build stays 10 + 10), the same tabs/grid, **Auto-build** (fills the top 12 and opens the deck tab), and **Done**; opened from the route **Edit deck** button in pack mode. |
+| `route` | Route map (`_show_route_map` → `campaign_route_screen.gd`) | Act heading, step count, left column with custom-drawn `RouteMap` (act nodes/ENTER button), current node type/encounter name/description and power note (`POWER_NOTES` in `campaign_route_screen.gd`; when a tier has `power_shift` and the power is timed, the note names its earlier start; overgrowth says its two-Sapling round moves earlier and passive warding shows no note), right column `ENEMY SCOUT` row of up to three scaled `CardView`s from the exact seeded enemy deck (two creatures + one item, or three creatures when the deck has no items; click to inspect), warband roster line starting with `CampaignSession.warband_name()` (`War + Fortune warband` for a duo, `War warband` for pack/legacy solo), roster sizes (with `· N in reserve` in pack mode and `· <tier> · Help: .../No help` plus `· Mixed deck +1` while active from `CampaignSession.setup_summary()`), **Edit deck** (pack mode only), **Enter encounter** and **Main menu**. Enemy deck names and full text rosters are no longer shown. |
+| `draft` | Recruit draft | Header (`VICTORY / RECRUIT` or `CAMP / BONUS RECRUIT`) and next encounter name/act (`NEXT ENCOUNTER`) with a compact `SCOUT ENEMY` button that opens a popup showing the same three-card visual enemy scout (`CardView`s, click to inspect), without an enemy card-name list; five faction tabs (never restricted to the two starter factions); a gold second-faction hint line under the tabs (`Duo <Primary> + <Partner>: N card(s) with another faction. All five tabs stay open for rewards; check them for gaps: ...` for a duo run, `No second faction yet...` for a pure legacy deck, or `Mixed deck: N card(s) with another faction beside <starter>...`, then what each other faction adds: Reach/Rally, crystals, Reflect, Regeneration, disruption; counts come from `collection_card_ids()` so pack reserve cards count too, and a two-faction card counts once) and a second gold line for the mixed deck bonus (`MIXED DECK BONUS · Deck: N/4 cards from another faction for +1 starting crystal each battle` or `MIXED DECK BONUS · +1 starting crystal each battle`; deck count, not reserve); body separation 6 keeps the screen inside 1600x900; selected faction identity/tagline; three `CardView` offers; neutral badge when neutral gear is present; in starter mode offers for a full 15 + 15 pile are disabled and a `Deck full` note names the full pile; **Skip & remove a card** or **Back to camp**. |
+| `remove` | Remove card | Heading and blurb (skipped recruit thinning vs camp Rest; the camp blurb shows the current `camp_rest_left` card count), scrollable 5-column grid of `CardView`s from `deck_card_ids()` (or `collection_card_ids()` in pack mode, covering deck and reserve), **Keep warband / Back to camp / Finish rest**. |
+| `camp` | Camp | Interlude heading, `STARTING CRYSTALS  ·  N each battle` from `starting_crystals()` (camp boon + help + mixed deck bonus − tier penalty), three option panels (Rest with dynamic caption/description from `camp_rest_removals()`, Recruit, Crystal), **Main menu**. |
+| `failed` / `complete` | Run end | `RUN ENDED` + **Retry encounter** / **Main menu**, or `RUN COMPLETE` + **Main menu** plus the profile progress line (`profile_progress_text()`: best clear tier and next unlocked tier, or all tiers cleared). |
+
+**Card Explorer** (`_open_card_explorer` → `campaign_explorer_screen.gd`, opened from
+home, not a run phase): heading `COLLECTION / CARD EXPLORER`, count line
+`DISCOVERED  n / total  ·  SHOWING  n CARDS`, hint line, `explorer_filter` pill row
+(All, War, Fortune, Balance, Nature, Chaos, Neutral, Dual), `explorer_sort` pill row
+(Faction, Crystal), a 5-column scrollable `CardView` grid of the player pool paged five
+cards at a time (one visible row; the page fits the 356px scroll without an inner scroll),
+`explorer_page` Prev/Next pager with `Page n / m` (disabled at the
+ends), and **Main menu**. Discovered cards render at full colour; undiscovered cards
+stay greyed out through `CardView.set_dimmed(true)` (`dimmed`/modulate, button stays
+clickable) and still open `CardDetailPopup` on click or right-click. Filter and sort
+changes reset `explorer_page` to the first page. The pure helper
+`scripts/core/card_explorer.gd` defines the keys: `any`, the five faction ids in
+`factions.json` order (dual cards match both parent factions), `neutral` (`all` kind)
+and `dual` (two or more named factions). Faction sort groups pure factions in faction
+order, then dual cards, then neutral, with cost ascending and name/id tie-breaks;
+Crystal sort orders cost ascending, then faction rank, name and id. The menu owns
+`explorer_filter`, `explorer_sort` and `explorer_page`; enemy-pool cards are never shown.
 
 Home (`_show_home`) shows the title block, **Continue campaign** (only if
 `CampaignSession.has_run()` and phase is an active run phase), **New campaign**
-(confirmation dialog if an active run exists), **Training battle**, and **Settings**.
-The first available action receives focus. `CampaignSession.save_error` is shown in red
-under the home content when set.
+(confirmation dialog if an active run exists), **Training battle**, **Card Explorer**,
+and **Settings**. The first available action receives focus.
+`CampaignSession.save_error` is shown in red under the home content when set.
 
 ### Battle screen (`main.tscn`)
 
 `main.gd:_ready()` sets the theme, loads content, builds the layout with
 `BattleScreenLayout.build(...)`, adds `BattlePresenter` as a child, and starts a battle
 deferred. `BattleScreenLayout` adds widgets to the root `Control`; `BattlePresenter`
-creates its `Playback` and `BoardView` child nodes and owns `BattleEffects`/`BattleLog`
-as `RefCounted` collaborators. Transient popups, confirmation dialogs, the result
-overlay and the content-error screen are added to the root as needed.
+creates its `Playback` and `BoardView` child nodes (with `Playback` owning the
+`EventAnimator` child) and owns `BattleEffects`/`BattleLog` as `RefCounted` collaborators.
+`main.gd` owns a `BattleInteractionController` `RefCounted` helper (ADR-0008) for
+selection, sacrifice arming, drag/key guards, shortcuts, equip-replace confirmation and
+accepted action routing; `main.gd` forwards selection properties and handler wrappers.
+Transient popups, confirmation dialogs, the result overlay and the content-error screen
+are added to the root as needed.
 
 Battle structure by ownership:
 
@@ -84,11 +117,15 @@ LaneBattle (Control, main.gd)
 ├── CardFan (BattleHandView, 4 CardView children)
 ├── BattlePresenter (Node, added in _ready)
 │   ├── Playback (BattlePlayback Node)
+│   │   └── EventAnimator (BattleEventAnimator Node)
 │   └── BoardView (BattleBoardView Node)
 │   (BattleEffects and BattleLog are RefCounted helpers held by presenter)
 └── dynamic popups/dialogs: CardDetailPopup, ConfirmationDialog (equip replace),
     AcceptDialog (settings, debug errors), BattleResultOverlay, error screen
 ```
+
+`BattleInteractionController` is a `RefCounted` helper owned by `main.gd`, not a scene
+child; the equip-replace `ConfirmationDialog` is added to the root by that helper.
 
 ## 2. Battlefield layout
 
@@ -103,7 +140,7 @@ Layout is code-driven with anchor/span coordinates in
 | Settings button | 0.615, 0.025 | 0.10, 0.045 | Opens `PlaybackSettings` dialog. |
 | Speed badge (`SPEED ×N`) | 0.725, 0.025 | 0.15, 0.045 | Gold when rate ≠ 1.0. |
 | Status label | 0.28, 0.075 | 0.44, 0.03 | Turn/action/error hints. |
-| Enemy caption | 0.115, 0.145 | 0.18, 0.035 | Enemy name in campaign, `OPPONENT` otherwise. |
+| Enemy caption | 0.115, 0.145 | 0.18, 0.035 | Encounter title (`setup.title`) in campaign, `OPPONENT` otherwise. |
 | Enemy terrain row | 0.105, 0.18 | 0.79, 0.20 | Three `LaneSlot` pads. |
 | Player caption | 0.115, 0.41 | 0.22, 0.035 | `YOUR CREATURES`. |
 | Player terrain row | 0.105, 0.44 | 0.79, 0.20 | Three `LaneSlot` pads. |
@@ -146,12 +183,15 @@ rotation, hover scale `1.08`, hover lift `18px`, and hover z-index 40.
 - `CardView` is a `Button` with its face rendered into a `SubViewport` and displayed with
   a subtle tilt shader (`card_tilt.gdshader`) responding to hover. Left click emits
   `card_selected(hand_index)`.
-- `main._on_hand_pressed(index)`: ignored while input is locked; if sacrifice mode is
-  armed, immediately submits a hand sacrifice; otherwise toggles selection (`selected =
-  index if selected != index else -1`) and re-renders with target highlights.
+- `BattleInteractionController.on_hand_pressed(index)` (through the
+  `main._on_hand_pressed` facade wrapper): ignored while input is locked; if sacrifice
+  mode is armed, immediately submits a hand sacrifice; otherwise toggles selection
+  (`selected = index if selected != index else -1`) and re-renders with target
+  highlights. `main.gd` forwards `selected`/`sacrifice_armed` to the helper.
 - With a card selected, clicking a legal `LaneSlot` emits `slot_clicked(side, pos)` →
-  `main._on_slot_pressed` → `_try_move(selected, side, pos)`. Illegal clicks show an
-  error; an illegal drop is rejected earlier by slot drop data.
+  `main._on_slot_pressed` → `BattleInteractionController.on_slot_pressed` →
+  `_try_move(selected, side, pos)`. Illegal clicks show an error; an illegal drop is
+  rejected earlier by slot drop data.
 
 ### Dragging and repositioning
 
@@ -159,23 +199,25 @@ rotation, hover scale `1.08`, hover lift `18px`, and hover z-index 40.
   and emits `card_drag_started(hand_index)` (not when the card is disabled or has no
   uid). The drag preview reuses the rendered card face texture at full size and keeps the
   grab point under the pointer.
-- `main._on_hand_drag` sets `selected` and calls `presenter.set_targets(engine.get_place_slots(index))`
-  to highlight legal targets **without rebuilding the hand mid-drag**.
+- `BattleInteractionController.on_hand_drag` (via `main._on_hand_drag`) sets `selected`
+  and calls `presenter.set_targets(engine.get_place_slots(index))` to highlight legal
+  targets **without rebuilding the hand mid-drag**.
 - `LaneSlot._can_drop_data` accepts only payloads with `kind == "battle_card"` when the
   slot is `targetable`; `_drop_data` emits `card_dropped(hand_index, side, pos, card_uid)`.
-- `main._on_hand_dropped` verifies the hand card's current uid matches the dragged uid
-  (error "That card changed while dragging; try again." otherwise), then calls
-  `_try_move`. If a drag is released outside a legal slot,
-  `NOTIFICATION_DRAG_END` clears the selection when input is unlocked and sacrifice mode
-  is not armed.
+- `BattleInteractionController.on_hand_dropped` (via `main._on_hand_dropped`) verifies
+  the hand card's current uid matches the dragged uid (error "That card changed while
+  dragging; try again." otherwise), then calls `_try_move`. If a drag is released
+  outside a legal slot, `main._notification(NOTIFICATION_DRAG_END)` delegates to
+  `handle_drag_end`, which clears the selection when input is unlocked and sacrifice
+  mode is not armed.
 - **Repositioning on the board:** there is no free dragging of deployed units. Placement
   is deterministic by engine rules: deploying a monster into an occupied own slot shifts
   residents right; deaths, sacrifices and unsummons compact slots left; a consume `swap`
   swaps front/back; equipment attaches to an existing own monster and replaces any
-  previous item. `main._try_move` checks engine legal targets, and if a player equip/armor
-  would overwrite an existing item (`_item_being_replaced`), it shows a
-  `ConfirmationDialog` ("Replace equipment?") before committing; cancel clears the
-  selection.
+  previous item. `BattleInteractionController._try_move` checks engine legal targets,
+  and if a player equip/armor would overwrite an existing item (`_item_being_replaced`),
+  it shows a `ConfirmationDialog` ("Replace equipment?") before committing; cancel clears
+  the selection.
 
 ### Inspection and detail popups
 
@@ -188,33 +230,40 @@ rotation, hover scale `1.08`, hover lift `18px`, and hover z-index 40.
   previous popup and opens a new one; `_reset_battle_state()` dismisses it on restart.
 - On card faces, keyword symbols replace full names; values are shown only when
   meaningful (`KeywordSymbols.uses_value`). The detail popup shows merged powers,
-  statuses, descriptions and active/inactive notes (for example `cleave`/`flying` are
-  marked inactive).
+  statuses, descriptions, any `lore` paragraph on two-faction cards, and
+  active/inactive notes (for example `cleave`/`flying` are marked inactive).
 
 ### Sacrifice mode
 
-- `Sacrifice` button (bottom-left) toggles `sacrifice_armed` when input is unlocked and
-  `engine.own.is_sacrifice` is true. While armed, the button text becomes
+- `Sacrifice` button (bottom-left) calls `BattleInteractionController.toggle_sacrifice`
+  (through `main._toggle_sacrifice`), which toggles `sacrifice_armed` when input is
+  unlocked and `engine.own.is_sacrifice` is true. While armed, the button text becomes
   `CANCEL SACRIFICE`, its label turns gold, the status text changes to "Choose one of
   your creatures or cards to sacrifice." and `_render_ui` marks all occupied own slots as
   targetable (and all hand cards selectable).
-- Clicking a hand card calls `engine.handle_sacrifice({"is_hand": true, "pos": index})`;
-  clicking an own occupied slot calls `engine.handle_sacrifice({"is_hand": false, "pos": pos})`.
-  Enemy slots and empty slots are not accepted. **Esc** cancels selection/sacrifice mode
-  and restores the previous status text. Input is locked during playback.
+- Clicking a hand card calls `engine.handle_sacrifice({"is_hand": true, "pos": index})`
+  through the helper; clicking an own occupied slot calls
+  `engine.handle_sacrifice({"is_hand": false, "pos": pos})`. Enemy slots and empty slots
+  are not accepted. **Esc** calls `cancel_selection()`, clearing selection/sacrifice mode
+  and restoring the previous status text. Input is locked during playback.
 
 ### Keyboard shortcuts, settings and errors
 
-- `main._unhandled_key_input` handles pressed non-echo keys when `engine != null`:
-  - **Space** — end turn (`_end_turn`, calls `engine.handle_attack()`).
-  - **F** — cycle playback speed via `Layout.next_playback_rate`, save rate, update badge.
+- `main._unhandled_key_input` delegates to `BattleInteractionController.handle_key`,
+  which handles pressed non-echo keys when `engine != null`:
+  - **Space** — end turn (`end_turn`, calls `engine.handle_attack()`).
+  - **F** — cycle playback speed via `main._toggle_fast` / `Layout.next_playback_rate`,
+    save rate, update badge.
   - **N** — start a new training battle only when not in a campaign battle.
   - **Esc** — cancel selection and sacrifice mode.
 - **Settings**: `PlaybackSettings` dialog offers rates `0.5, 0.75, 1.0, 1.5, 2.0, 2.5`
-  and a sound-effects toggle; both persist to `user://playback_settings.cfg`. In battle,
-  selecting a rate calls `main._set_playback_rate(rate)`, which sets
-  `presenter.speed = 1.0 / rate` (higher rate = faster playback). The dialog is available
-  from the campaign home screen and the battle top bar.
+  and a sound-effects toggle; both persist to `user://playback_settings.cfg`. The 1.0×
+  baseline uses `PlaybackSettings.DURATION_BASE = 2.0`, so it matches the old 0.5× pace
+  and gives beginners time to follow each action; 2.0× now matches the old 1.0× pace. In
+  battle, selecting a rate calls `main._set_playback_rate(rate)`, which sets
+  `presenter.speed = PlaybackSettings.speed_for_rate(rate)` (`DURATION_BASE / rate`,
+  higher rate = faster playback). The dialog is available from the campaign home screen
+  and the battle top bar.
 - **Action errors:** engine `handle_*` calls return `""` on success or a string error
   code. `main._show_error(code)` always plays the `"error"` SFX; in debug builds
   (`OS.is_debug_build()`) it also opens an `AcceptDialog` titled "Action not available"
@@ -222,9 +271,10 @@ rotation, hover scale `1.08`, hover lift `18px`, and hover z-index 40.
 - **Startup content errors:** missing/invalid JSON or failed
   `BattleContent.validate_content` replaces the battle UI with
   `BattleErrorScreen.show_error(message)`.
-- **Surrender:** `main._surrender()` calls `engine.handle_surrender()` and `_after_action()`,
-  but the layout creates the surrender button with `visible = false` and no visible
-  control is wired to it today.
+- **Surrender:** `BattleInteractionController.surrender` (exposed through
+  `main._surrender()`) calls `engine.handle_surrender()` and `_after_action()`, but the
+  layout creates the surrender button with `visible = false` and no visible control is
+  wired to it today.
 
 ## 4. Legal-target highlighting
 
@@ -254,13 +304,15 @@ rotation, hover scale `1.08`, hover lift `18px`, and hover z-index 40.
 
 | Component | Type | Owns |
 |---|---|---|
-| `BattlePlayback` | `Node` child of presenter | Command queue, `_playing`/`busy`, lunge tracking (`_returning`), all `cmd_battle_*` handlers, attack event playback, SFX calls, timing scaled by `speed`, final engine sync, emits `playback_finished`/`battle_over`. |
+| `BattlePlayback` | `Node` child of presenter | Command queue, `_playing`/`busy`, all `cmd_battle_*` handlers, HUD/board mirror updates, final engine sync, emits `playback_finished`/`battle_over`; owns the `EventAnimator` child, forwards `speed`, and delegates all tweens/waits (including sync fade-in) without owning `_dur`. |
+| `BattleEventAnimator` | `Node` child of playback | Nested attack event playback, lunge tracking (`_returning`), deploy/attach/swap/dead/unsummon tweens, destroy feedback, `fade_in_unit` sync pop-in, event effects/SFX, all speed-scaled `wait`/`_dur`, crystal float anchor. Never mutates engine state. |
 | `BattleEffects` | `RefCounted` helper | Shake, nudge, bursts/particles, flash/pulse, action cues, floating numbers, ghost card, projectiles, banners. Creates tweens/timers on its host node and scales durations by its own `speed`. |
 | `BattleBoardView` | `Node` child of presenter | `units`, slot layout/geometry, `UnitView` spawn/kill/compact/swap/remove, board movement tweens; emits `unit_shifted`/`unit_removed`. |
 | `BattleHudView` | `RefCounted` helper | Hand card faces, HUD totals/crystals/round/status, target highlights, crystal pulse tween. |
 | `BattleHandView` + `CardView` | `Control`s | Fan layout, hover tweens, inspect signal, card scale/tilt shader; no rules or selection decisions. |
 | `BattleLog` | `RefCounted` helper | Log panel and wording, 8-line cap; no animations or speed scaling. |
-| `main.gd` | `Control` root | Flow/input/selection/result routing and layout wiring; never animates engine outcome directly. |
+| `main.gd` | `Control` root | Lifecycle/settings/results/error routing, render and layout/presenter wiring; forwards selection facade properties/wrappers; never animates engine outcome directly. |
+| `BattleInteractionController` | `RefCounted` helper owned by main | Selection/sacrifice state, drag/key guards, shortcuts, equip-replace confirmation and accepted move/sacrifice/end-turn/surrender intents through the engine `handle_*` API. |
 
 ### Playback sequence
 
@@ -293,8 +345,11 @@ Command handlers in `_play_command`:
   kills/compacts board unit, and updates the monster-total mirror (final sync restores
   authoritative totals when a replacement draw keeps the total unchanged).
 - `cmd_battle_attack`: iterates `event_list`; melee `anim` events pair with lunge logic
-  (`_begin_lunge` for melee, followed by damage landing, return tween), other events go
-  through `_play_event`, then `_return_lungers` finishes any pending returns.
+  (`animator` `_begin_lunge` for melee, followed by damage landing, return tween), other
+  events go through the animator's event playback, then `_return_lungers` finishes any
+  pending returns. Nested visuals live in `BattleEventAnimator`
+  (`playback.animator`); playback calls `animator.animate_deploy`, `animate_attach`,
+  `apply_dead`, `apply_unsummon`, `apply_swap` and `wait` for motion/timing.
 - `cmd_battle_sync`: rebuilds hands, monster totals, crystals and board units from
   `sync_actor_list` (used after scripted token summons/board buffs); new units fade/scale
   in.
@@ -303,7 +358,7 @@ Command handlers in `_play_command`:
 
 ### Attack event feedback
 
-`_play_event` handles engine event types:
+`BattleEventAnimator` handles engine event types (`play_attack` / `_play_event`):
 - `anim`: action cue/log; `melee` waits briefly (real lunge handled in `_apply_attack`),
   `ranged` plays a projectile, `magic` pulses/flashes caster/target, `heal`/`heal_all`
   pulses green, other powers flash target/caster (thorns/counter/reflect/chance/etc.).
@@ -323,10 +378,13 @@ Command handlers in `_play_command`:
 - `armor_block` (presentation-only today): shows `BLOCKED`; not emitted by the current
   engine. Unknown event types wait briefly.
 
-**Timing and speed:** `BattlePlayback._dur(base)` multiplies durations by `speed`; speed
-is set from the UI as `1.0 / display_rate`, so a 2× UI rate halves durations. `Speed`
-propagates to `BattlePlayback`, `BattleBoardView`, `BattleHudView` and `BattleEffects`
-via `BattlePresenter.speed` setter. Pausing/stopping playback (`presenter.pause_playback`)
+**Timing and speed:** `BattleEventAnimator._dur(base)` multiplies durations by `speed`;
+speed is set from the UI as `PlaybackSettings.speed_for_rate(rate)` (`DURATION_BASE / rate`
+with `DURATION_BASE = 2.0`), so 1.0× uses the old 0.5× pace and a 2× UI rate gives the
+old 1.0× durations. `PlaybackSettings.rate_for_speed(speed)` maps back for the **F**
+toggle. `Speed` propagates to `BattlePlayback` (which forwards it to
+`BattleEventAnimator`), `BattleBoardView`, `BattleHudView` and `BattleEffects` via
+`BattlePresenter.speed` setter. Pausing/stopping playback (`presenter.pause_playback`)
 clears pending commands and resets transient effects (used by tests/UI cleanup).
 
 ### Result flow
@@ -352,7 +410,8 @@ Two layers exist, with different authority:
 
 1. **Authoritative battle state** — `BattleEngine` actors, slots, hand and command buffer.
    It changes synchronously when `main` calls `handle_*`.
-2. **Visual mirrors** — `BattlePlayback` + `BattleHudView` + `BattleBoardView`:
+2. **Visual mirrors** — `BattlePlayback` + `BattleEventAnimator` + `BattleHudView` +
+   `BattleBoardView`:
    - `hud.hand_cards` (`{"player": [4], "enemy": [4]}`), `hud.totals`,
      `hud.crystals`, round/status labels, enemy info label;
    - `board.units` (`{"player": [3], "enemy": [3]}` of `UnitView`s), slot frames and
@@ -383,9 +442,10 @@ state re-syncs when the pointer rests on a card that was disabled during playbac
   targeting/display data. `BattleHudView.update_enemy_info` and playback's
   `_sync_from_engine` only read engine state.
 - If adding a new command/event, add its handler to `BattlePlayback` (not views or
-  `main`) and ensure either its incremental mirror updates are correct or they are
-  covered by the final sync. `BattleBoardView.unit_shifted`/`unit_removed` exist so
-  playback can keep lunge return targets valid without accessing board internals.
+  `main`); add nested event/motion visuals to `BattleEventAnimator`; ensure either the
+  incremental mirror updates are correct or they are covered by the final sync.
+  `BattleBoardView.unit_shifted`/`unit_removed` exist so playback/animator can keep lunge
+  return targets valid without accessing board internals.
 - `BattleHandView` hover state is UI-local; `main` resets it on `_after_action` and
   resyncs it after playback.
 
@@ -395,15 +455,22 @@ state re-syncs when the pointer rests on a card that was disabled during playbac
   textures and overlays them on `CardIllustration` (procedural fallback if missing/broken).
   `CardView` uses a `SubViewport` face, tilt shader and `KeywordStrip`; `UnitView` uses the
   same art/keyword pieces for deployed units and equipment popups.
-- **Keyword UI:** `KeywordSymbols` owns names, descriptions, active-value rules, status
-  rows and drawn icons; `KeywordIcon`/`KeywordStrip` render compact rows on card faces and
-  unit panels; `CardDetailPopup` renders full explanations. Updates to keyword behavior
-  should update engine, metadata and tests together (see `CONTRIBUTING.md`).
-- **Campaign widgets:** `RouteMap` custom-draws a carved-seal trail with cleared/active/
-  upcoming states and an invisible focusable ENTER button positioned over the active node;
-  it emits `enter_requested` on press. `FactionEmblem` draws code-built crests per
-  faction. `TitleBackdrop` parallaxes the generated `shadow_road_title.svg` with drifting
-  motes; `TitleAction` is the carved stone button used across campaign screens.
+- **Keyword UI:** `KeywordSymbols` owns names, descriptions, active-value rules, merged
+  powers and status rows; `KeywordIconDrawer` (`keyword_icon_drawer.gd`) owns icon-key
+  mapping and code-drawn vector icons behind `KeywordSymbols.icon_key`/`draw_icon`.
+  `KeywordIcon`/`KeywordStrip` render compact rows on card faces and unit panels;
+  `CardDetailPopup` renders full explanations. Updates to keyword behavior should update
+  engine, metadata, icon drawer and tests together (see `CONTRIBUTING.md`).
+- **Campaign widgets:** `CampaignWidgets` (`campaign_widgets.gd`) owns shared campaign
+  labels/title actions, faction cards/tabs, pill tabs (`pill_tab`, `tab_row`), card tiles
+  and scrollable card grids (`card_tile`, `card_scroll_grid`, `hide_empty_card_grid`),
+  camp choices, draft hover and the enemy scout row/header/panel; per-screen builders
+  (`campaign_*_screen.gd`) compose them into the
+  menu body. `RouteMap` custom-draws a carved-seal trail with cleared/active/upcoming
+  states and an invisible focusable ENTER button positioned over the active node; it
+  emits `enter_requested` on press. `FactionEmblem` draws code-built crests per faction.
+  `TitleBackdrop` parallaxes the generated `shadow_road_title.svg` with drifting motes;
+  `TitleAction` is the carved stone button used across campaign screens.
 - **Audio and preferences:** `Sfx` synthesises all WAVs in code (`click`, `select`,
   `deploy`, `equip`, `spell`, `melee`, `ranged`, `magic`, `hit`, `heal`, `status`,
   `crystal`, `death`, `turn`, `error`, etc.); `PlaybackSettings` persists speed and sound
@@ -411,17 +478,27 @@ state re-syncs when the pointer rests on a card that was disabled during playbac
 - **Theme/colors:** `UIFactory.dark_theme()`, panel/text/gold palette constants in
   `ui_factory.gd` and `battle_layout.gd`; faction colours: war red, nature green, balance
   purple, chaos gold, fortune blue, neutral silver. Every card border, unit panel and
-  equipment tab uses its card's faction colour.
+  equipment tab uses its card's faction colour. Two-faction cards split the frame
+  left/right between both faction colours, show both names (for example `War / Nature`),
+  and add a `LORE` block in the detail popup.
 
 ## 8. UI boundaries and non-goals
 
 - The UI does not compute combat outcomes, costs, card targeting rules or campaign
   progression; those belong to `BattleEngine`/`BattleModel` and `CampaignSession`.
-- `main.gd` validates drops against `engine.get_place_slots` before calling engine
-  methods, but the engine remains the final validator and returns error codes.
-- New animation/visual helpers go in `BattleEffects`, `BattleBoardView`, `BattleHudView`
-  or `BattlePlayback` handlers; new shared widgets/theme helpers go in `ui/common/` and
-  `ui_factory.gd`; layout constants and pure UI helpers go in `battle_layout.gd`.
-- Proposed splits (UI controllers, BattleAnimator) and the rationale are in
+- `main.gd`/`BattleInteractionController` validate drops against
+  `engine.get_place_slots` before calling engine methods, but the engine remains the
+  final validator and returns error codes.
+- New reusable animation/visual helpers go in `BattleEffects`, `BattleBoardView` or
+  `BattleHudView`; nested attack-event/motion visuals and tween timing go in
+  `BattleEventAnimator` (`battle_event_animator.gd`); new `cmd_battle_*` handling goes in
+  `BattlePlayback`; selection/input/equip-confirm changes go in
+  `battle_interaction_controller.gd`; keyword icon drawing goes in
+  `keyword_icon_drawer.gd`. New shared widgets/theme helpers go in `ui/common/` and
+  `ui_factory.gd`; shared campaign widgets go in `campaign_widgets.gd`; layout constants
+  and pure UI helpers go in `battle_layout.gd`.
+- Remaining proposed splits (typed `BattleEvents`, `BattleController`/full
+  `BattleModel`, narrowing `BattleAI`, optional campaign session persistence helpers) and
+  the rationale are in
   [`ARCHITECTURE.md`](ARCHITECTURE.md#10-current-architecture-vs-proposed-improvements).
   They are not implemented; do not introduce or document them as existing modules.

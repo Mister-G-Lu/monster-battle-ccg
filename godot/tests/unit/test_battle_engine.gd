@@ -144,6 +144,14 @@ func _mini_cards() -> Dictionary:
 			]
 		),
 		"fragile": Fixture.card_def("fragile", "Fragile", "monster", 1, 1, [], 64),
+		"nullifier": Fixture.card_def("nullifier", "Nullifier", "monster", 1, 3, [{"name": "melee", "value": 1}, {"name": "antimagic", "value": 2}], 4),
+		"charger": Fixture.card_def("charger", "Charger", "monster", 1, 3, [{"name": "melee", "value": 2}, {"name": "charge", "value": 2}], 2),
+		"cautious_spiker": Fixture.card_def("cautious_spiker", "Cautious Spiker", "monster", 1, 3, [{"name": "melee", "value": 1}, {"name": "thorns", "value": 2}, {"name": "cautious", "value": 1}], 16),
+		"stomper": Fixture.card_def("stomper", "Stomper", "monster", 2, 4, [{"name": "melee", "value": 2}, {"name": "trample", "value": 1}], 2),
+		"cutpurse": Fixture.card_def("cutpurse", "Cutpurse", "monster", 1, 3, [{"name": "melee", "value": 2}, {"name": "disarm", "value": 1}], 2),
+		"shade": Fixture.card_def("shade", "Shade", "monster", 1, 2, [{"name": "ranged", "value": 2}, {"name": "stealth", "value": 1}], 4),
+		"oddity": Fixture.card_def("oddity", "Oddity", "battle", 0, 0, [], 0),
+		"dud": Fixture.card_def("dud", "Dud", "consume", 1, 0, [], 0),
 		"tok_whelp": Fixture.card_def("tok_whelp", "Whelp", "monster", 1, 2, [{"name": "melee", "value": 1}], 4),
 		"tok_sapling": Fixture.card_def("tok_sapling", "Sapling", "monster", 1, 1, [{"name": "melee", "value": 1}], 4),
 		"tok_wraith": Fixture.card_def("tok_wraith", "Wraithguard", "monster", 3, 2, [{"name": "melee", "value": 2}], 8),
@@ -212,6 +220,19 @@ func _attack_events(commands: Array, type_name: String) -> Array:
 			if str(event.get("type", "")) == type_name:
 				found.append(event)
 	return found
+
+
+## Collect animation events for one power name from cmd_battle_attack commands.
+func _anim_events(commands: Array, power_name: String) -> Array:
+	var found: Array = []
+	for event in _attack_events(commands, "anim"):
+		if str(event.get("power_name", "")) == power_name:
+			found.append(event)
+	return found
+
+
+func _spell_card(power_name: String, value: int) -> Dictionary:
+	return {"power_list": [{"name": power_name, "value": value}]}
 
 
 ## Empty the enemy's hand/piles so the AI cannot act, while keeping its
@@ -417,6 +438,7 @@ func test_board_sacrifice_compacts_and_lowers_wipeout_meter() -> void:
 	assert_eq(engine.own.get_monster_total(), before_total - 1)
 
 
+# dup-ok: scenario test repeats standard battle setup and scripted play
 func test_sacrificing_the_last_monster_loses_the_battle() -> void:
 	var engine := _engine()
 	engine.own.monster_card = []
@@ -506,6 +528,7 @@ func test_armor_absorbs_physical_damage_and_breaks() -> void:
 
 # ----------------------------------------------------------------- consumes
 
+# dup-ok: scenario test repeats standard battle setup and scripted play
 func test_damage_consume_hits_enemy_and_can_kill() -> void:
 	var engine := _engine()
 	engine.own.cur_crystal = 9
@@ -953,6 +976,7 @@ func test_attack_with_no_blocker_whiffs_in_deck_wipeout_mode() -> void:
 	assert_eq(engine.enemy.get_monster_total(), total_before)
 
 
+# dup-ok: scenario test repeats standard battle setup and scripted play
 func test_thorns_react_to_melee() -> void:
 	var engine := _engine()
 	engine.round = 2
@@ -1196,6 +1220,7 @@ func test_rally_and_demoralize_auras_apply_at_combat_start() -> void:
 	assert_eq(brute.get_melee_strength(), 2)
 
 
+# dup-ok: scenario test repeats standard battle setup and scripted play
 func test_wipeout_victory_and_defeat() -> void:
 	var engine := _engine()
 	_place(engine, "player", "brute", 0)
@@ -1553,6 +1578,7 @@ func test_same_seed_and_actions_replay_identically() -> void:
 	assert_eq(JSON.stringify(log_one), JSON.stringify(log_two))
 
 
+# dup-ok: shared scripted play helper for battle scenario tests
 func _scripted_play(engine) -> Array:
 	var log: Array = []
 	engine.own.cur_crystal = 6
@@ -1570,6 +1596,62 @@ func _scripted_play(engine) -> Array:
 	log.append(engine.handle_attack())
 	for command in engine.take_commands():
 		log.append(command)
+	return log
+
+
+## Golden contract: seed 1234, starter content with the plunder power and a fixed
+## three-turn action script pin the full command stream (types, order and payloads).
+func test_seeded_battle_command_stream_matches_golden_contract() -> void:
+	var golden_setup: Dictionary = setup.duplicate(true)
+	golden_setup["enemy_power"] = {"id": "plunder"}
+	var engine = BattleEngine.new(cards, golden_setup, 1234)
+	engine.start()
+	var log: Array = engine.take_commands()
+	log.append_array(_golden_scripted_play(engine))
+	var serialized := JSON.stringify(log)
+	var command_types: Array = []
+	var plunder_events := 0
+	for entry in log:
+		if not entry is Dictionary:
+			continue
+		command_types.append(str(entry.get("cmd", "")))
+		if str(entry.get("cmd", "")) == "cmd_battle_attack":
+			for event in entry.get("data", {}).get("event_list", []):
+				if str(event.get("type", "")) == "crystal" and int(event.get("value", 0)) == -1:
+					plunder_events += 1
+	var expected_commands := [
+		"cmd_battle_start", "cmd_battle_init", "cmd_battle_round", "cmd_battle_prepa",
+		"cmd_battle_move", "cmd_battle_prepa", "cmd_battle_move", "cmd_battle_discard",
+		"cmd_battle_move", "cmd_battle_phase", "cmd_battle_attack", "cmd_battle_round",
+		"cmd_battle_prepa", "cmd_battle_move", "cmd_battle_phase", "cmd_battle_attack",
+		"cmd_battle_prepa", "cmd_battle_attack", "cmd_battle_move", "cmd_battle_attack",
+		"cmd_battle_discard", "cmd_battle_move", "cmd_battle_phase", "cmd_battle_attack",
+		"cmd_battle_round", "cmd_battle_prepa", "cmd_battle_punish", "cmd_battle_prepa",
+		"cmd_battle_attack", "cmd_battle_move", "cmd_battle_move", "cmd_battle_discard",
+		"cmd_battle_phase", "cmd_battle_round", "cmd_battle_prepa",
+	]
+	assert_eq(command_types, expected_commands, "seeded command types/order contract changed")
+	assert_eq(plunder_events, 2, "scripted plunder should emit its round-2 and round-3 events")
+	assert_eq(
+		serialized.sha256_text(),
+		"fe4e6aabff651dfda1335ff7aa9827785a560ee2c722d8062a932ff5464a8b97",
+		"seeded command stream payload contract changed; update this golden only for intentional changes"
+	)
+
+
+# dup-ok: separate fixed action script for the golden command stream contract
+func _golden_scripted_play(engine) -> Array:
+	var log: Array = []
+	engine.own.cur_crystal = 6
+	for turn in range(3):
+		for index in range(4):
+			var card = engine.own.get_hand_card(index)
+			if card != null and str(card.type) == "monster" and int(card.cost) <= engine.own.cur_crystal:
+				log.append(engine.handle_move({"src_pos": index, "is_enemy": false, "target_pos": turn}))
+				break
+		log.append(engine.handle_attack())
+		for command in engine.take_commands():
+			log.append(command)
 	return log
 
 
@@ -1745,6 +1827,7 @@ func test_enemy_power_flags_do_not_leak_between_battles() -> void:
 
 # ------------------------------------------------------- skipped-turn penalty
 
+# dup-ok: scenario test repeats standard battle setup and scripted play
 func test_skipping_with_empty_board_sacrifices_top_monster_from_deck() -> void:
 	var engine := _engine()
 	assert_null(engine.own.get_battle_card(0))
@@ -1897,3 +1980,461 @@ func test_player_starting_crystal_bonus_applies_only_to_player() -> void:
 	var clamped = BattleEngine.new(_mini_cards(), setup_dict, 7)
 	clamped.start()
 	assert_eq(clamped.own.cur_crystal, 3)
+
+
+# ------------------------------------------- untested engine rule coverage
+
+func test_place_slots_rejects_unaffordable_empty_and_crystal_only_cards() -> void:
+	var engine := _engine()
+	engine.own.cur_crystal = 0
+	_give(engine, "player", "brute", 0)
+	assert_true(engine.get_place_slots(0).own.is_empty(), "unaffordable cards have no targets")
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "dud", 1)
+	assert_true(engine.get_place_slots(1).enemy.is_empty(), "a consume card without powers has no targets")
+	_give(engine, "player", "tear", 2)
+	assert_true(engine.get_place_slots(2).own.is_empty(), "a lone crystal card is not a targeted spell")
+	assert_true(engine.get_place_slots(2).enemy.is_empty())
+	assert_true(engine.get_place_slots(3).own.is_empty(), "empty hand slots have no targets")
+
+
+func test_unknown_card_type_is_not_playable() -> void:
+	var engine := _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "oddity", 0)
+	assert_false(engine.can_play(0), "unknown card types have no legal place")
+	assert_eq(
+		engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0}),
+		"battle_deploy_hand_null"
+	)
+
+
+func test_sacrifice_rejects_empty_hand_and_slot() -> void:
+	var engine := _engine()
+	engine.own.set_hand_card(0, null)
+	assert_eq(engine.handle_sacrifice({"is_hand": true, "pos": 0}), "battle_deploy_hand_null")
+	assert_eq(engine.handle_sacrifice({"is_hand": false, "pos": 0}), "battle_slot_null")
+	assert_true(engine.own.is_sacrifice, "failed sacrifices do not consume the once-per-prep action")
+
+
+func test_consume_targeting_empty_slot_fails() -> void:
+	var engine := _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "bolt", 0)
+	assert_eq(
+		engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}),
+		"battle_consume_deploy_target_fail"
+	)
+
+
+# dup-ok: scenario test repeats standard battle setup and scripted play
+func test_hex_entangles_and_does_not_refresh_an_entangled_unit() -> void:
+	var engine := _engine()
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "hex", 0)
+	_place(engine, "enemy", "tank2", 0)
+	var target = engine.enemy.get_battle_card(0)
+	# Find a seed whose first roll lands the 50% Entangle check.
+	var entangle_seed := 1
+	for candidate in range(1, 100):
+		var probe := RandomNumberGenerator.new()
+		probe.seed = candidate
+		if probe.randi_range(1, 100) <= 50:
+			entangle_seed = candidate
+			break
+	engine.rng.seed = entangle_seed
+	assert_eq(
+		engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}),
+		""
+	)
+	var statuses := _attack_events(_drain(engine), "status")
+	assert_eq(statuses.size(), 1, "a successful Entangle emits one status event")
+	assert_eq(str(statuses[0].power_name), Model.ST_ENTANGLED)
+	assert_true(target.is_status(Model.ST_ENTANGLED))
+	assert_false(target.can_attack())
+	_give(engine, "player", "hex", 0)
+	engine.rng.seed = entangle_seed
+	assert_eq(
+		engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}),
+		""
+	)
+	assert_true(_attack_events(_drain(engine), "status").is_empty(), "an Entangled target is not hit again")
+
+
+# dup-ok: scenario test repeats standard battle setup and scripted play
+func test_trample_hits_occupied_back_slots_and_skips_empty_ones() -> void:
+	var engine := _engine()
+	engine.round = 2
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "stomper", 0)  # melee 2 + trample 1
+	_place(engine, "enemy", "brute2", 0)
+	_place(engine, "enemy", "tank2", 1)
+	_strip_attack(engine, "enemy", 0)
+	_strip_attack(engine, "enemy", 1)
+	assert_eq(engine.handle_attack(), "")
+	var commands := _drain(engine)
+	var trample_events := _anim_events(commands, "trample")
+	assert_eq(trample_events.size(), 1)
+	assert_eq(int(trample_events[0].tar_pos), 1)
+	assert_eq(int(trample_events[0].value), 1)
+	assert_eq(engine.enemy.get_battle_card(0).cur_hp, 2, "melee 2 hits the front unit")
+	assert_eq(engine.enemy.get_battle_card(1).cur_hp, 4, "trample 1 hits the occupied back slot")
+	assert_null(engine.enemy.get_battle_card(2), "empty back slots stay empty")
+
+
+func test_ranged_attack_whiffs_without_a_target() -> void:
+	var engine := _engine()
+	engine.round = 2
+	_place(engine, "player", "archer", 1)
+	engine.take_commands()
+	engine._run_attack_phase(engine.own)
+	assert_true(_attack_events(_drain(engine), "anim").is_empty())
+	assert_false(engine.is_over)
+
+
+func test_stealth_back_row_redirects_ranged_fire_to_the_front() -> void:
+	var engine := _engine()
+	engine.round = 2
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "archer", 1)
+	_place(engine, "enemy", "brute2", 0)
+	_place(engine, "enemy", "shade", 2)  # stealth in the diagonal back slot
+	_strip_attack(engine, "enemy", 0)
+	_strip_attack(engine, "enemy", 2)
+	assert_eq(engine.handle_attack(), "")
+	var ranged_events := _anim_events(_drain(engine), "ranged")
+	assert_eq(ranged_events.size(), 1)
+	assert_eq(int(ranged_events[0].tar_pos), 0, "ranged fire redirects from stealth to the front unit")
+	assert_eq(engine.enemy.get_battle_card(0).cur_hp, 2)
+	assert_eq(engine.enemy.get_battle_card(2).cur_hp, 2, "the stealthed unit is not hit")
+
+
+func test_disarm_on_hit_strips_armor() -> void:
+	var engine := _engine()
+	engine.round = 2
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "cutpurse", 0)  # melee 2 + disarm
+	_place(engine, "enemy", "tank2", 0)
+	var target = engine.enemy.get_battle_card(0)
+	var plate: Dictionary = engine._make_card_instance(engine.cards["plate"], "enemy_plate", "enemy")
+	engine._equip_item(target, plate)
+	_strip_attack(engine, "enemy", 0)
+	assert_eq(engine.handle_attack(), "")
+	assert_eq(target.cur_hp, 5, "the armor absorbs the melee hit before disarm triggers")
+	assert_eq(target.cur_ad, 0)
+	assert_null(target.item)
+	var destroy_events := _attack_events(_drain(engine), "destroy")
+	assert_eq(destroy_events.size(), 1)
+
+
+func test_antimagic_aura_reduces_enemy_magic_strength() -> void:
+	var engine := _engine()
+	engine.round = 2
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "wizard3", 0)  # magic 3
+	_place(engine, "enemy", "nullifier", 0)  # antimagic 2
+	_strip_attack(engine, "enemy", 0)
+	assert_eq(engine.handle_attack(), "")
+	var wizard = engine.own.get_battle_card(0)
+	assert_true(wizard.is_status(Model.ST_ANTIMAGICD))
+	assert_eq(wizard.get_magic_strength(), 1, "magic 3 is reduced by antimagic 2")
+	var nullifier = engine.enemy.get_battle_card(0)
+	assert_not_null(nullifier)
+	assert_eq(nullifier.cur_hp, 2, "only 1 magic damage lands")
+
+
+func test_charge_buffs_the_first_attack_once() -> void:
+	var engine := _engine()
+	engine.round = 2
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "charger", 0)  # melee 2 + charge 2
+	_place(engine, "enemy", "tank", 0)  # hp 6
+	_strip_attack(engine, "enemy", 0)
+	assert_eq(engine.handle_attack(), "")
+	var charger = engine.own.get_battle_card(0)
+	assert_true(charger.used_charge)
+	assert_eq(charger.get_melee_strength(), 2, "Charged expires after the attack")
+	var tank = engine.enemy.get_battle_card(0)
+	assert_not_null(tank)
+	assert_eq(tank.cur_hp, 2, "melee 2 + charge 2 leaves 2 HP")
+	engine._prepare_attack_auras(engine.own)
+	assert_false(charger.is_status(Model.ST_CHARGED), "charge does not trigger twice")
+	assert_eq(charger.get_melee_strength(), 2)
+
+
+# dup-ok: scenario test repeats standard battle setup and scripted play
+func test_cautious_blocks_thorns_for_the_round() -> void:
+	var engine := _engine()
+	engine.round = 2
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "brute", 0)  # melee 2, hp 4
+	_place(engine, "enemy", "cautious_spiker", 0)  # thorns 2 + cautious, hp 3
+	_strip_attack(engine, "enemy", 0)
+	assert_eq(engine.handle_attack(), "")
+	var brute = engine.own.get_battle_card(0)
+	var spiker = engine.enemy.get_battle_card(0)
+	assert_true(spiker.is_status(Model.ST_CAUTIOUS))
+	assert_eq(spiker.cur_hp, 1)
+	assert_eq(brute.cur_hp, 4, "Cautious suppresses Thorns")
+
+
+func test_warding_reduces_strong_hits_by_one() -> void:
+	var engine := _engine({"id": "warding"})
+	engine.round = 2
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "brute2", 0)  # melee 3
+	_place(engine, "enemy", "tank2", 0)  # hp 5
+	_strip_attack(engine, "enemy", 0)
+	assert_eq(engine.handle_attack(), "")
+	var tank = engine.enemy.get_battle_card(0)
+	assert_not_null(tank)
+	assert_eq(tank.cur_hp, 3, "Warding turns 3 damage into 2")
+
+
+func test_max_rounds_tiebreak_awards_enemy_when_enemy_has_more_monsters() -> void:
+	var engine := _engine()
+	_place(engine, "player", "brute", 0)
+	_place(engine, "enemy", "brute2", 0)
+	_place(engine, "enemy", "tank2", 1)
+	engine.round = 50
+	assert_eq(engine.handle_attack(), "")
+	assert_true(engine.is_over)
+	assert_eq(engine.win_user_id, "enemy")
+
+
+func test_finished_battle_rejects_further_actions() -> void:
+	var engine := _engine()
+	assert_eq(engine.handle_surrender(), "")
+	assert_true(engine.check_game_over(), "game over check stays true after the battle ends")
+	assert_eq(
+		engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0}),
+		"battle_is_null"
+	)
+	assert_eq(engine.handle_sacrifice({"is_hand": true, "pos": 0}), "battle_is_null")
+	assert_eq(engine.handle_attack(), "battle_is_null")
+	assert_eq(engine.handle_surrender(), "battle_is_null")
+
+
+# dup-ok: scenario test repeats standard battle setup and scripted play
+func test_toll_eclipse_stops_when_the_board_is_full() -> void:
+	var setup_dict := _mini_setup({"id": "toll"})
+	setup_dict["enemy_deck"]["monsters"].append("fragile")
+	var engine := BattleEngine.new(_mini_cards(), setup_dict, 7)
+	engine.start()
+	engine.take_commands()
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "tank", 0)
+	_place(engine, "enemy", "tank2", 0)
+	_place(engine, "enemy", "brute2", 1)
+	_strip_attack(engine, "enemy", 0)
+	_strip_attack(engine, "enemy", 1)
+	engine.round = 1
+	assert_eq(engine.handle_attack(), "")
+	assert_true(bool(engine.enemy_power.get("eclipse_used", false)))
+	assert_eq(engine._count_tokens(engine.enemy, "tok_wraith"), 1, "only one wraithguard fits on the full board")
+
+
+func test_summon_token_fails_for_unknown_token_and_full_board() -> void:
+	var engine := _engine()
+	assert_false(engine._summon_token(engine.enemy, "missing"))
+	_place(engine, "enemy", "brute2", 0)
+	_place(engine, "enemy", "tank2", 1)
+	_place(engine, "enemy", "fragile", 2)
+	assert_false(engine._summon_token(engine.enemy, "whelp"))
+
+
+func test_non_dictionary_deck_is_treated_as_empty() -> void:
+	var engine := BattleEngine.new(
+		_mini_cards(), {"player_deck": "bad", "enemy_deck": []}, 7
+	)
+	assert_eq(engine.own.monster_card.size(), 0)
+	assert_eq(engine.enemy.monster_card.size(), 0)
+	assert_true(engine.check_game_over())
+	assert_eq(engine.win_user_id, "enemy")
+
+
+# dup-ok: scenario test repeats standard battle setup and scripted play
+func test_punish_empty_board_falls_back_to_non_monster_hand_card() -> void:
+	var engine := _engine()
+	engine.own.monster_card = []
+	engine.own.item_card = []
+	for index in range(4):
+		engine.own.set_hand_card(index, null)
+	_give(engine, "player", "bolt", 2)
+	engine._punish_empty_board()
+	var punish: Dictionary = {}
+	for command in _drain(engine):
+		if str(command.cmd) == "cmd_battle_punish":
+			punish = command.data
+	assert_eq(str(punish.get("from", "")), "hand")
+	assert_eq(int(punish.card.get("hand_pos", -1)), 2)
+	assert_null(engine.own.get_hand_card(2))
+	assert_true(engine.is_over)
+
+
+func test_ai_values_control_and_support_spells() -> void:
+	var engine := _engine()
+	_place(engine, "player", "brute", 0)
+	_place(engine, "player", "brute", 1)
+	engine.own.get_battle_card(0).cur_hp = 1
+	engine.own.get_battle_card(1).cur_hp = 2
+	_place(engine, "enemy", "wizard3", 0)
+	_place(engine, "enemy", "tank2", 1)
+	var wizard = engine.enemy.get_battle_card(0)
+	var tank = engine.enemy.get_battle_card(1)
+	var ai := BattleAI.new(engine)
+	assert_almost_eq(ai._ai_spell_value(_spell_card("heal_all", 2), engine.own.get_battle_card(0)), 5.6, 0.001)
+	assert_almost_eq(ai._ai_spell_value(_spell_card("unsummon", 1), wizard), 7.0, 0.001)
+	engine._equip_item(tank, engine._make_card_instance(engine.cards["plate"], "tank_plate", "enemy"))
+	assert_almost_eq(ai._ai_spell_value(_spell_card("destroy", 1), tank), 4.8, 0.001)
+	assert_almost_eq(ai._ai_spell_value(_spell_card("disarm", 1), tank), 4.8, 0.001)
+	assert_almost_eq(ai._ai_spell_value(_spell_card("entangle", 1), tank), 2.5, 0.001)
+	wizard.set_status(Model.ST_ENTANGLED, 1)
+	assert_almost_eq(ai._ai_spell_value(_spell_card("entangle", 1), wizard), 0.0, 0.001)
+	assert_almost_eq(ai._ai_spell_value(_spell_card("silence", 1), wizard), 4.0, 0.001)
+	assert_almost_eq(ai._ai_spell_value(_spell_card("armor", 2), tank), 1.8, 0.001)
+	assert_almost_eq(ai._ai_spell_value(_spell_card("boost", 2), tank), 1.8, 0.001)
+	assert_almost_eq(ai._ai_spell_value(_spell_card("swap", 1), wizard), 0.5, 0.001)
+	assert_almost_eq(ai._ai_spell_value(_spell_card("swap", 1), tank), 0.0, 0.001)
+	var mixed := {"power_list": [null, {"name": "heal", "value": 2}]}
+	assert_true(ai._ai_spell_target_allowed(mixed, "own"))
+	assert_false(ai._ai_spell_target_allowed(mixed, "enemy"))
+	assert_almost_eq(ai._ai_spell_value(mixed, engine.own.get_battle_card(0)), 2.8, 0.001)
+
+
+# dup-ok: scenario test repeats standard battle setup and scripted play
+func test_handle_attack_finishes_when_opponent_has_no_monsters_left() -> void:
+	var engine := _engine()
+	_place(engine, "player", "brute", 0)
+	engine.enemy.monster_card = []
+	engine.enemy.item_card = []
+	for index in range(4):
+		engine.enemy.set_hand_card(index, null)
+	assert_eq(engine.handle_attack(), "")
+	assert_true(engine.is_over)
+	assert_eq(engine.win_user_id, engine.own.user_id)
+
+
+func test_engine_collaborators_are_fresh_refcounted_helpers() -> void:
+	var engine := _engine()
+	var combat = engine._combat()
+	var deployment = engine._deployment()
+	var encounter = engine._encounter()
+	var status = engine._status()
+	assert_true(combat is RefCounted)
+	assert_true(deployment is RefCounted)
+	assert_true(encounter is RefCounted)
+	assert_true(status is RefCounted)
+	assert_ne(combat, engine._combat(), "the engine must not cache the combat resolver")
+	assert_ne(deployment, engine._deployment(), "the engine must not cache the deployment system")
+	assert_ne(encounter, engine._encounter(), "the engine must not cache the encounter system")
+	assert_ne(status, engine._status(), "the engine must not cache the status system")
+
+
+func test_warding_hook_only_reduces_strong_enemy_hits() -> void:
+	var engine := _engine({"id": "warding"})
+	_place(engine, "player", "tank", 0)
+	_place(engine, "enemy", "tank2", 0)
+	var attacker = engine.own.get_battle_card(0)
+	var defender = engine.enemy.get_battle_card(0)
+	var encounter = engine._encounter()
+	assert_eq(encounter.reduce_incoming_damage(defender, attacker, "melee", 3), 2)
+	assert_eq(encounter.reduce_incoming_damage(defender, attacker, "melee", 2), 2)
+	assert_eq(encounter.reduce_incoming_damage(defender, attacker, "ranged", 4), 3)
+	assert_eq(encounter.reduce_incoming_damage(attacker, defender, "melee", 3), 3, "player units are not warded")
+	assert_eq(encounter.reduce_incoming_damage(defender, null, "melee", 3), 3, "spell damage has no attacker")
+	assert_eq(encounter.reduce_incoming_damage(defender, attacker, "others", 3), 3, "only physical and magic hits are reduced")
+
+func test_enemy_hp_bonus_and_crystal_penalty_apply_only_to_enemy_side() -> void:
+	var setup_dict := _mini_setup()
+	setup_dict["enemy_deck"] = {"monsters": ["brute", "tank"], "items": []}
+	setup_dict["enemy_hp_bonus"] = 2
+	setup_dict["player_crystal_bonus"] = 1
+	setup_dict["player_crystal_penalty"] = 2
+	var engine = BattleEngine.new(_mini_cards(), setup_dict, 7)
+	engine.start()
+	assert_eq(engine.own.cur_crystal, 2, "bonus 1 minus penalty 2 leaves base 3 at 2")
+	assert_eq(engine.enemy.cur_crystal, 3, "enemy crystals never get help or tier penalties")
+	var enemy_cards: Array = []
+	for card in engine.enemy.monster_card + engine.enemy.hand_card:
+		if card is Dictionary:
+			enemy_cards.append(card)
+	assert_eq(enemy_cards.size(), 2)
+	for card in enemy_cards:
+		var base_hp := 4 if str(card.id) == "brute" else 6
+		assert_eq(int(card.hp), base_hp + 2, "enemy monsters gain the tier HP bonus")
+	var player_brute: Dictionary = {}
+	for card in engine.own.monster_card + engine.own.hand_card:
+		if card is Dictionary and str(card.id) == "brute":
+			player_brute = card
+	assert_eq(int(player_brute.get("hp", 0)), 4, "player monsters never gain the enemy HP bonus")
+
+
+func test_round_shift_starts_hunger_one_round_earlier() -> void:
+	var normal := _engine({"id": "hunger"})
+	_neutralize_enemy_turn(normal)
+	_place(normal, "player", "brute", 0)
+	_place(normal, "enemy", "brute2", 0)
+	_strip_attack(normal, "enemy", 0)
+	normal.round = 3
+	assert_eq(normal.handle_attack(), "")
+	assert_eq(normal.own.get_battle_card(0).cur_hp, 4, "standard hunger starts on round 4")
+	var shifted := _engine({"id": "hunger", "round_shift": 1})
+	_neutralize_enemy_turn(shifted)
+	_place(shifted, "player", "brute", 0)
+	_place(shifted, "enemy", "brute2", 0)
+	_strip_attack(shifted, "enemy", 0)
+	shifted.round = 3
+	assert_eq(shifted.handle_attack(), "")
+	assert_eq(shifted.own.get_battle_card(0).cur_hp, 3, "round_shift starts hunger on round 3")
+
+func test_round_shift_moves_each_active_power_trigger_one_round_earlier() -> void:
+	# muster: rounds 3-4 normally, 2-3 with shift 1.
+	var muster := _engine({"id": "muster", "round_shift": 1})
+	muster.round = 2
+	muster._fire_enemy_power()
+	assert_eq(muster._count_tokens(muster.enemy, "tok_whelp"), 1, "shifted muster starts on round 2")
+	# plunder: round 2 normally, 1 with shift 1.
+	var plunder := _engine({"id": "plunder", "round_shift": 1})
+	plunder.own.cur_crystal = 2
+	plunder.enemy.cur_crystal = 0
+	plunder.round = 1
+	plunder._fire_enemy_power()
+	assert_eq(plunder.own.cur_crystal, 1, "shifted plunder steals on round 1")
+	assert_eq(plunder.enemy.cur_crystal, 1)
+	# bloodlust: round 4 normally, 3 with shift 1.
+	var bloodlust := _engine({"id": "bloodlust", "round_shift": 1})
+	_place(bloodlust, "enemy", "brute2", 0)
+	bloodlust.round = 3
+	bloodlust._fire_enemy_power()
+	assert_eq(bloodlust.enemy.get_battle_card(0).get_melee_strength(), 4, "shifted bloodlust triggers on round 3")
+	# overgrowth: double Saplings from round 5 normally, 4 with shift 1.
+	var overgrowth := _engine({"id": "overgrowth", "round_shift": 1})
+	overgrowth.round = 4
+	overgrowth._fire_enemy_power()
+	assert_eq(overgrowth._count_tokens(overgrowth.enemy, "tok_sapling"), 2, "shifted overgrowth doubles on round 4")
+	# flamewave: round 3 normally, 2 with shift 1.
+	var flamewave := _engine({"id": "flamewave", "round_shift": 1})
+	_place(flamewave, "player", "tank", 0)
+	flamewave.round = 2
+	flamewave._fire_enemy_power()
+	assert_eq(flamewave.own.get_battle_card(0).cur_hp, 4, "shifted flamewave burns on round 2")
+	# toll: round 3 normally, 2 with shift 1.
+	var toll := _engine({"id": "toll", "round_shift": 1})
+	_place(toll, "player", "tank", 0)
+	_place(toll, "enemy", "tank2", 0)
+	toll.enemy.get_battle_card(0).cur_hp = 2
+	toll.round = 2
+	toll._fire_enemy_power()
+	assert_eq(toll.own.get_battle_card(0).cur_hp, 5, "shifted toll drains on round 2")
+	assert_eq(toll.enemy.get_battle_card(0).cur_hp, 3, "shifted toll heals on round 2")
+
+func test_dual_faction_battle_card_instance_keeps_lore_only_when_present() -> void:
+	var engine := BattleEngine.new(_mini_cards(), _mini_setup(), 7)
+	var dual := Fixture.card_def("dual_lore", "Lore Bridge", "monster", 5, 5, [{"name": "reach", "value": 1}], 2)
+	dual["kind_list"] = ["war", "nature"]
+	dual["lore"] = "A shared oath binds two banners."
+	var with_lore: Dictionary = engine._make_card_instance(dual, "dual_1", "player")
+	assert_eq(str(with_lore.get("lore", "")), "A shared oath binds two banners.")
+	var plain: Dictionary = engine._make_card_instance(engine.cards["brute"], "plain_1", "player")
+	assert_false(plain.has("lore"), "plain cards keep the golden payload shape")

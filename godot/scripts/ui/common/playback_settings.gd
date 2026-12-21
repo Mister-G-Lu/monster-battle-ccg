@@ -7,6 +7,9 @@ const UIFactory = preload("res://scripts/ui/common/ui_factory.gd")
 const Sfx = preload("res://scripts/ui/common/sfx.gd")
 const CONFIG_PATH := "user://playback_settings.cfg"
 const RATES := [0.5, 0.75, 1.0, 1.5, 2.0, 2.5]
+## Animation duration multiplier at 1.0×. The old 0.5× pace is now normal so
+## beginners can follow each action; higher rates shorten durations.
+const DURATION_BASE := 2.0
 
 var _sound_toggle: CheckButton
 
@@ -26,6 +29,20 @@ static func save_rate(rate: float) -> Error:
 	config.load(CONFIG_PATH)
 	config.set_value("playback", "rate", rate)
 	return config.save(CONFIG_PATH)
+
+
+## Animation duration multiplier for a displayed UI rate.
+static func speed_for_rate(rate: float) -> float:
+	if rate <= 0.0:
+		return DURATION_BASE
+	return DURATION_BASE / rate
+
+
+## Displayed UI rate for the current animation duration multiplier.
+static func rate_for_speed(speed: float) -> float:
+	if speed <= 0.0:
+		return 1.0
+	return DURATION_BASE / speed
 
 
 ## Open the settings dialog under parent and optionally watch rate changes.

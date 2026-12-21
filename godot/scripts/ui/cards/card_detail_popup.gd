@@ -15,6 +15,7 @@ const GOLD := Color("#e5bd75")
 var _content: VBoxContainer
 var _keyword_rows: Array = []
 var _status_rows: Array = []
+var _has_lore := false
 
 
 func _init() -> void:
@@ -51,6 +52,7 @@ func build_details(
 	_clear()
 	_keyword_rows.clear()
 	_status_rows.clear()
+	_has_lore = false
 	var is_unit := not unit_state.is_empty()
 	var card_type := "unit" if is_unit else str(card.get("type", "monster"))
 	var has_item := not item.is_empty()
@@ -81,6 +83,11 @@ func build_details(
 			stats.append("HP %d" % int(card.get("hp", 0)))
 	if not stats.is_empty():
 		_content.add_child(UIFactory.label("  ·  ".join(stats), 14, TEXT, true, HORIZONTAL_ALIGNMENT_LEFT))
+	var lore := str(card.get("lore", "")).strip_edges()
+	if not lore.is_empty():
+		_has_lore = true
+		_content.add_child(UIFactory.label("LORE", 11, MUTED, true, HORIZONTAL_ALIGNMENT_LEFT))
+		_content.add_child(UIFactory.label(lore, 13, TEXT, false, HORIZONTAL_ALIGNMENT_LEFT))
 	var rule := ColorRect.new()
 	rule.color = Color("#718475", 0.55)
 	rule.custom_minimum_size.y = 1
@@ -122,9 +129,16 @@ func show_details(
 	theme = UIFactory.dark_theme()
 	build_details(card, item, statuses, unit_state)
 	var rows := _keyword_rows.size() + _status_rows.size()
-	var height := 230 if rows == 0 else mini(820, 190 + rows * 92 + 20)
-	size = Vector2i(500, height)
+	size = Vector2i(500, _detail_height(rows))
 	popup_centered(size)
+
+
+## Popup height for the current detail content; lore adds one paragraph block.
+func _detail_height(rows: int) -> int:
+	var height := 230 if rows == 0 else mini(820, 190 + rows * 92 + 20)
+	if _has_lore:
+		height = mini(820, height + 76)
+	return height
 
 
 ## Create, add, and show a detail popup under parent.

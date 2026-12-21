@@ -206,6 +206,11 @@ def draw_monster(g, pal, rng, key):
             "triglodite_marauders": {"body": "#7a6a4a", "skin": "#8fa36a", "beard": True, "beard_color": "#3f3a2e", "weapon": "club", "bare_arms": True, "angry": True, "extra_heads": True, "bald": True},
             "fr_silence": {"headgear": "hood", "robe": True, "body": "#7a7468", "hood_color": "#5c564d", "skin": "#d9c4a8", "raised_finger": True, "sash": "#e0d2b4", "trim": True},
             "bloglodyte": {"headgear": "bandana", "band_color": "#d9b24e", "body": "#4f7a6a", "skin": "#6f9a86", "beard": True, "beard_color": "#2f4a44", "weapon": "club", "bare_arms": True, "angry": True, "grin": True},
+            "briar_oathkeeper": {"headgear": "crown", "horns": True, "horn_color": "#d9c27a", "weapon": "spear", "offhand": "shield", "body": "#4f7a4a", "skin": "#93a86a", "cape": True, "cape_color": "#7d2a2a", "shield_color": "#4f6a3f", "shield_style": "kite", "angry": True},
+            "thornwrit_oracle": {"headgear": "hood", "robe": True, "weapon": "staff", "leafy": True, "offhand": "orb", "body": "#4f7f5a", "hood_color": "#3f3566", "skin": "#d9c0a8", "sash": "#b48ae0", "trim": True, "glow_eyes": True, "eye_color": "#c8f4c1", "orb_color": "#b7e6a8", "cape": True, "cape_color": "#3a3a6a"},
+            "ledger_sphinx": {"headgear": "crown", "wings": True, "tail": True, "cat_whiskers": True, "offhand": "book", "robe": True, "body": "#4f4a9a", "hood_color": "#3b3578", "skin": "#e0c08a", "sash": GOLD, "book_color": "#5aa7e8", "glow_eyes": True, "eye_color": "#ffe38c", "trim": True, "cape": True, "cape_color": "#2f3778"},
+            "mirage_corsair": {"headgear": "bandana", "band_color": "#e0a458", "weapon": "sword", "cape": True, "cape_color": "#1f4a6a", "body": "#356a94", "skin": "#d9a882", "grin": True, "blade": "#d8e8ef", "guard": GOLD, "sash": "#e0a458"},
+            "cinderbrand_reaver": {"headgear": "horned", "horns": True, "plume": True, "plume_color": "#e06c60", "weapon": "twin_axes", "cape": True, "cape_color": "#7a2a2a", "body": "#6a3b36", "skin": "#b98a6a", "angry": True, "glow_eyes": True, "eye_color": "#ffb45a", "horn_color": "#e0c9a0", "blade": "#d9b26a", "glow": "#ff9a4a"},
         }.get(key)
         if opts is None:
             raise ValueError("No monster drawing for " + key)

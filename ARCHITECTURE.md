@@ -17,7 +17,7 @@ presentation details.
 
 ## 1. System snapshot
 
-- **Engine target:** Godot **4.7.x**; project version `0.2.0` (`VERSION`).
+- **Engine target:** Godot **4.7.x**; project version `0.3.0` (`VERSION`).
 - **Project root:** `godot/`. Viewport 1600×900, stretch mode `canvas_items`,
   renderer `gl_compatibility`.
 - **Main scene:** `godot/scenes/menu.tscn` (`CampaignMenu`).
@@ -26,9 +26,11 @@ presentation details.
   nodes and widgets are constructed in code.
   - `godot/scenes/menu.tscn` → `godot/scripts/ui/campaign/campaign_menu.gd`
   - `godot/scenes/main.tscn` → `godot/scripts/main.gd`
-- **Battle core:** `BattleEngine` is a plain `RefCounted` object with deterministic RNG,
+- **Battle core:** `BattleEngine` is a plain `RefCounted` facade with deterministic RNG,
   no scene-tree access and a string-keyed command stream (`cmd_battle_*`) consumed by
-  the UI. `BattleModel` supplies `Actor`/`Slot` data objects and status/strength helpers.
+  the UI. `BattleModel` supplies `Actor`/`Slot` data objects and status/strength helpers;
+  `BattleStatusSystem`, `BattleCombatResolver`, `BattleDeploymentSystem` and
+  `BattleEncounterSystem` are temporary `RefCounted` rule collaborators (ADR-0006).
 - **Campaign:** `CampaignSession` (the only `Node` in `core/`, because it is an autoload)
   owns the run, save file, run log and encounter/draft/reward state between scenes.
 - **Content:** JSON files under `godot/data/`; no custom Godot `Resource` classes and no
@@ -40,12 +42,13 @@ flowchart LR
     Menu["menu.tscn<br/>CampaignMenu"]
     Battle["main.tscn<br/>main.gd"]
     Session[("CampaignSession<br/>autoload")]
-    Engine["BattleEngine<br/>RefCounted"]
+    Engine["BattleEngine<br/>RefCounted facade"]
     Model["BattleModel<br/>Actor / Slot"]
     AI["BattleAI<br/>RefCounted"]
+    Systems["Status / Combat / Deployment / Encounter<br/>RefCounted collaborators"]
     Presenter["BattlePresenter<br/>+ Playback + views"]
     Data["godot/data/*.json"]
-    Save["user://shadow_road.json<br/>user://run_log.json"]
+    Save["user://shadow_road.json<br/>user://run_log.json<br/>user://shadow_road_profile.json"]
 
     Menu -->|"Training battle"| Battle
     Menu -->|"Campaign encounter"| Battle
@@ -56,6 +59,8 @@ flowchart LR
     Battle --> Engine
     Engine --> Model
     Engine --> AI
+    Engine --> Systems
+    Systems --> Model
     Engine -->|"take_commands()"| Presenter
     Presenter -->|"signals"| Battle
 ```
@@ -81,17 +86,23 @@ Paths are relative to the repository root unless noted otherwise.
     ├── scripts/
     │   ├── main.gd                 # battle scene composition root
     │   ├── core/                   # rules, data model, AI, validation, campaign state
-    │   │   ├── battle_engine.gd    # battle state machine, rules, scripted enemy powers
+    │   │   ├── battle_engine.gd    # facade: state, flow, command stream, facade helpers
+    │   │   ├── battle_combat_resolver.gd   # combat, damage/heal, consume-card powers
+    │   │   ├── battle_status_system.gd     # statuses, auras, durations, immunity
+    │   │   ├── battle_deployment_system.gd # moves, equipment, consume gating, targets
+    │   │   ├── battle_encounter_system.gd  # scripted enemy powers, tokens, warding hook
     │   │   ├── battle_model.gd     # Actor/Slot, statuses, strengths, deterministic shuffle
     │   │   ├── battle_ai.gd        # enemy/simulation preparation AI
     │   │   ├── battle_content.gd   # card + encounter setup validation
     │   │   ├── content_loader.gd   # JSON loading and card-index validation
-    │   │   ├── campaign_session.gd # CampaignSession autoload (run, save, drafts, camps)
+    │   │   ├── campaign_session.gd # CampaignSession autoload/facade: run, save, camps, log
+    │   │   ├── campaign_encounter_builder.gd # temporary encounter/pool/scout builder
+    │   │   ├── campaign_draft_system.gd # temporary deterministic draft-offer helper
     │   │   └── campaign_run_log.gd # versioned, bounded run-log persistence
     │   └── ui/
-    │       ├── battle/             # presenter, playback, board/HUD/hand views, effects, layout
-    │       ├── campaign/           # campaign menu, route map, title widgets
-    │       ├── cards/              # card faces, illustrations, keywords, detail popup
+    │       ├── battle/             # presenter, interaction helper, playback + event animator, views, effects, layout
+    │       ├── campaign/           # menu controller, per-screen builders, shared widgets
+    │       ├── cards/              # card faces, illustrations, keyword metadata + icon drawer, detail popup
     │       └── common/             # theme/factory, backdrop, emblem, settings, SFX
     ├── tests/
     │   ├── unit/                   # GUT rules/data suites
@@ -112,14 +123,17 @@ The full file-by-file tree is in
 | System | Authoritative owner(s) | Collaborators | Notes |
 |---|---|---|---|
 | Card/encounter content | `godot/data/*.json`; loader `core/content_loader.gd`; validation `core/battle_content.gd`; campaign data validation `core/campaign_session.gd`; cost audit `tools/checks/effect_cost.py` + `effect_cost_audit.py` | `BattleEngine`, campaign menu, tests | `cards.json` is the single card database (`pool` player/enemy). Data has a `schema_version`/`schemaVersion` where each file defines it. |
-| Battle state and rules | `core/battle_engine.gd` (+ `core/battle_model.gd` data classes) | `core/battle_ai.gd` | Engine owns actors, board slots, hands/decks, crystals, round, statuses, RNG, emitted commands and game-over state. |
-| Enemy decision making | `core/battle_ai.gd` | `BattleEngine` invokes it from `handle_attack()` via `_ai_do_prep()` | Heuristic scoring; calls engine helpers to mutate state and emit commands. |
-| Scripted encounter powers | `core/battle_engine.gd` (`_fire_enemy_power` and `_fire_*`) with data from `campaign.json`/`battle_setup.json` via `CampaignSession.encounter()` | `BattleAI`, UI playback via commands | `CampaignSession.encounter()` keeps `enemy_power` only when its id is in `SUPPORTED_POWERS`; unknown ids become `{}` without raising an error. |
-| Battle scene flow and input | `scripts/main.gd` (composition root), `ui/battle/battle_screen_layout.gd` (widget construction) | `BattleEngine`, `BattlePresenter`, `CampaignSession` | Main owns selection, sacrifice arming, equip-replace confirmation, error popup, result overlay routing and keyboard shortcuts. |
-| Battle presentation and playback | `ui/battle/battle_presenter.gd` (facade/composition), `battle_playback.gd` (queue/handlers/effects orchestration) | `battle_board_view.gd`, `battle_hud_view.gd`, `battle_hand_view.gd`, `battle_effects.gd`, `battle_log.gd` | Playback replays engine commands, then runs one authoritative catch-up sync. |
-| Card/keyword presentation | `ui/cards/card_view.gd`, `card_illustration.gd`, `card_art_library.gd`, `card_detail_popup.gd`, `keyword_symbols.gd`, `keyword_icon.gd`, `keyword_strip.gd`, `card_tilt.gdshader` | UI battle/campaign screens, `ui/common/ui_factory.gd` | `keyword_symbols.gd` holds keyword metadata, display explanations and vector icon drawing. |
-| Campaign run state and persistence | `core/campaign_session.gd` (autoload) and `core/campaign_run_log.gd` | `data/campaign.json`, `factions.json`, `cards.json`; campaign UI; `main.gd` | Owns run progression, encounter generation, draft offers, camps, saves and log events. |
-| Campaign screens | `ui/campaign/campaign_menu.gd` (all campaign screen modes), `route_map.gd`, `title_action.gd`, `title_backdrop.gd` | `CampaignSession`, `CardView`, `CardDetailPopup`, `FactionEmblem`, `PlaybackSettings` | One `Control` builds home, faction picker, route map, recruit, remove, camp and run-end screens in code. |
+| Battle state and orchestration | `core/battle_engine.gd` (+ `core/battle_model.gd` data classes) | `core/battle_ai.gd` and the four `RefCounted` rule collaborators | Facade and authoritative state: actors, board slots, hands/decks, crystals, round, status storage, RNG, enemy power state, emitted commands, game-over state, setup and flow. |
+| Combat and consume-card powers | `core/battle_combat_resolver.gd` (`BattleCombatResolver`) | `BattleEngine` facade, `BattleStatusSystem`, `BattleEncounterSystem` | Attack phases, strikes, damage/heal/death/regeneration, on-hit reactions and consume-card damage/non-status control powers. |
+| Statuses and auras | `core/battle_status_system.gd` (`BattleStatusSystem`) | `BattleEngine` facade, `BattleCombatResolver` | Entangle/silence/disease powers, disease immunity, round-buff auras, immunity checks and status duration expiry. |
+| Deployment and targeting | `core/battle_deployment_system.gd` (`BattleDeploymentSystem`) | `BattleEngine` facade, `BattleCombatResolver` (consume powers via facade), `BattleAI` | Move/equip/consume requests, consume gating, legal drop targets, `can_play` and slot insertion/shifting. |
+| Enemy decision making | `core/battle_ai.gd` | `BattleEngine` invokes it from `handle_attack()` via `_ai_do_prep()` | Heuristic scoring; calls engine facade helpers to mutate state and emit commands. |
+| Scripted encounter powers | `core/battle_encounter_system.gd` (`BattleEncounterSystem`) with data from `campaign.json`/`battle_setup.json` via `CampaignSession.encounter()` | `BattleEngine` facade, `BattleCombatResolver` (Warding hook), `BattleAI`, UI playback via commands | `CampaignSession.encounter()` keeps `enemy_power` only when its id is in `SUPPORTED_POWERS`; unknown ids become `{}` without raising an error. |
+| Battle scene flow and input | `scripts/main.gd` (composition root), `ui/battle/battle_interaction_controller.gd` (selection/input/actions), `ui/battle/battle_screen_layout.gd` (widget construction) | `BattleEngine`, `BattlePresenter`, `CampaignSession` | Main owns lifecycle/results/settings/error popups and layout wiring; the interaction helper owns selection, sacrifice arming, drag/key guards, shortcuts and equip-replace confirmation. |
+| Battle presentation and playback | `ui/battle/battle_presenter.gd` (facade/composition), `battle_playback.gd` (queue/command handlers/sync), `battle_event_animator.gd` (nested event animation/lunges/sync fade-in) | `battle_board_view.gd`, `battle_hud_view.gd`, `battle_hand_view.gd`, `battle_effects.gd`, `battle_log.gd` | Playback replays engine commands and runs one authoritative catch-up sync; the animator owns all visual event/motion tweens and timing and never mutates engine state. |
+| Card/keyword presentation | `ui/cards/card_view.gd`, `card_illustration.gd`, `card_art_library.gd`, `card_detail_popup.gd`, `keyword_symbols.gd`, `keyword_icon_drawer.gd`, `keyword_icon.gd`, `keyword_strip.gd`, `card_tilt.gdshader` | UI battle/campaign screens, `ui/common/ui_factory.gd` | `keyword_symbols.gd` holds metadata, display explanations and active-value rules; `keyword_icon_drawer.gd` maps icon keys and draws vector icons behind `KeywordSymbols.icon_key`/`draw_icon`. |
+| Campaign run state and persistence | `core/campaign_session.gd` (autoload/facade), `core/campaign_encounter_builder.gd`, `core/campaign_draft_system.gd`, `core/campaign_pack_system.gd`, `core/campaign_run_log.gd`, `core/card_explorer.gd` | `data/campaign.json`, `factions.json`, `cards.json`, `battle_setup.json`; campaign UI; `main.gd` | Session owns run progression, saves/upgrades, camps, optional difficulty tier/help rules, the persistent clear/discovery profile and log events; encounter/pool/scout/power-shift notes, draft offers and pack generation live in temporary `RefCounted` helpers created per call. `CardExplorer` is a pure filter/sort helper over player-pool cards for the Card Explorer screen. |
+| Campaign screens | `ui/campaign/campaign_menu.gd` (controller/composition), `campaign_screen.gd` base + `campaign_*_screen.gd` builders, `campaign_widgets.gd`, `route_map.gd`, `title_action.gd`, `title_backdrop.gd` | `CampaignSession`, `CardView`, `CardDetailPopup`, `FactionEmblem`, `PlaybackSettings` | One `Control` controller swaps per-phase screen builders into one `VBoxContainer` body; builders lay out widgets and call menu actions. |
 | Shared UI, theme, audio | `ui/common/ui_factory.gd`, `battle_table.gd`, `faction_emblem.gd`, `playback_settings.gd`, `sfx.gd` | All UI | `Sfx` synthesises WAV sounds; `PlaybackSettings` persists rate and sound toggle. |
 | Tests and quality gates | `godot/tests/`, `godot/tools/checks/`, `.githooks/`, CI workflows | All code | See §9 and `CONTRIBUTING.md`. |
 
@@ -127,13 +141,15 @@ The full file-by-file tree is in
 
 | Script | Extends | Responsibility |
 |---|---|---|
-| `godot/scripts/main.gd` | `Control` | Battle composition root. Loads/validates content, checks `CampaignSession.battle_active`, creates the engine with the battle seed, builds the layout, wires presenter signals, sends player intents (`handle_move`, `handle_sacrifice`, `handle_attack`, `handle_surrender`), validates drops, confirms equipment replacement, handles shortcuts/settings, shows result overlay, returns to menu/rematch. |
+| `godot/scripts/main.gd` | `Control` | Battle composition root. Loads/validates content, checks `CampaignSession.battle_active`, creates the engine with the battle seed, builds the layout, wires presenter signals, owns lifecycle/settings/speed/error popups/result overlay routing, and delegates selection/input/actions to `BattleInteractionController` (facade properties/wrappers preserve tests). |
+| `godot/scripts/ui/battle/battle_interaction_controller.gd` | `RefCounted` | `main.gd` interaction helper: selection, sacrifice arming, drag/key guards, shortcuts, equip-replace confirmation and accepted move/sacrifice/end-turn/surrender intents through engine `handle_*` calls. |
 | `godot/scripts/ui/battle/battle_screen_layout.gd` | `RefCounted` | Constructs and anchors battle widgets and returns a dictionary of references (`frames`, labels, buttons, crystal host, log box, board layer, banner host, hand view). |
 | `godot/scripts/ui/battle/battle_presenter.gd` | `Node` | Stable presentation facade. Owns/creates `Playback`, `BoardView`, `HudView`, `BattleEffects`, `BattleLog`; forwards UI signals to `main.gd`; propagates `speed`; forwards public fields used by tests. |
-| `godot/scripts/ui/battle/battle_playback.gd` | `Node` | Sequential command queue and handlers (`_play_command`, `_apply_*`), attack event playback, board/HUD/effects/log calls, tween timing (`speed` scales durations), end-of-queue `_sync_from_engine()`, emits `playback_finished` and `battle_over`. |
+| `godot/scripts/ui/battle/battle_playback.gd` | `Node` | Sequential command queue and handlers (`_play_command`, `_apply_*`), HUD/board mirror updates, end-of-queue `_sync_from_engine()`, emits `playback_finished` and `battle_over`. Owns the `EventAnimator` child and delegates every tween/wait (including sync fade-in) to it; no `_dur` or tween ownership. |
+| `godot/scripts/ui/battle/battle_event_animator.gd` | `Node` | Child of `BattlePlayback`: nested attack event playback, lunge state, deploy/attach/swap/dead/unsummon tweens, destroy feedback, `fade_in_unit` sync pop-in, effect/log/SFX calls and speed-scaled `wait`/`_dur`. Never mutates engine state. |
 | `godot/scripts/ui/battle/battle_board_view.gd` | `Node` | Owns `board_layer`, slot `frames`, `units`; spawns `UnitView`s, kill/compact/shift/swap helpers, unit geometry; emits `unit_shifted` and `unit_removed`. |
 | `godot/scripts/ui/battle/battle_hud_view.gd` | `RefCounted` | HUD mirror state (`hand_cards`, `totals`, `crystals`), renders hand cards/playable states and legal target glow (`set_targets`), crystals, round/status labels and enemy info. |
-| `godot/scripts/ui/battle/battle_hand_view.gd` | `Control` | Four-card fanned hand widget: layout, hover lift, hover pointer re-sync, emits `detail_requested`; selection/playability stays in `main.gd`/HUD. |
+| `godot/scripts/ui/battle/battle_hand_view.gd` | `Control` | Four-card fanned hand widget: layout, hover lift, hover pointer re-sync, emits `detail_requested`; selection state stays in `BattleInteractionController` (facade on `main.gd`) and playability in HUD. |
 | `godot/scripts/ui/battle/battle_effects.gd` | `RefCounted` | Reusable feedback helpers: shake, nudge, burst particles, pulse/flash, action cues, floating numbers, ghost card, projectile, blocking/non-blocking banner; tweens are created on a host node. |
 | `godot/scripts/ui/battle/battle_log.gd` | `RefCounted` | Builds the battle log panel, caps visible lines (8-line cap), formats turn/play/attack/result lines. |
 | `godot/scripts/ui/battle/lane_slot.gd` | `Button` | One terrain slot; draws pad/target glow and position mark; emits `slot_clicked` and `card_dropped`; accepts drops only when `targetable` and payload kind is `battle_card`. |
@@ -143,28 +159,41 @@ The full file-by-file tree is in
 | `godot/scripts/ui/battle/battle_error_screen.gd` | `RefCounted` | Builds startup content-error screen (`show_error`). |
 | `godot/scripts/ui/battle/crystal_gem.gd` | `Control` | Code-drawn crystal counter beside the hand. |
 | `godot/scripts/ui/battle/forces_bar.gd` | `PanelContainer` | Wipeout/forces bar widget kept as a shared UI component; it is covered by UI component tests and is not mounted by `battle_screen_layout.gd` today. |
-| `godot/scripts/core/battle_engine.gd` | `RefCounted` | Authoritative battle state and rules: deck loading/opening hands, start, moves, sacrifice, attack/round progression, combat, damage, statuses/auras, enemy powers, AI prep hook, game over, command emission. |
+| `godot/scripts/core/battle_engine.gd` | `RefCounted` | Battle facade and authoritative state: deck loading/opening hands, start, sacrifice, attack/round progression, game over, AI prep hook, command emission, and facade wrappers for collaborators used by AI/tests. Delegates moves, combat, statuses and enemy powers to the four collaborators. |
+| `godot/scripts/core/battle_combat_resolver.gd` | `RefCounted` | Temporary engine collaborator: attack phases/attackers/strikes, damage/heal/death/regeneration, on-hit reactions and consume-card power resolution (`apply_card_powers`, `apply_control_power`, `damage_slot`). |
+| `godot/scripts/core/battle_status_system.gd` | `RefCounted` | Temporary engine collaborator: status-producing consume powers (`apply_status_power`), disease application, aura recalculation (`prepare_attack_auras`), duration expiry (`advance_attack_statuses`). |
+| `godot/scripts/core/battle_deployment_system.gd` | `RefCounted` | Temporary engine collaborator: move/equip/consume requests, `consume_gating_error`, `place_slots`/`can_play_hand_card`, `deploy_monster`/`equip_item`, left-filled slot shifting. |
+| `godot/scripts/core/battle_encounter_system.gd` | `RefCounted` | Temporary engine collaborator: `fire_enemy_power` and `fire_*` powers, token summons, below-half state, most-wounded healing helper and `reduce_incoming_damage` (Warding hook). |
 | `godot/scripts/core/battle_model.gd` | `RefCounted` | `Actor` (hand, battle slots, draw piles, crystal, monster totals) and `Slot` (monster, item, hp/armor, status/power maps, strengths, `can_attack`, item replacement, `rebuild_powers`), status constants, `ROUND_BUFFS`, `shuffle_in_place`. |
 | `godot/scripts/core/battle_ai.gd` | `RefCounted` | `prep(actor, foe, opening_limit)` greedy heuristic: pick best scored play, optionally sacrifice once, repeat up to 12 iterations; mutates via engine helpers so its moves emit normal commands. |
 | `godot/scripts/core/battle_content.gd` | `RefCounted` | Static `validate_content(cards, setup)` for card fields, deck ids/pile types/player pool and `max_rounds`. |
 | `godot/scripts/core/content_loader.gd` | `RefCounted` | Reads JSON, ensures object shape, collects cards by unique id and validates `pool` (`player`/`enemy`). |
-| `godot/scripts/core/campaign_session.gd` | `Node` (autoload) | Loads campaign/factions/cards on ready; run lifecycle (`phase`, `new_run`, `choose_faction`), route helpers, seeded encounter construction and enemy preview, draft offers/copy limits/neutral cadence, camp options, retry, save file, run-log events, starting crystal boon. |
+| `godot/scripts/core/campaign_session.gd` | `Node` (autoload) | Campaign facade: loads campaign/factions/cards/profile on ready; run lifecycle (`phase`, `new_run`, `choose_faction` for solo/pack, two-step duo starter `choose_primary_faction`/`choose_secondary_faction`/`clear_primary_faction`, `awaiting_second_faction`, `secondary_faction_id`, `warband_name`, drafts, camps, rewards, retry), opening mode and pack reserve/deck build/editor API (`move_to_deck`, `move_to_reserve`, `auto_build_deck`, `finish_build`, `open_deck_editor`, `close_deck_editor`), difficulty tiers (`set_tier`, `tier_modifiers`), per-run help toggles (`set_help_option`, `starting_crystals`, `camp_rest_removals`), profile persistence (`profile_path`, clear/unlock recording, `discover_card`/`discover_cards`/`is_card_discovered`, `discover_training_cards`, profile schema v2 with v1 migration), saves/schema upgrades, run-log events; delegates encounter/scout/power-shift notes, draft offers and pack generation to temporary helpers. |
+| `godot/scripts/core/campaign_encounter_builder.gd` | `RefCounted` | Temporary session collaborator: seeded enemy deck/pool selection, encounter setup composition (tier HP bonus, power round shift, crystal penalty), `supports_round_shift`/`power_shift_note` single source for Tier 5 notes, deterministic enemy scout preview and pool legality helpers. |
+| `godot/scripts/core/campaign_pack_system.gd` | `RefCounted` | Temporary session collaborator: deterministic seeded faction pack generation for the optional pack-draft opening (cost/copy/gear/attack-type composition rules). |
+| `godot/scripts/core/campaign_draft_system.gd` | `RefCounted` | Temporary session collaborator: deterministic faction draft offers, copy limit (deck + reserve) and neutral-gear cadence. |
 | `godot/scripts/core/campaign_run_log.gd` | `RefCounted` | Versioned JSON log persistence (`VERSION=1`, `MAX_ENTRIES=64`), reset/ensure/append/faction update. |
-| `godot/scripts/ui/campaign/campaign_menu.gd` | `Control` | Builds all campaign/title screens in one body container: home, faction picker, route, draft, remove, camp, run end; reads `CampaignSession` public state and routes to `main.tscn` for battles/training. |
-| `godot/scripts/ui/cards/card_view.gd` | `Button` | Hand/draft/remove card face using a `SubViewport` + tilt shader; selection/drag signals (`card_selected`, `card_drag_started`, `inspect_requested`), drag payload `build_drag_payload()`, right-click inspect. |
-| `godot/scripts/ui/cards/keyword_symbols.gd` | `RefCounted` | Keyword and status metadata/descriptions, active-value rules, merged power and status rows, code-drawn icons. |
+| `godot/scripts/core/card_explorer.gd` | `RefCounted` | Pure player-pool filter/sort helper for Card Explorer: filter keys (`any`, faction ids, `neutral`, `dual`), `filter_options()`, `all_ids()`, `visible_ids()`, faction rank (pure factions in faction order, then dual, then neutral) and sort modes (`faction`, `crystal`). |
+| `godot/scripts/ui/campaign/campaign_menu.gd` | `Control` | Campaign composition root/controller: builds the backdrop/body stack, owns phase routing, popups, menu actions and `explorer_filter`/`explorer_sort`/`explorer_page`, and swaps per-screen builders (`campaign_home_screen.gd`, `campaign_faction_screen.gd`, `campaign_deck_screen.gd`, `campaign_route_screen.gd`, `campaign_draft_screen.gd`, `campaign_remove_screen.gd`, `campaign_camp_screen.gd`, `campaign_explorer_screen.gd`) into the body. |
+| `godot/scripts/ui/campaign/campaign_screen.gd` | `RefCounted` | Base for per-screen campaign builders: holds the menu host reference for layout plus menu action/lifecycle calls; never mutates run state directly. |
+| `godot/scripts/ui/campaign/campaign_widgets.gd` | `RefCounted` | Shared campaign widget builders: labels/title actions, faction cards/tabs, pill tabs, card tiles and scrollable grids, camp choices, draft hover, enemy scout row/header button/panel. |
+| `godot/scripts/ui/cards/card_view.gd` | `Button` | Hand/draft/remove/explorer card face using a `SubViewport` + tilt shader; selection/drag signals (`card_selected`, `card_drag_started`, `inspect_requested`), drag payload `build_drag_payload()`, right-click inspect, `dimmed`/`set_dimmed()` greying for undiscovered explorer cards while keeping clicks enabled. |
+| `godot/scripts/ui/cards/keyword_symbols.gd` | `RefCounted` | Keyword and status metadata/descriptions, active-value rules, merged power and status rows; delegates `icon_key`/`draw_icon` to `KeywordIconDrawer`. |
+| `godot/scripts/ui/cards/keyword_icon_drawer.gd` | `RefCounted` | Keyword/status icon-key mapping (`STATUS_ICONS`) and vector drawing primitives (`draw_icon`); no metadata rules. |
 | `godot/scripts/ui/common/ui_factory.gd` | `RefCounted` | Theme, label/button/stylebox builders, faction colours/names and card type labels. |
-| `godot/scripts/ui/common/playback_settings.gd` | `AcceptDialog` | Speed options `[0.5, 0.75, 1.0, 1.5, 2.0, 2.5]` and sound toggle; persists to `user://playback_settings.cfg`; emits `rate_changed`. |
+| `godot/scripts/ui/common/playback_settings.gd` | `AcceptDialog` | Speed options `[0.5, 0.75, 1.0, 1.5, 2.0, 2.5]`, `DURATION_BASE = 2.0` (new 1.0× equals the old 0.5× pace), `speed_for_rate`/`rate_for_speed` helpers, and sound toggle; persists to `user://playback_settings.cfg`; emits `rate_changed`. |
 | `godot/scripts/ui/common/sfx.gd` | `RefCounted` | Synthesises named WAV sound effects at runtime; persists sound enabled setting in the same config file. |
 
 ## 5. Authoritative state ownership
 
 | State | Authoritative owner | Stored in | Read/write rules |
 |---|---|---|---|
-| Battle actors, hands, draw piles, board slots, hp/armor, statuses, crystals, round, `is_over`, `win_user_id`, `enemy_power`, RNG, emitted commands | `BattleEngine` using `BattleModel.Actor`/`Slot` | In-memory engine instance per battle | Mutated only inside engine methods or via engine helpers by `BattleAI`. UI reads copies/commands and never writes back. |
-| Selection, target mode, sacrifice arming, modal/result state, playback speed | `main.gd` and `BattlePresenter`/views | In-memory scene nodes | UI-local interaction state. Playback speed mirrors into presenter; rate preference is persisted. |
+| Battle actors, hands, draw piles, board slots, hp/armor, statuses, crystals, round, `is_over`, `win_user_id`, `enemy_power`, RNG, emitted commands | `BattleEngine` using `BattleModel.Actor`/`Slot` | In-memory engine instance per battle | Mutated only inside engine methods, temporary rule collaborators, or engine facade helpers used by `BattleAI`. UI reads copies/commands and never writes back. |
+| Battle-core object ownership | `BattleModel.Actor` owns its `Slot` entries; `BattleEngine` owns actors, slots and RNG | In-memory `RefCounted` objects | Acyclic ownership: `Actor.battle_slot` holds each `Slot` strongly while `Slot.actor` is a weak backlink; `BattleEngine` does not cache `BattleAI` or the rule collaborators because they hold a strong engine reference while running. Do not add strong back-references across `RefCounted` objects. |
+| Selection, target mode, sacrifice arming, modal/result state, playback speed | `BattleInteractionController` (facade properties on `main.gd`), `main.gd`, `BattlePresenter`/views | In-memory scene nodes and helper object | UI-local interaction state. Playback speed mirrors into presenter; rate preference is persisted. |
 | Visual board/hand/HUD mirrors | `BattleBoardView`, `BattleHudView`, `BattleHandView` | In-memory UI dictionaries/arrays | Driven by command playback, then reconciled from engine in `BattlePlayback._sync_from_engine()`. |
-| Campaign run (seed, node index, phase, faction, deck, opening hand, draft, camp/remove/reward state, boons) | `CampaignSession` autoload | `run` dictionary; persisted to `user://shadow_road.json` (run schema version 1) | Read and changed through `CampaignSession` public methods; UI calls those methods. `battle_active` and `return_to_route` are runtime flow flags on the autoload. |
+| Campaign run (seed, node index, phase, faction, deck, opening hand, draft, camp/remove/reward state, boons, `tier`, `help`, `profile_recorded`) | `CampaignSession` autoload | `run` dictionary; persisted to `user://shadow_road.json` (run schema version 1) | Read and changed through `CampaignSession` public methods; UI calls those methods. `battle_active` and `return_to_route` are runtime flow flags on the autoload. |
+| Campaign profile (`clears`, `best_tier_cleared`, `highest_tier_unlocked`, `discovered_cards`) | `CampaignSession` autoload | `profile` dictionary; persisted to `user://shadow_road_profile.json` (profile schema version 2); `profile_path` overridable | Clears recorded once per completed run; unlock the next difficulty tier. Discoveries are player-pool card ids recorded by starter choice, pack opening, recruit picks and Training battle entry, and kept across clears; help options never change the profile. Version 1 profiles migrate with empty discoveries; broken/wrong-version profiles load as defaults. |
 | Active run log | `CampaignSession` → `CampaignRunLog` | `user://run_log.json` (version 1, max 64 entries) | Replaced on each new run; appended through `log_run_event`. |
 | Player preferences (battle speed, sound enabled) | `PlaybackSettings` / `Sfx` | `user://playback_settings.cfg` | Loaded by static helpers; saved on change. |
 | Content definitions | JSON files under `godot/data/` | `cards.json`, `campaign.json`, `battle_setup.json`, `factions.json`, `effect_costs.json` | Authored data; loaded at startup / autoload ready. No runtime writes. |
@@ -181,6 +210,7 @@ renders and calls its methods.
 ```mermaid
 flowchart TD
     main["main.gd"] --> engine["core/battle_engine.gd"]
+    main --> interaction["ui/battle/battle_interaction_controller.gd"]
     main --> content["core/battle_content.gd"]
     main --> loader["core/content_loader.gd"]
     main --> presenter["ui/battle/battle_presenter.gd"]
@@ -188,7 +218,9 @@ flowchart TD
     main --> cards_ui["ui/cards/*, ui/common/*, ui/battle/result & error"]
     engine --> model["core/battle_model.gd"]
     engine --> ai["core/battle_ai.gd"]
+    engine --> systems["core/battle_combat_resolver.gd<br/>battle_status_system.gd<br/>battle_deployment_system.gd<br/>battle_encounter_system.gd"]
     ai --> model
+    systems --> model
     presenter --> playback["battle_playback.gd"]
     presenter --> board["battle_board_view.gd"]
     presenter --> hud["battle_hud_view.gd"]
@@ -198,6 +230,11 @@ flowchart TD
     playback --> hud
     playback --> effects
     playback --> log
+    playback --> animator["battle_event_animator.gd"]
+    animator --> board
+    animator --> hud
+    animator --> effects
+    animator --> log
     playback --> engine
     playback --> sfx["ui/common/sfx.gd"]
     board --> unit["unit_view.gd"]
@@ -207,33 +244,59 @@ flowchart TD
     layout --> hand["battle_hand_view.gd"]
     hand --> card_view["ui/cards/card_view.gd"]
     card_view --> cards_ui
+    cards_ui --> icon_drawer["ui/cards/keyword_icon_drawer.gd"]
     menu["ui/campaign/campaign_menu.gd"] --> session[("CampaignSession autoload")]
     menu --> cards_ui
     menu --> route["route_map.gd"]
+    menu --> screen_helpers["campaign_*_screen.gd<br/>campaign_widgets.gd"]
     session --> model
+    session --> campaign_helpers["core/campaign_encounter_builder.gd<br/>campaign_draft_system.gd<br/>campaign_pack_system.gd"]
     session --> runlog["core/campaign_run_log.gd"]
     session --> data["godot/data/*.json"]
 ```
 
 Key direct dependencies in the current code:
 
-- `battle_engine.gd` preloads `battle_model.gd` and `battle_ai.gd`.
-- `battle_ai.gd` holds a reference to the engine (`eng`) and calls engine methods such as
-  `_deploy_monster`, `_equip_item`, `_apply_card_powers`, `_push`, `_all_slots`,
+- `battle_engine.gd` preloads `battle_model.gd`, `battle_ai.gd` and the four rule
+  collaborators (`battle_combat_resolver.gd`, `battle_status_system.gd`,
+  `battle_deployment_system.gd`, `battle_encounter_system.gd`). The collaborator getters
+  (`_combat`, `_deployment`, `_encounter`, `_status`) return fresh instances and do not
+  cache them.
+- Each collaborator preloads `battle_model.gd`, holds a temporary engine reference while
+  a call runs, and calls facade helpers (`_push`, `_all_slots`, `_damage_slot`, etc.).
+  `BattleCombatResolver` calls `BattleStatusSystem` for status powers and auras and calls
+  `BattleEncounterSystem.reduce_incoming_damage` for Warding through the engine facade.
+- `battle_ai.gd` holds a reference to the engine (`eng`) and calls engine facade methods
+  such as `_deploy_monster`, `_equip_item`, `_apply_card_powers`, `_push`, `_all_slots`,
   `check_game_over`, and reads `eng.round`, `eng.own`, `eng.KIND_ALL_FLAG` and
   `eng.IMMOLATION` (the enemy side is passed in as the `foe` argument).
 - `battle_hud_view.gd` preloads/reads `BattleEngine` (`can_play`, `enemy` totals for
   `update_enemy_info`).
-- `battle_playback.gd` reads `engine.round`, `engine.opts`, `engine.own`, `engine.enemy`
-  and calls engine / model-derived data for display (for example `_boost_value`).
+- `battle_playback.gd` owns the queue and every `cmd_battle_*` handler, reads
+  `engine.round`, `engine.opts`, `engine.own` and `engine.enemy` for display/sync, and
+  delegates every tween/wait (including final-sync `fade_in_unit`) to its child
+  `battle_event_animator.gd` (`playback.animator`). The animator reads the engine only
+  to resolve sides and holds board/HUD/effects/log references; it owns all `_dur`
+  timing and never mutates engine state.
+- `battle_interaction_controller.gd` holds the `main.gd` host reference and owns
+  selection/sacrifice/equip-confirm state; accepted actions call `host.engine.handle_*`
+  through the host and then `host._after_action()`. It never mutates engine actors/slots.
+- `keyword_symbols.gd` delegates `icon_key`/`draw_icon` to
+  `keyword_icon_drawer.gd`; icon metadata and vector primitives live only there.
 - `battle_presenter.gd` owns the presentation collaborators and exposes facade
   properties (`board_layer`, `frames`, `units`, `hand_buttons`, HUD dictionaries,
   `busy`, etc.) used by `main.gd` and tests.
-- `campaign_menu.gd` uses the `CampaignSession` autoload and reads loaded
-  `CampaignSession.cards` / `CampaignSession.factions` for rendering; it mutates run
-  state through session methods.
+- `campaign_session.gd` preloads `campaign_encounter_builder.gd`,
+  `campaign_draft_system.gd` and `campaign_pack_system.gd`, creating fresh helper
+  instances per call; no helper is cached.
+- `campaign_menu.gd` is the campaign controller and preloads the per-screen builders
+  plus `campaign_widgets.gd` and the pure `card_explorer.gd` helper; builders read
+  `CampaignSession.cards` / `CampaignSession.factions` for rendering and invoke menu
+  action/lifecycle methods on the host, while only controller/session methods mutate
+  run state and discovery profile data.
 - `main.gd` uses `CampaignSession.encounter()` and `CampaignSession.finish_battle()`
-  when `CampaignSession.battle_active` is true.
+  when `CampaignSession.battle_active` is true; `BattleInteractionController` routes
+  accepted player intents back through the host engine.
 
 ### 6.2 Communication mechanisms
 
@@ -269,6 +332,7 @@ sequenceDiagram
     participant Engine as BattleEngine
     participant Presenter as BattlePresenter
     participant Playback as BattlePlayback
+    participant Animator as BattleEventAnimator
     participant Views as Board/HUD/Effects/Log
 
     Main->>Engine: handle_move / handle_sacrifice / handle_attack
@@ -281,7 +345,9 @@ sequenceDiagram
         Main->>Presenter: enqueue(commands)
         Presenter->>Playback: enqueue(commands)
         loop drain queue one at a time
-            Playback->>Views: animate/update command
+            Playback->>Views: update hand/HUD/board mirrors
+            Playback->>Animator: play event/motion visuals
+            Animator->>Views: tweens, effects, log lines
         end
         Playback->>Engine: read authoritative state in _sync_from_engine()
         Playback->>Views: repair board/HUD mirrors
@@ -324,14 +390,15 @@ Command packets are `{"cmd": String, "data": Dictionary}`. Current engine-emitte
 | `cmd_battle_round` | `start()` and every new round | Round label. |
 | `cmd_battle_prepa` | Start of each side's prep | Crystal sync, turn banner/log, status text. |
 | `cmd_battle_phase` | A side has attackers | Attack banner/status. |
-| `cmd_battle_move` | Monster deploy, equipment attach, consume cast (player and AI) | Card play animation, hand replacement, crystal sync; `_push_move_command` payload. |
+| `cmd_battle_move` | Monster deploy, equipment attach, consume cast (player and AI) | Card play animation, hand replacement, crystal sync; `BattleDeploymentSystem.push_move_command` payload. |
 | `cmd_battle_discard` | Hand/board sacrifice (player and AI) | Sacrifice visuals and hand/unit removal. |
 | `cmd_battle_punish` | Ending turn with no front monster | `_punish_empty_board` penalty UI. |
 | `cmd_battle_attack` | Consume effects, scripted power damage/crystal, full attack phase events | Sequential event playback. |
 | `cmd_battle_sync` | Scripted token summons/board buffs (`_push_board_sync`) | Rebuilds actor HUD/board from `sync_actor_list`. |
 | `cmd_battle_over` | `_finish` (wipeout, timeout, surrender) | Result banner; `battle_over` signal. |
 
-`cmd_battle_standby` is ignored by playback if received; the current engine does not emit
+The rule-system extraction in ADR-0006 kept these command and event payloads unchanged;
+they remain untyped. `cmd_battle_standby` is ignored by playback if received; the current engine does not emit
 it. `cmd_battle_attack.data.event_list` contains nested event dictionaries. Engine-emitted
 event `type` values today are `anim`, `damage`, `heal`, `armor`, `dead`, `status`,
 `crystal`, `destroy`, `unsummon` and `swap`. Playback also contains a handler for
@@ -342,14 +409,17 @@ typed classes or schema constants for these dictionaries.
 
 ## 7. Battle engine constraints and invariants
 
-- **Pure core:** `BattleEngine`, `BattleModel`, `BattleAI`, `BattleContent`,
-  `ContentLoader` and `CampaignRunLog` extend `RefCounted` with no scene-tree or tween
-  usage. Battle rules are deterministic and use no wall clock; `CampaignRunLog` reads the
-  system clock (`Time.get_datetime_string_from_system`) only for its `started_at` metadata.
-  `CampaignSession` is the only core `Node`/autoload.
-- **One mutation path:** engine state changes happen synchronously inside `handle_*`
-  (or helpers called by AI/engine) and append commands via `_push`; `take_commands()`
-  clears the buffer. The UI does not mutate engine actors/slots.
+- **Pure core:** `BattleEngine`, the four battle rule collaborators (`BattleCombatResolver`,
+  `BattleStatusSystem`, `BattleDeploymentSystem`, `BattleEncounterSystem`),
+  `BattleModel`, `BattleAI`, `BattleContent`, `ContentLoader`, `CampaignRunLog`,
+  `CampaignEncounterBuilder`, `CampaignDraftSystem` and `CampaignPackSystem` extend `RefCounted` with no
+  scene-tree or tween usage. Battle rules are deterministic and use no wall clock;
+  `CampaignRunLog` reads the system clock (`Time.get_datetime_string_from_system`) only
+  for its `started_at` metadata. `CampaignSession` is the only core `Node`/autoload.
+- **One mutation path:** engine state changes happen synchronously inside `handle_*`,
+  temporary rule collaborators, or facade helpers called by AI/engine, and append
+  commands via `_push`; `take_commands()` clears the buffer. The UI does not mutate
+  engine actors/slots. Collaborators are never cached on the engine (acyclic ownership).
 - **Determinism:** one seeded `RandomNumberGenerator` per battle, passed to
   `BattleEngine.new(...)`; `BattleModel.shuffle_in_place` is used for deterministic
   shuffles. Campaign seeds derive from `CampaignSession.battle_seed(run_seed, node_index)`.
@@ -368,58 +438,70 @@ typed classes or schema constants for these dictionaries.
 These are observed in the current code. They are candidates for refactoring, **not**
 implemented changes.
 
-1. **`BattleEngine` is a large multi-responsibility class (~1,218 lines).** It mixes data
-   state, deployment/targeting, power effects, combat resolution, status/aura timing,
-   enemy encounter scripts, command emission, AI orchestration and game-over/win rules.
-   Any rule change can touch many private helpers, and `handle_attack()` sequences an
-   entire round.
+1. **`BattleEngine` is still a ~536-line orchestration facade.** ADR-0006 moved
+   deployment/targeting, statuses/auras, combat resolution and scripted encounter powers
+   into four temporary `RefCounted` collaborators. The engine still owns state,
+   setup/deck loading, sacrifice, empty-board punishment, attack/round sequencing,
+   command emission, game-over rules and the AI hook, and `handle_attack()` still
+   sequences an entire round. Remaining candidates are `BattleController`/`BattleModel`
+   ownership and a narrow `BattleAI` interface, not another big-bang split.
 2. **Rules are stored in untyped dictionaries and string names.** Cards, powers,
    statuses, commands and nested attack events use plain `Dictionary`/`Array` and string
    keys (`"melee"`, `"cmd_battle_attack"`, `"type"`). Typos surface at runtime, and
-   consumers (`BattlePlayback`, `BattleAI`, `KeywordSymbols`, content tools) repeat
-   knowledge of names and payload shapes.
+   consumers (`BattlePlayback`, `BattleEventAnimator`, `BattleAI`, `KeywordSymbols`,
+   content tools) repeat knowledge of names and payload shapes.
 3. **`BattleAI` is coupled to engine internals.** It receives the engine object and calls
    private mutating helpers (`_deploy_monster`, `_equip_item`, `_apply_card_powers`,
    `_push`) and reads public engine fields directly. It cannot be tested or run against an
    alternative rules implementation without those internals, and extraction of rules
    systems must preserve its hooks.
-4. **Status logic is split across `BattleModel` and `BattleEngine`.** Storage, strength
+4. **Status storage and status rules live in separate core scripts.** Storage, strength
    modifiers and `can_attack` live in `battle_model.gd` (`Slot`), while status
    application, auras, durations, immunity checks and round-buff cleanup live in
-   `battle_engine.gd` (`_apply_card_powers`, `_apply_control_power`, `_after_hit`,
-   `_prepare_attack_auras`, `_advance_attack_statuses`, `_apply_auras`). `painted` exists
-   in the model and keyword metadata but has no battle effect; `cleave`/`flying` are
-   metadata-only.
-5. **`BattlePlayback` is the largest UI helper (~789 lines).** It owns queue/drain, all
-   command handlers, attack event feedback, board/HUD mutations, SFX and engine catch-up
-   sync. It duplicates rule/display knowledge: `_boost_value` reads only the equipped
-   item's `boost` (the engine's `Slot.set_item` uses the merged monster + item boost),
-   `_apply_punish` mirrors deck/hand sacrifice rules, and `_apply_unsummon` temporarily
-   changes the HUD monster total even though the engine's monster total does not change
-   when a monster returns to the deck. `_sync_from_engine()` repairs drift at the end of
-   playback, so these intermediate mismatches are eventually reconciled, but they make
-   playback fragile.
+   `battle_status_system.gd` (`apply_status_power`, `apply_disease`,
+   `prepare_attack_auras`, `advance_attack_statuses`, `apply_auras`); combat reactions
+   call it for disease. `painted` exists in the model and keyword metadata but has no
+   battle effect; `cleave`/`flying` are metadata-only.
+5. **Playback and event animation still repeat a little rule/display knowledge.**
+   ADR-0007 split `battle_playback.gd` (~389 lines, queue/command handlers/sync) from
+   `battle_event_animator.gd` (~473 lines, event/lunge/motion visuals and timing), but the animator
+   still reads only the equipped item's `boost` for display (`_boost_value`; the engine's
+   `Slot.set_item` uses the merged monster + item boost), `_apply_punish` mirrors
+   deck/hand sacrifice rules, and `apply_unsummon` temporarily changes the HUD monster
+   total even though the engine's monster total does not change when a monster returns to
+   the deck. `_sync_from_engine()` repairs drift at the end of playback, so these
+   intermediate mismatches are eventually reconciled, but they remain fragile. All
+   event/motion/sync tween timing now lives in `BattleEventAnimator` (ADR-0008).
 6. **`battle_presenter.gd` keeps a broad facade for compatibility.** Many properties
    forward to helpers (`frames`, `units`, labels, dictionaries, `speed`, `busy`). This
    keeps tests and `main.gd` stable, but the facade surface is large and partly reflects
    historical field access; `frames` is passed into HUD calls to avoid a second copy.
-7. **`main.gd` (~567 lines) still mixes several UI-controller concerns.** It owns battle
-   lifecycle, selection/targeting state, drag/drop acceptance, sacrifice mode, equip
-   replacement dialog, settings/speed, shortcuts, error dialogs and result/menu routing.
-   Layout construction is already split into `battle_screen_layout.gd`.
-8. **Campaign session and menu are large and overlap in presentation data.**
-   `campaign_session.gd` (~756 lines) mixes save I/O, schema upgrades, encounter deck
-   generation, draft offers, camp rewards, validation and run-log calls.
-   `campaign_menu.gd` (~663 lines) builds every campaign screen in one script and reads
-   loaded data maps (`CampaignSession.cards`, `CampaignSession.factions`) for rendering.
-9. **Encounter powers are hardcoded in the engine.** `_fire_enemy_power()` and `_fire_*`
-   helpers embed timing, token summoning, board sync and game-rule interactions; supported
-   IDs must also be kept in sync with `CampaignSession.SUPPORTED_POWERS` and content
-   descriptions.
+7. **`main.gd` (~432 lines) still mixes some scene-controller concerns.** Selection,
+   targeting state, drag/drop guards, shortcuts and equip-replacement confirmation moved
+   to `battle_interaction_controller.gd` (~229 lines) in ADR-0008, but `main.gd` still
+   owns battle lifecycle, settings/speed, error dialogs, result/menu routing, rendering
+   and layout/presenter wiring. Layout construction is already split into
+   `battle_screen_layout.gd`.
+8. **Campaign facade and screens are split, but still share presentation data details.**
+   `campaign_session.gd` (~583 lines) keeps save I/O, schema upgrades, run transitions,
+   camp rewards, pack opening/build/editor state and run-log calls; encounter/pool/scout
+   logic moved to `campaign_encounter_builder.gd`, deterministic draft offers to
+   `campaign_draft_system.gd` and seeded pack generation to `campaign_pack_system.gd`
+   (ADR-0007). `campaign_menu.gd` (~289 lines) is now a
+   controller over per-screen builders and `campaign_widgets.gd`; builders still read
+   loaded data maps (`CampaignSession.cards`, `CampaignSession.factions`) for rendering
+   and invoke menu action/lifecycle methods on the host. Typed `BattleEvents`,
+   `BattleController`/full `BattleModel` ownership and narrowing `BattleAI` remain the
+   main core proposals.
+9. **Encounter powers are hardcoded in a collaborator.** `BattleEncounterSystem`
+   (`battle_encounter_system.gd`) `fire_enemy_power()` and `fire_*` helpers embed timing,
+   token summoning, board sync and game-rule interactions; supported IDs must still be kept
+   in sync with `CampaignSession.SUPPORTED_POWERS` and content descriptions.
 10. **Content validation is split into three places.** `content_loader.gd` validates JSON
     shape/ids/pool; `battle_content.gd` validates card fields and encounter setup at battle
-    start; `campaign_session.gd` filters/validates campaign and faction definitions while
-    loading or resolving encounters. Card power semantics are not enforced by a schema
+    start; `campaign_session.gd` and `campaign_encounter_builder.gd` filter/validate
+    campaign, faction and encounter-pool definitions while loading or resolving
+    encounters. Card power semantics are not enforced by a schema
     beyond tests/audit scripts; malformed power data can be silently ignored by engine
     loops that skip non-dictionaries.
 11. **Round limit option and enforced constant can diverge.** `battle_content.gd` validates
@@ -441,7 +523,8 @@ implemented changes.
 
 - **GUT discovery:** `.gutconfig.json` dirs `res://tests/unit` and `res://tests/ui`,
   `include_subdirs: false`, prefix `test_`, suffix `.gd`; GUT and GUTCheck plugins are
-  enabled in `project.godot`. `run_gut.py` fails on broken/ignored tests.
+  enabled in `project.godot`. `run_gut.py` fails on broken/ignored tests and on
+  exit-time ObjectDB or resource leak warnings.
 - **Coverage:** `.gutcheck.json` instruments `res://scripts/` (excludes tests/addons),
   `coverage_target: 80.0`, `fail_on_skipped: true`, LCOV/Cobertura outputs.
   `check_changed_coverage.py` enforces 80% line coverage per changed file and in total for
@@ -462,10 +545,11 @@ implemented changes.
   `balance_sim`) and changed-line coverage. `.github/workflows/release.yml` handles
   tag/manual release packaging.
 - **Tests by area:** `tests/unit/` covers engine rules/economy/statuses/powers, content
-  validation, campaign session lifecycle/saves/camps, campaign encounters and card art;
-  `tests/ui/` covers main scene flow, presenter playback, layout, effects, drag/drop,
-  equipment view, campaign faction UI, crystal gem, SFX, faction borders, keyword
-  symbols/wiring and UI components. `tests/support/` holds shared fixtures;
+  validation, campaign session lifecycle/saves/camps/profile discovery, campaign
+  encounters, Card Explorer filter/sort helper and card art; `tests/ui/` covers main
+  scene flow, presenter playback, layout, effects, drag/drop, equipment view, campaign
+  faction/explorer UI, crystal gem, SFX, faction borders, keyword symbols/wiring and UI
+  components. `tests/support/` holds shared fixtures;
   `tests/simulations/` holds `campaign_sim.gd`, `balance_sim.gd`, `economy_probe.gd`.
 - **Art/release tools:** `tools/art/generate_*.py` (plus `artgen/`) generate SVGs;
   `tools/release/export_builds.sh` and `package_release.py` export/package builds;
@@ -474,38 +558,55 @@ implemented changes.
 
 ## 10. Current architecture vs proposed improvements
 
-The following ownership boundaries are **Proposed**. None exists as a separate
-system/class today. Use them to plan incremental refactors, not as a description of the
-current code.
+The following boundaries mix **implemented** systems (ADR-0006, ADR-0007 and ADR-0008)
+and **proposed** improvements. Implemented rows describe the current code; remaining
+proposals are for incremental refactors and are not separate classes today.
 
-| Proposed system | Exists today? | Current owners / dependencies | Migration considerations |
+| Boundary / proposed system | Exists today? | Current owners / dependencies | Migration considerations |
 |---|---|---|---|
 | **BattleModel** — authoritative battle state | **Partial.** `battle_model.gd` contains `Actor` and `Slot` data classes, status constants, strength queries, item powers and deterministic shuffle, but round, crystals lifecycle, draw-pile flow, emitted commands, RNG, AI hook and `enemy_power` live in `BattleEngine`. | `BattleEngine` holds `own`, `enemy`, `rng`, `round`, `is_over`, `win_user_id`, `enemy_power`, `emitted`. `BattleModel` is depended on by engine, AI, campaign session and tests. | Extract or rename carefully: `BattleModel` already means the data-class module. Decide whether the authoritative state object replaces `BattleEngine`'s fields or composes them. Update direct field reads in `BattleAI`, `BattlePlayback`, `BattleHUDView`, `main.gd`, tests and simulators. Preserve deterministic RNG ownership and the rule that state changes emit commands. |
-| **BattleController** — battle orchestration and phase management | **No.** Phase/round progression and request entry points are methods on `BattleEngine`: `start`, `handle_move`, `handle_sacrifice`, `handle_attack`, `handle_surrender`, `_begin_prep`, plus `main.gd` scene flow. | `BattleEngine` calls AI, encounter powers, rules and command emission in one synchronous `handle_attack`. `main.gd` sequences scene transitions and calls engine methods. | Introduce a facade/controller only after splitting or stabilizing the rules API. Keep engine returns (`""` or error code) and `take_commands()` semantics for `main.gd`, tests and simulators. Avoid moving timing/tweens into core. |
-| **StatusSystem** — persistent status application and expiration | **No.** Storage/strength queries in `battle_model.gd` `Slot`; application, auras, durations, immunities and decrement in `battle_engine.gd` (`_apply_control_power`, `_after_hit`, `_apply_damage_heal_power`, `_prepare_attack_auras`, `_advance_attack_statuses`, `_apply_auras`). | Depends on `Slot`, `Model` constants, card power names, RNG (entangle), damage helpers and event list; used by combat and consume powers. | Move status metadata, expiration schedule and aura computation together behind explicit methods; keep `Slot.status_map` as storage or encapsulate it. Preserve `ROUND_BUFFS` timing (clear before each attack phase, advance non-round statuses after the owner's attack), immunity rules and `max` stacking for aura values. Add focused tests for duration/order before/with the move. |
-| **CombatResolver** — attacks, targeting, damage, healing, death | **No.** All in `BattleEngine`: `_run_attack_phase`, `_collect_attackers`, `_slot_attack*`, `_strike_target`, `_melee_thrash/trample`, `_after_hit`, `_damage_slot`, `_heal_slot`, `_apply_card_powers`/`_apply_damage_heal_power`/`_apply_control_power`, plus combat keyword logic. | Tightly coupled to engine state, status/auras, crystal rewards, death/compaction, enemy `warding`, encounter damage helpers, RNG and event emission. | Define a resolver API that accepts state + attacker/target + context and returns/emits events without scene access. Preserve damage order: warding -> shield/mshield/reflect -> armor (physical, 1.5× breaker) -> HP -> regenerate -> death/compaction -> killer crystal; `_after_hit` only for surviving targets. Keep consume `damage_type="others"` bypass behavior explicit unless rules intentionally change. Use engine tests and seeded replay tests as a safety net. |
-| **DeploymentSystem** — deployment, equipment, consumption, positioning | **No.** Methods in `BattleEngine`: `handle_move`, `_move_monster`, `_move_equipment`, `_move_consume`, `_consume_gating_error`, `get_place_slots`, `can_play`, `_deploy_monster`, `_equip_item`, `_push_move_command`; slot placement/item methods in `BattleModel`. | Depends on `Actor`/`Slot`, card dictionaries, kinds bitmask (`KIND_ALL_FLAG=64`), target-side rules, consume powers, draws, command emission and check_game_over; used by both player UI and AI helpers. | Preserve `get_place_slots` output `{"own": [...], "enemy": [...]}` and error-code strings used by `main.gd` and `Layout.error_message`. Keep consume gating (`extra_crystal_use_desc`, lone crystal, first-power targeting) and left-filled slot shifting (`0..first empty`). Extract after or alongside event contract cleanup. |
+| **BattleController** — battle orchestration and phase management | **No.** Phase/round progression and request entry points remain methods on `BattleEngine`: `start`, `handle_move`, `handle_sacrifice`, `handle_attack`, `handle_surrender`, `_begin_prep`, plus `main.gd` scene flow. Rule subsystems are now delegated (ADR-0006). | `BattleEngine` calls AI, encounter powers, combat/status/deployment collaborators and command emission in one synchronous `handle_attack`. `main.gd` sequences scene transitions and calls engine methods. | Introduce a dedicated controller only after command/event contracts are typed and the remaining facade responsibilities are stable. Keep engine returns (`""` or error code) and `take_commands()` semantics for `main.gd`, tests and simulators. Avoid moving timing/tweens into core. |
+| **StatusSystem** — persistent status application and expiration | **Yes.** `core/battle_status_system.gd` (`BattleStatusSystem`) owns status-producing consume powers (`apply_status_power`), `apply_disease`, auras (`prepare_attack_auras`, `apply_auras`) and duration expiry (`advance_attack_statuses`). `Slot` keeps status storage, strength modifiers and `can_attack`. | Temporary engine collaborator; depends on `Model` constants, the engine's seeded RNG (entangle), `Slot` storage and event lists. Used by `BattleCombatResolver` for status powers, auras and disease reactions. | Keep `Slot.status_map` storage in the model unless a later model extraction changes it. Preserve `ROUND_BUFFS` timing (clear before each attack phase, advance non-round statuses after the owner's attack), immunity rules and `max` stacking for aura values. New status rules belong here; keep facade wrappers and tests stable. |
+| **CombatResolver** — attacks, targeting, damage, healing, death | **Yes.** `core/battle_combat_resolver.gd` (`BattleCombatResolver`) owns attack phases, attackers, strikes, thrash/trample/ranged rules, on-hit reactions, damage/heal/death/regeneration and consume-card powers (`apply_card_powers`, `apply_damage_heal_power`, `apply_control_power`). Damage modifiers call `BattleEncounterSystem.reduce_incoming_damage`; status powers call `BattleStatusSystem.apply_status_power`. | Temporary engine collaborator; reads/writes engine state and actors/slots, uses engine RNG and event lists through the facade; no scene access. | Keep damage order: Warding hook -> shield/mshield/reflect -> armor (physical, 1.5× breaker) -> HP -> regenerate -> death/compaction -> killer crystal; `after_hit` runs only for surviving targets. Keep consume `damage_type="others"` bypass behavior explicit unless rules intentionally change. Add new combat rules here and use engine tests/seeded replays as the safety net. |
+| **DeploymentSystem** — deployment, equipment, consumption, positioning | **Yes.** `core/battle_deployment_system.gd` (`BattleDeploymentSystem`) owns `handle_move_request`, `move_monster`/`move_equipment`/`move_consume`, `consume_gating_error`, `place_slots`/`can_play_hand_card`, `deploy_monster`/`equip_item` and `push_move_command`. `BattleEngine` keeps the public `handle_move`, `can_play` and `get_place_slots` facade. | Temporary engine collaborator; uses `Actor`/`Slot`, card dictionaries, `KIND_ALL_FLAG=64`, consume powers via the engine facade, draws, command emission via `_push` and `check_game_over`. Used by player UI and AI facade helpers. | Preserve `get_place_slots` output `{"own": [...], "enemy": [...]}` and error-code strings used by `main.gd` and `Layout.error_message`. Keep consume gating (`extra_crystal_use_desc`, lone crystal, first-power targeting) and left-filled slot shifting (`0..first empty`). |
 | **BattleAI** — enemy decision making | **Partial.** `core/battle_ai.gd` is already extracted as a `RefCounted` helper with `prep(actor, foe, opening_limit)`, but it takes the engine object and calls private mutating helpers. `BattleEngine._ai_do_prep()` invokes it; simulations also call `prep`. | Depends on engine internals (`_deploy_monster`, `_equip_item`, `_apply_card_powers`, `_push`, `_all_slots`, `check_game_over`, `KIND_ALL_FLAG`, `IMMOLATION`, `round`), `Actor`/`Slot` and card power names. | Next step: define a narrow read/query + action interface (or have controller execute chosen actions) instead of direct private calls. Keep command parity (AI moves must emit the same `cmd_battle_*` stream) and one-sacrifice/12-iteration/opening-limit behavior. Re-run balance/campaign simulations as regression signals. |
-| **EncounterSystem** — scripted encounter mechanics | **No.** Scripted powers are implemented in `BattleEngine._fire_enemy_power`, `_fire_muster/plunder/bloodlust/overgrowth/hunger/flamewave/toll`, plus `_summon_token`, `_damage_own_board`, `_add_enemy_board_attack`, `_mark_below_half_once` and `_enemy_below_half`. Encounter definitions live in JSON and `CampaignSession.encounter`. | Directly uses engine state/helpers (`round`, crystals, board slots, `_damage_slot`, `_heal_slot`, `_deploy_monster`, `_push`, `_push_board_sync`, RNG, `enemy_power` runtime flags). Warding is checked inside `_damage_slot`. | Extract as registered handlers/observers with explicit hooks (e.g. before enemy prep, damage modifiers using attack context) rather than scattering checks through combat. Keep data fields (`power.id`, supported list) synchronized with `CampaignSession.SUPPORTED_POWERS` and UI power notes. Token definitions (`tok_sapling`, `tok_whelp`, `tok_wraith`) and deterministic RNG usage (`tok_<key>_<round>_<1000..9999>`) must remain reproducible. |
-| **BattleEvents** — structured communication between engine and UI | **Partial, implicit.** The command stream (`cmd_battle_*` dicts) and nested event dicts already form the protocol, produced by `_push`/`take_commands()`; there are no typed event/command definitions or schema module. | Producers: `BattleEngine` (all commands/events). Consumers: `BattlePlayback` match blocks, tests, `BattlePresenter` signals. String keys are repeated across engine and UI. | Introduce typed builders/constants or a schema module and validate at emit/consume boundaries. Do this **first or early**: it lowers risk for every engine extraction and removes magic strings from playback. Keep payload meaning stable; update `BattlePlayback`, tests and replay expectations incrementally. Consider a documented event version if payloads become external. |
-| **UI controllers** — user interaction and presentation | **Partial.** `main.gd` is the battle UI controller for selection/input/flow; `BattleScreenLayout` builds widgets; `BattlePresenter`/views present; `campaign_menu.gd` is one controller for all campaign screens. | `main.gd` mixes selection, sacrifice mode, drop validation, equip confirmation, shortcuts, settings, error display, result routing. `campaign_menu.gd` both builds and drives all campaign modes. Views mutate only their own visual state. | Split incrementally: e.g. an interaction/selection controller for battle input, or per-phase campaign controllers; keep `main.gd` as composition root. Do not let controllers write engine state directly; keep calls to engine `handle_*`/`get_place_slots` and `CampaignSession` public API. Preserve presenter facade signals/tests or migrate tests in the same change. |
-| **BattleAnimator** — visual execution of engine events | **Partial.** `BattlePlayback` executes commands and sequences animations; `BattleEffects` provides reusable tween/particle helpers; `BattleBoardView` owns unit geometry/tweens. There is no separate animator class. | `BattlePlayback` depends on engine state for sync and reads (`engine.round`, `opts`, units), board/HUD/effects/log/SFX and all command payload knowledge. | Split playback into a queue/synchronizer and an event animator (or animator helpers) once event definitions are stable. Preserve sequential await behavior, speed scaling (`_dur(base) = base * speed`), final `_sync_from_engine()` catch-up, and `playback_finished`/`battle_over` timing. Keep visual sync non-authoritative. |
+| **EncounterSystem** — scripted encounter mechanics | **Yes.** `core/battle_encounter_system.gd` (`BattleEncounterSystem`) owns `fire_enemy_power` with `fire_muster/plunder/bloodlust/overgrowth/hunger/flamewave/toll`, token summoning (`summon_token`), own-board damage (`damage_own_board`), `add_enemy_board_attack`, below-half tracking (`enemy_below_half`, `mark_below_half_once`), `most_wounded_slot` and the Warding hook `reduce_incoming_damage`. Encounter definitions stay in JSON and `CampaignSession.encounter`. | Temporary engine collaborator; uses engine state/helpers (`round`, `enemy_power`, `_damage_slot`, `_heal_slot`, `_deploy_monster`, `_get_front_slot`, `_push`, `_push_board_sync`, RNG) and engine cards. `BattleCombatResolver.damage_slot` calls `reduce_incoming_damage` for Warding. | Keep data fields (`power.id`, supported list) synchronized with `CampaignSession.SUPPORTED_POWERS` and UI power notes. Token definitions (`tok_sapling`, `tok_whelp`, `tok_wraith`) and deterministic RNG usage (`tok_<key>_<round>_<1000..9999>`) must remain reproducible. Add new scripted powers here, not in combat or the engine. |
+| **BattleEvents** — structured communication between engine and UI | **Partial, implicit.** The command stream (`cmd_battle_*` dicts) and nested event dicts already form the protocol, produced by `_push`/`take_commands()`; ADR-0006/ADR-0007 kept payloads unchanged, and there are still no typed event/command definitions or schema module. | Producers: `BattleEngine` and its collaborators through the engine's `_push` facade (all commands/events). Consumers: `BattlePlayback` command handlers, `BattleEventAnimator` nested event handlers, tests and `BattlePresenter` signals. String keys are repeated across core and UI. | Introduce typed builders/constants or a schema module and validate at emit/consume boundaries. Do this **next**: it lowers risk for every remaining extraction and removes magic strings from playback/animator. Keep payload meaning stable; update `BattlePlayback`, `BattleEventAnimator`, tests and replay expectations incrementally. Consider a documented event version if payloads become external. |
+| **UI controllers** — user interaction and presentation | **Partial.** `BattleInteractionController` owns selection/sacrifice/drag/key/shortcut/equip-confirm and accepted action routing (`main.gd` facade, ADR-0008); `main.gd` keeps lifecycle/results/settings/error popups/render/layout wiring. `BattleScreenLayout` builds widgets; `BattlePresenter`/views present. Campaign UI has `campaign_menu.gd` controller over `campaign_*_screen.gd` builders and `campaign_widgets.gd` (ADR-0007). | `main.gd` still owns battle flow, result overlay routing, rendering and scene wiring. `BattleInteractionController` holds selection/sacrifice state and calls engine `handle_*` through the host. Campaign builders call menu action/lifecycle methods and never mutate run state. Views mutate only their own visual state. | Keep new input/selection state in `BattleInteractionController` and new campaign phases in screen builders. Do not let UI helpers write engine state directly; keep calls to engine `handle_*`/`get_place_slots` and `CampaignSession` API. Preserve presenter/main facade signals and tests when extracting more. |
+| **BattleAnimator** — visual execution of engine events | **Yes.** Implemented as `battle_event_animator.gd` (`BattleEventAnimator`), a `Node` child of `BattlePlayback` (ADR-0007/ADR-0008). It owns nested attack event playback, lunge state, deploy/attach/swap/dead/unsummon tweens, destroy feedback, sync `fade_in_unit`, and all `_dur`/wait timing; `BattlePlayback` keeps the queue, every `cmd_battle_*` handler, sync and signals. | `BattleEventAnimator` depends on board/HUD/effects/log and reads `engine` only to resolve sides. `BattlePlayback` owns the animator child, forwards `speed`, and calls `animator.play_attack`/`animate_deploy`/`animate_attach`/`fade_in_unit`/`wait`. | Keep the split: add nested event/motion visuals and tween timing to `BattleEventAnimator` and new `cmd_battle_*` packets to `BattlePlayback`. Keep playback free of `_dur`/tweens. Preserve sequential await behavior, speed scaling, final `_sync_from_engine()` catch-up and signal timing. Keep visual sync non-authoritative. |
 
-### Suggested refactoring order (proposal only)
+### Refactoring progress and next steps
 
-1. **Document and freeze the current command/event payloads** (ideally backed by replay
-   snapshots or contract tests) before moving rules. This protects UI parity.
-2. **Extract `EncounterSystem` and status helpers** behind explicit engine hooks; these
-   have clearer seams than full combat/state extraction.
-3. **Split `BattlePlayback`** into event animation helpers and a smaller synchronizer;
-   fix intermediate HUD drift (e.g. unsummon) without changing rules.
-4. **Extract `DeploymentSystem`, `StatusSystem`, then `CombatResolver`** with the engine
-   facade returning the same error codes and command stream.
-5. **Introduce `BattleController`/`BattleModel` ownership** only after those subsystems
-   exist; then narrow `BattleAI` to a query/action interface.
-6. **Split campaign session/menu responsibilities** opportunistically when campaign
-   features change (e.g. separate encounter builder and screen builders). Avoid a
-   big-bang rewrite.
+1. **Command/event payloads are still untyped.** The extractions in ADR-0006 and
+   ADR-0007 kept every payload unchanged; the headless GUT suite includes a seeded
+   golden command-stream contract test (`test_seeded_battle_command_stream_matches_golden_contract`)
+   plus replay-determinism tests. A typed `BattleEvents`/schema layer is still proposed
+   and remains the best next core change.
+2. **Implemented (ADR-0006):** `StatusSystem`, `CombatResolver`, `DeploymentSystem` and
+   `EncounterSystem` live in focused `RefCounted` collaborators behind the
+   `BattleEngine` facade. Their cross-system rules use explicit calls
+   (`apply_status_power`, `prepare_attack_auras`/`advance_attack_statuses`,
+   `reduce_incoming_damage`).
+3. **Implemented (ADR-0007/ADR-0008):** `BattlePlayback` is the command
+   queue/handlers/sync (`~389` lines) and `BattleEventAnimator` owns nested
+   event/motion playback, lunge state, sync fade-in and all tween timing (`~473` lines).
+   Intermediate HUD drift (e.g. unsummon) is unchanged and still repaired by the
+   end-of-playback sync.
+4. **Implemented (ADR-0007):** `CampaignSession` remains the autoload facade while
+   `CampaignEncounterBuilder` and `CampaignDraftSystem` are temporary `RefCounted`
+   collaborators; `CampaignMenu` is a controller over per-screen builders and
+   `CampaignWidgets`. Remaining campaign work is feature-driven screen/widget reuse, not
+   a rewrite.
+5. **Introduce `BattleController`/`BattleModel` ownership** only after the event contract
+   is typed and the remaining facade responsibilities are stable; then narrow `BattleAI`
+   to a query/action interface. Proposed.
+6. **Implemented (ADR-0008):** `BattleInteractionController` (`~229` lines) owns
+   battle selection/sacrifice/drag/key/equip-confirm/action routing; `main.gd`
+   (`~432` lines including facade wrappers) remains the composition root.
+7. **Implemented (ADR-0008):** `KeywordIconDrawer` (`~246` lines) owns icon mapping
+   and vector drawing; `keyword_symbols.gd` (`~349` lines) keeps metadata,
+   explanations, active-value rules and merged/status rows. Further `main.gd`
+   flow/result-render extraction is optional if that code grows again.
 
 ## 11. What is already strong (preserve these)
 
@@ -517,13 +618,17 @@ current code.
   sanity tests and campaign validation, plus an effect-cost audit and dedicated card
   design docs.
 - **Presentation split:** `battle_screen_layout.gd` builds widgets, `BattlePresenter`
-  is the facade, `BattlePlayback` is the only command handler owner, and views/effects
-  have focused responsibilities.
-- **Campaign run persistence and public API:** `CampaignSession` keeps saves, drafts,
-  camps, retry and log events in one autoload behind public methods; saves/logs are
-  versioned and bounded; old save upgrade exists.
-- **Code-driven, asset-free UI:** original generated SVGs, code-drawn keyword icons and
-  synthesised SFX, with deterministic layout helpers and colour-coded factions.
+  is the facade, `BattleInteractionController` owns battle selection/input/actions,
+  `BattlePlayback` is the only `cmd_battle_*` command handler owner,
+  `BattleEventAnimator` owns nested event/lunge visuals and all tween timing, and
+  views/effects have focused responsibilities.
+- **Campaign run persistence and public API:** `CampaignSession` keeps saves, camps,
+  retry and log events in one autoload behind public methods while temporary
+  encounter/draft helpers stay `RefCounted`; saves/logs are versioned and bounded; old
+  save upgrade exists. `CampaignMenu` composes per-screen builders over shared widgets.
+- **Code-driven, asset-free UI:** original generated SVGs, code-drawn keyword icons
+  (`KeywordIconDrawer` behind `KeywordSymbols`) and synthesised SFX, with deterministic
+  layout helpers and colour-coded factions.
 - **Automated quality gates:** duplicate scan, GDScript sanity rules, headless GUT +
   coverage target, changed-line 80% gate, hooks and CI.
 
@@ -537,6 +642,9 @@ Significant decisions behind the current architecture are recorded in
 - [ADR-0003](docs/decisions/0003-campaign-session-autoload-and-versioned-persistence.md) — `CampaignSession` autoload and versioned persistence.
 - [ADR-0004](docs/decisions/0004-code-driven-ui-and-presenter-composition-root.md) — code-driven UI and presenter composition root.
 - [ADR-0005](docs/decisions/0005-automated-quality-gates.md) — automated quality gates.
+- [ADR-0006](docs/decisions/0006-battle-engine-collaborators.md) — battle engine rule collaborators and facade.
+- [ADR-0007](docs/decisions/0007-presentation-and-campaign-helper-splits.md) — playback animator, campaign session helpers and per-screen builders.
+- [ADR-0008](docs/decisions/0008-battle-interaction-and-keyword-icon-splits.md) — battle interaction controller, keyword icon drawer and timing cleanup.
 
 Every change must follow the maintenance rules in
 [`CONTRIBUTING.md`](CONTRIBUTING.md#8-documentation-expectations-and-ongoing-rules-phase-4).

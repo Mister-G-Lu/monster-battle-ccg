@@ -4,10 +4,12 @@
 
 The Shadow Road campaign spans two scenes (`menu.tscn` campaign UI and `main.tscn` battle)
 and must survive scene changes and application restarts: route progress, seed, deck,
-opening hand, recruit draft, deck-thinning/remove state, camp choices, boons and failed
-retry state. The project also needs a bounded per-run event log for debugging/telemetry
-and deterministic encounter/draft generation shared by UI, tests and headless campaign
-simulations. Tests must not touch the player's real save or log files.
+opening hand, recruit draft, deck-thinning/remove state, camp choices, boons, difficulty
+tier, per-run help toggles and failed retry state. The project also needs persistent
+campaign-clear progress (unlocked difficulty tiers), a bounded per-run event log for
+debugging/telemetry and deterministic encounter/draft generation shared by UI, tests and
+headless campaign simulations. Tests must not touch the player's real save, log or
+profile files.
 
 ## Decision
 
@@ -24,17 +26,26 @@ simulations. Tests must not touch the player's real save or log files.
   throwing.
 - Persist the active run as versioned JSON at `user://shadow_road.json` (`RUN_VERSION = 1`);
   upgrade legacy fields in `_upgrade_saved_run` (old `"opening"` phase restarts at faction
-  choice; missing faction/draft/camp fields are defaulted). Ignore missing, malformed or
+  choice; missing faction/draft/camp fields are defaulted; `tier` is clamped to unlocked
+  tiers and `help` booleans/`profile_recorded` are normalized). Ignore missing, malformed or
   wrong-version saves on load. Save failures set `save_error` and clear on a later
-  successful save.
+  successful save. Old completed saves without `profile_recorded` earn their profile clear
+  once on load; a failed profile write leaves the run unrecorded so a later load retries.
 - Persist the active run log through the separate `RefCounted` helper
   `campaign_run_log.gd` at `user://run_log.json` (`VERSION = 1`, `MAX_ENTRIES = 64`):
   reset/replace on each new run, append bounded entries, update faction, tolerate
-  corrupt/wrong-version files. Public `save_path` and `run_log_path` are overridable.
+  corrupt/wrong-version files. Persist the campaign profile separately at
+  `user://shadow_road_profile.json` (`PROFILE_VERSION = 1`): `clears`,
+  `best_tier_cleared` (starts at -1) and `highest_tier_unlocked` (starts at 0, clamped to
+  `tier_count()`), written when a run reaches `complete`; help options never change it.
+  Public `save_path`, `run_log_path` and `profile_path` are overridable.
 - Derive deterministic seeds with shared helpers/constants
   (`battle_seed(run_seed, node_index) = run_seed + node_index * 1009`, draft stride/salt
-  constants, `Model.shuffle_in_place`) so `CampaignSession`, the battle scene and
-  `tests/simulations/campaign_sim.gd` replay the same encounter/draft offers.
+  constants in `campaign_draft_system.gd`, `Model.shuffle_in_place`) so
+  `CampaignSession`, the battle scene and `tests/simulations/campaign_sim.gd` replay the
+  same encounter/draft offers. The session facade keeps the public wrappers/constant
+  aliases and delegates encounter construction and draft offers to temporary helpers
+  (ADR-0007).
 - Runtime flags drive scene routing: `campaign_menu.gd` opens the route dispatcher when
   `return_to_route` is set; `main.gd` calls `CampaignSession.finish_battle(won, rounds)`
   before showing the result overlay; training clears `battle_active`.
@@ -57,9 +68,12 @@ simulations. Tests must not touch the player's real save or log files.
 
 - Campaign progress survives scene switches and reloads with straightforward JSON files;
   campaign logic is testable headlessly through the autoload and shared helpers.
-- `CampaignSession` is a large class mixing persistence, schema upgrades, encounter deck
-  generation, draft offers, camps, validation and log calls. `campaign_menu.gd` reads
-  loaded data maps directly for rendering and calls session methods for transitions.
+- `CampaignSession` is the autoload facade for persistence, schema upgrades, run
+  transitions, camps and log calls (ADR-0007). Encounter/pool/scout generation lives in
+  the temporary `RefCounted` `CampaignEncounterBuilder`, and draft offers/copy
+  limits/neutral cadence in `CampaignDraftSystem`. `campaign_menu.gd` is a controller
+  over per-screen builders and `campaign_widgets.gd`, which read loaded data maps for
+  rendering and invoke menu actions for transitions.
 - Schema changes require explicit version/upgrade handling and tests; runtime flags
   `battle_active`/`return_to_route` are process-local and are not part of the saved `run`.
 - Save/log errors are surfaced through `save_error`/tolerated reads rather than crashes;
@@ -69,5 +83,5 @@ simulations. Tests must not touch the player's real save or log files.
 ## Current status
 
 **Accepted — implemented.** See `godot/scripts/core/campaign_session.gd`,
-`campaign_run_log.gd`, `godot/tests/unit/test_campaign_session.gd`, and
-`godot/docs/PVE_ROGUELITE_PLAN.md`.
+`campaign_encounter_builder.gd`, `campaign_draft_system.gd`, `campaign_run_log.gd`,
+`godot/tests/unit/test_campaign_session.gd`, and `godot/docs/PVE_ROGUELITE_PLAN.md`.

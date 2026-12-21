@@ -139,7 +139,14 @@ class Actor:
 class Slot:
 	extends RefCounted
 
-	var actor = null  # Actor owning this slot
+	# Actor.battle_slot holds the Slot strongly. Keep the owner link weak so
+	# the pair does not form a RefCounted cycle that leaks at exit.
+	var _actor_ref: WeakRef = null
+	var actor: Variant:
+		get:
+			return _actor_ref.get_ref() if _actor_ref != null else null
+		set(value):
+			_actor_ref = weakref(value) if value != null else null
 	var pos: int = 0
 	var monster = null  # Dictionary card instance
 	var item = null  # Dictionary card instance or null
