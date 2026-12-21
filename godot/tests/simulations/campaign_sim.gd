@@ -18,8 +18,8 @@ extends SceneTree
 ##   --mode smoke|full  smoke shortens enemy decks to 1 monster, no items and no
 ##                    scripted power so every campaign clears quickly for logic
 ##                    checks (default); full uses the real encounter and fails on a loss
-##   --draft pick|skip  take the strongest offer, or skip and thin the deck
-##                    (skip keeps a small deck, so a campaign can still lose)
+##   --draft pick|skip  take the strongest offer, or decline the recruit
+##                    without changing the deck
 ##   --bonus N        extra recruit picks after every rewarded victory (default 0)
 ##   --elite-extra N  extra recruit picks after elite/boss victories (default 0)
 ##   --reward-every N grant the victory reward only on every Nth win (default 1)
@@ -605,7 +605,7 @@ func _auto_draft(extra_picks: int = 0, force_pick: bool = false) -> String:
 		if session.phase() == "remove":
 			if not _thin_one_card():
 				session.cancel_remove()
-		elif session.phase() != "camp":
+		elif session.phase() not in ["route", "camp"]:
 			return "skipping recruit left unexpected phase '%s'" % session.phase()
 	else:
 		session.choose_draft_faction(str(best.faction))

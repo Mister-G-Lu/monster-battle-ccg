@@ -31,7 +31,7 @@
       "name": "Beast Whelp",
       "kind": "nature",
       "cost": 1,
-      "attack": 1,
+      "attack": 2,
       "hp": 2,
       "powers": []
     },
@@ -175,7 +175,7 @@
           "power": {
             "id": "muster",
             "name": "Muster",
-            "desc": "On enemy turns 3 and 4, the Boarlord calls a Beast Whelp (1/2) into an empty lane."
+            "desc": "On enemy turns 3 and 4, the Boarlord calls a Beast Whelp (2/2, Reach) into an empty lane. If all lanes are full, all enemy creatures gain +1 attack."
           }
         },
         {

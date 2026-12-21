@@ -2,6 +2,26 @@
 
 Notable development snapshots. Release archives are built by the `v*` tag workflow.
 
+## Unreleased
+
+### Campaign and content
+- Completed the two-faction bridge set: ten cost-5 cards now cover all ten pairs
+  of the five factions. New cards: Spoils Bombardier, Bastion Justicar, Gilded
+  Thornseer, Blightroot Behemoth and Entropy Magister, each with lore and original
+  SVG art (`190106`–`190110`).
+- Added strict content checks for card `power_list` entries: only known fields,
+  known power names, nonnegative integer values, valid `type` and `target_type`.
+  Failures are caught by `BattleContent.validate_content`, GUT content tests and
+  the static `check_godot_sanity.py` gate, which reads the shared `KNOWN_POWERS`
+  list and also requires a dual-faction player card for every faction pair.
+- Added per-run history and lifetime profile totals (profile schema v3):
+  `defeats`, `total_rounds` and the newest 20 finished runs stored newest-first.
+  A failed battle records or updates one entry; retrying and winning turns it into
+  a `won` entry without duplicates. Version 2 and 1 profiles migrate safely.
+- Added the home **Profile** screen: lifetime clears, defeats, rounds and
+  discovered cards plus a scrollable recent-run list with result, warband, opening,
+  tier, last node, progress and rounds.
+
 ## 0.3.0 — 2026-12-21 — Duo-faction starters and code-health pass
 
 ### Campaign and content

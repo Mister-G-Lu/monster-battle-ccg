@@ -36,7 +36,9 @@ launchers `open_editor.bat`, `play.bat` and `tools/run_godot.bat` use the same o
 - **Battle scene:** `godot/scenes/main.tscn`.
 - **Autoload:** `CampaignSession` (`godot/scripts/core/campaign_session.gd`).
 - **Local data:** campaign saves are written to `user://shadow_road.json`; the active
-  run log is `user://run_log.json` (replaced when a new campaign starts).
+  run log is `user://run_log.json` (replaced when a new campaign starts); the persistent
+  profile with discoveries, lifetime totals and the 20 newest runs is
+  `user://shadow_road_profile.json`.
 
 ## Useful scripts and commands
 

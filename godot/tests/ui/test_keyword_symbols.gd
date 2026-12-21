@@ -211,11 +211,25 @@ func test_popup_replace_frees_previous_popup() -> void:
 	assert_ne(second, first)
 	await get_tree().process_frame
 	assert_false(is_instance_valid(first), "replace frees the old popup")
-	var third = CardDetailPopup.replace(null, host, _war_card())
+	var third = CardDetailPopup.replace(second, host, _war_card())
 	assert_ne(third, second)
 	assert_true(third.visible)
-	second.queue_free()
-	third.queue_free()
+	# Closing a popup frees it; reopening from the old handle must not error.
+	third.hide()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_false(is_instance_valid(third), "hiding a detail popup frees it")
+	var reopened = CardDetailPopup.replace(third, host, _war_card())
+	assert_not_null(reopened, "replace tolerates a freed previous popup")
+	assert_true(reopened.visible, "reopened popup shows")
+	reopened.hide()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_false(is_instance_valid(reopened), "hiding the reopened popup frees it")
+	assert_null(CardDetailPopup.replace(third, host, {}), "empty card ignores a freed handle")
+	for popup in [first, second, third, reopened]:
+		if is_instance_valid(popup):
+			popup.queue_free()
 	await get_tree().process_frame
 	remove_child(host)
 	host.free()
@@ -470,12 +484,12 @@ func test_card_view_and_strip_cover_edge_cases() -> void:
 func test_unit_view_edge_cases() -> void:
 	var unit = UnitView.new()
 	unit._place_info_button()
-	unit._show_unit_detail()
+	unit.show_detail()
 	unit._show_details({}, {}, {})
 	add_child(unit)
 	unit.configure(_war_card(), "player", 0, 4, 0)
 	unit._show_details({}, {}, {})
-	unit._show_unit_detail()
+	unit.show_detail()
 	assert_not_null(unit._detail_popup)
 	assert_true(unit._detail_popup.visible)
 	remove_child(unit)
@@ -534,6 +548,60 @@ func test_unit_panel_uses_symbols_and_info_button_opens_detail() -> void:
 	assert_eq(unit._detail_popup._keyword_rows[1].name, "Thorns 1")
 	remove_child(unit)
 	unit.free()
+	UIFactory._dark_theme = null
+
+
+func test_monster_stats_scale_sizes_and_fits_board_panels() -> void:
+	var frame_w := (1600.0 * 0.79 - 28.0 * 2.0) / 3.0
+	var frame_h := 900.0 * 0.20
+	var base := Vector2(maxf(120.0, frame_w * 0.78), maxf(100.0, frame_h * 0.68))
+	for scale in [1, 2, 3]:
+		var unit := UnitView.new()
+		unit.stats_scale = scale
+		add_child(unit)
+		unit.size = UnitView.scaled_panel_size(base, frame_w, scale)
+		unit.configure(_war_card(), "player", 0, 4, 2)
+		await get_tree().process_frame
+		assert_eq(unit._stats_label.get_theme_font_size("font_size"), 12 * scale, "stat font uses %d× size" % scale)
+		assert_true(unit._stats_label.text.contains("HP 4/4"), "stat line shows HP at %d×" % scale)
+		assert_true(unit._stats_label.text.contains("ARMOR 2"), "stat line shows armor at %d×" % scale)
+		var lines := unit._stats_label.text.split("\n")
+		assert_eq(lines.size(), 2 if scale == 3 else 1, "armor moves to line two at 3× only")
+		var font: Font = unit._stats_label.get_theme_font("font")
+		var max_line := 0.0
+		for line in lines:
+			max_line = maxf(max_line, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 12 * scale).x)
+		assert_lte(max_line, unit._stats_label.size.x + 0.5, "stat line fits the panel at %d×" % scale)
+		var stack: Control = unit._stack
+		assert_lte(
+			stack.position.y + stack.get_combined_minimum_size().y, unit.size.y - 7.5,
+			"panel height leaves room for the stack at %d×" % scale
+		)
+		assert_lte(unit.size.y, 190.0, "panel stays inside the board row gap at %d×" % scale)
+		if scale > 1:
+			unit.set_armor(0)
+			assert_eq(unit._stats_label.text, "HP 4/4", "no armor keeps one stat line at %d×" % scale)
+			assert_false(unit._stats_label.text.contains("ARMOR"), "no armor label at %d×" % scale)
+		remove_child(unit)
+		unit.free()
+	# Live scale changes restyle the same unit.
+	var live := UnitView.new()
+	live.stats_scale = 1
+	add_child(live)
+	live.size = Vector2(314, 122)
+	live.configure(_war_card(), "player", 0, 4, 2)
+	assert_eq(live._stats_label.text, "HP 4/4 · ARMOR 2")
+	live.set_stats_scale(2)
+	assert_eq(live._stats_label.text, "HP 4/4 · ARMOR 2", "2× keeps armor on the same line")
+	live.set_stats_scale(3)
+	assert_eq(live._stats_label.get_theme_font_size("font_size"), 36)
+	assert_true(live._stats_label.text.contains("\nARMOR 2"))
+	live.set_stats_scale(1)
+	assert_eq(live._stats_label.text, "HP 4/4 · ARMOR 2")
+	live.set_stats_scale(9)
+	assert_eq(live.stats_scale, 3, "stat size clamps to the 3× maximum")
+	remove_child(live)
+	live.free()
 	UIFactory._dark_theme = null
 
 

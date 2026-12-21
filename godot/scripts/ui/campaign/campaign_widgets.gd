@@ -71,7 +71,7 @@ static func faction_tab(row: HBoxContainer, info: Dictionary, selected: String, 
 
 
 static func faction_card(
-	row: HBoxContainer, info: Dictionary, on_choose: Callable, partner_note: String = "", partner_tip: String = ""
+	row: HBoxContainer, info: Dictionary, on_choose: Callable, partner_note: String = "", partner_tip: String = "", compact: bool = false
 ) -> void:
 	var fid := str(info.get("id", ""))
 	var color := Color(UIFactory.FACTION_COLORS.get(fid, "#9aa7bd"))
@@ -95,18 +95,24 @@ static func faction_card(
 	box.add_child(emblem)
 	box.add_child(center_label(str(info.get("name", "")).to_upper(), 26, color.lightened(0.22), true))
 	box.add_child(center_label(str(info.get("tagline", "")), 15, GOLD))
-	var identity := center_label(str(info.get("identity", "")), 14, TEXT)
-	identity.custom_minimum_size = Vector2(0, 98)
-	identity.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	box.add_child(identity)
-	var keywords: Array = info.get("keywords", [])
-	var keyword_label := center_label("  ·  ".join(keywords), 13, color.lightened(0.28), true)
-	box.add_child(keyword_label)
-	var starter: Dictionary = info.get("starter", {})
-	if partner_note.is_empty():
-		box.add_child(center_label("%d creatures  ·  %d items" % [starter.get("monsters", []).size(), starter.get("items", []).size()], 13, MUTED))
+	if compact:
+		var short_identity := center_label(str(info.get("short_identity", info.get("identity", ""))), 14, TEXT)
+		short_identity.custom_minimum_size = Vector2(0, 40)
+		short_identity.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		box.add_child(short_identity)
 	else:
-		box.add_child(center_label(partner_note, 13, GOLD))
+		var identity := center_label(str(info.get("identity", "")), 14, TEXT)
+		identity.custom_minimum_size = Vector2(0, 98)
+		identity.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		box.add_child(identity)
+		var keywords: Array = info.get("keywords", [])
+		var keyword_label := center_label("  ·  ".join(keywords), 13, color.lightened(0.28), true)
+		box.add_child(keyword_label)
+		if partner_note.is_empty():
+			var starter: Dictionary = info.get("starter", {})
+			box.add_child(center_label("%d creatures  ·  %d items" % [starter.get("monsters", []).size(), starter.get("items", []).size()], 13, MUTED))
+		else:
+			box.add_child(center_label(partner_note, 13, GOLD))
 	var button := Button.new()
 	button.text = "Choose %s" % str(info.get("name", ""))
 	button.custom_minimum_size = Vector2(0, 44)
@@ -118,6 +124,10 @@ static func faction_card(
 	button.add_theme_color_override("font_color", Color("#fff6e2"))
 	button.pressed.connect(on_choose.bind(fid))
 	box.add_child(button)
+
+
+static func faction_picker_card(row: HBoxContainer, info: Dictionary, on_choose: Callable) -> void:
+	faction_card(row, info, on_choose, "", "", true)
 
 
 static func camp_choice(
@@ -141,6 +151,29 @@ static func camp_choice(
 	var button := title_action(host, caption, on_choose.bind(option), false)
 	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(button)
+	return panel
+
+
+## Read-only view of the battle deck for the reward, route and camp screens.
+## Clicking or right-clicking a card opens its detail popup through on_inspect.
+static func deck_view_panel(on_inspect: Callable) -> VBoxContainer:
+	var panel := VBoxContainer.new()
+	panel.add_theme_constant_override("separation", 8)
+	panel.add_child(center_label("WARBAND  /  CURRENT DECK", 15, GOLD, true))
+	var sizes: Dictionary = CampaignSession.deck_pile_sizes()
+	var ids: Array = CampaignSession.deck_card_ids()
+	panel.add_child(center_label("DECK  %d creatures  ·  %d items  ·  %d cards" % [
+		int(sizes.get("monsters", 0)), int(sizes.get("items", 0)), ids.size(),
+	], 15, TEXT, true))
+	if ids.is_empty():
+		panel.add_child(center_label("Your deck is empty.", 16, GOLD))
+		return panel
+	panel.add_child(center_label("Click a card for keyword details and lore.", 13, MUTED))
+	var on_card_press := func(card_id: String) -> void:
+		var card: Dictionary = CampaignSession.cards.get(card_id, {})
+		if not card.is_empty():
+			on_inspect.call(card)
+	card_scroll_grid(panel, ids, CampaignSession.cards, "deck_view", 365.0, on_card_press, on_inspect)
 	return panel
 
 

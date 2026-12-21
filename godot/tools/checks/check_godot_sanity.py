@@ -8,6 +8,10 @@ Checks:
   * every JSON data file parses with no duplicate keys
   * card ids are unique across both pools and every art_key has one unique,
     well-formed SVG
+  * every card power_list entry has only known fields, a known power name from
+    the KNOWN_POWERS list in battle_content.gd, an integer value, a known type
+    and a known target_type (no silent unknown keys)
+  * every pair of the five factions has at least one dual-faction player card
   * faction starter card ids exist; .gutcheck.json source dirs exist
   * tracked Python files parse; GDScript files have no duplicate top-level funcs,
     no mixed tab/space indentation, and no merge conflict markers
@@ -19,6 +23,7 @@ Checks:
 
 import ast
 import hashlib
+import itertools
 import json
 import re
 import subprocess
@@ -33,6 +38,10 @@ RES_PATH_RE = re.compile(r'"(res://[^"]+)"')
 LOAD_RE = re.compile(r'\b(?:preload|load)\(\s*"(res://[^"]+)"\s*\)')
 CHANGE_SCENE_RE = re.compile(r'change_scene_to_file\(\s*"(res://[^"]+)"\s*\)')
 CONFLICT_RE = re.compile(r"^(?:<<<<<<< |>>>>>>> |=======$)")
+FACTION_IDS = ("war", "fortune", "balance", "nature", "chaos")
+POWER_FIELDS = {"name", "value", "target_type", "type"}
+POWER_TYPES = {"active", "passive"}
+POWER_TARGET_TYPES = {"", "own", "enemy", "all"}
 GD_DYNAMIC_ACCESS_RE = re.compile(r"\.(?:set|set_deferred|call|call_deferred|callv|rpc)\s*\(\s*&?[\x22\x27]")
 GD_CALLABLE_NAME_RE = re.compile(r"\bCallable\s*\(\s*[^,\n)]+,\s*")
 GD_DYNAMIC_LOAD_RE = re.compile(r"(?<![.\w])(?:load|preload)\s*\(\s*(?![\x22\x27]res://)")
@@ -148,6 +157,62 @@ def load_json_no_duplicates(path, errors):
         return None
 
 
+def check_card_power_keys(payload, errors):
+    script = GODOT / "scripts" / "core" / "battle_content.gd"
+    match = re.search(r"const\s+KNOWN_POWERS\s*:=\s*\[(.*?)\]", read_text(script), re.DOTALL)
+    if not match:
+        errors.append("battle_content.gd: KNOWN_POWERS list is missing")
+        return
+    allowed = set(re.findall(r'"([a-z_]+)"', match.group(1)))
+    if not isinstance(payload, dict) or not isinstance(payload.get("cards"), list):
+        return
+    for card in payload["cards"]:
+        if not isinstance(card, dict):
+            continue
+        card_id = str(card.get("id", ""))
+        powers = card.get("power_list", [])
+        if not isinstance(powers, list):
+            errors.append(f"cards.json: card {card_id} power_list must be a list")
+            continue
+        for index, power in enumerate(powers):
+            if not isinstance(power, dict):
+                errors.append(f"cards.json: card {card_id} power entry {index} is not an object")
+                continue
+            for field in power:
+                if str(field) not in POWER_FIELDS:
+                    errors.append(f"cards.json: card {card_id} power entry {index} has unknown field {field!r}")
+            name = str(power.get("name", "")).strip()
+            if not name:
+                errors.append(f"cards.json: card {card_id} power entry {index} has no name")
+            elif name not in allowed:
+                errors.append(f"cards.json: card {card_id} has unknown power key {name!r}")
+            if "value" not in power:
+                errors.append(f"cards.json: card {card_id} power entry {index} needs a value")
+            else:
+                value = power["value"]
+                if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                    errors.append(f"cards.json: card {card_id} power entry {index} needs a nonnegative integer value")
+            if str(power.get("type", "")) not in POWER_TYPES:
+                errors.append(f"cards.json: card {card_id} power entry {index} has unknown type {power.get('type')!r}")
+            if "target_type" not in power or str(power.get("target_type", "")) not in POWER_TARGET_TYPES:
+                errors.append(f"cards.json: card {card_id} power entry {index} has unknown target_type {power.get('target_type')!r}")
+
+
+def check_bridge_pairs(payload, errors):
+    if not isinstance(payload, dict) or not isinstance(payload.get("cards"), list):
+        return
+    seen = set()
+    for card in payload["cards"]:
+        if not isinstance(card, dict) or str(card.get("pool", "")) != "player":
+            continue
+        kinds = card.get("kind_list")
+        if isinstance(kinds, list) and len(kinds) == 2 and all(str(kind) in FACTION_IDS for kind in kinds):
+            seen.add(tuple(sorted(str(kind) for kind in kinds)))
+    for left, right in itertools.combinations(FACTION_IDS, 2):
+        if tuple(sorted((left, right))) not in seen:
+            errors.append(f"cards.json: missing two-faction bridge card for {left}/{right}")
+
+
 def check_data(errors):
     data_dir = GODOT / "data"
     data = {}
@@ -192,6 +257,8 @@ def check_data(errors):
         for pool, count in pool_counts.items():
             if count == 0:
                 errors.append(f"godot/data/cards.json: {pool} pool is empty")
+        check_card_power_keys(payload, errors)
+        check_bridge_pairs(payload, errors)
 
     art_dir = GODOT / "art" / "cards"
     svg_digests = {}

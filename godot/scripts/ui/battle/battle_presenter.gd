@@ -15,6 +15,7 @@ extends Node
 signal hand_card_pressed(hand_index: int)
 signal hand_drag_started(hand_index: int)
 signal slot_pressed(side: String, pos: int)
+signal slot_inspect_requested(side: String, pos: int)
 signal hand_dropped(hand_index: int, side: String, pos: int, card_uid: String)
 signal playback_finished()
 signal battle_over(winner: String)
@@ -162,6 +163,8 @@ func _connect_once() -> void:
 		for frame in frames[side]:
 			if not frame.slot_clicked.is_connected(_on_slot_pressed):
 				frame.slot_clicked.connect(_on_slot_pressed)
+			if not frame.slot_inspect_requested.is_connected(_on_slot_inspect_requested):
+				frame.slot_inspect_requested.connect(_on_slot_inspect_requested)
 			if not frame.card_dropped.is_connected(_on_slot_dropped):
 				frame.card_dropped.connect(_on_slot_dropped)
 
@@ -176,6 +179,10 @@ func _on_hand_drag(index: int) -> void:
 
 func _on_slot_pressed(side: String, pos: int) -> void:
 	slot_pressed.emit(side, pos)
+
+
+func _on_slot_inspect_requested(side: String, pos: int) -> void:
+	slot_inspect_requested.emit(side, pos)
 
 
 func _on_slot_dropped(hand_index: int, side: String, pos: int, uid: String) -> void:
@@ -210,3 +217,9 @@ func set_targets(targets: Dictionary) -> void:
 
 func set_status(text_value: String) -> void:
 	hud.set_status(text_value)
+
+
+## Apply the saved/selected monster stats size to live and future board units.
+func set_stats_scale(scale: int) -> void:
+	if board_view != null:
+		board_view.apply_stats_scale(scale)

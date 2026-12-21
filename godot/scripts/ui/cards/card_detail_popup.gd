@@ -129,8 +129,8 @@ func show_details(
 	theme = UIFactory.dark_theme()
 	build_details(card, item, statuses, unit_state)
 	var rows := _keyword_rows.size() + _status_rows.size()
-	size = Vector2i(500, _detail_height(rows))
-	popup_centered(size)
+	var popup_size := Vector2i(500, _detail_height(rows))
+	UIFactory.popup_centered_sized(self, popup_size)
 
 
 ## Popup height for the current detail content; lore adds one paragraph block.
@@ -149,22 +149,27 @@ static func open(
 	statuses: Dictionary = {},
 	unit_state: Dictionary = {}
 ) -> PopupPanel:
+	if not is_instance_valid(parent):
+		return null
 	var popup = load("res://scripts/ui/cards/card_detail_popup.gd").new()
 	parent.add_child(popup)
 	popup.show_details(card, item, statuses, unit_state)
 	return popup
 
 
-## Free an existing detail popup if it is still alive.
-static func dismiss(existing: PopupPanel) -> void:
-	if existing != null and is_instance_valid(existing):
+## Free an existing detail popup if it is still alive. Accepts an untyped
+## value because closing a popup frees it while callers may still hold it.
+static func dismiss(existing) -> void:
+	if is_instance_valid(existing):
 		existing.queue_free()
 
 
 ## Free the old popup, if any, and open a new detail popup under parent.
-## Empty cards are ignored, leaving a live popup open.
+## Empty cards are ignored, leaving a live popup open. The first argument is
+## untyped on purpose so a previously freed popup handle never raises a type
+## error.
 static func replace(
-	existing: PopupPanel,
+	existing,
 	parent: Node,
 	card: Dictionary,
 	item: Dictionary = {},
@@ -172,11 +177,29 @@ static func replace(
 	unit_state: Dictionary = {}
 ) -> PopupPanel:
 	if card.is_empty():
-		if existing != null and is_instance_valid(existing):
+		if is_instance_valid(existing):
 			return existing
 		return null
 	dismiss(existing)
 	return open(parent, card, item, statuses, unit_state)
+
+
+## Replace the owner's detail popup and clear it through on_hidden when the
+## popup closes. A freed previous handle is ignored, so inspection always opens.
+static func replace_owned(
+	existing,
+	parent: Node,
+	card: Dictionary,
+	on_hidden: Callable,
+	item: Dictionary = {},
+	statuses: Dictionary = {},
+	unit_state: Dictionary = {}
+) -> PopupPanel:
+	var previous = existing if is_instance_valid(existing) else null
+	var popup := replace(previous, parent, card, item, statuses, unit_state)
+	if popup != null and popup != previous and on_hidden.is_valid():
+		popup.popup_hide.connect(on_hidden.bind(popup))
+	return popup
 
 
 func _add_keyword_row(

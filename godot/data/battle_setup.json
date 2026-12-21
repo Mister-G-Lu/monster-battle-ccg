@@ -37,5 +37,5 @@
     ],
     "items": ["25001", "35001", "24002", "40004", "40009", "40005"]
   },
-  "enemy_power": { "id": "muster", "name": "Muster", "desc": "Beast Whelps answer the horn on rounds 3 and 4." }
+  "enemy_power": { "id": "muster", "name": "Muster", "desc": "Beast Whelps (2/2, Reach) answer the horn on rounds 3 and 4. A full board rallies the pack for +1 attack." }
 }

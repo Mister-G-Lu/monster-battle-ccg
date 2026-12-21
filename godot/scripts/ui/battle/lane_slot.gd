@@ -2,6 +2,7 @@ extends Button
 
 ## One hand-painted stone terrain pad and its real drag/drop hit area.
 signal slot_clicked(side: String, pos: int)
+signal slot_inspect_requested(side: String, pos: int)
 signal card_dropped(hand_index: int, side: String, pos: int, card_uid: String)
 
 const EDGE := Color("#aaa17b")
@@ -100,6 +101,12 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 
 func _on_pressed() -> void:
 	slot_clicked.emit(side, pos)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		slot_inspect_requested.emit(side, pos)
+		accept_event()
 
 
 func _empty_style() -> StyleBoxFlat:

@@ -86,6 +86,35 @@ func test_card_pool_contains_tokens_and_real_cards() -> void:
 	var triglodite: Dictionary = cards["110011"]
 	assert_eq(str(triglodite.type), "monster")
 	assert_true((triglodite.power_list as Array).size() >= 1)
+	var whelp_powers := {}
+	for power in cards["tok_whelp"].get("power_list", []):
+		if power is Dictionary:
+			whelp_powers[str(power.get("name", ""))] = int(power.get("value", 0))
+	assert_eq(int(whelp_powers.get("melee", 0)), 2, "Beast Whelp has Melee 2")
+	assert_true(whelp_powers.has("reach"), "Beast Whelp has Reach")
+
+
+func test_campaign_token_mirror_matches_card_database() -> void:
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/campaign.json"))
+	assert_true(parsed is Dictionary, "campaign.json must load")
+	if not (parsed is Dictionary):
+		return
+	var tokens: Dictionary = parsed.get("tokens", {})
+	assert_false(tokens.is_empty(), "campaign.json defines token mirrors")
+	for key in tokens:
+		var token: Dictionary = tokens[key]
+		var card_id := str(token.get("id", ""))
+		assert_true(cards.has(card_id), "token mirror %s exists in cards.json" % card_id)
+		if not cards.has(card_id):
+			continue
+		var card: Dictionary = cards[card_id]
+		assert_eq(str(token.get("name", "")), str(card.get("name", "")), "%s name matches" % card_id)
+		assert_eq(int(token.get("hp", 0)), int(card.get("hp", 0)), "%s hp matches" % card_id)
+		var melee := 0
+		for power in card.get("power_list", []):
+			if power is Dictionary and str(power.get("name", "")) == "melee":
+				melee = int(power.get("value", 0))
+		assert_eq(int(token.get("attack", 0)), melee, "%s attack matches cards.json melee" % card_id)
 
 
 func test_effect_cost_table_and_binary_cost_text() -> void:
@@ -521,9 +550,9 @@ func test_each_faction_has_unique_cost_six_finisher() -> void:
 	assert_gte(attack_values.size(), 3, "finishers should vary attack, not all use 5")
 
 
-## The five cost-5 dual-faction bridges form one ring: every faction meets two
-## neighbours, each keywords comes from a parent faction, and the lore says why
-## the combined role is worth saving five crystals for.
+## The ten cost-5 dual-faction bridges cover every faction pair: each keyword
+## comes from a parent faction, and the lore says why the combined role is
+## worth saving five crystals for.
 # dup-ok: data audit repeats shared card-scan loop
 func test_two_faction_cards_form_cost_five_bridge_cycle() -> void:
 	var expected := {
@@ -532,6 +561,11 @@ func test_two_faction_cards_form_cost_five_bridge_cycle() -> void:
 		"190103": {"name": "Ledger Sphinx", "kinds": ["balance", "fortune"], "mask": 12, "attack": "magic", "effects": {"reflect": 2, "mshield": 1, "antimagic": 1}},
 		"190104": {"name": "Mirage Corsair", "kinds": ["fortune", "chaos"], "mask": 36, "attack": "ranged", "effects": {"stealth": 1, "drain_crystal": 1, "demoralize": 1}},
 		"190105": {"name": "Cinderbrand Reaver", "kinds": ["chaos", "war"], "mask": 34, "attack": "melee", "effects": {"demoralize": 2, "charge": 1, "rally": 1}},
+		"190106": {"name": "Spoils Bombardier", "kinds": ["war", "fortune"], "mask": 6, "attack": "ranged", "effects": {"breaker": 1, "charge": 1, "drain_crystal": 1}},
+		"190107": {"name": "Bastion Justicar", "kinds": ["war", "balance"], "mask": 10, "attack": "melee", "effects": {"shield": 1, "counter": 1, "antimagic": 1}},
+		"190108": {"name": "Gilded Thornseer", "kinds": ["nature", "fortune"], "mask": 20, "attack": "magic", "effects": {"reflect": 1, "regenerate": 1, "stealth": 1}},
+		"190109": {"name": "Blightroot Behemoth", "kinds": ["nature", "chaos"], "mask": 48, "attack": "melee", "effects": {"disease": 1, "thorns": 1, "regenerate": 1}},
+		"190110": {"name": "Entropy Magister", "kinds": ["balance", "chaos"], "mask": 40, "attack": "magic", "effects": {"disarm": 1, "disease": 1, "mshield": 1}},
 	}
 	var coverage := {"war": 0, "fortune": 0, "balance": 0, "nature": 0, "chaos": 0}
 	var single_kits := {}
@@ -551,7 +585,8 @@ func test_two_faction_cards_form_cost_five_bridge_cycle() -> void:
 			var pname := str(power["name"])
 			if pname not in ["melee", "ranged", "magic"]:
 				single_kits[fid][pname] = true
-	assert_eq(dual_count, 5, "expected one bridge ring of five dual-faction cards")
+	assert_eq(dual_count, 10, "expected one bridge card for every faction pair")
+	var pairs := {}
 	for id in expected:
 		var spec: Dictionary = expected[id]
 		assert_true(cards.has(id), id)
@@ -590,8 +625,67 @@ func test_two_faction_cards_form_cost_five_bridge_cycle() -> void:
 		assert_gte(lore.length(), 80, "%s needs lore" % id)
 		assert_true(lore.contains("five crystals"), "%s lore must explain the heavier cost" % id)
 		assert_eq(str(card.get("art_key", "")), str(spec["name"]).to_lower().replace(" ", "_"))
+		var pair_kinds: Array = spec["kinds"].duplicate()
+		pair_kinds.sort()
+		var pair_key := "%s|%s" % [str(pair_kinds[0]), str(pair_kinds[1])]
+		assert_false(pairs.has(pair_key), "duplicate bridge pair %s" % pair_key)
+		pairs[pair_key] = true
 	for fid in coverage:
-		assert_eq(int(coverage[fid]), 2, "%s should sit in the two-faction ring" % str(fid))
+		assert_eq(int(coverage[fid]), 4, "%s should pair with all four other factions" % str(fid))
+	assert_eq(pairs.size(), 10, "all ten faction pairs need one bridge card")
+
+
+func _validate_bad_power_content(bad: Dictionary) -> String:
+	var errors := BattleContent.validate_content(bad, setup)
+	return " | ".join(PackedStringArray(errors))
+
+
+func test_validate_content_rejects_unknown_or_malformed_power_entries() -> void:
+	var committed_errors := BattleContent.validate_content(cards, setup)
+	assert_true(committed_errors.is_empty(), "committed content must pass strict validation: %s" % str(committed_errors))
+	var bad: Dictionary = cards.duplicate(true)
+	bad["110011"]["power_list"].append({"name": "not_a_real_power", "value": 1})
+	bad["110012"] = {
+		"id": "110012", "type": "monster", "hp": 3, "cost": 1, "pool": "player",
+		"power_list": ["melee", {"name": ""}],
+	}
+	bad["110013"] = {
+		"id": "110013", "type": "monster", "hp": 3, "cost": 1, "pool": "player",
+		"power_list": "not-an-array",
+	}
+	var joined := _validate_bad_power_content(bad)
+	var expected_errors := ["110011 has unknown power not_a_real_power", "110012 has a non-object power entry", "110012 has a power without a name", "110013 power_list must be an array"]
+	for expected in expected_errors:
+		assert_true(joined.contains(expected), joined)
+
+
+func test_validate_content_checks_power_fields_and_keyword_parity() -> void:
+	var keyword_names: Array = KeywordSymbols.KEYWORDS.keys()
+	assert_eq(BattleContent.KNOWN_POWERS.size(), keyword_names.size(), "power whitelist matches keyword metadata")
+	for raw_key in keyword_names:
+		assert_true(str(raw_key) in BattleContent.KNOWN_POWERS, "missing keyword %s" % str(raw_key))
+	var bad: Dictionary = cards.duplicate(true)
+	bad["110011"]["power_list"].append({"name": "melee", "value": 2, "target_type": "sideways", "type": "active"})
+	bad["110012"] = {
+		"id": "110012", "type": "monster", "hp": 3, "cost": 1, "pool": "player",
+		"power_list": [{"name": "melee", "value": "two", "target_type": "enemy", "type": "passive"}],
+	}
+	bad["110013"] = {
+		"id": "110013", "type": "monster", "hp": 3, "cost": 1, "pool": "player",
+		"power_list": [{"name": "melee", "value": 2, "target_type": "enemy", "type": "typo"}],
+	}
+	bad["110014"] = {
+		"id": "110014", "type": "monster", "hp": 3, "cost": 1, "pool": "player",
+		"power_list": [{"name": "melee", "value": 2, "type": "active"}],
+	}
+	bad["110015"] = {
+		"id": "110015", "type": "monster", "hp": 3, "cost": 1, "pool": "player",
+		"power_list": [{"name": "melee", "value": 2, "target_type": "enemy", "type": "active", "bonus": 1}],
+	}
+	var joined := _validate_bad_power_content(bad)
+	var expected_errors := ["110011 power melee has unknown target_type sideways", "110012 power melee needs a nonnegative integer value", "110013 power melee has unknown type typo", "110014 power melee has unknown target_type", "110015 power has unknown field bonus"]
+	for expected in expected_errors:
+		assert_true(joined.contains(expected), joined)
 
 
 ## Every script in the project must parse and load: the headless CI run does

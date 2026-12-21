@@ -22,16 +22,18 @@ func build(body: VBoxContainer) -> void:
 	var deck_items := int(deck_sizes.get("items", 0))
 	var reserve_monsters := int(reserve_sizes.get("monsters", 0))
 	var reserve_items := int(reserve_sizes.get("items", 0))
+	var editor_monster_cap: int = CampaignSession.deck_editor_limit("monsters")
+	var editor_item_cap: int = CampaignSession.deck_editor_limit("items")
 	var hint := "Click a card to move it between your deck and reserve. The deck holds up to %d creatures and %d items. Right-click to inspect keywords." % [
-		CampaignSession.MAX_DECK_MONSTERS, CampaignSession.MAX_DECK_ITEMS,
+		editor_monster_cap, editor_item_cap,
 	]
 	if building:
 		hint = "Pick %d creatures and %d items from the packs. Extra cards stay in the reserve." % [
 			CampaignSession.BUILD_DECK_MONSTERS, CampaignSession.BUILD_DECK_ITEMS,
 		]
 	body.add_child(CampaignWidgets.center_label(hint, 15, CampaignWidgets.MUTED))
-	var cap_monsters := CampaignSession.BUILD_DECK_MONSTERS if building else CampaignSession.MAX_DECK_MONSTERS
-	var cap_items := CampaignSession.BUILD_DECK_ITEMS if building else CampaignSession.MAX_DECK_ITEMS
+	var cap_monsters := CampaignSession.BUILD_DECK_MONSTERS if building else editor_monster_cap
+	var cap_items := CampaignSession.BUILD_DECK_ITEMS if building else editor_item_cap
 	body.add_child(CampaignWidgets.center_label(
 		"DECK  %d/%d creatures  ·  %d/%d items   |   RESERVE  %d creatures  ·  %d items" % [
 			deck_monsters, cap_monsters, deck_items, cap_items,

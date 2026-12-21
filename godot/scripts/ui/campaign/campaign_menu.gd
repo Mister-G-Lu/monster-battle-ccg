@@ -19,6 +19,7 @@ const CampaignRemoveScreen = preload("res://scripts/ui/campaign/campaign_remove_
 const CampaignCampScreen = preload("res://scripts/ui/campaign/campaign_camp_screen.gd")
 const CampaignDeckScreen = preload("res://scripts/ui/campaign/campaign_deck_screen.gd")
 const CampaignExplorerScreen = preload("res://scripts/ui/campaign/campaign_explorer_screen.gd")
+const CampaignProfileScreen = preload("res://scripts/ui/campaign/campaign_profile_screen.gd")
 const CardExplorer = preload("res://scripts/core/card_explorer.gd")
 
 const ACTIVE_RUN_PHASES := ["faction", "build", "route", "deck", "draft", "remove", "camp", "failed"]
@@ -28,6 +29,7 @@ var veil: ColorRect
 var title_backdrop: Control
 var _detail_popup: PopupPanel = null
 var _scout_popup: PopupPanel = null
+var _deck_popup: PopupPanel = null
 var _new_campaign_confirm: ConfirmationDialog = null
 var deck_tab := "reserve"
 var explorer_filter := CardExplorer.FILTER_ALL
@@ -94,6 +96,7 @@ func _clear() -> void:
 	CardDetailPopup.dismiss(_detail_popup)
 	_detail_popup = null
 	_dismiss_scout_popup()
+	_dismiss_deck_popup()
 	if title_backdrop != null:
 		title_backdrop.hide()
 		veil.color = Color("#101c1c", 0.42)
@@ -151,6 +154,14 @@ func _start_run() -> void:
 func _open_card_explorer() -> void:
 	explorer_page = 0
 	_show_card_explorer()
+
+
+func _open_profile() -> void:
+	_show_profile()
+
+
+func _show_profile() -> void:
+	CampaignProfileScreen.new(self).build(body)
 
 
 func _explorer() -> CardExplorer:
@@ -250,9 +261,51 @@ func _show_route_map() -> void:
 func _dismiss_scout_popup() -> void:
 	var popup := _scout_popup
 	_scout_popup = null
+	_dismiss_popup(popup)
+
+
+func _dismiss_deck_popup() -> void:
+	var popup := _deck_popup
+	_deck_popup = null
+	_dismiss_popup(popup)
+
+
+func _dismiss_popup(popup: PopupPanel) -> void:
 	if popup == null or not is_instance_valid(popup):
 		return
 	popup.hide()
+	popup.queue_free()
+
+
+## Build a centered dark-theme popup with a Close button. on_hidden clears the
+## owner's popup handle and frees the window when it closes.
+func _open_popup(popup_name: String, content: Control, popup_size: Vector2i, on_hidden: Callable) -> PopupPanel:
+	var popup := PopupPanel.new()
+	popup.name = popup_name
+	popup.theme = UIFactory.dark_theme()
+	popup.wrap_controls = false
+	add_child(popup)
+	popup.add_child(content)
+	var close := Button.new()
+	close.focus_mode = Control.FOCUS_NONE
+	close.text = "Close"
+	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	close.pressed.connect(func(): popup.hide())
+	content.add_child(close)
+	popup.popup_hide.connect(on_hidden.bind(popup))
+	UIFactory.popup_centered_sized(popup, popup_size)
+	return popup
+
+
+func _on_scout_popup_hidden(popup: PopupPanel) -> void:
+	if _scout_popup == popup:
+		_scout_popup = null
+	popup.queue_free()
+
+
+func _on_deck_popup_hidden(popup: PopupPanel) -> void:
+	if _deck_popup == popup:
+		_deck_popup = null
 	popup.queue_free()
 
 
@@ -261,22 +314,17 @@ func _show_enemy_scout_popup() -> void:
 	var column := CampaignWidgets.scout_panel(15, "Click a card for keyword details.", 14, _show_card_detail)
 	if column == null:
 		return
-	var popup := PopupPanel.new()
-	popup.name = "EnemyScoutPopup"
-	popup.theme = UIFactory.dark_theme()
-	popup.wrap_controls = false
-	add_child(popup)
-	popup.add_child(column)
-	var close := Button.new()
-	close.focus_mode = Control.FOCUS_NONE
-	close.text = "Close"
-	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	close.pressed.connect(func(): popup.hide())
-	column.add_child(close)
-	popup.popup_hide.connect(popup.queue_free)
-	_scout_popup = popup
-	popup.reset_size()
-	popup.popup_centered(Vector2i(610, 380))
+	_scout_popup = _open_popup("EnemyScoutPopup", column, Vector2i(610, 380), _on_scout_popup_hidden)
+
+
+## Open a read-only view of the current battle deck. Used between rewards and
+## battles from the reward, route and camp screens.
+func _show_deck_popup() -> void:
+	Sfx.play(self, "select", -4.0)
+	_dismiss_deck_popup()
+	var column := CampaignWidgets.deck_view_panel(_show_card_detail)
+	var height := 610 if not CampaignSession.deck_card_ids().is_empty() else 250
+	_deck_popup = _open_popup("DeckViewPopup", column, Vector2i(1380, height), _on_deck_popup_hidden)
 
 
 func _retry() -> void:
@@ -394,7 +442,12 @@ func _close_deck_editor() -> void:
 
 
 func _show_card_detail(card: Dictionary) -> void:
-	_detail_popup = CardDetailPopup.replace(_detail_popup, self, card)
+	_detail_popup = CardDetailPopup.replace_owned(_detail_popup, self, card, _on_detail_popup_hidden)
+
+
+func _on_detail_popup_hidden(popup: PopupPanel) -> void:
+	if is_instance_valid(_detail_popup) and _detail_popup == popup:
+		_detail_popup = null
 
 
 func _show_draft() -> void:

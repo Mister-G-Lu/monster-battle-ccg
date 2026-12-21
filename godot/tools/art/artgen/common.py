@@ -165,6 +165,11 @@ ELEMENT_RULES = [
     (("ledger_sphinx",), "#4f5aa8", "#f0cf7a"),
     (("mirage_corsair",), "#356a94", "#f0b45a"),
     (("cinderbrand_reaver",), "#6a3b36", "#ff9a4a"),
+    (("spoils_bombardier",), "#8a4a3e", "#f0c766"),
+    (("bastion_justicar",), "#4f568f", "#f0cf7a"),
+    (("gilded_thornseer",), "#4f7a4a", "#ffd76a"),
+    (("blightroot_behemoth",), "#4a6238", "#c9d96a"),
+    (("entropy_magister",), "#4f3a78", "#ff8a6a"),
     (("red_dragon", "red dragon"), "#c7473b", "#f48755"),
     (("blue_dragon", "blue dragon"), "#3b6fd0", "#7fd7f4"),
     (("sky_drake",), "#4a90c9", "#bfe8ff"),
@@ -234,6 +239,9 @@ ENV_OVERRIDES = {
     "briar_oathkeeper": "forest", "thornwrit_oracle": "astral",
     "ledger_sphinx": "astral", "mirage_corsair": "sea",
     "cinderbrand_reaver": "volcano",
+    "spoils_bombardier": "desert", "bastion_justicar": "ruins",
+    "gilded_thornseer": "forest", "blightroot_behemoth": "swamp",
+    "entropy_magister": "astral",
 }
 ENV_RULES = [
     ("volcano", ("lava", "molten", "volcano", "ember", "forge")),

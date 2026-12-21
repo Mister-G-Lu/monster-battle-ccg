@@ -41,10 +41,10 @@ func test_explorer_filters_counts_and_dual_membership() -> void:
 	assert_eq(explorer.filter_key(), Explorer.FILTER_ALL)
 	assert_eq(explorer.sort_key(), Explorer.SORT_FACTION)
 	assert_eq(explorer.filter_options(), ["any", "war", "fortune", "balance", "nature", "chaos", "neutral", "dual"])
-	assert_eq(explorer.all_ids().size(), 445)
+	assert_eq(explorer.all_ids().size(), 450)
 	var expected := {
-		"any": 445, "war": 69, "fortune": 79, "balance": 77,
-		"nature": 79, "chaos": 71, "neutral": 75, "dual": 5,
+		"any": 450, "war": 71, "fortune": 81, "balance": 79,
+		"nature": 81, "chaos": 73, "neutral": 75, "dual": 10,
 	}
 	for key in expected:
 		explorer.set_filter(str(key))
@@ -70,7 +70,7 @@ func test_explorer_filters_counts_and_dual_membership() -> void:
 func test_explorer_faction_sort_groups_and_orders_costs() -> void:
 	var explorer := Explorer.new(cards, factions)
 	var ids: Array = explorer.visible_ids()
-	assert_eq(ids.size(), 445)
+	assert_eq(ids.size(), 450)
 	assert_eq(_test_rank(cards[str(ids[0])]), 0, "war cards open the faction sort")
 	var seen_ranks := {}
 	var prev_rank := -1
@@ -95,7 +95,7 @@ func test_explorer_crystal_sort_orders_cost_then_faction() -> void:
 	explorer.set_sort(Explorer.SORT_CRYSTAL)
 	assert_eq(explorer.sort_key(), Explorer.SORT_CRYSTAL)
 	var ids: Array = explorer.visible_ids()
-	assert_eq(ids.size(), 445)
+	assert_eq(ids.size(), 450)
 	assert_eq(int(cards[str(ids[0])].get("cost", 0)), 1)
 	var prev_cost := -1
 	var prev_rank := -1
@@ -147,7 +147,7 @@ func test_explorer_tie_breakers_and_sparse_kind_lists() -> void:
 
 func test_explorer_paging_helpers() -> void:
 	assert_eq(Explorer.page_count(0, 5), 1)
-	assert_eq(Explorer.page_count(445, 5), 89)
+	assert_eq(Explorer.page_count(450, 5), 90)
 	assert_eq(Explorer.page_count(5, 5), 1)
 	var ids := ["a", "b", "c", "d", "e", "f", "g"]
 	assert_eq(Explorer.page_ids(ids, 0, 5), ["a", "b", "c", "d", "e"])

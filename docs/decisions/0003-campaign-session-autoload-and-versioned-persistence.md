@@ -27,7 +27,8 @@ profile files.
 - Persist the active run as versioned JSON at `user://shadow_road.json` (`RUN_VERSION = 1`);
   upgrade legacy fields in `_upgrade_saved_run` (old `"opening"` phase restarts at faction
   choice; missing faction/draft/camp fields are defaulted; `tier` is clamped to unlocked
-  tiers and `help` booleans/`profile_recorded` are normalized). Ignore missing, malformed or
+  tiers, `rounds` is normalized nonnegative, `rounds_recorded` is clamped to `rounds`,
+  and `help` booleans/`profile_recorded` are normalized). Ignore missing, malformed or
   wrong-version saves on load. Save failures set `save_error` and clear on a later
   successful save. Old completed saves without `profile_recorded` earn their profile clear
   once on load; a failed profile write leaves the run unrecorded so a later load retries.
@@ -35,10 +36,17 @@ profile files.
   `campaign_run_log.gd` at `user://run_log.json` (`VERSION = 1`, `MAX_ENTRIES = 64`):
   reset/replace on each new run, append bounded entries, update faction, tolerate
   corrupt/wrong-version files. Persist the campaign profile separately at
-  `user://shadow_road_profile.json` (`PROFILE_VERSION = 1`): `clears`,
-  `best_tier_cleared` (starts at -1) and `highest_tier_unlocked` (starts at 0, clamped to
-  `tier_count()`), written when a run reaches `complete`; help options never change it.
-  Public `save_path`, `run_log_path` and `profile_path` are overridable.
+  `user://shadow_road_profile.json` (`PROFILE_VERSION = 3`): `clears`,
+  `best_tier_cleared` (starts at -1), `highest_tier_unlocked` (starts at 0, clamped to
+  `tier_count()`), `discovered_cards`, `defeats`, `total_rounds` and `run_history`
+  (newest 20 finished runs, newest-first, matched by seed + faction pair so retries
+  update one entry; `won` on clear, `failed` on a lost battle). Version 2 profiles
+  load discoveries with an empty history; version 1 profiles migrate with empty
+  discoveries and history. Discoveries, defeats, rounds and history entries commit on
+  their matching events; the run keeps any uncounted finished-battle rounds until a
+  profile write succeeds, so a failed profile write can retry without losing them.
+  Help options never change the profile. Public `save_path`, `run_log_path` and
+  `profile_path` are overridable.
 - Derive deterministic seeds with shared helpers/constants
   (`battle_seed(run_seed, node_index) = run_seed + node_index * 1009`, draft stride/salt
   constants in `campaign_draft_system.gd`, `Model.shuffle_in_place`) so

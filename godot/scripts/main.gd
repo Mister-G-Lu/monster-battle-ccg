@@ -88,6 +88,7 @@ func _ready() -> void:
 		return
 	_build_layout()
 	_set_playback_rate(PlaybackSettings.load_rate())
+	_set_stats_scale(PlaybackSettings.load_stats_scale())
 	add_child(presenter)
 	_start_battle.call_deferred()
 
@@ -204,6 +205,10 @@ func _on_slot_pressed(side: String, pos: int) -> void:
 	interaction.on_slot_pressed(side, pos)
 
 
+func _on_slot_inspect_requested(side: String, pos: int) -> void:
+	interaction.on_slot_inspect_requested(side, pos)
+
+
 func _on_hand_dropped(hand_index: int, side: String, pos: int, uid: String) -> void:
 	interaction.on_hand_dropped(hand_index, side, pos, uid)
 
@@ -233,6 +238,11 @@ func _set_playback_rate(rate: float) -> void:
 	_show_speed_indicator(rate)
 
 
+func _set_stats_scale(scale: int) -> void:
+	if presenter != null:
+		presenter.set_stats_scale(scale)
+
+
 ## Keeps the current battle speed on screen, gold when it is not normal.
 func _show_speed_indicator(rate: float) -> void:
 	if speed_label == null:
@@ -243,11 +253,17 @@ func _show_speed_indicator(rate: float) -> void:
 
 
 func _open_settings() -> void:
-	PlaybackSettings.open_dialog(self, _set_playback_rate)
+	PlaybackSettings.open_dialog(self, _set_playback_rate, _set_stats_scale)
 
 
 func _show_card_detail(card: Dictionary) -> void:
-	_detail_popup = CardDetailPopup.replace(_detail_popup, self, card)
+	_detail_popup = CardDetailPopup.replace_owned(_detail_popup, self, card, _clear_detail_popup)
+
+
+## Clear main's detail handle after its popup hides.
+func _clear_detail_popup(popup: PopupPanel) -> void:
+	if is_instance_valid(_detail_popup) and _detail_popup == popup:
+		_detail_popup = null
 
 
 func _playback_finished() -> void:
@@ -380,6 +396,7 @@ func _finish_wiring() -> void:
 	presenter.hand_card_pressed.connect(_on_hand_pressed)
 	presenter.hand_drag_started.connect(_on_hand_drag)
 	presenter.slot_pressed.connect(_on_slot_pressed)
+	presenter.slot_inspect_requested.connect(_on_slot_inspect_requested)
 	presenter.hand_dropped.connect(_on_hand_dropped)
 	presenter.playback_finished.connect(_playback_finished)
 
@@ -414,7 +431,7 @@ func _show_error(code: String) -> void:
 		return
 	var popup := _make_error_popup(code)
 	add_child(popup)
-	popup.popup_centered(Vector2i(420, 170))
+	UIFactory.popup_centered_sized(popup, Vector2i(420, 170))
 
 
 func _make_error_popup(code: String) -> AcceptDialog:

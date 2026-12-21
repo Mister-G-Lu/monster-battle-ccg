@@ -375,6 +375,29 @@ func test_swap_moves_views_onto_slot_origins() -> void:
 	assert_almost_eq(middle.position, _presenter.board_view.unit_origin("enemy", 1), Vector2(0.05, 0.05))
 
 
+func test_stats_scale_resizes_live_board_units_and_keeps_them_on_slots() -> void:
+	var engine := _make_engine()
+	_build_presenter(engine)
+	var unit = _spawn("player", 0, _unit_card("p0", "Scaled"))
+	assert_eq(unit.stats_scale, 1, "board units start at 1×")
+	assert_eq(unit._stats_label.get_theme_font_size("font_size"), 12)
+	var base_size: Vector2 = unit.size
+	_presenter.set_stats_scale(2)
+	assert_eq(unit.stats_scale, 2)
+	assert_eq(unit._stats_label.get_theme_font_size("font_size"), 24)
+	assert_gt(unit.size.x, base_size.x, "2× widens the unit panel")
+	assert_gt(unit.size.y, base_size.y, "2× heightens the unit panel")
+	assert_almost_eq(unit.position, _presenter.board_view.unit_origin("player", 0), Vector2(0.05, 0.05))
+	_presenter.set_stats_scale(3)
+	assert_eq(unit._stats_label.get_theme_font_size("font_size"), 36)
+	assert_almost_eq(unit.position, _presenter.board_view.unit_origin("player", 0), Vector2(0.05, 0.05))
+	var fresh = _spawn("player", 1, _unit_card("p1", "Fresh"))
+	assert_eq(fresh.stats_scale, 3, "new units inherit the selected stat size")
+	_presenter.set_stats_scale(1)
+	assert_eq(unit.stats_scale, 1)
+	assert_almost_eq(unit.size, base_size, Vector2(0.05, 0.05), "1× restores the original panel size")
+
+
 func test_sync_repairs_drifted_view_and_prunes_orphans() -> void:
 	var engine := _make_engine()
 	_deploy_enemy(engine, "tank", "e_tank", 0)

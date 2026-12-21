@@ -26,7 +26,7 @@ func _build_first_faction(body: VBoxContainer) -> void:
 	var mode := CampaignSession.opening_mode()
 	var heading := "CAMPAIGN  /  PICK YOUR FIRST FACTION"
 	var title := "Pick your first faction"
-	var subtitle := "Choose the faction that leads your deck. Next, pick a second faction to mix in %d partner cards." % CampaignSession.DUO_SECONDARY_CARDS
+	var subtitle := "Choose the faction that leads your deck."
 	if mode == CampaignSession.OPENING_PACK:
 		heading = "CAMPAIGN  /  CHOOSE YOUR PACK FACTION"
 		title = "Pick your pack faction"
@@ -43,9 +43,10 @@ func _build_first_faction(body: VBoxContainer) -> void:
 	_add_run_options(body)
 	var row := _faction_row(body)
 	for info in CampaignSession.factions:
-		CampaignWidgets.faction_card(row, info, menu._choose_faction)
+		CampaignWidgets.faction_picker_card(row, info, menu._choose_faction)
 	var footnote := ""
 	var cross_text := ""
+	var bottom_note := ""
 	if mode == CampaignSession.OPENING_PACK:
 		footnote = "Each choice opens %d faction packs. Build a %d-creature, %d-item deck from the cards. Edit up to %d creatures and %d items later." % [
 			CampaignSession.factions.size(), CampaignSession.BUILD_DECK_MONSTERS, CampaignSession.BUILD_DECK_ITEMS,
@@ -55,15 +56,14 @@ func _build_first_faction(body: VBoxContainer) -> void:
 			CampaignSession.MIXED_DECK_MIN_CARDS, CampaignSession.MIXED_DECK_CRYSTAL_BONUS,
 		]
 	else:
-		var primary_cards := CampaignSession.STARTER_MONSTERS + CampaignSession.STARTER_ITEMS - CampaignSession.DUO_SECONDARY_CARDS - CampaignSession.STARTER_SHARED_ITEMS
-		footnote = "Starter deck: %d creatures and %d items = %d first-faction cards + %d partner cards + %d shared items. Recruits can grow it to %d creatures and %d items." % [
-			CampaignSession.STARTER_MONSTERS, CampaignSession.STARTER_ITEMS, primary_cards,
-			CampaignSession.DUO_SECONDARY_CARDS, CampaignSession.STARTER_SHARED_ITEMS,
-			CampaignSession.STARTER_MAX_MONSTERS, CampaignSession.STARTER_MAX_ITEMS,
-		]
-		cross_text = "TWO-FACTION STARTER  ·  Pick your second faction next to mix %d cards from its starter into your deck. Every reward draft still offers all five factions." % CampaignSession.DUO_SECONDARY_CARDS
-	body.add_child(CampaignWidgets.center_label(footnote, 16, CampaignWidgets.MUTED))
-	body.add_child(CampaignWidgets.center_label(cross_text, 14, CampaignWidgets.GOLD))
+		cross_text = "TWO-FACTION STARTER  ·  Next, pick a partner and mix in %d cards." % CampaignSession.DUO_SECONDARY_CARDS
+		bottom_note = "Every faction starts with %d creatures and %d items." % [CampaignSession.STARTER_MONSTERS, CampaignSession.STARTER_ITEMS]
+	if not footnote.is_empty():
+		body.add_child(CampaignWidgets.center_label(footnote, 16, CampaignWidgets.MUTED))
+	if not cross_text.is_empty():
+		body.add_child(CampaignWidgets.center_label(cross_text, 14, CampaignWidgets.GOLD))
+	if not bottom_note.is_empty():
+		body.add_child(CampaignWidgets.center_label(bottom_note, 16, CampaignWidgets.MUTED))
 	var back := CampaignWidgets.title_action(menu, "Main menu", menu._show_home, false)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	body.add_child(back)

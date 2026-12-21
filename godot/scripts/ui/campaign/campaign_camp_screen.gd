@@ -27,6 +27,13 @@ func build(body: VBoxContainer) -> void:
 	row.add_child(CampaignWidgets.camp_choice(menu, "Rest", rest_desc, rest_caption, "rest", menu._choose_camp))
 	row.add_child(CampaignWidgets.camp_choice(menu, "Recruit", "Take one extra recruit from any faction.", "Recruit a bonus card", "recruit", menu._choose_camp))
 	row.add_child(CampaignWidgets.camp_choice(menu, "Crystal", "Start every later battle with +1 crystal.", "Take crystal boon", "crystal", menu._choose_camp))
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", 16)
+	body.add_child(actions)
+	var view_deck := CampaignWidgets.title_action(menu, "View deck", menu._show_deck_popup, false)
+	view_deck.custom_minimum_size = Vector2(260, 64)
+	actions.add_child(view_deck)
 	var back := CampaignWidgets.title_action(menu, "Main menu", menu._show_home, false)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	body.add_child(back)
+	back.custom_minimum_size = Vector2(300, 64)
+	actions.add_child(back)

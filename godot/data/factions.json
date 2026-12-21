@@ -6,6 +6,7 @@
       "name": "War",
       "tagline": "Break the line. Hold the field.",
       "identity": "Aggressive melee and tempo. Trample, Breaker and Rally crack armored lines while Reach melee keeps the back row in the fight.",
+      "short_identity": "Hit hard and break armor.",
       "keywords": ["Trample", "Breaker", "Rally", "Reach"],
       "starter": {
         "monsters": ["110011", "110071", "110181", "110051", "110161", "110061", "110101", "110121", "110031", "110191"],
@@ -21,6 +22,7 @@
       "name": "Fortune",
       "tagline": "Move first. Strike rich.",
       "identity": "Fast ranged strikes and crystal ramp. Stealth and Charge seize the first move while Drain Crystal turns every kill into more options.",
+      "short_identity": "Strike fast and gain crystals.",
       "keywords": ["Drain Crystal", "Stealth", "Charge"],
       "starter": {
         "monsters": ["120021", "120031", "120041", "120101", "120111", "120011", "120161", "120181", "120061", "120191"],
@@ -36,6 +38,7 @@
       "name": "Balance",
       "tagline": "Turn every answer aside.",
       "identity": "Magic control and layered defense. Antimagic and Magic Shield blunt the enemy's best spells before Reflect turns their attack back.",
+      "short_identity": "Block spells and strike back.",
       "keywords": ["Antimagic", "Magic Shield", "Reflect"],
       "starter": {
         "monsters": ["130011", "130161", "130091", "130021", "130031", "130041", "130051", "130101", "130111", "130151"],
@@ -51,6 +54,7 @@
       "name": "Nature",
       "tagline": "Grow where you stand.",
       "identity": "Sturdy melee and relentless growth. Thorns punish attackers while Regenerate and Aggro keep your board alive and swinging.",
+      "short_identity": "Punish attackers and outlast them.",
       "keywords": ["Thorns", "Regenerate", "Aggro"],
       "starter": {
         "monsters": ["140011", "140091", "140021", "140051", "140041", "140101", "140161", "140171", "140191", "140081"],
@@ -66,6 +70,7 @@
       "name": "Chaos",
       "tagline": "Break their rules.",
       "identity": "Disruption and sudden combos. Demoralize, Disarm and Disease weaken the enemy while Stealth sets up a swing from nowhere.",
+      "short_identity": "Weaken foes and strike from the shadows.",
       "keywords": ["Demoralize", "Disarm", "Disease"],
       "starter": {
         "monsters": ["150151", "150021", "150161", "150041", "150031", "150051", "150061", "150101", "150071", "150131"],

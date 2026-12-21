@@ -424,7 +424,7 @@ from the opening enemy deck (before tokens). **Below half** means
 
 | ID | Trigger and effect (current values) | Notes |
 |---|---|---|
-| `muster` | On enemy rounds **3 and 4**, summon one **Beast Whelp** (`tok_whelp`: 1/2 melee, nature) into the first empty enemy slot. | No effect if the board is full; can attempt once per eligible round. |
+| `muster` | On enemy rounds **3 and 4**, summon one **Beast Whelp** (`tok_whelp`: 2/2 melee with Reach, nature) into the first empty enemy slot. If the enemy board is full, permanently give all enemy board units +1 attack instead. | Can trigger once per eligible round. Reach lets the Whelp attack from a back slot. The full-board rally uses the same attack buff as `bloodlust`. Pushes board sync if any token spawned or any unit was buffed. |
 | `plunder` | From round **2**, if the player has at least 1 crystal, steal 1 crystal: player −1, enemy +1; emit crystal event. | Fires every enemy prep from round 2 onward. |
 | `bloodlust` | From round **4**, once per battle, permanently give all enemy board units +1 attack (their current `attack_type`; adds/updates a power entry in the card's `power_list`). | `used` flag is set even if the enemy board is empty and no unit is buffed. Pushes board sync if any unit was buffed. |
 | `overgrowth` | Each enemy prep: if enemy still has cards anywhere in monster deck, item deck, or hand ("fed"), summon 1 Sapling (`tok_sapling`: 1/1 melee, nature); from round **5** summon up to 2. Total Saplings grown per battle is capped at **2**. | If board is full or no slots remain, summoning stops; grown count only increments on successful summon. Pushes board sync if any token spawned. |
@@ -552,9 +552,14 @@ Campaign data lives in `godot/data/campaign.json`; starter decks and identities 
   opening hand is the first 2 monsters and first 2 items of the built deck when
   `node == 0`; build/editor changes at node 0 refresh it.
 - **Deck editor:** on the route, `open_deck_editor()` enters phase `"deck"` and
-  `close_deck_editor()` returns to `"route"`. The editor may leave fewer than 12 + 12
-  cards but cannot remove the last monster; both build and editor screens expose
-  **Auto-build**, and `auto_build_deck()` works in `"build"` and `"deck"` phases.
+  `close_deck_editor()` returns to `"route"`. Both opening modes can edit their deck:
+  the editor cap is 12 + 12 in pack mode and 15 + 15 for starter decks
+  (`deck_editor_limit()`). The editor may leave fewer than its cap (pack mode cannot
+  remove the last monster); both build and editor screens expose **Auto-build**, and
+  `auto_build_deck()` works in `"build"` and `"deck"` phases. Starter deck edits at
+  node 0 refresh the opening hand. Starter recruit capacity counts deck + reserve, so
+  the owned collection stays capped at 15 + 15. A read-only **View deck** popup is
+  available from the route, reward draft and camp screens.
 - Phase becomes `"route"`, run is saved, and the run log is initialised with the faction.
 - Deck copy limit during recruitment is **2 copies** of any card id (`MAX_CARD_COPIES`).
 
@@ -576,8 +581,8 @@ Campaign data lives in `godot/data/campaign.json`; starter decks and identities 
     and faction index (neutral uses a salt).
   - If copy limits exhaust a faction's available pool, fewer than three offers can be
     returned (including zero); the draft UI handles partial/empty offer lists.
-  - **Dual-faction cards:** the five cost-5 bridge cards (`190101`-`190105`) carry two
-    entries in `kind_list` (for example `["war", "nature"]`). They appear in either
+  - **Dual-faction cards:** the ten cost-5 bridge cards (`190101`-`190110`) cover all
+    ten faction pairs and carry two entries in `kind_list` (for example `["war", "nature"]`). They appear in either
     parent faction's offer pool, share one two-copy limit across both tabs, and carry a
     `lore` field shown in `CardDetailPopup`. Packs still exclude them because packs cap
     cost at 4.
@@ -612,14 +617,11 @@ Campaign data lives in `godot/data/campaign.json`; starter decks and identities 
   always go to `run.reserve`, and the deck editor moves them into the 12 + 12 deck. A
   `recruit` log event is recorded when the card is added, with the source (`victory` or
   `camp`).
-- **Skipping a victory recruit** (`skip_recruit`) enters phase `"remove"` with
-  `remove_source = "victory"`: remove one card from the deck (searches monsters then
-  items) then finish the reward. In pack mode `remove_card` searches the deck first and
-  then the reserve, so thinning can remove any owned copy from the collection. Removal
-  never removes the last monster from the deck; a matching reserve copy can still be
-  removed instead.
-  `cancel_remove` from victory removal finishes the reward without removing anything
-  (deck unchanged, phase advances). If no owned card remains, the reward still advances.
+- **Skipping a victory recruit** (`skip_recruit`) declines the reward without a
+  deck-thinning step: the draft clears and the reward finishes with the deck unchanged.
+  Deck changes happen through the route deck editor. Legacy saves already in phase
+  `"remove"` with `remove_source = "victory"` still resolve through `remove_card` or
+  `cancel_remove`.
 - After a victory recruit finishes (`_finish_reward`), phase becomes `"camp"` if the next
   node is an act boundary (5, 10, 15), else `"route"`.
 - **Camp bonus recruit:** if draft source is `"camp"`, choosing a card calls
@@ -752,7 +754,7 @@ tier unlocked: ..." or "Best clear: ... - All difficulty tiers cleared."
   enemy deck before they wipe out yours."
 - **Decks:** fixed player deck `Your Warband` (10 monsters, 7 items) and enemy deck
   `Thicket Prowlers` (10 monsters, 6 items); no drafting, boons or campaign progression.
-- **Enemy power:** `muster` — Beast Whelps answer the horn on rounds 3 and 4.
+- **Enemy power:** `muster` — Beast Whelps (2/2, Reach) answer the horn on rounds 3 and 4. If the enemy board is full, all enemy units gain +1 attack instead.
 - **Limits:** `max_rounds: 50` (shown in the HUD; the enforced limit is `MAX_ROUNDS`,
   see §1).
 - **Flow:** the menu's Training battle sets `CampaignSession.battle_active = false` and

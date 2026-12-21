@@ -123,6 +123,22 @@ func test_started_battle_uses_new_normal_speed_baseline() -> void:
 	assert_almost_eq(fast_speed, PlaybackSettings.speed_for_rate(1.5), 0.0001, "a started 1.5× battle uses its saved faster rate")
 
 
+func test_started_battle_uses_saved_monster_stats_size() -> void:
+	var previous_scale := PlaybackSettings.load_stats_scale()
+	PlaybackSettings.save_stats_scale(3)
+	CampaignSession.battle_active = false
+	var main = await UiFixture.open_framed_training_battle(self)
+	var board = main.presenter.board_view
+	assert_eq(board.stats_scale, 3, "saved 3× monster stats size loads with the battle")
+	var card: Dictionary = main.engine._make_card_instance(main.cards["110011"], "scale_start", "player")
+	var unit = board.spawn_unit("player", 0, card, 4, 0, null)
+	assert_eq(unit.stats_scale, 3)
+	assert_eq(unit._stats_label.get_theme_font_size("font_size"), 36)
+	remove_child(main)
+	_free_main(main)
+	PlaybackSettings.save_stats_scale(previous_scale)
+
+
 func test_keyboard_shortcuts_and_guards() -> void:
 	var main = await UiFixture.open_training_battle(self)
 	UiFixture.pause_battle_playback(main)

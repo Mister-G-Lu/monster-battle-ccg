@@ -1,9 +1,10 @@
 # PVE Plan — The Shadow Road (Godot)
 
-Status: **M0–M5 implemented (v0.3.0; M4 uses option A, the wipeout-only final boss).
+Status: **M0–M6 implemented (M4 uses option A, the wipeout-only final boss).
 Inter-act camps, camp boons, the persistent run log, optional difficulty tiers,
-per-run help options, the persistent clear and card-discovery profile, the `c5`
-fixed-deck fix, two-faction starter decks and the Card Explorer are live.**
+per-run help options, the persistent clear/discovery/run-history profile, the `c5`
+fixed-deck fix, two-faction starter decks, the Card Explorer, the home Profile
+screen and all ten two-faction bridge cards are live.**
 
 Goal: an exciting PVE campaign whose encounter goal is **wipe out the enemy
 deck**, with authored acts and a recruit draft after every victory.
@@ -50,17 +51,19 @@ The hybrid structure below is live in `godot/` and covered by the GUT suite:
   faction armor, one neutral `all` non-consume gear, at least one monster costing ≤ 2
   and at least two monster attack types. Cards go to `run.reserve`; the build screen
   requires 10 monsters + 10 items (10/10 build cap; **Auto-build** fills the top 10 by
-  card score). The route gains **Edit deck** (phase `deck`), where the deck cap is 12
-  monsters + 12 items (`MAX_DECK_MONSTERS`/`MAX_DECK_ITEMS`) and **Auto-build** (in the
-  build screen and the editor) refills the top 10 or 12; recruit picks go to the reserve,
-  skip/Rest removal searches the deck then the reserve, and removal keeps the last
+  card score). The route gains **View deck** (a read-only current-deck popup on the
+  route, reward and camp screens) and **Edit deck** (phase `deck`) in both opening
+  modes. The editor cap is 12 monsters + 12 items in pack mode
+  (`MAX_DECK_MONSTERS`/`MAX_DECK_ITEMS`) and 15 + 15 for starter decks; **Auto-build**
+  (in the build screen and the editor) refills to the cap; pack recruit picks go to the
+  reserve, and Camp Rest removal searches the deck then the reserve and keeps the last
   monster in the deck. Starter decks grow with
   recruit picks up to 15 monsters + 15 items (`STARTER_MAX_MONSTERS`/`STARTER_MAX_ITEMS`);
   a pick for a full pile finishes the reward without adding the card.
 - **Recruit draft after each win** (`campaign_draft_system.gd`, `campaign_draft_screen.gd`
   with `campaign_session.gd` facade):
-  preview all five factions' three offers, recruit one card, or skip to remove
-  a card from the deck. Offers are deterministic for the save. Every fifth
+  preview all five factions' three offers, recruit one card, or skip the recruit
+  (the reward ends with the deck unchanged). Offers are deterministic for the save. Every fifth
   draft (run nodes 3, 8, 13 and 18) one shared neutral `all` armor or equip
   card fills the third slot on every faction tab (two-copy limit), marked
   `NEUTRAL GEAR AVAILABLE`; the seed only picks which neutral card.
@@ -87,9 +90,18 @@ The hybrid structure below is live in `godot/` and covered by the GUT suite:
 - **Optional difficulty tiers, help options and profile**
   (`campaign_session.gd`, `campaign_faction_screen.gd`, `campaign.json`
   `difficultyTiers`): five cumulative tiers unlock one at a time on campaign
-  completion and are stored in `user://shadow_road_profile.json` (schema version 2:
+  completion and are stored in `user://shadow_road_profile.json` (schema version 3:
   `version`, `clears`, `best_tier_cleared`, `highest_tier_unlocked`,
-  `discovered_cards`). Version 1 profiles migrate with empty discoveries. Tier 1 adds +1 HP
+  `discovered_cards`, `defeats`, `total_rounds`, `run_history`). Version 2
+  profiles keep discoveries and load an empty history; version 1 profiles migrate
+  with empty discoveries and an empty history. `run_history` keeps the newest 20
+  finished runs (newest first): `run_seed`, `faction`, `secondary_faction`,
+  `opening`, `tier`, `result` (`won`/`failed`), `cleared_nodes`, `total_nodes`,
+  `last_node`, `last_node_name`, `rounds`, `ended_at`. A lost battle writes or
+  updates one `failed` entry; retrying and losing again updates that same entry;
+  finishing the run turns it into `won`. `defeats` counts lost battles and
+  `total_rounds` counts rounds from every finished battle, so lifetime totals stay
+  accurate after history trims. Tier 1 adds +1 HP
   to elite deck monsters, Tier 2 also +1 HP to bosses, Tier 3 removes one
   fewer card on Camp Rest, Tier 4 starts each battle with 1 less crystal and
   Tier 5 starts timed enemy powers 1 round earlier (warding is passive and
@@ -103,7 +115,9 @@ The hybrid structure below is live in `godot/` and covered by the GUT suite:
   battle entry; discoveries persist across clears. The home **Card Explorer**
   shows only player cards, greys undiscovered cards and filters/sorts by faction
   (`any`, War/Fortune/Balance/Nature/Chaos, neutral, dual) and crystal cost
-  (`core/card_explorer.gd`).
+  (`core/card_explorer.gd`). The home **Profile** button opens a record screen
+  with lifetime clears, defeats, rounds and discoveries, plus the recent run rows
+  newest first in a compact scroll (`campaign_profile_screen.gd`).
 - **Run log** (`user://run_log.json`, schema version 1): every run writes
   battle (with rounds), recruit, remove and camp events; reward and camp
   events record the source battle node. The active log is
@@ -112,22 +126,27 @@ The hybrid structure below is live in `godot/` and covered by the GUT suite:
 - **Run save** (`user://shadow_road.json`, schema version 1): route, deck,
   opening hand, opening mode, pack reserve/opening packs, draft phase, camp phase,
   selected `tier`, `help` toggles and retry state survive a reload. The profile is
-  stored separately in `user://shadow_road_profile.json` (schema version 2; version 1
-  loads with clears/tier kept and empty discoveries).
+  stored separately in `user://shadow_road_profile.json` (schema version 3; version 2
+  loads with discoveries kept and an empty history, and version 1 loads with
+  clears/tier kept and empty discoveries and history).
 - **Scripted encounter powers** in `battle_encounter_system.gd` (called through the
   `battle_engine.gd` facade): `muster`, `plunder`, `bloodlust`, `overgrowth`, `hunger`,
   `flamewave`, `warding` and `toll`. An optional `round_shift` (Tier 5 sets 1) moves
   their first trigger round earlier; `warding` is passive and unchanged.
-- **Content**: 445 player cards and 1,117 enemy cards in a single canonical
+- **Content**: 450 player cards and 1,117 enemy cards in a single canonical
   `godot/data/cards.json`. Random enemy pools skip tokens and `flags: 0`
   rule-breakers; every non-Fortune enemy equipment card is reachable in a pool
   or fixed deck. `c5` is now a fixed Fortune monster deck, so Fortune enemy
   equipment has no campaign pool. Enemy non-consume cards carry only active keywords.
   Disease is live: Diseased units get -1 Melee, Ranged and Magic strength for
   2 rounds; consume `Disease` and `Disease All` apply it too. Five cost-5
-  two-faction bridge monsters (`190101`-`190105`) are draft-only because packs
-  cap at cost 4; they show in both parent recruit tabs with one two-copy limit.
-  See `CARD_DESIGN.md`.
+  ten cost-5 two-faction bridge monsters (`190101`-`190110`) cover all ten faction
+  pairs and are draft-only because packs cap at cost 4; they show in both parent
+  recruit tabs with one two-copy limit. Card validation rejects unknown or
+  malformed `power_list` entries (unknown fields/names, non-integer values,
+  bad type or target_type) in `BattleContent.validate_content` and
+  `check_godot_sanity.py`; the static gate also requires a dual-faction player
+  card for every faction pair. See `CARD_DESIGN.md`.
 
 ## 2. Encounter goal: deck wipeout
 
@@ -226,6 +245,7 @@ loads a run; `test_campaign_session.gd`, `test_campaign_encounters.gd`,
 | **M3 — Encounter variety** | Done | Seeded pools, fixed elite/boss decks, scripted powers (muster, plunder, bloodlust, overgrowth, hunger, flamewave, warding, toll), opening-deploy limits, inter-act camps (rest/recruit/crystal), camp boons and the persistent run log. |
 | **M4 — Boss climax** | Done (option A) | `s4` uses the wipeout-compatible `toll` power: Umbral Toll drain from enemy turn 3 and ECLIPSE Wraithguard below half starting monsters. Hero-health phase B remains deferred behind the gate below. |
 | **M5 — Faction variety and code health** | Done (v0.3.0, 2026-12-21) | Two-faction starter decks with explicit duo data; reward drafts stay open to all five factions; Card Explorer and card discovery; five two-faction bridge cards; difficulty tiers, help options and profile; ADR-0006–0008 helper splits. |
+| **M6 — Complete bridge set and run history** | Done (unreleased, 2026-12-21) | Five new bridge cards (`190106`–`190110`) complete all ten faction pairs; strict card power-key validation in runtime and sanity checks; profile schema v3 with lifetime defeats/rounds, 20-run history and the home Profile screen. |
 
 ## 6. Final boss decision: hero-health phase
 
@@ -544,12 +564,14 @@ simulator header:
 | `mono-draft` | offers only the starter faction tab | 2/50 (war 2) | 441/489 (90.2%) | 5392 |
 | `legacy-ties` | old War-first score ties | 5/50 (war 4, fortune 1) | 571/616 (92.7%) | 7890 |
 
-**Post-bridge snapshot (2026-12-21):** after the five two-faction bridge cards
-joined the draft pool, the same 50-run command (`--runs 10`) cleared 4/50
+**Post-bridge snapshot (2026-12-21):** after the first five two-faction bridge
+cards joined the draft pool, the same 50-run command (`--runs 10`) cleared 4/50
 campaigns (war 4; fortune, balance, nature and chaos 0), with 646/692 battles
 won (93.3%) and 9,033 rounds. The tie-fair tables above were recorded before
 those cards existed, so seed-matched offer sequences shift slightly; this is a
-directional bot check, not a human playtest.
+directional bot check, not a human playtest. The five remaining bridges
+(`190106`–`190110`) completed the set after this snapshot, so rerun the bot
+before comparing numbers.
 
 **Why War still clears more:**
 

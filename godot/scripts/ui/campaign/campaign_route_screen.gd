@@ -8,7 +8,7 @@ const CampaignWidgets = preload("res://scripts/ui/campaign/campaign_widgets.gd")
 const CampaignEncounterBuilder = preload("res://scripts/core/campaign_encounter_builder.gd")
 
 const POWER_NOTES := {
-	"muster": "Muster summons a Beast Whelp on turns 3 and 4.",
+	"muster": "Muster calls a Beast Whelp (2/2, Reach) on turns 3 and 4. Reach lets it attack from any lane. If all lanes are full, all enemy creatures gain +1 attack.",
 	"plunder": "Plunder steals one crystal from turn 2 onward.",
 	"bloodlust": "Bloodlust raises enemy attack on turn 4.",
 	"overgrowth": "Overgrowth grows up to two Saplings while the enemy has cards left.",
@@ -69,9 +69,9 @@ func build(body: VBoxContainer) -> void:
 		warband, int(deck_sizes.get("monsters", 0)), int(deck_sizes.get("items", 0)),
 		CampaignSession.setup_summary(),
 	]
-	if CampaignSession.opening_mode() == CampaignSession.OPENING_PACK:
-		var reserve_sizes: Dictionary = CampaignSession.reserve_pile_sizes()
-		var reserve_count := int(reserve_sizes.get("monsters", 0)) + int(reserve_sizes.get("items", 0))
+	var reserve_sizes: Dictionary = CampaignSession.reserve_pile_sizes()
+	var reserve_count := int(reserve_sizes.get("monsters", 0)) + int(reserve_sizes.get("items", 0))
+	if reserve_count > 0:
 		roster_text += "  ·  %d in reserve" % reserve_count
 	var roster := CampaignWidgets.label(roster_text, 16, CampaignWidgets.MUTED)
 	# Keep the long label out of the button row: autowrap would squeeze it to one letter per line.
@@ -80,8 +80,13 @@ func build(body: VBoxContainer) -> void:
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 16)
 	body.add_child(actions)
+	var view_deck := CampaignWidgets.title_action(menu, "View deck", menu._show_deck_popup, false)
+	view_deck.custom_minimum_size = Vector2(240, 64)
+	actions.add_child(view_deck)
 	if CampaignSession.can_edit_deck():
-		actions.add_child(CampaignWidgets.title_action(menu, "Edit deck", menu._open_deck_editor, false))
+		var edit_deck := CampaignWidgets.title_action(menu, "Edit deck", menu._open_deck_editor, false)
+		edit_deck.custom_minimum_size = Vector2(280, 64)
+		actions.add_child(edit_deck)
 	actions.add_child(CampaignWidgets.title_action(menu, "Enter encounter", menu._launch, true))
 	actions.add_child(CampaignWidgets.title_action(menu, "Main menu", menu._show_home, false))
 

@@ -8,6 +8,7 @@ const BattleErrorScreen = preload("res://scripts/ui/battle/battle_error_screen.g
 const BattleHandView = preload("res://scripts/ui/battle/battle_hand_view.gd")
 const BattleResultOverlay = preload("res://scripts/ui/battle/battle_result_overlay.gd")
 const BattleTable = preload("res://scripts/ui/common/battle_table.gd")
+const CardView = preload("res://scripts/ui/cards/card_view.gd")
 const ForcesBar = preload("res://scripts/ui/battle/forces_bar.gd")
 const Layout = preload("res://scripts/ui/battle/battle_layout.gd")
 const Main = preload("res://scripts/main.gd")
@@ -54,6 +55,48 @@ func test_ui_factory_shared_widgets() -> void:
 	assert_not_null(button.get_theme_stylebox("disabled"))
 	label.free()
 	button.free()
+
+
+func test_card_view_configure_before_ready_shows_real_card_face() -> void:
+	var loaded := Fixture.load_fixture()
+	var card: Dictionary = {}
+	for raw_id in loaded.cards:
+		var candidate = loaded.cards[raw_id]
+		if candidate is Dictionary and str(candidate.get("type", "")) == "monster":
+			card = (candidate as Dictionary).duplicate(true)
+			break
+	assert_false(card.is_empty(), "fixture data has a monster card")
+	if card.is_empty():
+		return
+	card["uid"] = "pre_ready_card"
+	var view := CardView.new()
+	view.configure(card, -1, false, true)
+	add_child(view)
+	await get_tree().process_frame
+	assert_eq(view._title_label.text, str(card.get("name", "")).strip_edges(), "pre-ready configure shows the real card name")
+	assert_ne(view._title_label.text, "Creature", "pre-ready configure replaces the generic placeholder")
+	assert_eq(view._cost_label.text, str(int(card.get("cost", 0))), "pre-ready configure shows the real cost")
+	assert_true(view._type_label.text.begins_with(UIFactory.card_type_name(str(card.get("type", ""))).to_upper()), "pre-ready configure shows the real card type")
+	var empty_view := CardView.new()
+	empty_view.configure({}, 0, false, true)
+	add_child(empty_view)
+	var dimmed_view := CardView.new()
+	dimmed_view.configure(card, -1, false, true)
+	dimmed_view.set_dimmed(true)
+	add_child(dimmed_view)
+	await get_tree().process_frame
+	assert_eq(empty_view._title_label.text, "No card", "pre-ready empty card shows the empty face")
+	assert_eq(empty_view._cost_label.text, "—", "pre-ready empty card clears the cost")
+	assert_true(empty_view.disabled, "pre-ready empty card is disabled")
+	assert_eq(dimmed_view._title_label.text, str(card.get("name", "")).strip_edges(), "pre-ready dimmed card shows the real name")
+	assert_true(dimmed_view.dimmed, "pre-ready dimmed state is kept")
+	assert_lt(dimmed_view.modulate.v, 1.0, "pre-ready dimmed card stays grey")
+	remove_child(empty_view)
+	empty_view.free()
+	remove_child(dimmed_view)
+	dimmed_view.free()
+	remove_child(view)
+	view.free()
 
 
 func test_forces_bar_updates_meter_for_both_sides() -> void:
@@ -303,12 +346,18 @@ func test_playback_settings_open_dialog_connects_rate_callback() -> void:
 	var host := Node.new()
 	add_child(host)
 	var seen: Array = []
-	var dialog = PlaybackSettings.open_dialog(host, func(rate: float): seen.append(rate))
+	var seen_scales: Array = []
+	var dialog = PlaybackSettings.open_dialog(
+		host, func(rate: float): seen.append(rate), func(scale: int): seen_scales.append(scale)
+	)
 	assert_true(dialog is AcceptDialog)
 	assert_eq(host.get_child_count(), 1)
 	dialog.emit_signal("rate_changed", 0.5)
 	assert_eq(seen.size(), 1)
 	assert_almost_eq(float(seen[0]), 0.5, 0.0001)
+	dialog.emit_signal("stats_scale_changed", 3)
+	assert_eq(seen_scales.size(), 1)
+	assert_eq(int(seen_scales[0]), 3)
 	remove_child(host)
 	host.free()
 
@@ -318,23 +367,32 @@ func test_playback_settings_persist_and_dialog_controls() -> void:
 	var had_file := FileAccess.file_exists(config_path)
 	var backup := FileAccess.get_file_as_string(config_path) if had_file else ""
 	var previous_rate := PlaybackSettings.load_rate()
+	var previous_stats_scale := PlaybackSettings.load_stats_scale()
 	var previous_sound := Sfx.is_enabled()
 	assert_eq(PlaybackSettings.save_rate(9.9), ERR_INVALID_PARAMETER)
+	assert_eq(PlaybackSettings.save_stats_scale(4), ERR_INVALID_PARAMETER)
+	assert_true(1 in PlaybackSettings.STATS_SCALES)
+	assert_true(2 in PlaybackSettings.STATS_SCALES)
+	assert_true(3 in PlaybackSettings.STATS_SCALES)
+	assert_eq(PlaybackSettings.MAX_STATS_SCALE, 3)
 	var bad := ConfigFile.new()
 	bad.set_value("playback", "rate", 9.9)
+	bad.set_value("display", "monster_stats_scale", 9)
 	assert_eq(bad.save(config_path), OK)
 	assert_almost_eq(PlaybackSettings.load_rate(), 1.0, 0.001)
+	assert_eq(PlaybackSettings.load_stats_scale(), 1)
 	var seen: Array = []
-	var dialog = PlaybackSettings.open_dialog(self, func(rate): seen.append(rate))
+	var seen_scales: Array = []
+	var dialog = PlaybackSettings.open_dialog(
+		self, func(rate): seen.append(rate), func(scale): seen_scales.append(scale)
+	)
 	await get_tree().process_frame
 	assert_eq(dialog.title, "Settings")
-	var options: OptionButton = null
-	var toggle: CheckButton = null
-	for child in dialog.find_children("*", "OptionButton", true, false):
-		options = child as OptionButton
-	for child in dialog.find_children("*", "CheckButton", true, false):
-		toggle = child as CheckButton
+	var options: OptionButton = dialog.find_child("RateOption", true, false) as OptionButton
+	var stats_options: OptionButton = dialog.find_child("StatsScaleOption", true, false) as OptionButton
+	var toggle: CheckButton = dialog.find_child("SoundToggle", true, false) as CheckButton
 	assert_not_null(options)
+	assert_not_null(stats_options)
 	assert_not_null(toggle)
 	if options != null:
 		options.select(3)
@@ -343,6 +401,14 @@ func test_playback_settings_persist_and_dialog_controls() -> void:
 		assert_eq(seen.size(), 1)
 		assert_almost_eq(float(seen[0]), 1.5, 0.001)
 		assert_almost_eq(PlaybackSettings.load_rate(), 1.5, 0.001)
+	if stats_options != null:
+		assert_eq(stats_options.item_count, 3, "stats size lists 1×, 2× and 3×")
+		stats_options.select(2)
+		stats_options.item_selected.emit(2)
+		await get_tree().process_frame
+		assert_eq(seen_scales.size(), 1)
+		assert_eq(int(seen_scales[0]), 3)
+		assert_eq(PlaybackSettings.load_stats_scale(), 3)
 	if toggle != null:
 		toggle.toggled.emit(false)
 		assert_false(Sfx.is_enabled())
@@ -353,6 +419,7 @@ func test_playback_settings_persist_and_dialog_controls() -> void:
 	await get_tree().process_frame
 	assert_false(is_instance_valid(dialog))
 	PlaybackSettings.save_rate(previous_rate)
+	PlaybackSettings.save_stats_scale(previous_stats_scale)
 	Sfx.set_enabled(previous_sound)
 	Sfx._config_loaded = false
 	if had_file:

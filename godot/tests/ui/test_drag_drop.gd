@@ -61,6 +61,23 @@ func test_enemy_slot_is_a_valid_drop_target_when_highlighted() -> void:
 	slot.queue_free()
 
 
+func test_right_clicking_a_slot_requests_inspection() -> void:
+	var slot = LaneSlot.new()
+	add_child(slot)
+	slot.configure("enemy", 2)
+	var inspected: Array = []
+	slot.slot_inspect_requested.connect(func(side: String, pos: int): inspected.append([side, pos]))
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_RIGHT
+	event.pressed = true
+	slot._gui_input(event)
+	assert_eq(inspected, [["enemy", 2]])
+	event.pressed = false
+	slot._gui_input(event)
+	assert_eq(inspected.size(), 1, "right-click release does not inspect twice")
+	slot.free()
+
+
 func test_drag_preview_preserves_card_face_size_and_grab_point() -> void:
 	var view = CardView.new()
 	view.size = Vector2(260, 306)

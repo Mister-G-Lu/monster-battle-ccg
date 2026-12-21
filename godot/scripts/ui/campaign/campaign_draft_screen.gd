@@ -60,7 +60,7 @@ func build(body: VBoxContainer) -> void:
 			if CampaignSession.cards.has(card_id):
 				valid_offers.append(card_id)
 		if valid_offers.is_empty():
-			body.add_child(CampaignWidgets.center_label("No cards left to offer from this faction. Use the skip button to remove a card instead.", 18, CampaignWidgets.GOLD))
+			body.add_child(CampaignWidgets.center_label("No cards left to offer from this faction. Use the skip button to move on.", 18, CampaignWidgets.GOLD))
 		else:
 			var row := HBoxContainer.new()
 			row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -73,7 +73,7 @@ func build(body: VBoxContainer) -> void:
 					CampaignSession.can_add_recruit(card_id))
 			var cap_notes: Array = []
 			if CampaignSession.opening_mode() == CampaignSession.OPENING_STARTER:
-				var sizes: Dictionary = CampaignSession.deck_pile_sizes()
+				var sizes: Dictionary = CampaignSession.collection_pile_sizes()
 				for pile in ["monsters", "items"]:
 					var owned := int(sizes.get(pile, 0))
 					var limit := CampaignSession.starter_deck_limit(pile)
@@ -81,7 +81,7 @@ func build(body: VBoxContainer) -> void:
 						cap_notes.append("%s %d/%d" % ["creatures" if pile == "monsters" else "items", owned, limit])
 			if not cap_notes.is_empty():
 				body.add_child(CampaignWidgets.center_label(
-					"Deck full: %s. Disabled offers cannot be added; skip to remove a card." % ", ".join(PackedStringArray(cap_notes)),
+					"Warband full: %s. Disabled offers cannot be added; skip this recruit." % ", ".join(PackedStringArray(cap_notes)),
 					15, CampaignWidgets.GOLD))
 			if _offers_have_neutral(valid_offers):
 				var neutral_label := CampaignWidgets.center_label("NEUTRAL GEAR AVAILABLE", 15, CampaignWidgets.GOLD, true)
@@ -91,9 +91,16 @@ func build(body: VBoxContainer) -> void:
 				else:
 					body.add_child(neutral_label)
 			body.add_child(CampaignWidgets.center_label("Right-click a card to see keyword details and lore", 15, CampaignWidgets.MUTED))
-	var skip := CampaignWidgets.title_action(menu, "Back to camp" if from_camp else "Skip & remove a card", menu._skip_recruit, false)
-	skip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	body.add_child(skip)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", 16)
+	body.add_child(actions)
+	var view_deck := CampaignWidgets.title_action(menu, "View deck", menu._show_deck_popup, false)
+	view_deck.custom_minimum_size = Vector2(260, 64)
+	actions.add_child(view_deck)
+	var skip := CampaignWidgets.title_action(menu, "Back to camp" if from_camp else "Skip recruit", menu._skip_recruit, false)
+	skip.custom_minimum_size = Vector2(340, 64)
+	actions.add_child(skip)
 
 
 func _add_offer_card(

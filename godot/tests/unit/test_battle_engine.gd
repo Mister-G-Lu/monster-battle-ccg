@@ -152,7 +152,7 @@ func _mini_cards() -> Dictionary:
 		"shade": Fixture.card_def("shade", "Shade", "monster", 1, 2, [{"name": "ranged", "value": 2}, {"name": "stealth", "value": 1}], 4),
 		"oddity": Fixture.card_def("oddity", "Oddity", "battle", 0, 0, [], 0),
 		"dud": Fixture.card_def("dud", "Dud", "consume", 1, 0, [], 0),
-		"tok_whelp": Fixture.card_def("tok_whelp", "Whelp", "monster", 1, 2, [{"name": "melee", "value": 1}], 4),
+		"tok_whelp": Fixture.card_def("tok_whelp", "Whelp", "monster", 1, 2, [{"name": "melee", "value": 2}, {"name": "reach", "value": 1}], 4),
 		"tok_sapling": Fixture.card_def("tok_sapling", "Sapling", "monster", 1, 1, [{"name": "melee", "value": 1}], 4),
 		"tok_wraith": Fixture.card_def("tok_wraith", "Wraithguard", "monster", 3, 2, [{"name": "melee", "value": 2}], 8),
 	}
@@ -1433,6 +1433,7 @@ func test_muster_power_summons_a_whelp_on_round_three() -> void:
 	assert_eq(engine.handle_attack(), "")
 	var saw_sync := false
 	var whelp_present := false
+	var whelp_slot = null
 	for command in engine.take_commands():
 		if str(command.cmd) == "cmd_battle_sync":
 			saw_sync = true
@@ -1440,8 +1441,74 @@ func test_muster_power_summons_a_whelp_on_round_three() -> void:
 		var slot = engine.enemy.get_battle_card(pos)
 		if slot != null and str(slot.monster.id) == "tok_whelp":
 			whelp_present = true
+			whelp_slot = slot
 	assert_true(saw_sync, "muster should push a board sync")
 	assert_true(whelp_present, "muster should summon a Beast Whelp token")
+	assert_true(whelp_slot != null and whelp_slot.has_power("reach"), "Beast Whelp has Reach")
+	if whelp_slot != null:
+		assert_eq(whelp_slot.get_melee_strength(), 2, "Beast Whelp has Melee 2")
+
+
+func test_muster_whelp_attacks_from_the_back_slot_on_arrival() -> void:
+	var engine := _engine({"id": "muster", "name": "Muster"})
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "tank", 0)  # hp 6
+	_place(engine, "enemy", "brute2", 0)
+	_strip_attack(engine, "enemy", 0)
+	engine.round = 3
+	var hp_before: int = engine.own.get_battle_card(0).cur_hp
+	assert_eq(engine.handle_attack(), "")
+	var whelp_slot = engine.enemy.get_battle_card(1)
+	assert_not_null(whelp_slot, "the Whelp enters the back slot")
+	if whelp_slot != null:
+		assert_eq(str(whelp_slot.monster.id), "tok_whelp")
+		assert_true(whelp_slot.has_power("reach"), "Reach lets the back-slot Whelp attack")
+	assert_eq(hp_before - engine.own.get_battle_card(0).cur_hp, 2, "the new Whelp hits the front unit on its arrival round")
+
+
+func test_muster_summons_on_rounds_three_and_four_only() -> void:
+	var engine := _engine({"id": "muster"})
+	engine.round = 3
+	engine._fire_enemy_power()
+	assert_eq(engine._count_tokens(engine.enemy, "tok_whelp"), 1, "Muster summons on round 3")
+	engine.round = 4
+	engine._fire_enemy_power()
+	assert_eq(engine._count_tokens(engine.enemy, "tok_whelp"), 2, "Muster summons a second Whelp on round 4")
+	engine.round = 5
+	engine._fire_enemy_power()
+	assert_eq(engine._count_tokens(engine.enemy, "tok_whelp"), 2, "Muster stops after round 4")
+
+
+func test_muster_rallies_when_the_enemy_board_is_full() -> void:
+	var engine := _engine({"id": "muster"})
+	_neutralize_enemy_turn(engine)
+	_place(engine, "enemy", "brute2", 0)  # melee 3
+	_place(engine, "enemy", "tank2", 1)  # melee 1
+	_place(engine, "enemy", "spiker", 2)  # melee 1
+	engine.round = 3
+	engine.take_commands()
+	engine._fire_enemy_power()
+	assert_eq(engine._count_tokens(engine.enemy, "tok_whelp"), 0, "a full board has no room for a Whelp")
+	assert_eq(engine.enemy.get_battle_card(0).get_melee_strength(), 4, "the front unit gains +1 attack")
+	assert_eq(engine.enemy.get_battle_card(1).get_melee_strength(), 2, "the second unit gains +1 attack")
+	assert_eq(engine.enemy.get_battle_card(2).get_melee_strength(), 2, "the third unit gains +1 attack")
+	var saw_sync := false
+	for command in engine.take_commands():
+		if str(command.cmd) == "cmd_battle_sync":
+			saw_sync = true
+	assert_true(saw_sync, "the rally pushes a board sync")
+	engine.round = 4
+	engine._fire_enemy_power()
+	assert_eq(engine.enemy.get_battle_card(0).get_melee_strength(), 5, "round 4 rallies the full board again")
+	engine.round = 5
+	engine.take_commands()
+	engine._fire_enemy_power()
+	assert_eq(engine.enemy.get_battle_card(0).get_melee_strength(), 5, "Muster stops rallying after round 4")
+	var late_sync := false
+	for command in engine.take_commands():
+		if str(command.cmd) == "cmd_battle_sync":
+			late_sync = true
+	assert_false(late_sync, "round 5 pushes no board sync")
 
 
 func test_flamewave_scorches_the_player_board_on_round_three() -> void:

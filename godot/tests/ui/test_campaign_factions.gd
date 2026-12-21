@@ -11,6 +11,7 @@ const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const BattleContent = preload("res://scripts/core/battle_content.gd")
 const Fixture = preload("res://tests/support/support.gd")
 const CampaignFixture = preload("res://tests/support/campaign_support.gd")
+const UiFixture = preload("res://tests/support/ui_support.gd")
 const TEST_SAVE := "user://campaign_faction_menu_test.json"
 const TEST_LOG := "user://campaign_faction_menu_test_log.json"
 const STARTER_DECK_MAX_SHARE := 0.70
@@ -38,6 +39,15 @@ func _has_label(node: Node, fragment: String) -> bool:
 		if _has_label(child, fragment):
 			return true
 	return false
+
+
+func _count_labels(node: Node, fragment: String) -> int:
+	var count := 0
+	if node is Label and (node as Label).text.contains(fragment):
+		count += 1
+	for child in node.get_children():
+		count += _count_labels(child, fragment)
+	return count
 
 
 func _find_label(node: Node, fragment: String) -> Label:
@@ -86,13 +96,6 @@ func _find_accept_dialog(node: Node) -> AcceptDialog:
 		if found != null:
 			return found
 	return null
-
-
-func _find_card_views(node: Node, out: Array) -> void:
-	if node is CardView:
-		out.append(node)
-	for child in node.get_children():
-		_find_card_views(child, out)
 
 
 func _tabs_by_id(root: Node) -> Dictionary:
@@ -156,6 +159,8 @@ func test_factions_have_identity_and_complete_starter_decks() -> void:
 		assert_false(str(info.get("name", "")).is_empty())
 		assert_false(str(info.get("tagline", "")).is_empty())
 		assert_gt(str(info.get("identity", "")).length(), 40, "%s needs a real identity explanation" % fid)
+		assert_false(str(info.get("short_identity", "")).is_empty(), "%s needs a short picker line" % fid)
+		assert_lte(str(info.get("short_identity", "")).length(), 44, "%s short picker line should stay compact" % fid)
 		assert_gte((info.get("keywords", []) as Array).size(), 3)
 		var starter: Dictionary = info.get("starter", {})
 		var monsters: Array = starter.get("monsters", [])
@@ -285,13 +290,22 @@ func test_faction_picker_shows_logos_identities_and_starts_chosen_deck() -> void
 	assert_true(FileAccess.file_exists(TEST_SAVE))
 	assert_true(_has_label(menu.body, "Pick your first faction"))
 	assert_true(_has_label(menu.body, "CAMPAIGN  /  PICK YOUR FIRST FACTION"))
-	assert_true(_has_label(menu.body, "TWO-FACTION STARTER  ·  Pick your second faction next to mix 5 cards from its starter into your deck. Every reward draft still offers all five factions."))
+	assert_true(_has_label(menu.body, "Choose the faction that leads your deck."))
+	assert_true(_has_label(menu.body, "TWO-FACTION STARTER  ·  Next, pick a partner and mix in 5 cards."))
+	assert_true(_has_label(menu.body, "Every faction starts with 10 creatures and 7 items."))
+	assert_eq(_count_labels(menu.body, "10 creatures"), 1, "shared starter count appears once at the bottom")
+	assert_eq(_count_labels(menu.body, "creatures  ·  7 items"), 0, "per-card starter counts are removed from the first picker")
+	var bottom_label: Label = _find_label(menu.body, "Every faction starts with 10 creatures and 7 items.")
+	assert_not_null(bottom_label)
+	assert_eq(bottom_label.get_index(), menu.body.get_child_count() - 2, "shared starter count sits above the Main menu button")
+	assert_gt(bottom_label.get_index(), _find_label(menu.body, "TWO-FACTION STARTER").get_index(), "shared starter count sits below the two-faction line")
 	for fid in ["war", "fortune", "balance", "nature", "chaos"]:
 		var info: Dictionary = CampaignSession.faction_info(fid)
 		assert_true(_has_label(menu.body, str(info.get("name", "")).to_upper()))
 		assert_true(_has_label(menu.body, str(info.get("tagline", ""))))
-		assert_true(_has_label(menu.body, str(info.get("identity", ""))))
-		assert_true(_has_label(menu.body, str(info.get("keywords", [])[0])))
+		assert_true(_has_label(menu.body, str(info.get("short_identity", ""))))
+		assert_false(_has_label(menu.body, str(info.get("identity", ""))), "first picker uses the short role line for %s" % fid)
+		assert_false(_has_label(menu.body, str(info.get("keywords", [])[0])), "first picker hides keywords for %s" % fid)
 	var emblems: Array = []
 	_find_emblems(menu.body, emblems)
 	assert_eq(emblems.size(), 5, "each faction card displays a drawn crest")
@@ -320,6 +334,10 @@ func test_faction_picker_shows_logos_identities_and_starts_chosen_deck() -> void
 	assert_true(_has_label(menu.body, "CAMPAIGN  /  PICK YOUR SECOND FACTION"))
 	assert_true(_has_label(menu.body, "First faction: War."))
 	assert_true(_has_caption(menu.body, "Change first faction"))
+	var fortune: Dictionary = CampaignSession.faction_info("fortune")
+	assert_true(_has_label(menu.body, str(fortune.get("identity", ""))), "second picker keeps the full role line")
+	assert_true(_has_label(menu.body, str(fortune.get("keywords", [])[0])), "second picker keeps the keyword row")
+	assert_false(_has_label(menu.body, str(fortune.get("short_identity", ""))), "second picker does not reuse the compact line")
 	var partner_cards: Array = []
 	_find_meta(menu.body, "faction_id", partner_cards)
 	assert_eq(partner_cards.size(), 4, "only the four other factions are offered as partners")
@@ -364,10 +382,11 @@ func test_faction_picker_shows_logos_identities_and_starts_chosen_deck() -> void
 	var scout_cards: Array = preview.get("cards", [])
 	assert_eq(scout_cards.size(), 3, "route scout shows three enemy cards")
 	var scout_views: Array = []
-	_find_card_views(menu.body, scout_views)
+	UiFixture.find_card_views(menu.body, scout_views)
 	assert_eq(scout_views.size(), 3, "route screen renders the enemy scout as CardViews")
 	for i in range(scout_views.size()):
 		assert_eq(str(scout_views[i]._data.get("id", "")), str(scout_cards[i].get("id", "")))
+		assert_eq(scout_views[i]._title_label.text, str(scout_cards[i].get("name", "")).strip_edges(), "route scout card face shows the actual card name")
 	assert_true(_has_label(menu.body, "ENEMY SCOUT"), "route screen labels the visual enemy scout")
 	assert_false(_has_label(menu.body, "ENEMY CREATURES"), "route screen drops the text roster")
 	assert_false(_has_label(menu.body, "Thicket Prowlers"), "route screen drops the enemy deck name")
@@ -440,7 +459,7 @@ func test_draft_screen_previews_faction_offers_then_recruits_or_skips() -> void:
 	assert_true(_has_label(menu.body, "Choose a faction to recruit from"))
 	assert_true(_has_label(menu.body, "Pick a faction crest above to see its 3 cards."))
 	var views: Array = []
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_true(views.is_empty(), "no cards before choosing a faction")
 	var tabs := _tabs_by_id(menu.body)
 	assert_eq(tabs.size(), 5)
@@ -470,7 +489,7 @@ func test_draft_screen_previews_faction_offers_then_recruits_or_skips() -> void:
 	assert_eq(str(CampaignSession.run.draft_faction), "chaos")
 	assert_eq(CampaignSession.run.draft.size(), 3)
 	views.clear()
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_eq(views.size(), 3)
 	assert_true(_has_label(menu.body, "CHAOS  ·  Break their rules."))
 	assert_true(_has_label(menu.body, str(CampaignSession.faction_info("chaos").get("identity", ""))))
@@ -490,7 +509,7 @@ func test_draft_screen_previews_faction_offers_then_recruits_or_skips() -> void:
 		var fortune_kinds: Array = CampaignSession.cards[str(raw_id)].get("kind_list", [])
 		assert_true("fortune" in fortune_kinds or "all" in fortune_kinds)
 	views.clear()
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_eq(views.size(), 3)
 	# Pressing a card recruits it and returns to the route.
 	var pick_id := str(CampaignSession.run.draft[0])
@@ -506,38 +525,32 @@ func test_draft_screen_previews_faction_offers_then_recruits_or_skips() -> void:
 	assert_eq(str(CampaignSession.run.get("draft_faction", "")), "")
 	assert_eq(CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size(), before_size + 1)
 	assert_true(_has_label(menu.body, "Nature warband"))
-	# Skip opens the deck-thinning step instead of adding a card.
+	# View deck opens the current deck, and skipping declines the reward cleanly.
 	CampaignSession.finish_battle(true)
 	menu._show_draft()
 	assert_true(_has_label(menu.body, "NEXT ENCOUNTER"))
 	var skipped_size: int = CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size()
-	var skip := _find_caption(menu.body, "Skip & remove a card")
-	assert_not_null(skip)
-	skip.pressed.emit()
-	assert_eq(str(CampaignSession.run.phase), "remove")
-	assert_true(_has_label(menu.body, "Remove one card from your warband"))
-	views.clear()
-	_find_card_views(menu.body, views)
-	assert_eq(views.size(), skipped_size, "deck thinning shows every deck card")
-	menu._remove_card("not_in_deck")
-	assert_eq(str(CampaignSession.run.phase), "remove")
-	views[0].pressed.emit()
-	assert_eq(str(CampaignSession.run.phase), "route")
-	assert_eq(CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size(), skipped_size - 1)
-	assert_true(_has_label(menu.body, "Nature warband"))
-	# Keeping the warband cancels the thinning step without changing the deck.
-	CampaignSession.finish_battle(true)
-	menu._show_draft()
-	var keep_size: int = CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size()
-	var skip_again := _find_caption(menu.body, "Skip & remove a card")
-	assert_not_null(skip_again)
-	skip_again.pressed.emit()
-	assert_eq(str(CampaignSession.run.phase), "remove")
-	var keep := _find_caption(menu.body, "Keep warband")
-	assert_not_null(keep)
-	keep.pressed.emit()
-	assert_eq(str(CampaignSession.run.phase), "route")
-	assert_eq(CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size(), keep_size)
+	var view_deck := _find_caption(menu.body, "View deck")
+	assert_not_null(view_deck, "draft screen offers View deck")
+	if view_deck != null:
+		view_deck.pressed.emit()
+		var deck_popup = menu._deck_popup
+		assert_not_null(deck_popup, "View deck opens the current deck popup")
+		if deck_popup != null:
+			assert_true(_has_label(deck_popup, "WARBAND  /  CURRENT DECK"))
+			var deck_views: Array = []
+			UiFixture.find_card_views(deck_popup, deck_views)
+			assert_eq(deck_views.size(), skipped_size, "deck popup lists every deck card")
+			menu._dismiss_deck_popup()
+			await get_tree().process_frame
+			assert_null(menu._deck_popup, "dismissing the deck popup clears its handle")
+	var skip := _find_caption(menu.body, "Skip recruit")
+	assert_not_null(skip, "draft screen offers Skip recruit")
+	if skip != null:
+		skip.pressed.emit()
+		assert_eq(str(CampaignSession.run.phase), "route")
+		assert_eq(CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size(), skipped_size)
+		assert_true(_has_label(menu.body, "Nature warband"))
 	# A faction with no legal offers explains the skip option instead of an empty row.
 	CampaignSession.run["phase"] = "draft"
 	CampaignSession.run["draft_faction"] = "war"
@@ -545,7 +558,7 @@ func test_draft_screen_previews_faction_offers_then_recruits_or_skips() -> void:
 	menu._show_draft()
 	assert_true(_has_label(menu.body, "No cards left to offer from this faction"))
 	views.clear()
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_true(views.is_empty())
 	remove_child(menu)
 	menu.free()
@@ -559,7 +572,8 @@ func test_faction_picker_and_draft_encourage_a_second_faction() -> void:
 	await get_tree().process_frame
 	menu._show_faction_pick()
 	await get_tree().process_frame
-	assert_true(_has_label(menu.body, "TWO-FACTION STARTER  ·  Pick your second faction next to mix 5 cards from its starter into your deck. Every reward draft still offers all five factions."))
+	assert_true(_has_label(menu.body, "TWO-FACTION STARTER  ·  Next, pick a partner and mix in 5 cards."))
+	assert_true(_has_label(menu.body, "Every faction starts with 10 creatures and 7 items."))
 	var pick_size: Vector2 = menu.body.get_combined_minimum_size()
 	assert_lte(pick_size.y, 764.0, "faction picker with the second-faction hint fits 1600x900")
 	assert_lte(pick_size.x, 1400.0, "faction picker hint fits the margins")
@@ -738,7 +752,7 @@ func test_camp_screen_offers_three_boons_and_opens_reward_flows() -> void:
 	rest = _find_caption(menu.body, "Rest & remove 2 cards")
 	rest.pressed.emit()
 	var views: Array = []
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_gt(views.size(), 0)
 	var rest_size: int = CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size()
 	views[0].pressed.emit()
@@ -746,7 +760,7 @@ func test_camp_screen_offers_three_boons_and_opens_reward_flows() -> void:
 	assert_true(_has_label(menu.body, "Remove one card from your warband"))
 	assert_eq(CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size(), rest_size - 1)
 	views.clear()
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_gt(views.size(), 0)
 	views[0].pressed.emit()
 	assert_eq(str(CampaignSession.run.phase), "route")
@@ -757,7 +771,7 @@ func test_camp_screen_offers_three_boons_and_opens_reward_flows() -> void:
 	var rest_partial := _find_caption(menu.body, "Rest & remove 2 cards")
 	rest_partial.pressed.emit()
 	views.clear()
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_gt(views.size(), 0)
 	var partial_size: int = CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size()
 	views[0].pressed.emit()
@@ -776,7 +790,7 @@ func test_camp_screen_offers_three_boons_and_opens_reward_flows() -> void:
 	tabs["war"].pressed.emit()
 	assert_eq(str(CampaignSession.run.phase), "draft")
 	views.clear()
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_gt(views.size(), 0)
 	var pick_size: int = CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size()
 	views[0].pressed.emit()
@@ -817,10 +831,11 @@ func test_draft_scout_button_opens_visual_enemy_preview_popup() -> void:
 	await get_tree().process_frame
 	assert_false(is_instance_valid(first_popup), "reopening frees the old scout popup")
 	var popup_views: Array = []
-	_find_card_views(menu._scout_popup, popup_views)
+	UiFixture.find_card_views(menu._scout_popup, popup_views)
 	assert_eq(popup_views.size(), 3, "scout popup shows three actual enemy cards")
 	for i in range(popup_views.size()):
 		assert_eq(str(popup_views[i]._data.get("id", "")), str(preview_cards[i].get("id", "")))
+		assert_eq(popup_views[i]._title_label.text, str(preview_cards[i].get("name", "")).strip_edges(), "scout popup card face shows the actual card name")
 	assert_true(_has_label(menu._scout_popup, "ENEMY SCOUT"))
 	popup_views[0].pressed.emit()
 	assert_not_null(menu._detail_popup, "scout popup cards open keyword details")
@@ -850,7 +865,7 @@ func test_route_screen_fits_every_campaign_node() -> void:
 			assert_lte(min_size.y, 764.0, "%s route screen fits the 1600x900 window" % node_id)
 			assert_lte(min_size.x, 1400.0, "%s route screen fits the 1600x900 margins" % node_id)
 			var scout_views: Array = []
-			_find_card_views(menu.body, scout_views)
+			UiFixture.find_card_views(menu.body, scout_views)
 			assert_eq(scout_views.size(), 3, "%s route scout shows three cards" % node_id)
 			node_index += 1
 	assert_eq(node_index, 19)
@@ -917,9 +932,9 @@ func test_menu_guards_reject_invalid_actions_and_launch_states() -> void:
 	assert_eq(str(CampaignSession.run.phase), "draft")
 	assert_true(_has_label(menu.body, "VICTORY  /  RECRUIT"))
 	menu._skip_recruit()
-	assert_eq(str(CampaignSession.run.phase), "remove")
+	assert_eq(str(CampaignSession.run.phase), "route")
 	menu._remove_card("bogus")
-	assert_eq(str(CampaignSession.run.phase), "remove")
+	assert_eq(str(CampaignSession.run.phase), "route")
 	menu._cancel_remove()
 	assert_eq(str(CampaignSession.run.phase), "route")
 	# Retry works from the failed screen.
@@ -1003,7 +1018,7 @@ func test_menu_draft_preview_and_empty_offer_edges() -> void:
 	menu._show_draft()
 	assert_true(_has_label(menu.body, "No cards left to offer"))
 	var views: Array = []
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_true(views.is_empty())
 	# An empty deck still shows the removal back action.
 	CampaignSession.run["phase"] = "remove"
@@ -1091,9 +1106,9 @@ func test_starter_draft_disables_offers_at_pile_cap() -> void:
 	add_child(menu)
 	await get_tree().process_frame
 	menu._show_draft()
-	assert_true(_has_label(menu.body, "Deck full: creatures 15/15"))
+	assert_true(_has_label(menu.body, "Warband full: creatures 15/15"))
 	var views: Array = []
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_gt(views.size(), 0)
 	var checked_monster := false
 	var checked_item := false
@@ -1117,11 +1132,12 @@ func test_pack_draft_toggle_build_and_deck_editor_flow() -> void:
 	await get_tree().process_frame
 	menu._start_run()
 	assert_eq(CampaignSession.phase(), "faction")
-	assert_true(_has_label(menu.body, "Starter deck: 10 creatures and 7 items = 10 first-faction cards + 5 partner cards + 2 shared items. Recruits can grow it to 15 creatures and 15 items."))
+	assert_true(_has_label(menu.body, "Every faction starts with 10 creatures and 7 items."))
 	var pack_tab := _meta_button(menu.body, "opening_mode", CampaignSession.OPENING_PACK)
 	assert_not_null(pack_tab)
 	pack_tab.pressed.emit()
 	assert_eq(CampaignSession.opening_mode(), CampaignSession.OPENING_PACK)
+	assert_false(_has_label(menu.body, "Every faction starts with 10 creatures and 7 items."), "pack mode hides the starter count line")
 	assert_true(_has_label(menu.body, "CAMPAIGN  /  CHOOSE YOUR PACK FACTION"))
 	assert_true(_has_label(menu.body, "Pick your pack faction"))
 	assert_false(_has_label(menu.body, "PICK YOUR FIRST FACTION"), "pack mode is a single pick")
@@ -1132,7 +1148,7 @@ func test_pack_draft_toggle_build_and_deck_editor_flow() -> void:
 	assert_eq(CampaignSession.opening_mode(), CampaignSession.OPENING_STARTER)
 	assert_true(_has_label(menu.body, "CAMPAIGN  /  PICK YOUR FIRST FACTION"))
 	assert_true(_has_label(menu.body, "Pick your first faction"))
-	assert_true(_has_label(menu.body, "Starter deck: 10 creatures and 7 items = 10 first-faction cards + 5 partner cards + 2 shared items. Recruits can grow it to 15 creatures and 15 items."))
+	assert_true(_has_label(menu.body, "Every faction starts with 10 creatures and 7 items."))
 	_meta_button(menu.body, "opening_mode", CampaignSession.OPENING_PACK).pressed.emit()
 	await get_tree().process_frame
 	var pick_size: Vector2 = menu.body.get_combined_minimum_size()
@@ -1159,7 +1175,7 @@ func test_pack_draft_toggle_build_and_deck_editor_flow() -> void:
 	assert_eq(CampaignSession.phase(), "build")
 	assert_true(_has_label(menu.body, "DECK  0/10 creatures  ·  0/10 items   |   RESERVE  16 creatures  ·  16 items"))
 	var views: Array = []
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_eq(views.size(), 32, "the reserve starts with all 32 pack cards")
 	var start := _find_caption(menu.body, "Start run")
 	assert_not_null(start)
@@ -1168,11 +1184,11 @@ func test_pack_draft_toggle_build_and_deck_editor_flow() -> void:
 	_meta_button(menu.body, "deck_tab", "deck").pressed.emit()
 	assert_true(_has_label(menu.body, "Your deck is empty. Add cards from the reserve."))
 	views.clear()
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_eq(views.size(), 0)
 	_meta_button(menu.body, "deck_tab", "reserve").pressed.emit()
 	views.clear()
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_eq(views.size(), 32)
 	views[0].pressed.emit()
 	assert_eq(CampaignSession.deck_card_count(), 1)
@@ -1182,7 +1198,7 @@ func test_pack_draft_toggle_build_and_deck_editor_flow() -> void:
 	assert_eq(int(CampaignSession.deck_pile_sizes().items), 10)
 	assert_true(_has_label(menu.body, "DECK  10/10 creatures  ·  10/10 items   |   RESERVE  6 creatures  ·  6 items"))
 	views.clear()
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_eq(views.size(), 20, "auto-build opens the deck tab")
 	var moved_id := ""
 	for view in views:
@@ -1195,7 +1211,7 @@ func test_pack_draft_toggle_build_and_deck_editor_flow() -> void:
 	assert_eq(int(CampaignSession.reserve_pile_sizes().monsters), 7)
 	_meta_button(menu.body, "deck_tab", "reserve").pressed.emit()
 	views.clear()
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_eq(views.size(), 13)
 	var returned := false
 	for view in views:
@@ -1229,11 +1245,11 @@ func test_pack_draft_toggle_build_and_deck_editor_flow() -> void:
 	assert_true(_has_label(menu.body, "DECK  10/12 creatures  ·  10/12 items   |   RESERVE  6 creatures  ·  6 items"))
 	assert_true(_has_label(menu.body, "The deck holds up to 12 creatures and 12 items."))
 	views.clear()
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_eq(views.size(), 12, "the editor opens on the reserve")
 	_meta_button(menu.body, "deck_tab", "deck").pressed.emit()
 	views.clear()
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_eq(views.size(), 20)
 	var editor_moved := ""
 	for view in views:
@@ -1245,7 +1261,7 @@ func test_pack_draft_toggle_build_and_deck_editor_flow() -> void:
 	assert_eq(int(CampaignSession.deck_pile_sizes().monsters), 9)
 	_meta_button(menu.body, "deck_tab", "reserve").pressed.emit()
 	views.clear()
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_eq(views.size(), 13)
 	for view in views:
 		if str(view._data.get("id", "")) == editor_moved:
@@ -1293,7 +1309,102 @@ func test_pack_deck_editor_auto_build_grows_to_cap() -> void:
 
 
 # dup-ok: scenario test repeats standard campaign screen setup and assertions
-func test_pack_remove_screen_lists_the_whole_collection() -> void:
+func test_starter_route_offers_view_and_edit_deck() -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("war")
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._show_route()
+	await get_tree().process_frame
+	var route_size: Vector2 = menu.body.get_combined_minimum_size()
+	assert_lte(route_size.y, 764.0, "starter route with deck buttons fits 1600x900")
+	assert_lte(route_size.x, 1400.0, "starter route with deck buttons fits the margins")
+	assert_not_null(_find_caption(menu.body, "View deck"), "starter route offers View deck")
+	var edit_button := _find_caption(menu.body, "Edit deck")
+	assert_not_null(edit_button, "starter route offers Edit deck")
+	assert_true(CampaignSession.can_edit_deck())
+	if edit_button != null:
+		edit_button.pressed.emit()
+		assert_eq(CampaignSession.phase(), "deck")
+		assert_true(_has_label(menu.body, "WARBAND  /  DECK EDITOR"))
+		var sizes: Dictionary = CampaignSession.deck_pile_sizes()
+		assert_true(_has_label(menu.body, "DECK  %d/%d creatures  ·  %d/%d items   |   RESERVE  0 creatures  ·  0 items" % [
+			int(sizes.get("monsters", 0)), CampaignSession.starter_deck_limit("monsters"),
+			int(sizes.get("items", 0)), CampaignSession.starter_deck_limit("items"),
+		]))
+		var views: Array = []
+		UiFixture.find_card_views(menu.body, views)
+		var deck_count: int = CampaignSession.deck_card_count()
+		assert_eq(views.size(), deck_count, "starter deck editor opens on the deck")
+		if not views.is_empty():
+			var moved_id := str(views[0]._data.get("id", ""))
+			views[0].pressed.emit()
+			assert_eq(CampaignSession.reserve_card_ids().size(), 1, "clicking a starter deck card moves it to the reserve")
+			_meta_button(menu.body, "deck_tab", "reserve").pressed.emit()
+			views.clear()
+			UiFixture.find_card_views(menu.body, views)
+			assert_eq(views.size(), 1)
+			if not views.is_empty() and str(views[0]._data.get("id", "")) == moved_id:
+				views[0].pressed.emit()
+				assert_eq(CampaignSession.reserve_card_ids().size(), 0, "clicking a reserve card moves it back to the deck")
+		var done := _find_caption(menu.body, "Done")
+		assert_not_null(done)
+		if done != null:
+			done.pressed.emit()
+			assert_eq(CampaignSession.phase(), "route")
+			assert_eq(CampaignSession.deck_card_count(), deck_count)
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: scenario test repeats standard campaign screen setup and assertions
+func test_deck_popup_empty_state_and_pack_route_view() -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("war")
+	CampaignSession.run["deck"] = {"monsters": [], "items": []}
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._show_route()
+	var view_button := _find_caption(menu.body, "View deck")
+	assert_not_null(view_button)
+	if view_button != null:
+		view_button.pressed.emit()
+		var popup = menu._deck_popup
+		assert_not_null(popup)
+		if popup != null:
+			assert_true(_has_label(popup, "Your deck is empty."), "empty deck popup explains the empty deck")
+			assert_lt(popup.size.y, 400, "empty deck popup uses the compact height")
+			menu._dismiss_deck_popup()
+			await get_tree().process_frame
+			assert_null(menu._deck_popup)
+	# Pack route also offers the read-only deck popup.
+	CampaignSession.new_run(CampaignSession.OPENING_PACK)
+	CampaignSession.choose_faction("war")
+	CampaignSession.auto_build_deck()
+	CampaignSession.finish_build()
+	menu._show_route()
+	await get_tree().process_frame
+	var pack_view := _find_caption(menu.body, "View deck")
+	assert_not_null(pack_view, "pack route offers View deck")
+	if pack_view != null:
+		pack_view.pressed.emit()
+		var pack_popup = menu._deck_popup
+		assert_not_null(pack_popup)
+		if pack_popup != null:
+			var pack_views: Array = []
+			UiFixture.find_card_views(pack_popup, pack_views)
+			assert_eq(pack_views.size(), CampaignSession.deck_card_count(), "pack deck popup shows every deck card")
+			menu._dismiss_deck_popup()
+			await get_tree().process_frame
+			assert_null(menu._deck_popup)
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: scenario test repeats standard campaign screen setup and assertions
+func test_pack_rest_remove_screen_lists_the_whole_collection() -> void:
 	CampaignSession.new_run(CampaignSession.OPENING_PACK)
 	CampaignSession.choose_faction("war")
 	CampaignSession.auto_build_deck()
@@ -1301,12 +1412,12 @@ func test_pack_remove_screen_lists_the_whole_collection() -> void:
 	var menu = CampaignMenu.new()
 	add_child(menu)
 	await get_tree().process_frame
-	CampaignSession.finish_battle(true, 1)
-	CampaignSession.choose_draft_faction("war")
-	CampaignSession.skip_recruit()
+	CampaignSession.run["node"] = 5
+	CampaignSession.run["phase"] = "camp"
+	CampaignSession.choose_camp_option("rest")
 	assert_eq(CampaignSession.phase(), "remove")
 	menu._navigate_to_phase()
-	assert_true(_has_label(menu.body, "SKIPPED RECRUIT  /  DECK THINNING"))
+	assert_true(_has_label(menu.body, "CAMP  /  REST"))
 	var total := CampaignSession.collection_card_count()
 	var deck_before: Array = CampaignSession.deck_card_ids()
 	var reserve_only_id := ""
@@ -1316,7 +1427,7 @@ func test_pack_remove_screen_lists_the_whole_collection() -> void:
 			break
 	assert_ne(reserve_only_id, "")
 	var views: Array = []
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_eq(views.size(), total, "the remove screen shows deck and reserve")
 	var target: CardView = null
 	for view in views:
@@ -1325,9 +1436,22 @@ func test_pack_remove_screen_lists_the_whole_collection() -> void:
 			break
 	assert_not_null(target)
 	target.pressed.emit()
-	assert_eq(CampaignSession.phase(), "route")
+	assert_eq(CampaignSession.phase(), "remove", "camp rest needs a second removal")
 	assert_eq(CampaignSession.collection_card_count(), total - 1)
 	assert_eq(CampaignSession.deck_card_ids(), deck_before)
+	views.clear()
+	UiFixture.find_card_views(menu.body, views)
+	var target2: CardView = null
+	for view in views:
+		if str(view._data.get("id", "")) not in deck_before:
+			target2 = view
+			break
+	assert_not_null(target2, "camp rest still lists reserve cards")
+	if target2 != null:
+		target2.pressed.emit()
+		assert_eq(CampaignSession.phase(), "route")
+		assert_eq(CampaignSession.collection_card_count(), total - 2)
+		assert_eq(CampaignSession.deck_card_ids(), deck_before)
 	remove_child(menu)
 	menu.free()
 
@@ -1419,11 +1543,11 @@ func test_card_explorer_home_button_greys_undiscovered_cards_and_inspects() -> v
 	home_button.pressed.emit()
 	await get_tree().process_frame
 	assert_true(_has_label(menu.body, "CARD EXPLORER"))
-	assert_true(_has_label(menu.body, "DISCOVERED  1 / 445"))
+	assert_true(_has_label(menu.body, "DISCOVERED  1 / 450"))
 	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "explorer fits the 1600x900 window")
 	assert_lte(menu.body.get_combined_minimum_size().x, 1400.0)
 	var views: Array = []
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_eq(views.size(), 5, "explorer pages one visible row of five cards")
 	var scrolls: Array = menu.body.find_children("*", "ScrollContainer", true, false)
 	assert_eq(scrolls.size(), 1)
@@ -1465,11 +1589,11 @@ func test_card_explorer_sort_filter_and_paging() -> void:
 	var explorer := CardExplorer.new(CampaignSession.cards, CampaignSession.factions)
 	var total := explorer.all_ids().size()
 	var pages := CardExplorer.page_count(total, 5)
-	assert_eq(total, 445)
-	assert_true(_has_label(menu.body, "DISCOVERED  0 / 445"))
+	assert_eq(total, 450)
+	assert_true(_has_label(menu.body, "DISCOVERED  0 / 450"))
 	var expected: Array = explorer.visible_ids()
 	var views: Array = []
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_eq(views.size(), 5)
 	for i in range(views.size()):
 		assert_eq(str(views[i]._data.get("id", "")), str(expected[i]), "faction sort page order")
@@ -1497,7 +1621,7 @@ func test_card_explorer_sort_filter_and_paging() -> void:
 	explorer.set_sort(CardExplorer.SORT_CRYSTAL)
 	expected = explorer.visible_ids()
 	views.clear()
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_eq(views.size(), 5)
 	for i in range(views.size()):
 		assert_eq(str(views[i]._data.get("id", "")), str(expected[i]), "crystal sort page order")
@@ -1507,9 +1631,9 @@ func test_card_explorer_sort_filter_and_paging() -> void:
 	await get_tree().process_frame
 	assert_eq(str(menu.explorer_filter), "war")
 	assert_eq(int(menu.explorer_page), 0)
-	assert_true(_has_label(menu.body, "SHOWING  69 CARDS"))
+	assert_true(_has_label(menu.body, "SHOWING  71 CARDS"))
 	views.clear()
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_eq(views.size(), 5)
 	for view in views:
 		assert_true("war" in view._data.get("kind_list", []))
@@ -1520,7 +1644,7 @@ func test_card_explorer_sort_filter_and_paging() -> void:
 	assert_eq(str(menu.explorer_filter), "neutral")
 	assert_true(_has_label(menu.body, "SHOWING  75 CARDS"))
 	views.clear()
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	for view in views:
 		assert_true("all" in view._data.get("kind_list", []))
 	var dual := _meta_button(menu.body, "explorer_filter", "dual")
@@ -1528,15 +1652,22 @@ func test_card_explorer_sort_filter_and_paging() -> void:
 	dual.pressed.emit()
 	await get_tree().process_frame
 	assert_eq(str(menu.explorer_filter), "dual")
-	assert_true(_has_label(menu.body, "SHOWING  5 CARDS"))
-	assert_true(_has_label(menu.body, "Page 1 / 1"))
+	assert_true(_has_label(menu.body, "SHOWING  10 CARDS"))
+	assert_true(_has_label(menu.body, "Page 1 / 2"))
 	assert_true((_meta_button(menu.body, "explorer_page", "prev") as Button).disabled)
-	assert_true((_meta_button(menu.body, "explorer_page", "next") as Button).disabled)
+	assert_false((_meta_button(menu.body, "explorer_page", "next") as Button).disabled)
 	views.clear()
-	_find_card_views(menu.body, views)
+	UiFixture.find_card_views(menu.body, views)
 	assert_eq(views.size(), 5)
 	for view in views:
 		assert_gte((view._data.get("kind_list", []) as Array).size(), 2)
+	(_meta_button(menu.body, "explorer_page", "next") as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "Page 2 / 2"))
+	assert_true((_meta_button(menu.body, "explorer_page", "next") as Button).disabled)
+	views.clear()
+	UiFixture.find_card_views(menu.body, views)
+	assert_eq(views.size(), 5)
 	menu._set_explorer_filter("bogus")
 	assert_eq(str(menu.explorer_filter), "any")
 	menu._set_explorer_sort("bogus")
@@ -1568,3 +1699,60 @@ func test_card_view_dimmed_keeps_clicks_and_restores_modulate() -> void:
 	assert_lt(view.modulate.v, 0.5, "undiscovered grey overrides affordable state")
 	remove_child(view)
 	view.free()
+
+# dup-ok: scenario test repeats standard campaign menu setup and assertions
+func test_profile_home_button_shows_totals_and_run_history() -> void:
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "home screen with Profile fits 1600x900")
+	var profile_button := _find_caption(menu.body, "Profile")
+	assert_not_null(profile_button, "home menu offers Profile")
+	assert_true(_has_caption(menu.body, "Settings"))
+	profile_button.pressed.emit()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "PROFILE  /  RUN HISTORY"))
+	assert_true(_has_label(menu.body, "CLEARS  0   ·   DEFEATS  0   ·   ROUNDS  0   ·   CARDS DISCOVERED  0"))
+	assert_true(_has_label(menu.body, "No finished runs yet. Finish or lose a battle to record it here."))
+	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "empty profile screen fits 1600x900")
+	var back := _find_caption(menu.body, "Main menu")
+	assert_not_null(back)
+	back.pressed.emit()
+	await get_tree().process_frame
+	assert_true(_has_caption(menu.body, "Profile"))
+	# Play a lost run, then open Profile again to see the entry.
+	CampaignSession.new_run()
+	CampaignSession.choose_primary_faction("war")
+	CampaignSession.choose_secondary_faction("fortune")
+	CampaignSession.finish_battle(false, 6)
+	profile_button = _find_caption(menu.body, "Profile")
+	assert_not_null(profile_button)
+	profile_button.pressed.emit()
+	await get_tree().process_frame
+	assert_true(_has_label(
+		menu.body,
+		"CLEARS  0   ·   DEFEATS  1   ·   ROUNDS  6   ·   CARDS DISCOVERED  %d" % CampaignSession.discovered_card_count()))
+	assert_true(_has_label(menu.body, "FAILED"))
+	assert_true(_has_label(menu.body, "War + Fortune"))
+	assert_true(_has_label(menu.body, "Starter deck"))
+	assert_true(_has_label(menu.body, "Standard"))
+	assert_true(_has_label(menu.body, "Forest Trail"))
+	assert_true(_has_label(menu.body, "0 / 19"))
+	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "profile screen fits the 1600x900 window")
+	assert_lte(menu.body.get_combined_minimum_size().x, 1400.0)
+	var scrolls: Array = menu.body.find_children("*", "ScrollContainer", true, false)
+	assert_eq(scrolls.size(), 1, "history list scrolls inside the profile screen")
+	# Fill the history past the cap and check the scroll still fits.
+	for _i in range(CampaignSession.MAX_RUN_HISTORY + 2):
+		CampaignSession.new_run()
+		CampaignSession.choose_faction("chaos")
+		CampaignSession.finish_battle(false, 2)
+	menu._show_profile()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "FAILED"))
+	assert_true(_has_label(menu.body, "Chaos"))
+	assert_eq(CampaignSession.run_history().size(), CampaignSession.MAX_RUN_HISTORY)
+	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "full history scroll fits 1600x900")
+	assert_lte(menu.body.get_combined_minimum_size().x, 1400.0)
+	remove_child(menu)
+	menu.free()

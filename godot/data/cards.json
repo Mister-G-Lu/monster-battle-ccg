@@ -50973,12 +50973,18 @@
    "power_list": [
     {
      "name": "melee",
-     "value": 1,
+     "value": 2,
      "target_type": "enemy",
      "type": "active"
+    },
+    {
+     "name": "reach",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
     }
    ],
-   "description": "Melee 1",
+   "description": "Melee 2 · Reach",
    "token": true,
    "pool": "enemy"
   },
@@ -51237,6 +51243,236 @@
    ],
    "description": "Melee 2 · Demoralize 2 · Charge 1 · Rally 1",
    "lore": "A Chaos warband and a War legion once burned each other to ash; from the pyre rose a commander wrapped in both banners. His roar breaks enemy formations, his charge hits before the line is ready and his rally brings allies forward. This shock bruiser is what a cheap line cannot be, if the warband waits five crystals.",
+   "pool": "player"
+  },
+  {
+   "id": "190106",
+   "name": "Spoils Bombardier",
+   "type": "monster",
+   "quality": "epic",
+   "kind": 6,
+   "kind_list": [
+    "war",
+    "fortune"
+   ],
+   "level": 1,
+   "cost": 5,
+   "hp": 7,
+   "score": 320,
+   "art_key": "spoils_bombardier",
+   "tint": "#e06c60",
+   "power_list": [
+    {
+     "name": "ranged",
+     "value": 2,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "breaker",
+     "value": 1,
+     "target_type": "",
+     "type": "passive"
+    },
+    {
+     "name": "charge",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    },
+    {
+     "name": "drain_crystal",
+     "value": 1,
+     "target_type": "enemy",
+     "type": "passive"
+    }
+   ],
+   "description": "Ranged 2 · Breaker · Charge 1 · Drain Crystal",
+   "lore": "A Fortune freebooter crew signed a War charter and brought their siege crossbows to the line. Their bolts crack armor on the first volley, strike before the enemy can form up and pay the warband in crystals torn from every kill. No cheaper gunner breaks a fortified front and funds the next fight, so the warband saves five crystals for this debt-collector.",
+   "pool": "player"
+  },
+  {
+   "id": "190107",
+   "name": "Bastion Justicar",
+   "type": "monster",
+   "quality": "epic",
+   "kind": 10,
+   "kind_list": [
+    "war",
+    "balance"
+   ],
+   "level": 1,
+   "cost": 5,
+   "hp": 7,
+   "score": 320,
+   "art_key": "bastion_justicar",
+   "tint": "#e06c60",
+   "power_list": [
+    {
+     "name": "melee",
+     "value": 2,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "shield",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    },
+    {
+     "name": "counter",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    },
+    {
+     "name": "antimagic",
+     "value": 1,
+     "target_type": "enemy",
+     "type": "passive"
+    }
+   ],
+   "description": "Melee 2 · Shield 1 · Counter · Antimagic 1",
+   "lore": "A War shield-captain swore a Balance oath to hold every bridge she crossed. Her tower shield turns aside blades, her counter answers any duel and her ward dulls enemy magic before it lands. A front line that needs no second body to survive is what the warband waits five crystals for.",
+   "pool": "player"
+  },
+  {
+   "id": "190108",
+   "name": "Gilded Thornseer",
+   "type": "monster",
+   "quality": "epic",
+   "kind": 20,
+   "kind_list": [
+    "nature",
+    "fortune"
+   ],
+   "level": 1,
+   "cost": 5,
+   "hp": 7,
+   "score": 320,
+   "art_key": "gilded_thornseer",
+   "tint": "#58c78a",
+   "power_list": [
+    {
+     "name": "magic",
+     "value": 2,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "reflect",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    },
+    {
+     "name": "regenerate",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    },
+    {
+     "name": "stealth",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    }
+   ],
+   "description": "Magic 2 · Reflect 1 · Regenerate · Stealth",
+   "lore": "A Fortune oracle traded a year of luck to the old forest and rose wrapped in gilded leaves. She hides behind the back rank, reflects hostile spells at their caster and regrows through wounds that would fell a mortal. A caster who guards herself and turns magic aside earns her place when the warband saves five crystals.",
+   "pool": "player"
+  },
+  {
+   "id": "190109",
+   "name": "Blightroot Behemoth",
+   "type": "monster",
+   "quality": "epic",
+   "kind": 48,
+   "kind_list": [
+    "nature",
+    "chaos"
+   ],
+   "level": 1,
+   "cost": 5,
+   "hp": 7,
+   "score": 320,
+   "art_key": "blightroot_behemoth",
+   "tint": "#58c78a",
+   "power_list": [
+    {
+     "name": "melee",
+     "value": 2,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "disease",
+     "value": 1,
+     "target_type": "",
+     "type": "passive"
+    },
+    {
+     "name": "thorns",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    },
+    {
+     "name": "regenerate",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    }
+   ],
+   "description": "Melee 2 · Disease · Thorns 1 · Regenerate",
+   "lore": "A forest colossus wandered into a Chaos rift and came back rooted in blight. Its claws carry Disease, its bark answers every blade with Thorns and its deep roots Regenerate through the first killing blow. This front-line bruiser spreads ruin to any line it reaches, which is why the warband saves five crystals for it.",
+   "pool": "player"
+  },
+  {
+   "id": "190110",
+   "name": "Entropy Magister",
+   "type": "monster",
+   "quality": "epic",
+   "kind": 40,
+   "kind_list": [
+    "balance",
+    "chaos"
+   ],
+   "level": 1,
+   "cost": 5,
+   "hp": 7,
+   "score": 320,
+   "art_key": "entropy_magister",
+   "tint": "#b48ae0",
+   "power_list": [
+    {
+     "name": "magic",
+     "value": 2,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "disarm",
+     "value": 1,
+     "target_type": "enemy",
+     "type": "passive"
+    },
+    {
+     "name": "disease",
+     "value": 1,
+     "target_type": "",
+     "type": "passive"
+    },
+    {
+     "name": "mshield",
+     "value": 1,
+     "target_type": "",
+     "type": "passive"
+    }
+   ],
+   "description": "Magic 2 · Disarm · Disease · Mshield 1",
+   "lore": "A Balance censor opened a Chaos rift to erase a forbidden spell and stepped through it changed. His magic tears armor and weapons from the target, leaves Disease in its wake and a Mshield of warped runes turns rival magic aside. The warband saves five crystals for a caster who strips enemy defenses and never stops casting.",
    "pool": "player"
   }
  ]

@@ -423,18 +423,13 @@ func test_faction_pick_route_progress_and_reload() -> void:
 	_assert_offers(session, "nature")
 	var skipped_size: int = session.run.deck.monsters.size() + session.run.deck.items.size()
 	session.choose_recruit("")
-	assert_eq(str(session.run.phase), "remove")
+	assert_eq(str(session.run.phase), "route")
 	assert_true(session.run.draft.is_empty())
 	assert_eq(str(session.run.get("draft_faction", "")), "")
 	assert_eq(session.run.deck.monsters.size() + session.run.deck.items.size(), skipped_size)
+	# Skipping no longer opens a deck-thinning step.
 	session.remove_card("not_in_deck")
-	assert_eq(str(session.run.phase), "remove")
-	var remove_id := str(session.run.deck.monsters[0])
-	var monsters_before: int = session.run.deck.monsters.size()
-	session.remove_card(remove_id)
 	assert_eq(str(session.run.phase), "route")
-	assert_eq(session.run.deck.monsters.size(), monsters_before - 1)
-	assert_eq(session.run.deck.monsters.size() + session.run.deck.items.size(), skipped_size - 1)
 	session.choose_recruit("anything")
 	assert_eq(str(session.run.phase), "route")
 	# Retrying is a no-op on a healthy route.
@@ -510,11 +505,16 @@ func test_draft_offers_follow_faction_mix_and_copy_limit() -> void:
 ## two-copy limit; the fixed seeds put each bridge card in both tabs at node 1.
 func test_dual_faction_cards_are_offered_in_both_faction_tabs() -> void:
 	var cases := [
-		{"id": "190103", "seed": 54, "pair": ["balance", "fortune"], "other": ["war", "nature", "chaos"]},
-		{"id": "190101", "seed": 71, "pair": ["war", "nature"], "other": ["fortune", "balance", "chaos"]},
-		{"id": "190102", "seed": 381, "pair": ["nature", "balance"], "other": ["war", "fortune", "chaos"]},
-		{"id": "190105", "seed": 547, "pair": ["chaos", "war"], "other": ["fortune", "balance", "nature"]},
-		{"id": "190104", "seed": 1022, "pair": ["fortune", "chaos"], "other": ["war", "balance", "nature"]},
+		{"id": "190103", "seed": 264, "pair": ["balance", "fortune"], "other": ["war", "nature", "chaos"]},
+		{"id": "190101", "seed": 490, "pair": ["war", "nature"], "other": ["fortune", "balance", "chaos"]},
+		{"id": "190102", "seed": 289, "pair": ["nature", "balance"], "other": ["war", "fortune", "chaos"]},
+		{"id": "190105", "seed": 471, "pair": ["chaos", "war"], "other": ["fortune", "balance", "nature"]},
+		{"id": "190104", "seed": 402, "pair": ["fortune", "chaos"], "other": ["war", "balance", "nature"]},
+		{"id": "190106", "seed": 571, "pair": ["war", "fortune"], "other": ["balance", "nature", "chaos"]},
+		{"id": "190107", "seed": 755, "pair": ["war", "balance"], "other": ["fortune", "nature", "chaos"]},
+		{"id": "190108", "seed": 719, "pair": ["nature", "fortune"], "other": ["war", "balance", "chaos"]},
+		{"id": "190109", "seed": 167, "pair": ["nature", "chaos"], "other": ["war", "fortune", "balance"]},
+		{"id": "190110", "seed": 138, "pair": ["balance", "chaos"], "other": ["war", "fortune", "nature"]},
 	]
 	for spec in cases:
 		session.new_run()
@@ -791,26 +791,22 @@ func test_choose_faction_rejects_incomplete_starter() -> void:
 
 
 # dup-ok: scenario test repeats standard campaign session setup and assertions
-func test_skip_recruit_deck_thinning_removes_items_and_can_be_cancelled() -> void:
+func test_skip_recruit_declines_reward_without_deck_thinning() -> void:
 	session.new_run()
 	session.choose_faction("chaos")
 	session.finish_battle(true)
+	var total_before: int = session.deck_card_count()
 	session.skip_recruit()
-	assert_eq(str(session.run.phase), "remove")
-	var items_before: int = session.run.deck.items.size()
-	var item_id := str(session.run.deck.items[0])
-	session.remove_card(item_id)
-	assert_eq(str(session.run.phase), "route")
-	assert_eq(session.run.deck.items.size(), items_before - 1)
-	# Skipping via choose_recruit("") also opens thinning; cancelling keeps the deck.
+	assert_eq(session.phase(), "route")
+	assert_eq(session.deck_card_count(), total_before)
+	assert_true(session.run.draft.is_empty())
+	assert_eq(session.draft_source(), "")
+	# Skipping via choose_recruit("") also ends the reward with the deck intact.
 	session.finish_battle(true)
 	session.choose_draft_faction("war")
-	var total_before: int = session.run.deck.monsters.size() + session.run.deck.items.size()
 	session.choose_recruit("")
-	assert_eq(str(session.run.phase), "remove")
-	session.cancel_remove()
-	assert_eq(str(session.run.phase), "route")
-	assert_eq(session.run.deck.monsters.size() + session.run.deck.items.size(), total_before)
+	assert_eq(session.phase(), "route")
+	assert_eq(session.deck_card_count(), total_before)
 	# Phase guards ignore thinning calls outside the remove step.
 	session.skip_recruit()
 	assert_eq(str(session.run.phase), "route")
@@ -1183,36 +1179,15 @@ func test_pack_auto_build_editor_rewards_and_collection_removal() -> void:
 	assert_eq(session.run.opening_hand, opening_before)
 	session.close_deck_editor()
 	assert_eq(session.phase(), "route")
-	# Removing a reserve-only card leaves the deck unchanged.
+	# Skipping a recruit leaves the deck and collection unchanged.
 	session.finish_battle(true, 2)
 	session.choose_draft_faction("war")
+	var deck_skip_before: Array = session.deck_card_ids()
+	var collection_skip_before: int = session.collection_card_count()
 	session.skip_recruit()
-	assert_eq(session.phase(), "remove")
-	var deck_ids: Array = session.deck_card_ids()
-	var reserve_only := ""
-	for raw_id in session.reserve_card_ids():
-		if str(raw_id) not in deck_ids:
-			reserve_only = str(raw_id)
-			break
-	assert_ne(reserve_only, "")
-	var total_before: int = session.collection_card_count()
-	var deck_before_remove: Array = session.deck_card_ids()
-	session.remove_card(reserve_only)
 	assert_eq(session.phase(), "route")
-	assert_eq(session.deck_card_ids(), deck_before_remove)
-	assert_eq(session.collection_card_count(), total_before - 1)
-	# Removing a deck card changes the deck.
-	session.finish_battle(true, 2)
-	session.choose_draft_faction("war")
-	session.skip_recruit()
-	assert_eq(session.phase(), "remove")
-	var deck_monster := str(session.run.deck.monsters[0])
-	var monster_count := int(session.deck_pile_sizes().monsters)
-	var total_before_deck_remove: int = session.collection_card_count()
-	session.remove_card(deck_monster)
-	assert_eq(session.phase(), "route")
-	assert_eq(int(session.deck_pile_sizes().monsters), monster_count - 1)
-	assert_eq(session.collection_card_count(), total_before_deck_remove - 1)
+	assert_eq(session.deck_card_ids(), deck_skip_before)
+	assert_eq(session.collection_card_count(), collection_skip_before)
 	# Rest removes two cards from deck or reserve.
 	session.run["node"] = 5
 	session.run["phase"] = "camp"
@@ -1266,6 +1241,32 @@ func test_pack_upgrade_normalizes_old_save_fields() -> void:
 	legacy.free()
 
 
+# dup-ok: scenario test repeats standard campaign session setup and assertions
+func test_starter_route_deck_editor_moves_cards_and_restores_opening_hand() -> void:
+	session.new_run()
+	session.choose_faction("war")
+	assert_true(session.can_edit_deck(), "starter route exposes the deck editor")
+	var deck_before: int = session.deck_card_count()
+	var opening_before: Dictionary = session.run.opening_hand.duplicate(true)
+	assert_true(session.open_deck_editor())
+	assert_eq(session.phase(), "deck")
+	var removed_id := str(session.run.deck.monsters[0])
+	assert_true(session.move_to_reserve(removed_id))
+	assert_eq(session.deck_card_count(), deck_before - 1)
+	assert_eq(session.reserve_card_ids().size(), 1)
+	assert_ne(session.run.opening_hand, opening_before, "starter opening hand refreshes after deck edits")
+	assert_false(session.finish_build())
+	assert_true(session.auto_build_deck())
+	assert_eq(session.deck_card_count(), deck_before, "starter auto-build restores every owned card")
+	assert_eq(session.reserve_card_ids().size(), 0)
+	assert_true(session.move_to_reserve(str(session.run.deck.monsters[0])))
+	assert_true(session.move_to_deck(str(session.run.reserve.monsters[0])))
+	assert_eq(session.deck_card_count(), deck_before)
+	session.close_deck_editor()
+	assert_eq(session.phase(), "route")
+	assert_eq(session.deck_card_count(), deck_before)
+
+
 func test_pack_remove_card_keeps_last_deck_monster() -> void:
 	session.new_run(Session.OPENING_PACK)
 	session.run["seed"] = 555
@@ -1280,9 +1281,10 @@ func test_pack_remove_card_keeps_last_deck_monster() -> void:
 	var last_id := str(session.run.deck.monsters[0])
 	session.close_deck_editor()
 	assert_eq(session.phase(), "route")
-	session.finish_battle(true, 1)
-	session.choose_draft_faction("war")
-	session.skip_recruit()
+	# Camp rest removal keeps at least one monster in the deck.
+	session.run["node"] = 5
+	session.run["phase"] = "camp"
+	session.choose_camp_option("rest")
 	assert_eq(session.phase(), "remove")
 	var deck_before: Array = session.deck_card_ids()
 	var count_before: int = session.collection_card_count()
@@ -1294,9 +1296,18 @@ func test_pack_remove_card_keeps_last_deck_monster() -> void:
 	session.run.reserve.monsters.append(last_id)
 	var with_copy: int = session.collection_card_count()
 	session.remove_card(last_id)
-	assert_eq(session.phase(), "route")
+	assert_eq(session.phase(), "remove")
 	assert_eq(int(session.deck_pile_sizes().monsters), 1)
 	assert_eq(session.collection_card_count(), with_copy - 1)
+	var second := ""
+	for raw_id in session.reserve_card_ids():
+		if str(raw_id) != last_id:
+			second = str(raw_id)
+			break
+	assert_ne(second, "")
+	session.remove_card(second)
+	assert_eq(session.phase(), "route")
+	assert_eq(session.collection_card_count(), with_copy - 2)
 
 
 # dup-ok: scenario test repeats standard campaign session setup and assertions
@@ -1344,6 +1355,32 @@ func test_starter_deck_caps_at_15_plus_15() -> void:
 	assert_eq(int(reloaded.deck_pile_sizes().items), 15)
 	remove_child(reloaded)
 	reloaded.free()
+
+
+# dup-ok: scenario test repeats standard campaign session setup and assertions
+func test_starter_reserve_counts_toward_recruit_cap() -> void:
+	session.new_run()
+	session.choose_faction("war")
+	var monster_id := str(session.run.deck.monsters[0])
+	while session.run.deck.monsters.size() < 15:
+		session.run.deck.monsters.append(monster_id)
+	session.finish_battle(true, 1)
+	session.skip_recruit()
+	assert_eq(session.phase(), "route")
+	assert_true(session.open_deck_editor())
+	assert_true(session.move_to_reserve(monster_id))
+	assert_eq(int(session.deck_pile_sizes().monsters), 14)
+	assert_eq(int(session.reserve_pile_sizes().monsters), 1)
+	session.close_deck_editor()
+	var owned_before: int = session.collection_card_count()
+	assert_false(session.can_add_recruit(monster_id), "reserve copies count toward the starter 15 + 15 cap")
+	session.finish_battle(true, 2)
+	session.run.draft = [monster_id]
+	session.run.draft_faction = "war"
+	session.run.phase = "draft"
+	session.choose_recruit(monster_id)
+	assert_eq(session.phase(), "route")
+	assert_eq(session.collection_card_count(), owned_before, "capped recruit leaves the collection unchanged")
 
 
 func test_pack_draft_copy_limit_counts_reserve_cards() -> void:
@@ -1628,6 +1665,12 @@ func test_completed_save_without_profile_flag_records_clear_on_load() -> void:
 	assert_eq(legacy.unlocked_tier(), 1)
 	assert_true(bool(legacy.run.get("profile_recorded", false)))
 	assert_true(FileAccess.file_exists(TEST_PROFILE))
+	var history: Array = legacy.run_history()
+	assert_eq(history.size(), 1, "old completed saves also write one history entry")
+	assert_eq(str(history[0].get("result", "")), Session.RUN_RESULT_WON)
+	assert_eq(int(history[0].get("cleared_nodes", 0)), 19)
+	assert_eq(int(history[0].get("total_nodes", 0)), 19)
+	assert_eq(str(history[0].get("faction", "")), "war")
 	remove_child(legacy)
 	legacy.free()
 	var again = Session.new()
@@ -1636,6 +1679,7 @@ func test_completed_save_without_profile_flag_records_clear_on_load() -> void:
 	again.profile_path = TEST_PROFILE
 	add_child(again)
 	assert_eq(again.profile_clears(), 1, "a migrated completed save is counted once")
+	assert_eq(again.run_history().size(), 1, "the history entry is not duplicated on reload")
 	remove_child(again)
 	again.free()
 
@@ -1661,13 +1705,51 @@ func test_profile_write_failure_keeps_clear_for_retry() -> void:
 	assert_eq(retry.unlocked_tier(), 1)
 	assert_true(bool(retry.run.get("profile_recorded", false)))
 	assert_eq(retry.save_error, "", "the successful retry clears the save error")
+	assert_eq(retry.total_run_rounds(), 1, "the retried clear keeps the final battle rounds")
+	assert_eq(int(retry.run_history()[0].get("rounds", 0)), 1)
+	assert_eq(int(retry.run.get("rounds_recorded", 0)), 1)
 	remove_child(retry)
 	retry.free()
 
 
 # dup-ok: scenario test repeats standard campaign session setup and assertions
+func test_pending_rounds_survive_profile_failure_and_finish_is_guarded() -> void:
+	session.new_run()
+	session.choose_faction("war")
+	session.profile_path = "user://missing_shadow_road_dir/profile.json"
+	session.save_error = ""
+	session.finish_battle(true, 3)
+	assert_eq(session.phase(), "draft")
+	assert_eq(int(session.run.get("rounds", 0)), 3)
+	assert_eq(int(session.run.get("rounds_recorded", -1)), 0)
+	assert_ne(session.save_error, "", "a failed round profile write stays reported")
+	assert_eq(session.total_run_rounds(), 0)
+	session.profile_path = TEST_PROFILE
+	session.choose_draft_faction("war")
+	if session.run.draft.is_empty():
+		session.decline_reward()
+	else:
+		session.choose_recruit(str(session.run.draft[0]))
+	session.finish_battle(false, 2)
+	assert_eq(session.phase(), "failed")
+	assert_eq(session.save_error, "", "a later successful profile write clears the error")
+	assert_eq(session.total_run_rounds(), 5, "pending rounds from the failed write are kept")
+	assert_eq(session.profile_defeats(), 1)
+	var history: Array = session.run_history()
+	assert_eq(history.size(), 1)
+	assert_eq(int(history[0].get("rounds", 0)), 5)
+	assert_eq(int(session.run.get("rounds_recorded", 0)), 5)
+	# A second finish call on a finished run must not double-count anything.
+	session.finish_battle(false, 7)
+	assert_eq(session.profile_defeats(), 1)
+	assert_eq(session.total_run_rounds(), 5)
+	assert_eq(int(session.run.get("rounds", 0)), 5)
+	assert_eq(session.run_history().size(), 1)
+
+
+# dup-ok: scenario test repeats standard campaign session setup and assertions
 func test_discovery_profile_migration_sanitize_and_save_failure() -> void:
-	assert_eq(Session.PROFILE_VERSION, 2)
+	assert_eq(Session.PROFILE_VERSION, 3)
 	assert_eq(session.discovered_card_count(), 0)
 	assert_false(session.is_card_discovered("110011"))
 	assert_false(session.discover_card("not_a_card"))
@@ -1722,6 +1804,7 @@ func test_discovery_profile_migration_sanitize_and_save_failure() -> void:
 	sanitized.profile_path = TEST_PROFILE
 	add_child(sanitized)
 	assert_eq(sanitized.discovered_card_count(), 0)
+	assert_true(sanitized.run_history().is_empty(), "v2 profiles load with an empty history")
 	remove_child(sanitized)
 	sanitized.free()
 	session.profile = session._default_profile()
@@ -1834,6 +1917,12 @@ func test_profile_clear_keeps_discovered_cards() -> void:
 	for raw_id in discovered_before:
 		assert_true(session.is_card_discovered(str(raw_id)), "profile clear keeps discoveries")
 	assert_gte(session.discovered_card_count(), discovered_before.size())
+	var history: Array = session.run_history()
+	assert_eq(history.size(), 1)
+	assert_eq(str(history[0].get("result", "")), Session.RUN_RESULT_WON)
+	assert_eq(int(history[0].get("cleared_nodes", 0)), 19)
+	assert_eq(int(history[0].get("total_nodes", 0)), 19)
+	assert_eq(int(history[0].get("rounds", 0)), 19)
 
 
 # dup-ok: scenario test repeats standard campaign session setup and assertions
@@ -2038,3 +2127,206 @@ func test_duo_starter_rejects_missing_or_invalid_duo_split_data() -> void:
 	session.choose_secondary_faction("fortune")
 	assert_eq(session.secondary_faction_id(), "")
 	assert_true(session.run.deck.monsters.is_empty())
+
+# dup-ok: scenario test repeats standard campaign session setup and assertions
+func test_run_history_tracks_defeats_retries_wins_and_cap() -> void:
+	assert_eq(Session.PROFILE_VERSION, 3)
+	assert_eq(Session.MAX_RUN_HISTORY, 20)
+	assert_true(session.run_history().is_empty())
+	assert_eq(session.profile_defeats(), 0)
+	assert_eq(session.total_run_rounds(), 0)
+	session.profile["highest_tier_unlocked"] = 2
+	session.new_run()
+	assert_eq(int(session.run.get("rounds", -1)), 0)
+	assert_true(session.set_tier(1))
+	session.choose_primary_faction("war")
+	session.choose_secondary_faction("fortune")
+	var run_seed: int = session.run_seed()
+	session.finish_battle(false, 6)
+	assert_eq(session.phase(), "failed")
+	assert_eq(int(session.run.get("rounds", 0)), 6)
+	assert_eq(session.run_history().size(), 1)
+	var failed: Dictionary = session.run_history()[0]
+	assert_eq(str(failed.get("result", "")), Session.RUN_RESULT_FAILED)
+	assert_eq(str(failed.get("faction", "")), "war")
+	assert_eq(str(failed.get("secondary_faction", "")), "fortune")
+	assert_eq(str(failed.get("opening", "")), Session.OPENING_STARTER)
+	assert_eq(int(failed.get("tier", 0)), 1)
+	assert_eq(int(failed.get("run_seed", 0)), run_seed)
+	assert_eq(int(failed.get("cleared_nodes", 0)), 0)
+	assert_eq(int(failed.get("total_nodes", 0)), 19)
+	assert_eq(str(failed.get("last_node", "")), "w1")
+	assert_eq(str(failed.get("last_node_name", "")), "Forest Trail")
+	assert_eq(int(failed.get("rounds", 0)), 6)
+	assert_false(str(failed.get("ended_at", "")).is_empty())
+	assert_eq(session.profile_defeats(), 1)
+	assert_eq(session.total_run_rounds(), 6)
+	var saved = Session.new()
+	saved.save_path = TEST_SAVE
+	saved.run_log_path = TEST_LOG
+	saved.profile_path = TEST_PROFILE
+	add_child(saved)
+	assert_eq(saved.run_history().size(), 1, "history persists across reloads")
+	assert_eq(int(saved.run_history()[0].get("rounds", 0)), 6)
+	assert_eq(saved.profile_defeats(), 1)
+	assert_eq(saved.total_run_rounds(), 6)
+	remove_child(saved)
+	saved.free()
+	# Retry, win one node and fail on the next: one entry updates in place.
+	session.retry_current()
+	session.finish_battle(true, 4)
+	assert_eq(session.phase(), "draft")
+	session.choose_draft_faction("war")
+	if session.run.draft.is_empty():
+		session.decline_reward()
+	else:
+		session.choose_recruit(str(session.run.draft[0]))
+	session.finish_battle(false, 5)
+	var updated: Array = session.run_history()
+	assert_eq(updated.size(), 1, "a retried run keeps one history entry")
+	assert_eq(str(updated[0].get("result", "")), Session.RUN_RESULT_FAILED)
+	assert_eq(int(updated[0].get("cleared_nodes", 0)), 1)
+	assert_eq(str(updated[0].get("last_node", "")), "w2")
+	assert_eq(str(updated[0].get("last_node_name", "")), "Wolf Den")
+	assert_eq(int(updated[0].get("rounds", 0)), 15)
+	assert_eq(session.profile_defeats(), 2)
+	assert_eq(session.total_run_rounds(), 15)
+	# Finishing the run turns the same entry into a win without a duplicate.
+	session.retry_current()
+	_complete_campaign()
+	assert_eq(session.profile_clears(), 1)
+	assert_eq(session.best_tier_cleared(), 1)
+	var finished: Array = session.run_history()
+	assert_eq(finished.size(), 1)
+	var won: Dictionary = finished[0]
+	var all_nodes: Array = session.nodes()
+	var final_node: Dictionary = all_nodes[all_nodes.size() - 1]
+	assert_eq(str(won.get("result", "")), Session.RUN_RESULT_WON)
+	assert_eq(int(won.get("cleared_nodes", 0)), 19)
+	assert_eq(int(won.get("total_nodes", 0)), 19)
+	assert_eq(str(won.get("last_node", "")), str(final_node.get("id", "")))
+	assert_eq(str(won.get("last_node_name", "")), str(final_node.get("name", "")))
+	assert_eq(int(won.get("rounds", 0)), 33)
+	assert_eq(session.profile_defeats(), 2)
+	assert_eq(session.total_run_rounds(), 33)
+	# A second finish call on a completed run must not add clears or rounds.
+	session.finish_battle(true, 9)
+	assert_eq(session.profile_clears(), 1)
+	assert_eq(session.total_run_rounds(), 33)
+	assert_eq(int(session.run.get("rounds", 0)), 33)
+	assert_eq(int(session.run_history()[0].get("rounds", 0)), 33)
+	# A second run adds a newest-first entry and keeps the first run.
+	session.new_run()
+	session.choose_faction("chaos")
+	var second_seed: int = session.run_seed()
+	session.finish_battle(false, 3)
+	var history: Array = session.run_history()
+	assert_eq(history.size(), 2)
+	assert_eq(int(history[0].get("run_seed", 0)), second_seed)
+	assert_eq(str(history[0].get("faction", "")), "chaos")
+	assert_eq(str(history[0].get("secondary_faction", "")), "")
+	assert_eq(str(history[0].get("result", "")), Session.RUN_RESULT_FAILED)
+	assert_eq(int(history[1].get("run_seed", 0)), run_seed)
+	assert_eq(str(history[1].get("result", "")), Session.RUN_RESULT_WON)
+	assert_eq(session.profile_defeats(), 3)
+	assert_eq(session.total_run_rounds(), 36)
+	# The history keeps only the newest 20 runs while lifetime totals keep counting.
+	var seeds: Array = []
+	for _i in range(Session.MAX_RUN_HISTORY + 2):
+		session.new_run()
+		session.choose_faction("war")
+		seeds.append(session.run_seed())
+		session.finish_battle(false, 1)
+	history = session.run_history()
+	assert_eq(history.size(), Session.MAX_RUN_HISTORY)
+	assert_eq(int(history[0].get("run_seed", 0)), int(seeds[seeds.size() - 1]))
+	assert_eq(int(history[history.size() - 1].get("run_seed", 0)), int(seeds[seeds.size() - Session.MAX_RUN_HISTORY]))
+	assert_eq(session.profile_clears(), 1)
+	assert_eq(session.profile_defeats(), 3 + Session.MAX_RUN_HISTORY + 2)
+	assert_eq(session.total_run_rounds(), 36 + Session.MAX_RUN_HISTORY + 2)
+
+# dup-ok: scenario test repeats standard campaign session setup and assertions
+func test_run_history_loader_sanitizes_and_caps() -> void:
+	_write_test_profile(JSON.stringify({
+		"version": 3, "clears": 2, "defeats": -5, "total_rounds": 77,
+		"highest_tier_unlocked": 2, "discovered_cards": ["110011"],
+		"run_history": [
+			"junk",
+			{"faction": "unknown"},
+			{
+				"faction": "war", "secondary_faction": "war", "opening": "bogus",
+				"tier": 99, "result": "bogus", "cleared_nodes": 99, "total_nodes": 999,
+				"last_node": "w2", "last_node_name": "", "rounds": -4,
+				"run_seed": -9, "ended_at": 5,
+			},
+			{
+				"faction": "fortune", "secondary_faction": "nature", "opening": "pack",
+				"tier": -2, "result": "won", "cleared_nodes": 3, "total_nodes": 19,
+				"last_node": "w4", "last_node_name": "Boarlord's Camp", "rounds": 7,
+				"run_seed": 42, "ended_at": "2026-01-01T00:00:00",
+			},
+		],
+	}))
+	var cleaned = Session.new()
+	cleaned.save_path = TEST_SAVE
+	cleaned.run_log_path = TEST_LOG
+	cleaned.profile_path = TEST_PROFILE
+	add_child(cleaned)
+	assert_eq(cleaned.profile_clears(), 2)
+	assert_eq(cleaned.profile_defeats(), 0)
+	assert_eq(cleaned.total_run_rounds(), 77)
+	assert_eq(cleaned.unlocked_tier(), 2)
+	assert_true(cleaned.is_card_discovered("110011"))
+	var history: Array = cleaned.run_history()
+	assert_eq(history.size(), 2)
+	var war_entry: Dictionary = history[0]
+	assert_eq(str(war_entry.get("secondary_faction", "")), "")
+	assert_eq(str(war_entry.get("opening", "")), Session.OPENING_STARTER)
+	assert_eq(int(war_entry.get("tier", -1)), cleaned.tier_count())
+	assert_eq(str(war_entry.get("result", "")), Session.RUN_RESULT_FAILED)
+	assert_eq(int(war_entry.get("total_nodes", 0)), 19)
+	assert_eq(int(war_entry.get("cleared_nodes", 0)), 19)
+	assert_eq(str(war_entry.get("last_node", "")), "w2")
+	assert_eq(str(war_entry.get("last_node_name", "")), "Wolf Den")
+	assert_eq(int(war_entry.get("rounds", -1)), 0)
+	assert_eq(int(war_entry.get("run_seed", -1)), 0)
+	var pack_entry: Dictionary = history[1]
+	assert_eq(str(pack_entry.get("secondary_faction", "")), "nature")
+	assert_eq(str(pack_entry.get("opening", "")), Session.OPENING_PACK)
+	assert_eq(int(pack_entry.get("tier", -1)), 0)
+	assert_eq(str(pack_entry.get("result", "")), Session.RUN_RESULT_WON)
+	assert_eq(int(pack_entry.get("cleared_nodes", 0)), 3)
+	assert_eq(str(pack_entry.get("last_node_name", "")), "Boarlord's Camp")
+	assert_eq(int(pack_entry.get("rounds", 0)), 7)
+	assert_eq(int(pack_entry.get("run_seed", 0)), 42)
+	assert_eq(str(pack_entry.get("ended_at", "")), "2026-01-01T00:00:00")
+	remove_child(cleaned)
+	cleaned.free()
+	var many: Array = []
+	for i in range(Session.MAX_RUN_HISTORY + 5):
+		many.append({
+			"faction": "nature", "opening": "pack", "tier": 0, "result": "won",
+			"total_nodes": 19, "cleared_nodes": 19, "last_node": "w1",
+			"last_node_name": "Forest Trail", "rounds": 2, "run_seed": i + 1,
+		})
+	_write_test_profile(JSON.stringify({"version": 3, "run_history": many}))
+	var capped = Session.new()
+	capped.save_path = TEST_SAVE
+	capped.run_log_path = TEST_LOG
+	capped.profile_path = TEST_PROFILE
+	add_child(capped)
+	var capped_history: Array = capped.run_history()
+	assert_eq(capped_history.size(), Session.MAX_RUN_HISTORY)
+	assert_eq(int(capped_history[0].get("run_seed", 0)), 1)
+	assert_eq(int(capped_history[capped_history.size() - 1].get("run_seed", 0)), Session.MAX_RUN_HISTORY)
+	remove_child(capped)
+	capped.free()
+	_write_test_profile(JSON.stringify({"version": 3, "run_history": "bad"}))
+	var bad_history = Session.new()
+	bad_history.save_path = TEST_SAVE
+	bad_history.run_log_path = TEST_LOG
+	bad_history.profile_path = TEST_PROFILE
+	add_child(bad_history)
+	assert_true(bad_history.run_history().is_empty())
+	remove_child(bad_history)
+	bad_history.free()

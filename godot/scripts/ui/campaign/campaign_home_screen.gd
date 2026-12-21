@@ -40,6 +40,7 @@ func build(body: VBoxContainer) -> void:
 	intro.add_child(new_button)
 	intro.add_child(CampaignWidgets.title_action(menu, "Training battle", menu._training, false))
 	intro.add_child(CampaignWidgets.title_action(menu, "Card Explorer", menu._open_card_explorer, false))
+	intro.add_child(CampaignWidgets.title_action(menu, "Profile", menu._open_profile, false))
 	intro.add_child(CampaignWidgets.title_action(menu, "Settings", menu._open_settings, false))
 	if first == null:
 		first = new_button

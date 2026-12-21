@@ -60,7 +60,14 @@ func reduce_incoming_damage(target_slot: Model.Slot, src_slot: Model.Slot, damag
 
 func fire_muster() -> bool:
 	var first := maxi(1, 3 - _round_shift())
-	return (eng.round == first or eng.round == first + 1) and summon_token(eng.enemy, "whelp")
+	if eng.round != first and eng.round != first + 1:
+		return false
+	if summon_token(eng.enemy, "whelp"):
+		return true
+	# A full board has no lane for the Whelp. The horn rallies the pack instead.
+	if eng.enemy.get_cur_monster_slot_pos() >= 0:
+		return false
+	return add_enemy_board_attack(1)
 
 
 func fire_plunder() -> void:

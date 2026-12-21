@@ -54,6 +54,20 @@ static func flat_style(
 	return style
 
 
+## Show a popup centered at a fixed size. Godot 4.7 shrinks popups to their
+## content when popup_centered(size) runs, so apply the size after showing.
+static func popup_centered_sized(popup: Window, popup_size: Vector2i) -> void:
+	popup.popup_centered(popup_size)
+	popup.size = popup_size
+	# Wrapping dialogs may clamp to their content minimum; recenter it now.
+	var parent := popup.get_parent()
+	var anchor: Viewport = parent.get_viewport() if parent != null else null
+	if anchor == null:
+		return
+	var area := anchor.get_visible_rect().size
+	popup.position = Vector2i((area - Vector2(popup.size)) * 0.5)
+
+
 ## Dark forest-styled theme for stock popups (dialogs, menus, tooltips) so
 ## they match the hand-built battle and menu surfaces instead of OS defaults.
 static func dark_theme() -> Theme:

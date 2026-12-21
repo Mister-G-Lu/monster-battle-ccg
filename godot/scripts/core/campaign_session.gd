@@ -63,8 +63,13 @@ const CAMP_OPTIONS := [CAMP_OPTION_REST, CAMP_OPTION_RECRUIT, CAMP_OPTION_CRYSTA
 const CAMP_REST_REMOVALS := 2
 const BASE_STARTING_CRYSTALS := 3
 const BATTLE_SETUP_PATH := "res://data/battle_setup.json"
-const PROFILE_VERSION := 2
+const PROFILE_VERSION := 3
+const PRE_HISTORY_PROFILE_VERSION := 2
 const LEGACY_PROFILE_VERSION := 1
+const MAX_RUN_HISTORY := 20
+const RUN_RESULT_WON := "won"
+const RUN_RESULT_FAILED := "failed"
+const RUN_RESULTS := [RUN_RESULT_WON, RUN_RESULT_FAILED]
 const PROFILE_SAVE_ERROR := "Could not save campaign progress. Check available disk space and file permissions."
 const DEFAULT_TIER := 0
 const HELP_OPTION_CRYSTAL := "crystal"
@@ -172,6 +177,8 @@ func _upgrade_saved_run(saved: Dictionary) -> Dictionary:
 	_normalize_pile_store(reserve_store)
 	if not (saved.get("opening_packs") is Array):
 		saved["opening_packs"] = []
+	saved["rounds"] = maxi(0, int(saved.get("rounds", 0)))
+	saved["rounds_recorded"] = clampi(int(saved.get("rounds_recorded", 0)), 0, int(saved["rounds"]))
 	return saved
 
 
@@ -194,7 +201,8 @@ func _save() -> void:
 		save_error = "Could not save the run. Check available disk space and file permissions."
 		return
 	file.store_string(JSON.stringify(run, "  "))
-	save_error = ""
+	if save_error != PROFILE_SAVE_ERROR:
+		save_error = ""
 
 
 ## Each new run deletes the previous run log and starts one bounded log file.
@@ -213,8 +221,14 @@ func _default_profile() -> Dictionary:
 	return {
 		"version": PROFILE_VERSION, "clears": 0,
 		"best_tier_cleared": -1, "highest_tier_unlocked": DEFAULT_TIER,
-		"discovered_cards": [],
+		"discovered_cards": [], "defeats": 0, "total_rounds": 0, "run_history": [],
 	}
+
+
+func _updated_profile() -> Dictionary:
+	if not profile.is_empty() and int(profile.get("version", 0)) == PROFILE_VERSION:
+		return profile.duplicate(true)
+	return _default_profile()
 
 
 func _load_profile() -> void:
@@ -227,13 +241,17 @@ func _load_profile() -> void:
 		return
 	var loaded: Dictionary = json.data
 	var version := int(loaded.get("version", 0))
-	if version != PROFILE_VERSION and version != LEGACY_PROFILE_VERSION:
+	if version != PROFILE_VERSION and version != PRE_HISTORY_PROFILE_VERSION and version != LEGACY_PROFILE_VERSION:
 		return
 	profile["clears"] = maxi(0, int(loaded.get("clears", 0)))
 	profile["best_tier_cleared"] = clampi(int(loaded.get("best_tier_cleared", -1)), -1, tier_count())
 	profile["highest_tier_unlocked"] = clampi(int(loaded.get("highest_tier_unlocked", DEFAULT_TIER)), DEFAULT_TIER, tier_count())
-	if version == PROFILE_VERSION:
+	profile["defeats"] = maxi(0, int(loaded.get("defeats", 0)))
+	profile["total_rounds"] = maxi(0, int(loaded.get("total_rounds", 0)))
+	if version >= PRE_HISTORY_PROFILE_VERSION:
 		profile["discovered_cards"] = _clean_discovered_cards(loaded.get("discovered_cards", []))
+		if version == PROFILE_VERSION:
+			profile["run_history"] = _clean_run_history(loaded.get("run_history", []))
 	else:
 		_legacy_profile_loaded = true
 
@@ -253,6 +271,68 @@ func _clean_discovered_cards(raw: Variant) -> Array:
 	return cleaned
 
 
+func _clean_run_history(raw: Variant) -> Array:
+	var cleaned: Array = []
+	if not (raw is Array):
+		return cleaned
+	for raw_entry in raw:
+		if not (raw_entry is Dictionary):
+			continue
+		var entry := _clean_run_history_entry(raw_entry)
+		if not entry.is_empty():
+			cleaned.append(entry)
+	if cleaned.size() > MAX_RUN_HISTORY:
+		cleaned.resize(MAX_RUN_HISTORY)
+	return cleaned
+
+
+func _clean_run_history_entry(raw: Dictionary) -> Dictionary:
+	var faction := str(raw.get("faction", ""))
+	if not faction_by_id.has(faction):
+		return {}
+	var partner := str(raw.get("secondary_faction", ""))
+	if partner == faction or not faction_by_id.has(partner):
+		partner = ""
+	var opening := str(raw.get("opening", ""))
+	if not (opening in OPENING_MODES):
+		opening = OPENING_STARTER
+	var result := str(raw.get("result", ""))
+	if not (result in RUN_RESULTS):
+		result = RUN_RESULT_FAILED
+	var total_nodes := clampi(int(raw.get("total_nodes", 0)), 0, maxi(0, nodes().size()))
+	var last_node := str(raw.get("last_node", ""))
+	var last_node_name := str(raw.get("last_node_name", "")).strip_edges()
+	if last_node_name.is_empty():
+		last_node_name = _node_name(last_node)
+	return {
+		"run_seed": maxi(0, int(raw.get("run_seed", 0))),
+		"faction": faction,
+		"secondary_faction": partner,
+		"opening": opening,
+		"tier": clampi(int(raw.get("tier", DEFAULT_TIER)), DEFAULT_TIER, tier_count()),
+		"result": result,
+		"cleared_nodes": clampi(int(raw.get("cleared_nodes", 0)), 0, total_nodes),
+		"total_nodes": total_nodes,
+		"last_node": last_node,
+		"last_node_name": last_node_name,
+		"rounds": maxi(0, int(raw.get("rounds", 0))),
+		"ended_at": str(raw.get("ended_at", "")).strip_edges(),
+	}
+
+
+func _node_name(node_id: String) -> String:
+	for node in nodes():
+		if node is Dictionary and str(node.get("id", "")) == node_id:
+			return str(node.get("name", node_id))
+	return node_id
+
+
+## Recent finished runs, newest first (capped at MAX_RUN_HISTORY).
+func run_history() -> Array:
+	var raw = profile.get("run_history", [])
+	return raw.duplicate(true) if raw is Array else []
+
+
 ## Mark one player-pool card as discovered and persist the profile.
 func discover_card(id: String) -> bool:
 	return discover_cards([id]) > 0
@@ -261,9 +341,7 @@ func discover_card(id: String) -> bool:
 ## Mark player-pool cards as discovered in one profile write. Enemy, unknown and
 ## duplicate ids are ignored. Returns how many new cards were recorded.
 func discover_cards(ids: Array) -> int:
-	var updated: Dictionary = _default_profile()
-	if not profile.is_empty() and int(profile.get("version", 0)) == PROFILE_VERSION:
-		updated = profile.duplicate(true)
+	var updated := _updated_profile()
 	var raw = updated.get("discovered_cards", [])
 	var discovered: Array = raw.duplicate() if raw is Array else []
 	var added := 0
@@ -410,6 +488,18 @@ func profile_clears() -> int:
 	if not (profile is Dictionary):
 		return 0
 	return maxi(0, int(profile.get("clears", 0)))
+
+
+func profile_defeats() -> int:
+	if not (profile is Dictionary):
+		return 0
+	return maxi(0, int(profile.get("defeats", 0)))
+
+
+func total_run_rounds() -> int:
+	if not (profile is Dictionary):
+		return 0
+	return maxi(0, int(profile.get("total_rounds", 0)))
 
 
 func best_tier_cleared() -> int:
@@ -561,6 +651,7 @@ func new_run(opening_mode: String = OPENING_STARTER) -> void:
 		"draft_source": "", "remove_source": "", "camp_rest_left": 0, "camp_removed": 0,
 		"reward_node": 0, "boons": _default_boons(),
 		"tier": DEFAULT_TIER, "help": _default_help(), "profile_recorded": false,
+		"rounds": 0, "rounds_recorded": 0,
 	}
 	battle_active = false
 	return_to_route = false
@@ -934,7 +1025,15 @@ func choose_draft_faction(faction_id: String) -> void:
 
 
 func can_edit_deck() -> bool:
-	return phase() == "route" and opening_mode() == OPENING_PACK
+	return phase() == "route"
+
+
+## Deck cap used by the route deck editor: 12 + 12 in pack mode, 15 + 15 for
+## starter decks that grow with recruit picks.
+func deck_editor_limit(pile: String) -> int:
+	if opening_mode() == OPENING_PACK:
+		return MAX_DECK_MONSTERS if pile == "monsters" else MAX_DECK_ITEMS
+	return starter_deck_limit(pile)
 
 
 func open_deck_editor() -> bool:
@@ -966,7 +1065,7 @@ func finish_build() -> bool:
 
 
 func move_to_deck(card_id: String) -> bool:
-	if opening_mode() != OPENING_PACK or phase() not in ["build", "deck"] or not cards.has(card_id):
+	if phase() not in ["build", "deck"] or not cards.has(card_id):
 		return false
 	var pile := "monsters" if str(cards[card_id].get("type", "")) == Model.TYPE_MONSTER else "items"
 	var limit := _deck_limit(pile, phase() == "build")
@@ -987,7 +1086,7 @@ func move_to_deck(card_id: String) -> bool:
 
 
 func move_to_reserve(card_id: String) -> bool:
-	if opening_mode() != OPENING_PACK or phase() not in ["build", "deck"] or not cards.has(card_id):
+	if phase() not in ["build", "deck"] or not cards.has(card_id):
 		return false
 	var pile := "monsters" if str(cards[card_id].get("type", "")) == Model.TYPE_MONSTER else "items"
 	var deck: Dictionary = run.get("deck", {})
@@ -1007,11 +1106,11 @@ func move_to_reserve(card_id: String) -> bool:
 	return true
 
 
-## Pack build needs exactly 10 + 10; the route editor can grow to 12 + 12.
+## Pack build needs exactly 10 + 10; the route editor uses deck_editor_limit().
 func _deck_limit(pile: String, building: bool) -> int:
-	if pile == "monsters":
-		return BUILD_DECK_MONSTERS if building else MAX_DECK_MONSTERS
-	return BUILD_DECK_ITEMS if building else MAX_DECK_ITEMS
+	if building:
+		return BUILD_DECK_MONSTERS if pile == "monsters" else BUILD_DECK_ITEMS
+	return deck_editor_limit(pile)
 
 
 ## Starter decks grow with recruit picks up to this cap per pile.
@@ -1020,6 +1119,8 @@ func starter_deck_limit(pile: String) -> int:
 
 
 ## True when a recruit pick can be added or stored (pack always stores in reserve).
+## Starter counts deck + reserve so moving cards to the reserve does not raise the
+## 15 + 15 owned collection cap.
 func can_add_recruit(card_id: String) -> bool:
 	if not cards.has(card_id):
 		return false
@@ -1028,11 +1129,12 @@ func can_add_recruit(card_id: String) -> bool:
 	var card: Dictionary = cards[card_id]
 	var pile := "monsters" if str(card.get("type", "")) == Model.TYPE_MONSTER else "items"
 	var deck: Dictionary = run.get("deck", {})
-	return _store_pile(deck, pile).size() < starter_deck_limit(pile)
+	var reserve: Dictionary = run.get("reserve", {}) if run.get("reserve") is Dictionary else {}
+	return _store_pile(deck, pile).size() + _store_pile(reserve, pile).size() < starter_deck_limit(pile)
 
 
 func auto_build_deck() -> bool:
-	if opening_mode() != OPENING_PACK or phase() not in ["build", "deck"]:
+	if phase() not in ["build", "deck"]:
 		return false
 	var building := phase() == "build"
 	var monsters: Array = []
@@ -1080,7 +1182,7 @@ func _card_better(a, b) -> bool:
 
 
 func _refresh_opening_hand() -> void:
-	if opening_mode() != OPENING_PACK or node_index() != 0:
+	if node_index() != 0:
 		return
 	var deck: Dictionary = run.get("deck", {})
 	var monsters: Array = _store_pile(deck, "monsters")
@@ -1251,20 +1353,25 @@ func choose_camp_option(option: String) -> void:
 
 
 func finish_battle(won: bool, rounds: int = 0) -> void:
+	if run.is_empty() or phase() in ["failed", "complete", "faction", "build", "deck"]:
+		return
 	battle_active = false
 	return_to_route = true
 	var node_index := int(run.get("node", 0))
 	var node := current_node()
+	var battle_rounds := maxi(0, rounds)
+	run["rounds"] = maxi(0, int(run.get("rounds", 0))) + battle_rounds
 	log_run_event({
 		"event": "battle",
 		"node": node_index,
 		"node_id": str(node.get("id", "")),
 		"node_type": str(node.get("type", "")),
 		"won": won,
-		"rounds": maxi(0, rounds),
+		"rounds": battle_rounds,
 	})
 	if not won:
 		run["phase"] = "failed"
+		_record_failed_run()
 		_save()
 		return
 	run["node"] = node_index + 1
@@ -1280,16 +1387,52 @@ func finish_battle(won: bool, rounds: int = 0) -> void:
 			_save()
 	else:
 		run["phase"] = "draft"
+		_flush_pending_rounds()
 		_save()
+
+
+func _pending_rounds() -> int:
+	var total := maxi(0, int(run.get("rounds", 0)))
+	var recorded := clampi(int(run.get("rounds_recorded", 0)), 0, total)
+	return total - recorded
+
+
+func _mark_rounds_recorded() -> void:
+	run["rounds_recorded"] = maxi(0, int(run.get("rounds", 0)))
+
+
+## Add any finished-battle rounds not yet counted in the profile total. The run
+## keeps the pending amount until a profile write succeeds.
+func _flush_pending_rounds() -> bool:
+	var pending := _pending_rounds()
+	if pending <= 0:
+		return true
+	var updated := _updated_profile()
+	updated["total_rounds"] = maxi(0, int(updated.get("total_rounds", 0))) + pending
+	if not _commit_profile(updated):
+		return false
+	_mark_rounds_recorded()
+	return true
+
+
+func _record_failed_run() -> bool:
+	if faction_id().is_empty():
+		return false
+	var updated := _updated_profile()
+	_record_run_history(updated, RUN_RESULT_FAILED)
+	updated["defeats"] = maxi(0, int(updated.get("defeats", 0))) + 1
+	updated["total_rounds"] = maxi(0, int(updated.get("total_rounds", 0))) + _pending_rounds()
+	if not _commit_profile(updated):
+		return false
+	_mark_rounds_recorded()
+	return true
 
 
 ## Record one completed run in the persistent profile and unlock the next tier.
 func _record_profile_clear() -> bool:
 	if bool(run.get("profile_recorded", false)):
 		return false
-	var updated := _default_profile()
-	if profile is Dictionary and int(profile.get("version", 0)) == PROFILE_VERSION:
-		updated = profile.duplicate(true)
+	var updated := _updated_profile()
 	var tier := selected_tier()
 	updated["clears"] = maxi(0, int(updated.get("clears", 0))) + 1
 	updated["best_tier_cleared"] = maxi(int(updated.get("best_tier_cleared", -1)), tier)
@@ -1297,10 +1440,65 @@ func _record_profile_clear() -> bool:
 		int(updated.get("highest_tier_unlocked", DEFAULT_TIER)),
 		mini(tier_count(), tier + 1)
 	)
+	updated["total_rounds"] = maxi(0, int(updated.get("total_rounds", 0))) + _pending_rounds()
+	_record_run_history(updated, RUN_RESULT_WON)
 	if not _commit_profile(updated):
 		return false
+	_mark_rounds_recorded()
 	run["profile_recorded"] = true
 	return true
+
+
+func _record_run_history(updated: Dictionary, result: String) -> void:
+	var raw = updated.get("run_history", [])
+	var history: Array = raw.duplicate(true) if raw is Array else []
+	var entry := _make_run_history_entry(result)
+	var replaced := false
+	for i in range(history.size()):
+		if history[i] is Dictionary and _same_run_history_entry(history[i], entry):
+			history[i] = entry
+			replaced = true
+			break
+	if not replaced:
+		history.push_front(entry)
+	if history.size() > MAX_RUN_HISTORY:
+		history.resize(MAX_RUN_HISTORY)
+	updated["run_history"] = history
+
+
+func _make_run_history_entry(result: String) -> Dictionary:
+	var all := nodes()
+	var total := all.size()
+	var cleared := clampi(int(run.get("node", 0)), 0, total)
+	var last_node := ""
+	var last_node_name := ""
+	if total > 0:
+		var last_index := clampi(int(run.get("node", 0)), 0, total - 1)
+		var node: Dictionary = all[last_index] if all[last_index] is Dictionary else {}
+		last_node = str(node.get("id", ""))
+		last_node_name = str(node.get("name", last_node))
+	return {
+		"run_seed": maxi(0, run_seed()),
+		"faction": faction_id(),
+		"secondary_faction": secondary_faction_id(),
+		"opening": opening_mode(),
+		"tier": selected_tier(),
+		"result": result,
+		"cleared_nodes": cleared,
+		"total_nodes": total,
+		"last_node": last_node,
+		"last_node_name": last_node_name,
+		"rounds": maxi(0, int(run.get("rounds", 0))),
+		"ended_at": Time.get_datetime_string_from_system(true),
+	}
+
+
+func _same_run_history_entry(left: Dictionary, right: Dictionary) -> bool:
+	return (
+		int(left.get("run_seed", 0)) == int(right.get("run_seed", 0))
+		and str(left.get("faction", "")) == str(right.get("faction", ""))
+		and str(left.get("secondary_faction", "")) == str(right.get("secondary_faction", ""))
+	)
 
 
 ## A lost encounter keeps the run at the same node so it can be tried again.
@@ -1344,8 +1542,9 @@ func choose_recruit(id: String) -> void:
 	discover_card(id)
 
 
-## Skipping the victory recruit earns a deck-thinning step; in a camp draft it
-## backs out to the camp choices without taking a card.
+## Skipping a recruit declines the reward without changing the deck; deck
+## changes happen in the route deck editor. A camp bonus draft backs out to
+## the camp choices without taking a card.
 func skip_recruit() -> void:
 	if phase() != "draft":
 		return
@@ -1356,11 +1555,7 @@ func skip_recruit() -> void:
 		run["phase"] = "camp"
 		_save()
 		return
-	run["draft"] = []
-	run["draft_faction"] = ""
-	run["remove_source"] = "victory"
-	run["phase"] = "remove"
-	_save()
+	_finish_reward()
 
 
 func remove_card(card_id: String) -> void:

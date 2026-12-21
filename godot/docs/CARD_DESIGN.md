@@ -6,7 +6,7 @@ edit that file directly.
 
 Tools:
 
-- `godot/data/cards.json` — the single canonical card database (445 player
+- `godot/data/cards.json` — the single canonical card database (450 player
   cards, 1,117 enemy cards), each card tagged with its `pool`.
 - `python3 godot/tools/checks/effect_cost_audit.py` — reports effective crystal
   costs and over/under-budget cards from `godot/data/effect_costs.json`.
@@ -69,7 +69,7 @@ faction identity and balance audit documents):
 
 | File | Contents |
 |---|---|
-| `godot/data/cards.json` | single canonical database: 445 `pool: "player"` cards (level 1; 104 monsters, 326 equipment, 15 consumes) and 1,117 `pool: "enemy"` cards (509 monsters, 307 equips, 301 armors: levels 2+, three scripted tokens, three `flags: 0` tutorial/boss cards, and 35 plain armors with durability but no powers) |
+| `godot/data/cards.json` | single canonical database: 450 `pool: "player"` cards (level 1; 109 monsters, 326 equipment, 15 consumes) and 1,117 `pool: "enemy"` cards (509 monsters, 307 equips, 301 armors: levels 2+, three scripted tokens, three `flags: 0` tutorial/boss cards, and 35 plain armors with durability but no powers) |
 
 - `flags=0` cards — Triglodite Brute `119001`, Gerbip king `149018`,
   Vibranium Armor `21901` — are the designed rule-breakers from the original
@@ -275,15 +275,15 @@ back-row and Rally edge while keeping its identity.
   count once, neutral `all` never) starts every battle with +1 crystal. See
   `PVE_ROGUELITE_PLAN.md` and `GAME_DESIGN.md`.
 
-### Two-faction bridge cards (2026-12-21)
+### Two-faction bridge cards (2026-12-21, complete set)
 
-The five `190101`-`190105` cards are the first two-colored player cards. They
-answer two gaps: mixing a second faction was allowed but no card rewarded it,
-and the cost-5 player monster tier had only Fortune's Lazydragon and Chaos's
-Blue Dragon. Each bridge costs 5, has a 7 HP / 2 attack body, carries three
-non-attack effects taken only from its two parent monster kits, and has a
-`lore` paragraph that explains why the two factions joined and why the combined
-role is worth five crystals.
+The ten `190101`-`190110` cards are the complete two-colored player bridge set.
+They answer two gaps: mixing a second faction was allowed but no card rewarded
+it, and the cost-5 player monster tier had only Fortune's Lazydragon and
+Chaos's Blue Dragon. Each bridge costs 5, has a 7 HP / 2 attack body, carries
+three non-attack effects taken only from its two parent monster kits, and has
+a `lore` paragraph that explains why the two factions joined and why the
+combined role is worth five crystals.
 
 | ID | Name | Factions | Body | Attack & effects | Role |
 |---|---|---|---|---|---|
@@ -292,11 +292,18 @@ role is worth five crystals.
 | `190103` | Ledger Sphinx | Balance / Fortune | 7 HP | Magic 2, Reflect 2, Mshield 1, Antimagic 1 | Self-protecting back-rank support |
 | `190104` | Mirage Corsair | Fortune / Chaos | 7 HP | Ranged 2, Stealth, Drain Crystal, Demoralize 1 | Evasive raider that starves enemy crystals |
 | `190105` | Cinderbrand Reaver | Chaos / War | 7 HP | Melee 2, Demoralize 2, Charge 1, Rally 1 | Shock bruiser that breaks and rallies lines |
+| `190106` | Spoils Bombardier | War / Fortune | 7 HP | Ranged 2, Breaker, Charge 1, Drain Crystal | Armor-cracking gunner that pays crystals |
+| `190107` | Bastion Justicar | War / Balance | 7 HP | Melee 2, Shield 1, Counter, Antimagic 1 | Durable anti-magic front liner |
+| `190108` | Gilded Thornseer | Nature / Fortune | 7 HP | Magic 2, Reflect 1, Regenerate, Stealth | Hidden caster that reflects spells and heals |
+| `190109` | Blightroot Behemoth | Nature / Chaos | 7 HP | Melee 2, Disease, Thorns 1, Regenerate | Disease bruiser that punishes attacks |
+| `190110` | Entropy Magister | Balance / Chaos | 7 HP | Magic 2, Disarm, Disease, Mshield 1 | Disruptive caster that strips gear |
 
-They form a ring: every faction meets exactly two neighbors. All five sit at
-+0.0 to +1.0 effective CV over printed cost (Briar Oathkeeper +0.5, Thornwrit
-Oracle 0.0, Ledger Sphinx +1.0, Mirage Corsair 0.0, Cinderbrand Reaver 0.0;
-effect budgets 3/3/4/3/4). Rules for them:
+They cover all ten pairs of the five factions: each faction meets the other
+four twice. All ten sit at +0.0 to +1.0 effective CV over printed cost
+(Briar Oathkeeper +0.5, Thornwrit Oracle 0.0, Ledger Sphinx +1.0, Mirage
+Corsair 0.0, Cinderbrand Reaver 0.0, Spoils Bombardier 0.0, Bastion Justicar
+0.0, Gilded Thornseer +0.5, Blightroot Behemoth 0.0, Entropy Magister 0.0;
+effect budgets 3/3/4/3/4/3/3/3/3/3). Rules for them:
 
 - **Drafting:** a dual card appears in each parent faction's recruit tab (the
   existing `faction_id in kind_list` filter) and shares one two-copy limit.
@@ -311,8 +318,8 @@ effect budgets 3/3/4/3/4). Rules for them:
   `lore` on card instances so battle popups show it too. The draft
   second-faction hint counts a dual card once as a card crossing the starter.
 - **Art:** each card has a unique key and SVG; the art generator matches dual
-  records to both faction tints and custom palettes/environments for the five
-  keys. Total art keys: 182.
+  records to both faction tints and custom palettes/environments for the ten
+  keys. Total art keys: 187.
 
 
 ## Known exemptions, documented on purpose
@@ -335,3 +342,14 @@ effect budgets 3/3/4/3/4). Rules for them:
 python3 godot/tools/checks/effect_cost_audit.py   # effect cost report
 make godot-test                            # GUT suite incl. design rules
 ```
+
+`BattleContent.validate_content` also checks every card's `power_list`: it must
+be an array of objects with only `name`, `value`, `target_type` and `type`.
+The name must be in `BattleContent.KNOWN_POWERS` (the same 40 names in
+`KeywordSymbols.KEYWORDS`; a GUT test keeps the two lists in parity), `value`
+must be a nonnegative integer, `type` must be `active` or `passive`, and
+`target_type` must be empty, `own`, `enemy` or `all`. Unknown or malformed
+power entries fail startup validation and GUT tests. `check_godot_sanity.py`
+reads `KNOWN_POWERS` from `battle_content.gd`, checks the same field rules in
+`cards.json`, and also requires at least one dual-faction player card for every
+pair of the five factions.

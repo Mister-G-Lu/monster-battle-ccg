@@ -8,11 +8,13 @@ signal unit_shifted(side: String, unit: Control)
 signal unit_removed(unit: Control)
 
 const UnitView = preload("res://scripts/ui/battle/unit_view.gd")
+const PlaybackSettings = preload("res://scripts/ui/common/playback_settings.gd")
 
 var board_layer: Control = null
 var frames: Dictionary = {"player": [], "enemy": []}
 var units: Dictionary = {"player": [null, null, null], "enemy": [null, null, null]}
 var speed := 1.0
+var stats_scale := 1
 
 
 func _dur(base: float) -> float:
@@ -30,6 +32,7 @@ func clear_units() -> void:
 
 func spawn_unit(side: String, pos: int, card: Dictionary, hp: int, armor: int, item) -> Control:
 	var unit = UnitView.new()
+	unit.stats_scale = stats_scale
 	board_layer.add_child(unit)
 	# Never leave an untracked view behind if a slot is overwritten.
 	var stale = units[side][pos]
@@ -39,10 +42,7 @@ func spawn_unit(side: String, pos: int, card: Dictionary, hp: int, armor: int, i
 	unit.configure(card, side, pos, hp, armor)
 	if item is Dictionary:
 		unit.attach_item(item)
-	var frame: Control = frames[side][pos]
-	unit.size = unit_size(frame)
-	unit.pivot_offset = unit.size * 0.5
-	unit.position = unit_origin(side, pos)
+	_place_unit(unit, side, pos)
 	units[side][pos] = unit
 	return unit
 
@@ -51,6 +51,29 @@ func clear_unit(side: String, pos: int) -> void:
 	if side not in units or pos < 0 or pos >= 3:
 		return
 	units[side][pos] = null
+
+
+## Resize and restyle every live unit when the Settings dialog changes the
+## monster stats size.
+func apply_stats_scale(scale: int) -> void:
+	stats_scale = clampi(int(scale), 1, PlaybackSettings.MAX_STATS_SCALE)
+	for side in ["player", "enemy"]:
+		for pos in range(3):
+			var unit = units[side][pos]
+			if unit == null or not is_instance_valid(unit):
+				continue
+			unit.set_stats_scale(stats_scale)
+			_place_unit(unit, side, pos)
+
+
+## Size and center one unit panel on its slot frame.
+func _place_unit(unit: Control, side: String, pos: int) -> void:
+	var side_frames: Array = frames.get(side, [])
+	if pos < 0 or pos >= side_frames.size() or not (side_frames[pos] is Control):
+		return
+	unit.size = unit_size(side_frames[pos])
+	unit.pivot_offset = unit.size * 0.5
+	unit.position = unit_origin(side, pos)
 
 
 ## Swap two live views and keep each view's pos in step with the engine.
@@ -154,7 +177,8 @@ func unit_origin(side: String, pos: int) -> Vector2:
 
 
 func unit_size(frame: Control) -> Vector2:
-	return Vector2(maxf(120.0, frame.size.x * 0.78), maxf(100.0, frame.size.y * 0.68))
+	var base := Vector2(maxf(120.0, frame.size.x * 0.78), maxf(100.0, frame.size.y * 0.68))
+	return UnitView.scaled_panel_size(base, frame.size.x, stats_scale)
 
 
 func to_board(world_point: Vector2) -> Vector2:

@@ -91,14 +91,37 @@ func on_hand_drag(index: int) -> void:
 
 func on_slot_pressed(side: String, pos: int) -> void:
 	if host._input_locked():
+		inspect_slot(side, pos)
 		return
 	if sacrifice_armed:
 		if side == "player":
 			_submit_sacrifice(false, pos)
 		return
 	if selected < 0:
+		inspect_slot(side, pos)
 		return
 	_try_move(selected, side, pos)
+
+
+func on_slot_inspect_requested(side: String, pos: int) -> void:
+	inspect_slot(side, pos)
+
+
+## Open the full unit detail popup for the deployed card in this slot.
+func inspect_slot(side: String, pos: int) -> bool:
+	if host == null or host.presenter == null:
+		return false
+	var units: Dictionary = host.presenter.units
+	if not units.has(side):
+		return false
+	var side_units: Array = units[side]
+	if pos < 0 or pos >= side_units.size():
+		return false
+	var unit = side_units[pos]
+	if unit == null or not is_instance_valid(unit) or not unit.has_method("show_detail"):
+		return false
+	unit.show_detail()
+	return true
 
 
 func on_hand_dropped(hand_index: int, side: String, pos: int, uid: String) -> void:
@@ -201,7 +224,7 @@ func _confirm_equip_replace(
 			dialog.queue_free())
 	_equip_confirm = dialog
 	host.add_child(dialog)
-	dialog.popup_centered(Vector2i(460, 220))
+	UIFactory.popup_centered_sized(dialog, Vector2i(460, 220))
 
 
 func _commit_move(hand_index: int, side: String, pos: int) -> void:

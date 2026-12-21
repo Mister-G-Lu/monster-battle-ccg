@@ -29,6 +29,7 @@ var _dual_colors: Array = []
 var _accent := Color("#8f6047")
 var _selected := false
 var _affordable := true
+var _configured := false
 var dimmed := false
 var _viewport: SubViewport
 var _surface: Panel
@@ -42,6 +43,8 @@ func _ready() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	clip_contents = false
 	_make_face()
+	if _configured:
+		_render_face()
 	pressed.connect(_on_pressed)
 	resized.connect(_resize_surface)
 	_resize_surface()
@@ -72,10 +75,18 @@ func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool
 	_card_uid = str(_data.get("uid", ""))
 	_selected = selected
 	_affordable = affordable
+	_configured = true
 	dimmed = false
 	disabled = not playable or _card_uid.is_empty()
 	if _face == null:
 		return
+	_render_face()
+
+
+## Fill the built card face from the stored configuration. Runs on configure
+## and again from _ready when configure was called before the view entered the
+## tree, so callers can build card rows before mounting them.
+func _render_face() -> void:
 	if _card_uid.is_empty():
 		_accent = Color("#8f6047")
 		_cost_label.text = "—"
@@ -148,8 +159,8 @@ func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool
 	else:
 		_gem.add_theme_stylebox_override("panel", UIFactory.flat_style(_accent.darkened(0.55), _accent.lightened(0.2), 18, 3, 0, 0))
 		# The whole border carries the faction colour so cards read at a glance.
-		var border := _accent.lightened(0.14) if selected else _accent
-		_surface.add_theme_stylebox_override("panel", UIFactory.flat_style(paper, border, 13, 6 if selected else 4, 0, 0))
+		var border := _accent.lightened(0.14) if _selected else _accent
+		_surface.add_theme_stylebox_override("panel", UIFactory.flat_style(paper, border, 13, 6 if _selected else 4, 0, 0))
 	_apply_modulate()
 	queue_redraw()
 

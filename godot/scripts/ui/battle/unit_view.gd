@@ -5,6 +5,7 @@ extends Control
 ## attack lunges) without disturbing the layout.
 
 const UIFactory = preload("res://scripts/ui/common/ui_factory.gd")
+const PlaybackSettings = preload("res://scripts/ui/common/playback_settings.gd")
 const CardIllustration = preload("res://scripts/ui/cards/card_illustration.gd")
 const CardArtLibrary = preload("res://scripts/ui/cards/card_art_library.gd")
 const CardView = preload("res://scripts/ui/cards/card_view.gd")
@@ -17,6 +18,9 @@ const MUTED := Color("#aaa994")
 const HP_OK := Color("#8ecd82")
 const HP_LOW := Color("#e37d62")
 const ARMOR_BLUE := Color("#81c7bd")
+const STATS_BASE_FONT := 12
+const STATS_SCALE_2_HEIGHT := 132.0
+const STATS_SCALE_3_HEIGHT := 190.0
 
 var uid := ""
 var side := "player"
@@ -27,6 +31,8 @@ var armor := 0
 var card: Dictionary = {}
 var item: Dictionary = {}
 var statuses: Dictionary = {}
+## Stat line magnification from Settings: 1× normal, 2×, or 3× (max).
+var stats_scale := 1
 
 var _name_label: Label
 var _stats_label: Label
@@ -41,6 +47,20 @@ var _equipment_popup: PopupPanel
 var _info_button: Button
 var _detail_popup: PopupPanel
 var _portrait_art: TextureRect
+var _row: HBoxContainer
+var _portrait: CardIllustration
+var _stack: VBoxContainer
+
+
+## Panel bounds for one deployed unit at a monster-stats size setting.
+## Wider and taller panels let the stat line stay readable at 2× and 3×.
+static func scaled_panel_size(base_size: Vector2, frame_width: float, scale: int) -> Vector2:
+	match clampi(int(scale), 1, PlaybackSettings.MAX_STATS_SCALE):
+		2:
+			return Vector2(maxf(base_size.x, frame_width * 0.92), maxf(base_size.y, STATS_SCALE_2_HEIGHT))
+		3:
+			return Vector2(base_size.x, maxf(base_size.y, STATS_SCALE_3_HEIGHT))
+	return base_size
 
 
 func _draw() -> void:
@@ -93,7 +113,7 @@ func configure(
 	_info_button.add_theme_stylebox_override("normal", UIFactory.flat_style(Color(0, 0, 0, 0), Color(_faction_color.r, _faction_color.g, _faction_color.b, 0.55), 9, 1, 0, 0))
 	_info_button.add_theme_stylebox_override("hover", UIFactory.flat_style(_faction_color.darkened(0.45), Color("#e4d39b"), 9, 1, 0, 0))
 	_info_button.add_theme_stylebox_override("pressed", UIFactory.flat_style(_faction_color.darkened(0.65), Color("#e4d39b"), 9, 1, 0, 0))
-	_info_button.pressed.connect(_show_unit_detail)
+	_info_button.pressed.connect(show_detail)
 	_info_button.z_index = 5
 	add_child(_info_button)
 	resized.connect(_place_equipment_tab)
@@ -113,6 +133,7 @@ func configure(
 	row.offset_bottom = -8
 	row.add_theme_constant_override("separation", 9)
 	add_child(row)
+	_row = row
 	var portrait := CardIllustration.new()
 	portrait.custom_minimum_size = Vector2(70, 70)
 	portrait.card_type = "monster"
@@ -120,6 +141,7 @@ func configure(
 	portrait.tint = tint
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(portrait)
+	_portrait = portrait
 	_portrait_art = CardArtLibrary.mount(portrait)
 	CardArtLibrary.show_art(_portrait_art, str(new_card.get("art_key", "")))
 	var stack := VBoxContainer.new()
@@ -154,14 +176,27 @@ func configure(
 	stack.add_child(_powers_label)
 	stack.add_child(_status_label)
 	row.add_child(stack)
+	_stack = stack
+	_apply_stats_scale_layout()
 	_refresh_labels()
 
 
 func _place_equipment_tab() -> void:
 	if _equipment_tab == null:
 		return
-	_equipment_tab.position = Vector2(size.x * 0.10, size.y - 10)
-	_equipment_tab.size = Vector2(size.x * 0.80, 34)
+	if stats_scale >= 3:
+		# Keep the gear button inside the tall 3× panel so hand cards cannot cover it.
+		_equipment_tab.show_behind_parent = false
+		_equipment_tab.z_index = 4
+		_equipment_tab.add_theme_font_size_override("font_size", 11)
+		_equipment_tab.position = Vector2(10, size.y - 30)
+		_equipment_tab.size = Vector2(56, 22)
+	else:
+		_equipment_tab.show_behind_parent = true
+		_equipment_tab.z_index = 0
+		_equipment_tab.add_theme_font_size_override("font_size", 13)
+		_equipment_tab.position = Vector2(size.x * 0.10, size.y - 10)
+		_equipment_tab.size = Vector2(size.x * 0.80, 34)
 
 
 func _place_info_button() -> void:
@@ -199,19 +234,47 @@ func set_statuses(new_statuses: Dictionary) -> void:
 	_refresh_labels()
 
 
+## Change the stat-line size on a live unit (Settings dialog callback).
+func set_stats_scale(scale: int) -> void:
+	var next_scale := clampi(int(scale), 1, PlaybackSettings.MAX_STATS_SCALE)
+	if next_scale == stats_scale and _stats_label != null:
+		return
+	stats_scale = next_scale
+	if _stats_label == null:
+		return
+	_apply_stats_scale_layout()
+	_refresh_labels()
+
+
+func _apply_stats_scale_layout() -> void:
+	if _stats_label == null:
+		return
+	stats_scale = clampi(stats_scale, 1, PlaybackSettings.MAX_STATS_SCALE)
+	_stats_label.add_theme_font_size_override("font_size", STATS_BASE_FONT * stats_scale)
+	_stats_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_stats_label.clip_text = true
+	_stack.add_theme_constant_override("separation", 1 if stats_scale >= 3 else 2)
+	var portrait_px := 52 if stats_scale >= 3 else 70
+	_portrait.custom_minimum_size = Vector2(portrait_px, portrait_px)
+	_place_equipment_tab()
+
+
 func _refresh_labels() -> void:
 	var low := hp <= maxi(1, int(max_hp * 0.34))
 	var hp_color := HP_LOW if low else HP_OK
-	var line := "HP %d / %d" % [hp, max_hp]
+	var powers := _merged_powers()
+	var line := "HP %d/%d" % [hp, max_hp]
 	if armor > 0:
-		line += "   ·   ARMOR %d" % armor
+		if stats_scale >= 3:
+			line += "\nARMOR %d" % armor
+		else:
+			line += " · ARMOR %d" % armor
 	_stats_label.text = line
 	_stats_label.add_theme_color_override("font_color", hp_color)
 	if _hp_bar != null:
 		_hp_bar.max_value = maxi(1, max_hp)
 		_hp_bar.value = clampi(hp, 0, max_hp)
 		_hp_bar.add_theme_stylebox_override("fill", UIFactory.flat_style(hp_color, hp_color, 4, 1, 0, 0))
-	var powers := _merged_powers()
 	var faction_tag := UIFactory.faction_name(card).to_upper()
 	_powers_label.set_keywords(powers, _faction_color.lightened(0.14), faction_tag, 15.0, 10, "unit", not item.is_empty())
 	_status_label.set_statuses(statuses, MUTED, 13.0, 10)
@@ -219,14 +282,19 @@ func _refresh_labels() -> void:
 		_info_button.visible = not powers.is_empty() or not statuses.is_empty()
 	_equipment_tab.visible = not item.is_empty()
 	if not item.is_empty():
-		# Faction first so it stays readable even when a long item name clips.
-		_equipment_tab.text = "▣  %s · %s  ▴" % [
-			UIFactory.faction_name(item).to_upper(),
-			str(item.get("name", "Equipment")),
-		]
+		var item_faction := UIFactory.faction_name(item).to_upper()
+		var item_name := str(item.get("name", "Equipment"))
+		if stats_scale >= 3:
+			_equipment_tab.text = "▣ ITEM"
+			_equipment_tab.tooltip_text = "%s · %s — click to inspect" % [item_faction, item_name]
+		else:
+			# Faction first so it stays readable even when a long item name clips.
+			_equipment_tab.text = "▣  %s · %s  ▴" % [item_faction, item_name]
+			_equipment_tab.tooltip_text = ""
 		_style_equipment_tab(UIFactory.faction_color(item))
 	else:
 		_style_equipment_tab(_faction_color)
+		_equipment_tab.tooltip_text = ""
 		if _equipment_popup != null:
 			_equipment_popup.hide()
 	queue_redraw()
@@ -272,11 +340,14 @@ func _merged_powers() -> Array:
 	return KeywordSymbols.merge_powers(card, item)
 
 
+
+
 func _show_card_detail(card_data: Dictionary) -> void:
 	_show_details(card_data, {}, {})
 
 
-func _show_unit_detail() -> void:
+## Open the full card/unit detail popup from the unit panel or the ? button.
+func show_detail() -> void:
 	if card.is_empty():
 		return
 	_show_details(card, item, statuses, {"hp": hp, "max_hp": max_hp, "armor": armor})
@@ -288,4 +359,10 @@ func _show_details(
 	status_data: Dictionary,
 	unit_state: Dictionary = {}
 ) -> void:
-	_detail_popup = CardDetailPopup.replace(_detail_popup, self, card_data, item_data, status_data, unit_state)
+	_detail_popup = CardDetailPopup.replace_owned(
+		_detail_popup, self, card_data, _on_detail_popup_hidden, item_data, status_data, unit_state)
+
+
+func _on_detail_popup_hidden(popup: PopupPanel) -> void:
+	if is_instance_valid(_detail_popup) and _detail_popup == popup:
+		_detail_popup = null
