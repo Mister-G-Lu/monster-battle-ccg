@@ -155,6 +155,10 @@ func _mini_cards() -> Dictionary:
 		"tok_whelp": Fixture.card_def("tok_whelp", "Whelp", "monster", 1, 2, [{"name": "melee", "value": 2}, {"name": "reach", "value": 1}], 4),
 		"tok_sapling": Fixture.card_def("tok_sapling", "Sapling", "monster", 1, 1, [{"name": "melee", "value": 1}], 4),
 		"tok_wraith": Fixture.card_def("tok_wraith", "Wraithguard", "monster", 3, 2, [{"name": "melee", "value": 2}], 8),
+		"fear_knight": Fixture.card_def("fear_knight", "Fear Knight", "monster", 1, 5, [{"name": "melee", "value": 2}, {"name": "fear", "value": 1}], 2),
+		"onslaught_brute": Fixture.card_def("onslaught_brute", "Onslaught Brute", "monster", 1, 5, [{"name": "melee", "value": 2}, {"name": "onslaught", "value": 1}], 2),
+		"spoils_guard": Fixture.card_def("spoils_guard", "Spoils Guard", "monster", 1, 3, [{"name": "melee", "value": 1}, {"name": "spoils", "value": 1}], 2),
+		"spoils_armor": Fixture.card_def("spoils_armor", "Spoils Armor", "armor", 1, 3, [{"name": "spoils", "value": 1}], 64),
 	}
 
 
@@ -242,6 +246,28 @@ func _below_half_engine(power_id: String, enemy_id: String) -> BattleEngine:
 	_neutralize_enemy_turn(engine)
 	_place(engine, "player", "tank", 0)
 	_place(engine, "enemy", enemy_id, 0)
+	return engine
+
+
+func _duel_engine(player_id: String, enemy_id: String, power: Dictionary = {}) -> BattleEngine:
+	var engine := _engine(power)
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", player_id, 0)
+	_place(engine, "enemy", enemy_id, 0)
+	return engine
+
+
+func _ai_sacrifice_ready_engine(enemy_id: String = "") -> BattleEngine:
+	var engine := _engine()
+	engine.own.cur_crystal = 0
+	engine.own.is_sacrifice = true
+	engine.own.monster_card = []
+	engine.own.item_card = []
+	engine.own.hand_card = [null, null, null, null]
+	_place(engine, "player", "spoils_guard", 0)
+	if not enemy_id.is_empty():
+		_place(engine, "enemy", enemy_id, 0)
+	_give(engine, "player", "storm", 0)  # unaffordable storm is sacrifice fodder
 	return engine
 
 
@@ -1520,9 +1546,45 @@ func test_flamewave_scorches_the_player_board_on_round_three() -> void:
 	_strip_attack(engine, "enemy", 0)
 	engine.round = 3
 	assert_eq(engine.handle_attack(), "")
-	assert_eq(engine.own.get_battle_card(0).cur_hp, 4)  # 6 - 2
+	assert_eq(engine.own.get_battle_card(0).cur_hp, 5)  # 6 - 1
 	if engine.own.get_battle_card(1) != null:
-		assert_eq(engine.own.get_battle_card(1).cur_hp, 2)  # 4 - 2
+		assert_eq(engine.own.get_battle_card(1).cur_hp, 3)  # 4 - 1
+
+
+func test_flamewave_damages_armor_first_and_bypasses_shield() -> void:
+	var engine := _engine({"id": "flamewave"})
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "tank", 0)  # hp 6
+	_place(engine, "player", "warden", 1)  # hp 4, shield 1
+	var armored = engine.own.get_battle_card(0)
+	armored.set_item(engine.cards["coat"].duplicate(true))  # armor durability 2
+	var shielded = engine.own.get_battle_card(1)
+	engine.round = 3
+	engine._fire_enemy_power()
+	assert_eq(armored.cur_ad, 1, "flamewave hits armor first")
+	assert_eq(armored.cur_hp, 6, "armor absorbs the wave before HP")
+	assert_eq(shielded.cur_hp, 3, "shield does not reduce flamewave")
+	engine.round = 6
+	engine._fire_enemy_power()
+	assert_eq(armored.cur_ad, 0, "second wave breaks the armor")
+	assert_null(armored.item, "broken armor is removed")
+	assert_eq(armored.cur_hp, 6, "no HP damage on the wave that breaks armor")
+	assert_eq(shielded.cur_hp, 2)
+	engine.round = 9
+	engine._fire_enemy_power()
+	assert_eq(armored.cur_hp, 5, "next wave reaches HP after armor is gone")
+	assert_eq(shielded.cur_hp, 1)
+
+
+func test_toll_drains_through_armor() -> void:
+	var engine := _below_half_engine("toll", "tank2")
+	_strip_attack(engine, "enemy", 0)
+	var armored = engine.own.get_battle_card(0)
+	armored.set_item(engine.cards["coat"].duplicate(true))  # armor durability 2
+	engine.round = 3
+	engine._fire_enemy_power()
+	assert_eq(armored.cur_ad, 2, "toll leaves armor untouched")
+	assert_eq(armored.cur_hp, 5, "toll drains straight to HP")
 
 
 func test_plunder_steals_a_crystal_each_enemy_turn() -> void:
@@ -1566,19 +1628,6 @@ func test_overgrowth_grows_at_most_two_saplings_per_battle() -> void:
 	engine.enemy.compact_slots()
 	engine._fire_enemy_power()
 	assert_eq(engine._count_tokens(engine.enemy, "tok_sapling"), 0, "overgrowth cannot replace dead Saplings")
-
-
-func test_hunger_devours_the_player_board_from_round_four() -> void:
-	var engine := _engine({"id": "hunger"})
-	_neutralize_enemy_turn(engine)
-	_place(engine, "player", "brute", 0)  # hp 4
-	_place(engine, "enemy", "brute2", 0)
-	_strip_attack(engine, "enemy", 0)
-	engine.round = 4
-	assert_eq(engine.handle_attack(), "")
-	var brute = engine.own.get_battle_card(0)
-	if brute != null:
-		assert_eq(brute.cur_hp, 3)  # hunger 1
 
 
 func test_bloodlust_buffs_the_enemy_board_once() -> void:
@@ -1810,21 +1859,6 @@ func test_flamewave_kills_every_weak_unit_when_the_front_dies() -> void:
 	assert_eq(engine.handle_attack(), "")
 	for pos in range(3):
 		assert_null(engine.own.get_battle_card(pos), "flamewave must hit slot %d" % pos)
-	assert_eq(engine.own.dead_num, 3)
-
-
-func test_hunger_devours_every_weak_unit_when_the_front_dies() -> void:
-	var engine := _engine({"id": "hunger"})
-	_neutralize_enemy_turn(engine)
-	_place(engine, "player", "fragile", 0)
-	_place(engine, "player", "fragile", 1)
-	_place(engine, "player", "fragile", 2)
-	_place(engine, "enemy", "brute2", 0)
-	_strip_attack(engine, "enemy", 0)
-	engine.round = 4
-	assert_eq(engine.handle_attack(), "")
-	for pos in range(3):
-		assert_null(engine.own.get_battle_card(pos), "hunger must hit slot %d" % pos)
 	assert_eq(engine.own.dead_num, 3)
 
 
@@ -2437,24 +2471,6 @@ func test_enemy_hp_bonus_and_crystal_penalty_apply_only_to_enemy_side() -> void:
 	assert_eq(int(player_brute.get("hp", 0)), 4, "player monsters never gain the enemy HP bonus")
 
 
-func test_round_shift_starts_hunger_one_round_earlier() -> void:
-	var normal := _engine({"id": "hunger"})
-	_neutralize_enemy_turn(normal)
-	_place(normal, "player", "brute", 0)
-	_place(normal, "enemy", "brute2", 0)
-	_strip_attack(normal, "enemy", 0)
-	normal.round = 3
-	assert_eq(normal.handle_attack(), "")
-	assert_eq(normal.own.get_battle_card(0).cur_hp, 4, "standard hunger starts on round 4")
-	var shifted := _engine({"id": "hunger", "round_shift": 1})
-	_neutralize_enemy_turn(shifted)
-	_place(shifted, "player", "brute", 0)
-	_place(shifted, "enemy", "brute2", 0)
-	_strip_attack(shifted, "enemy", 0)
-	shifted.round = 3
-	assert_eq(shifted.handle_attack(), "")
-	assert_eq(shifted.own.get_battle_card(0).cur_hp, 3, "round_shift starts hunger on round 3")
-
 func test_round_shift_moves_each_active_power_trigger_one_round_earlier() -> void:
 	# muster: rounds 3-4 normally, 2-3 with shift 1.
 	var muster := _engine({"id": "muster", "round_shift": 1})
@@ -2485,7 +2501,7 @@ func test_round_shift_moves_each_active_power_trigger_one_round_earlier() -> voi
 	_place(flamewave, "player", "tank", 0)
 	flamewave.round = 2
 	flamewave._fire_enemy_power()
-	assert_eq(flamewave.own.get_battle_card(0).cur_hp, 4, "shifted flamewave burns on round 2")
+	assert_eq(flamewave.own.get_battle_card(0).cur_hp, 5, "shifted flamewave burns on round 2")
 	# toll: round 3 normally, 2 with shift 1.
 	var toll := _engine({"id": "toll", "round_shift": 1})
 	_place(toll, "player", "tank", 0)
@@ -2505,3 +2521,228 @@ func test_dual_faction_battle_card_instance_keeps_lore_only_when_present() -> vo
 	assert_eq(str(with_lore.get("lore", "")), "A shared oath binds two banners.")
 	var plain: Dictionary = engine._make_card_instance(engine.cards["brute"], "plain_1", "player")
 	assert_false(plain.has("lore"), "plain cards keep the golden payload shape")
+
+
+# --------------------------------------------------- War formation package
+
+func test_fear_swaps_front_with_lowest_hp_back_unit_once_per_battle() -> void:
+	var engine := _engine()
+	engine.round = 2
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "fear_knight", 0)  # melee 2, hp 5, fear
+	_place(engine, "enemy", "tank", 0)  # hp 6 survives 2
+	_place(engine, "enemy", "brute", 1)  # hp 4
+	_place(engine, "enemy", "tank2", 2)  # hp 5
+	engine._run_attack_phase(engine.own)
+	var commands := _drain(engine)
+	var swaps := _attack_events(commands, "swap")
+	assert_eq(swaps.size(), 1, "Fear swaps once on the first surviving hit")
+	assert_eq(str(swaps[0].tar_user_id), "enemy")
+	assert_eq(int(swaps[0].src_pos), 0)
+	assert_eq(int(swaps[0].tar_pos), 1, "the lowest-current-HP back unit moves to the front")
+	assert_eq(str(engine.enemy.get_battle_card(0).monster.id), "brute")
+	assert_eq(str(engine.enemy.get_battle_card(1).monster.id), "tank")
+	assert_eq(engine.enemy.get_battle_card(1).cur_hp, 4)
+	assert_eq(engine.enemy.get_battle_card(2).cur_hp, 5)
+	var knight = engine.own.get_battle_card(0)
+	assert_true(knight.used_fear)
+	engine._run_attack_phase(engine.own)
+	var next_commands := _drain(engine)
+	assert_true(_attack_events(next_commands, "swap").is_empty(), "Fear is once per battle per unit")
+	assert_eq(str(engine.enemy.get_battle_card(0).monster.id), "brute")
+	assert_eq(engine.enemy.get_battle_card(0).cur_hp, 2)
+
+
+func test_fear_tie_uses_earliest_back_slot_and_lethal_hit_does_not_use_it() -> void:
+	var tie_engine := _engine()
+	_neutralize_enemy_turn(tie_engine)
+	_place(tie_engine, "player", "fear_knight", 0)
+	_place(tie_engine, "enemy", "tank", 0)
+	_place(tie_engine, "enemy", "brute", 1)
+	_place(tie_engine, "enemy", "tank2", 2)
+	tie_engine.enemy.get_battle_card(1).cur_hp = 3
+	tie_engine.enemy.get_battle_card(2).cur_hp = 3
+	tie_engine._run_attack_phase(tie_engine.own)
+	var swaps := _attack_events(_drain(tie_engine), "swap")
+	assert_eq(swaps.size(), 1)
+	assert_eq(int(swaps[0].tar_pos), 1, "equal HP ties go to the earlier back slot")
+	assert_eq(str(tie_engine.enemy.get_battle_card(0).monster.id), "brute")
+	var kill_engine := _engine()
+	_neutralize_enemy_turn(kill_engine)
+	_place(kill_engine, "player", "fear_knight", 0)
+	_place(kill_engine, "enemy", "banner", 0)  # hp 2 dies to melee 2
+	_place(kill_engine, "enemy", "brute", 1)
+	kill_engine._run_attack_phase(kill_engine.own)
+	assert_true(_attack_events(_drain(kill_engine), "swap").is_empty(), "a lethal hit does not trigger Fear")
+	assert_false(kill_engine.own.get_battle_card(0).used_fear)
+
+
+func test_fear_stays_ready_without_a_back_row() -> void:
+	var engine := _duel_engine("fear_knight", "tank")
+	engine._run_attack_phase(engine.own)
+	assert_true(_attack_events(_drain(engine), "swap").is_empty(), "no back-row unit means no swap")
+	var knight = engine.own.get_battle_card(0)
+	assert_false(knight.used_fear, "Fear stays ready when no swap was possible")
+	assert_eq(engine.enemy.get_battle_card(0).cur_hp, 4)
+	_place(engine, "enemy", "brute", 1)
+	engine._run_attack_phase(engine.own)
+	assert_eq(_attack_events(_drain(engine), "swap").size(), 1)
+	assert_true(knight.used_fear)
+
+
+func test_onslaught_attacks_again_after_a_melee_kill_once_per_round() -> void:
+	var engine := _engine()
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "onslaught_brute", 0)  # melee 2, hp 5
+	_place(engine, "enemy", "banner", 0)  # hp 2 dies
+	_place(engine, "enemy", "banner", 1)  # hp 2 dies to the second strike
+	_place(engine, "enemy", "brute", 2)  # hp 4 untouched
+	engine._run_attack_phase(engine.own)
+	var commands := _drain(engine)
+	assert_eq(_anim_events(commands, "melee").size(), 2, "kill triggers exactly one extra Melee attack")
+	assert_eq(str(engine.enemy.get_battle_card(0).monster.id), "brute")
+	assert_eq(engine.enemy.get_battle_card(0).cur_hp, 4, "Onslaught does not chain a third attack")
+	var attacker = engine.own.get_battle_card(0)
+	assert_true(attacker.used_onslaught)
+	engine._prepare_attack_auras(engine.own)
+	assert_false(attacker.used_onslaught, "Onslaught refreshes for the next round")
+
+
+func test_onslaught_does_not_trigger_when_the_target_survives() -> void:
+	var engine := _engine()
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "onslaught_brute", 0)
+	_place(engine, "enemy", "tank", 0)  # hp 6 survives 2
+	_place(engine, "enemy", "brute", 1)
+	engine._run_attack_phase(engine.own)
+	var commands := _drain(engine)
+	assert_eq(_anim_events(commands, "melee").size(), 1)
+	assert_eq(engine.enemy.get_battle_card(0).cur_hp, 4)
+	assert_eq(engine.enemy.get_battle_card(1).cur_hp, 4, "the back unit is not hit")
+	assert_false(engine.own.get_battle_card(0).used_onslaught)
+
+
+func test_spoils_deals_damage_to_enemy_front_when_sacrificing() -> void:
+	var engine := _engine()
+	_place(engine, "player", "spoils_guard", 0)
+	_place(engine, "enemy", "warden", 0)  # hp 4, shield 1
+	engine.own.cur_crystal = 1
+	_give(engine, "player", "brute", 1)
+	var error_code: String = engine.handle_sacrifice({"is_hand": true, "pos": 1})
+	assert_eq(error_code, "")
+	var commands := _drain(engine)
+	assert_eq(str(commands[0].cmd), "cmd_battle_discard")
+	var spoils_anims := _anim_events(commands, "spoils")
+	assert_eq(spoils_anims.size(), 1)
+	assert_eq(int(spoils_anims[0].value), 1)
+	var damage_events := _attack_events(commands, "damage")
+	assert_eq(damage_events.size(), 1)
+	assert_eq(int(damage_events[0].value), 1)
+	var warden = engine.enemy.get_battle_card(0)
+	assert_not_null(warden)
+	assert_eq(warden.cur_hp, 3, "Spoils damage ignores Shield")
+
+
+func test_spoils_board_sacrifice_and_carrier_sacrifice() -> void:
+	var engine := _engine()
+	_place(engine, "player", "spoils_guard", 0)
+	_place(engine, "player", "brute", 1)
+	_place(engine, "enemy", "tank", 0)  # hp 6
+	assert_eq(engine.handle_sacrifice({"is_hand": false, "pos": 1}), "")
+	assert_eq(engine.enemy.get_battle_card(0).cur_hp, 5, "sacrificing another board unit triggers Spoils")
+	assert_eq(_anim_events(_drain(engine), "spoils").size(), 1)
+	var carrier_engine := _engine()
+	_place(carrier_engine, "player", "spoils_guard", 0)
+	_place(carrier_engine, "player", "brute", 1)
+	_place(carrier_engine, "enemy", "tank", 0)
+	assert_eq(carrier_engine.handle_sacrifice({"is_hand": false, "pos": 0}), "")
+	assert_eq(carrier_engine.enemy.get_battle_card(0).cur_hp, 6, "a sacrificed carrier does not trigger itself")
+	assert_true(_anim_events(_drain(carrier_engine), "spoils").is_empty())
+
+
+func test_spoils_armor_grants_spoils_while_equipped() -> void:
+	var engine := _duel_engine("brute", "tank")
+	engine.own.cur_crystal = 9
+	_give(engine, "player", "spoils_armor", 0)
+	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0}), "")
+	_give(engine, "player", "brute", 1)
+	assert_eq(engine.handle_sacrifice({"is_hand": true, "pos": 1}), "")
+	var commands := _drain(engine)
+	assert_eq(_anim_events(commands, "spoils").size(), 1)
+	assert_eq(engine.enemy.get_battle_card(0).cur_hp, 5)
+
+
+func test_fear_does_not_trigger_when_attacker_dies_to_counter() -> void:
+	var engine := _engine()
+	_neutralize_enemy_turn(engine)
+	_place(engine, "player", "fear_knight", 0)
+	var knight = engine.own.get_battle_card(0)
+	knight.cur_hp = 1
+	_place(engine, "enemy", "brawler", 0)  # counter kills the 1 HP attacker
+	_place(engine, "enemy", "brute", 1)
+	engine._run_attack_phase(engine.own)
+	var commands := _drain(engine)
+	assert_true(_attack_events(commands, "swap").is_empty(), "a dead attacker cannot trigger Fear")
+	assert_eq(str(engine.enemy.get_battle_card(0).monster.id), "brawler")
+	assert_eq(str(engine.enemy.get_battle_card(1).monster.id), "brute")
+	assert_true(knight.is_dead())
+	assert_false(knight.used_fear)
+
+
+func test_spoils_stacks_and_ignores_armor() -> void:
+	var engine := _duel_engine("spoils_guard", "tank")
+	_place(engine, "player", "spoils_guard", 1)
+	var tank = engine.enemy.get_battle_card(0)
+	tank.set_item(engine.cards["plate"].duplicate(true))
+	assert_eq(tank.cur_ad, 4)
+	engine.own.cur_crystal = 1
+	_give(engine, "player", "brute", 2)
+	assert_eq(engine.handle_sacrifice({"is_hand": true, "pos": 2}), "")
+	var commands := _drain(engine)
+	assert_eq(_anim_events(commands, "spoils").size(), 2, "each living carrier deals 1")
+	assert_eq(tank.cur_hp, 4)
+	assert_eq(tank.cur_ad, 4, "Spoils bypasses armor")
+
+
+func test_ai_monster_score_values_new_war_keywords() -> void:
+	var engine := _engine()
+	var ai := BattleAI.new(engine)
+	var plain := Fixture.card_def("score_plain", "Score Plain", "monster", 1, 5, [{"name": "melee", "value": 2}], 2)
+	var base: float = ai._ai_monster_score(plain, 0, engine.own, 0)
+	for keyword in ["fear", "onslaught", "spoils"]:
+		var card := Fixture.card_def("score_" + keyword, "Score", "monster", 1, 5, [{"name": "melee", "value": 2}, {"name": keyword, "value": 1}], 2)
+		assert_gt(ai._ai_monster_score(card, 0, engine.own, 0), base, keyword)
+	var malformed := plain.duplicate(true)
+	malformed["power_list"].append("not a power")
+	assert_almost_eq(ai._ai_monster_score(malformed, 0, engine.own, 0), base, 0.001, "malformed powers are skipped")
+
+
+func test_ai_spoils_bonus_is_larger_when_damage_can_kill_front() -> void:
+	var engine := _engine()
+	_place(engine, "player", "spoils_guard", 0)
+	_place(engine, "enemy", "brute", 0)
+	var ai := BattleAI.new(engine)
+	var front = engine.enemy.get_battle_card(0)
+	assert_almost_eq(ai._ai_spoils_bonus(engine.own, engine.enemy), 1.2, 0.001)
+	assert_almost_eq(ai._ai_spoils_bonus(engine.own), 1.2, 0.001, "default foe resolves to the enemy actor")
+	front.cur_hp = 1
+	assert_almost_eq(ai._ai_spoils_bonus(engine.own, engine.enemy), 2.5, 0.001)
+
+
+func test_ai_sacrifice_spoils_win_ends_prep() -> void:
+	var engine := _ai_sacrifice_ready_engine()
+	engine.enemy.battle_slot = [null, null, null]
+	_neutralize_enemy_turn(engine)
+	_place(engine, "enemy", "brute", 0)
+	engine.enemy.get_battle_card(0).cur_hp = 1
+	BattleAI.new(engine).prep(engine.own, engine.enemy)
+	assert_true(engine.is_over, "Spoils lethal damage ends the battle")
+	assert_eq(str(engine.win_user_id), str(engine.own.user_id))
+
+
+func test_ai_sacrifice_triggers_spoils() -> void:
+	var engine := _ai_sacrifice_ready_engine("tank")
+	assert_gt(BattleAI.new(engine)._ai_spoils_bonus(engine.own, engine.enemy), 0.0)
+	BattleAI.new(engine).prep(engine.own, engine.enemy)
+	assert_eq(engine.enemy.get_battle_card(0).cur_hp, 5, "AI sacrifice triggers Spoils")
+	assert_eq(_anim_events(_drain(engine), "spoils").size(), 1)

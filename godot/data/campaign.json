@@ -60,22 +60,22 @@
       "modifiers": {"elite_hp": 1, "boss_hp": 1}
     },
     {
-      "id": "lean_camps",
-      "name": "Lean Camps",
-      "desc": "Elite and boss creatures gain +1 HP. Camp Rest removes 1 fewer card.",
-      "modifiers": {"elite_hp": 1, "boss_hp": 1, "camp_rest_delta": -1}
+      "id": "early_powers",
+      "name": "Early Powers",
+      "desc": "Elite and boss creatures gain +1 HP. Timed enemy powers start 1 round earlier (Warding unchanged; Overgrowth reaches two Saplings sooner).",
+      "modifiers": {"elite_hp": 1, "boss_hp": 1, "power_shift": 1}
     },
     {
       "id": "scarce_start",
       "name": "Scarce Start",
-      "desc": "Elite and boss creatures gain +1 HP. Camp Rest removes 1 fewer card. Start each battle with 1 less crystal.",
-      "modifiers": {"elite_hp": 1, "boss_hp": 1, "camp_rest_delta": -1, "start_crystal_delta": -1}
+      "desc": "Elite and boss creatures gain +1 HP. Timed enemy powers start 1 round earlier. Start each battle with 1 less crystal.",
+      "modifiers": {"elite_hp": 1, "boss_hp": 1, "power_shift": 1, "start_crystal_delta": -1}
     },
     {
-      "id": "early_powers",
-      "name": "Early Powers",
-      "desc": "Elite and boss creatures gain +1 HP. Camp Rest removes 1 fewer card. Start each battle with 1 less crystal. Timed enemy powers start 1 round earlier (Warding unchanged; Overgrowth reaches two Saplings sooner).",
-      "modifiers": {"elite_hp": 1, "boss_hp": 1, "camp_rest_delta": -1, "start_crystal_delta": -1, "power_shift": 1}
+      "id": "total_assault",
+      "name": "Total Assault",
+      "desc": "All enemy deck creatures gain +1 HP. Timed enemy powers start 1 round earlier. Start each battle with 1 less crystal.",
+      "modifiers": {"elite_hp": 1, "boss_hp": 1, "skirmish_hp": 1, "power_shift": 1, "start_crystal_delta": -1}
     }
   ],
   "regions": [
@@ -161,13 +161,13 @@
           "enemyName": "Boarlord Gruff",
           "deckIds": [
             140013,
-            140013,
             140023,
             140023,
-            140042,
             140042,
             140053,
-            140072
+            140072,
+            140102,
+            150182
           ],
           "hp": 30,
           "exp": 22,
@@ -187,7 +187,7 @@
           "bossTitle": "BOSS — Warden of the Woods",
           "deckIds": [
             140023,
-            140024,
+            150183,
             140034,
             140043,
             140153,
@@ -270,14 +270,14 @@
           "desc": "The Fang found a shortcut through the caves — and a toll with your name on it.",
           "deckIds": [
             150013,
-            150013,
-            150063,
             150063,
             150053,
             150053,
             150103,
             150033,
-            150173
+            120043,
+            120023,
+            120103
           ]
         },
         {
@@ -317,11 +317,6 @@
           "hp": 26,
           "exp": 55,
           "desc": "A crown floating on black water. What wears it is always, always hungry.",
-          "power": {
-            "id": "hunger",
-            "name": "Hungering Dark",
-            "desc": "From enemy turn 4, the dark wakes: ALL of your creatures lose 1 HP each enemy turn. Keep your creatures alive so it stays hungry."
-          },
           "deckIds": [            120133,
             120073,
             120064,
@@ -351,14 +346,24 @@
             "kinds": [
               "war"
             ],
-            "lvMin": 3,
-            "lvMax": 4,
-            "maxCost": 3,
+            "monsterIds": [
+              110183,
+              110013,
+              110053,
+              110063,
+              110043,
+              110103,
+              150183,
+              150193,
+              140043,
+              120091,
+              150044,
+              130013
+            ],
             "size": 7,
             "itemCount": 4,
             "itemMaxLevel": 3,
-            "itemMaxCost": 4,
-            "maxScore": 320
+            "itemMaxCost": 4
           },
           "hp": 26,
           "exp": 18,
@@ -374,14 +379,25 @@
             "kinds": [
               "war"
             ],
-            "lvMin": 3,
-            "lvMax": 4,
-            "maxCost": 3,
+            "monsterIds": [
+              110014,
+              110024,
+              110054,
+              110184,
+              110044,
+              110064,
+              110104,
+              150182,
+              150082,
+              140043,
+              120091,
+              150043,
+              130091
+            ],
             "size": 8,
             "itemCount": 5,
             "itemMaxLevel": 3,
-            "itemMaxCost": 4,
-            "maxScore": 400
+            "itemMaxCost": 4
           },
           "hp": 28,
           "exp": 20,
@@ -399,20 +415,20 @@
           "deckIds": [
             110054,
             110054,
+            110054,
+            110103,
             110103,
             110103,
             110063,
             110063,
             110044,
-            110044,
             110031,
             110031,
             110014,
             110014,
-            110103,
-            110103,
-            110054,
-            110054,
+            140043,
+            150182,
+            130012,
             210072,
             210022,
             210032,
@@ -432,20 +448,20 @@
             110024,
             110054,
             110054,
+            110054,
+            110054,
             110043,
             110043,
             110063,
             110063,
+            110063,
+            110063,
             110031,
             110031,
-            110063,
-            110063,
-            110054,
-            110054,
-            110054,
-            110054,
-            110063,
-            110063,
+            140043,
+            150182,
+            140062,
+            130091,
             210072,
             210052,
             210022,
@@ -473,20 +489,31 @@
           "power": {
             "id": "flamewave",
             "name": "Molten Core",
-            "desc": "Every 3rd enemy turn, a Flame Wave burns ALL your creatures for 2 — keep something in hand to refill. When the Colossus has lost half its starting creatures it ENRAGES: all its creatures permanently gain +1 ATK."
+            "desc": "Every 3rd enemy turn, a Flame Wave burns ALL your creatures for 1 — armor takes the hit first. Keep something in hand to refill. When the Colossus has lost half its starting creatures it ENRAGES: all its creatures permanently gain +1 ATK."
           },
           "pool": {
             "kinds": [
               "war"
             ],
-            "lvMin": 4,
-            "lvMax": 4,
-            "maxCost": 3,
-            "size": 8,
-            "itemCount": 5,
-            "itemMaxLevel": 3,
-            "itemMaxCost": 4,
-            "maxScore": 400
+            "monsterIds": [
+              110014,
+              110024,
+              110184,
+              110054,
+              110044,
+              110064,
+              150044,
+              150184,
+              150084,
+              130092,
+              120091,
+              140044
+            ],
+            "size": 7,
+            "itemCount": 4,
+            "itemMaxLevel": 1,
+            "itemMaxCost": 3,
+            "itemMaxScore": 210
           }
         }
       ]

@@ -5,6 +5,51 @@ Notable development snapshots. Release archives are built by the `v*` tag workfl
 ## Unreleased
 
 ### Campaign and content
+- Added the War formation package: four rare War cards and three presence-only
+  keywords, with original SVG art. Dread Vanguard (`110211`, cost 3, 5 HP,
+  Melee 2 · Fear · Demoralize 1), Shieldwall Veteran (`110221`, cost 3, 5 HP,
+  Melee 2 · Shield 1 · Aggro), Bloodied Champion (`110231`, cost 4, 6 HP,
+  Melee 2 · Thrash 1 · Onslaught) and Trophy Plate (`21030`, cost 3 armor,
+  4 durability, Spoils · Rally 1). Fear swaps the enemy front with the
+  lowest-current-HP back-row unit after a surviving Melee hit (once per battle
+  per unit); Onslaught grants one extra Melee attack after a Melee kill (once
+  per round per unit); Spoils deals 1 damage to the enemy front for each living
+  carrier when its owner sacrifices a card (ignores Shield and armor). The
+  player pool is now 454 cards (War 75). In the 400-campaign Standard audit
+  clears are 25/400 (6.25%) vs 23/400 (5.75%) and battle wins 4885/5260
+  (92.9%) vs 4844/5221 (92.8%); War primary clears are 13/80 vs 8/80, and all
+  five primary factions still clear. See `godot/docs/PVE_ROGUELITE_PLAN.md`.
+- Removed the `hunger` encounter power and c5's Hungering Dark. The Drowned
+  Throne keeps its fixed eight-monster Fortune deck with no items and no
+  scripted power. In the 400-campaign audit c5 losses fell from 73/322 (22.7%)
+  to 4/322 (1.2%) with Hunger removed alone; clears rose from 26/400 (6.50%)
+  to 29/400 (7.25%) before the roster changes below. The engine, encounter
+  builder, route-screen notes and tests no longer support `hunger`.
+- Mixed area-fit monsters into the remaining mono-melee campaign rosters: `e1`
+  and `e2` now use `monsterIds` rosters (War guards plus Emberpeak Naughty Imp,
+  Demon Dwarf, Butterbat, Lazydragon, Lava Ooze, Sharp Flake, Mad Dwarf or Rock
+  Monster); `e3`/`e4` and the fixed `w4`/`w5`/`c3` decks swap some melee copies
+  for extra-faction Magic, Reach or Ranged creatures. Every encounter now has
+  at least three back-row-capable monsters and every pool has at least a quarter
+  of its candidates. In the 400-campaign audit battle wins are 4844/5221
+  (92.8%) vs 4756/5130 (92.7%) baseline and clears 23/400 (5.75%) vs 26/400
+  (6.50%), because e1-e4 loss rates rise (5.2% / 10.6% / 12.6% / 23.1%) while
+  c5 drops to 1.0% and e5 is 22.2%.
+- Tuned the Act III boss (`e5`, Ember Colossus): Molten Core's Flame Wave now
+  deals 1 damage instead of 2, and armor absorbs that damage first. The wave still
+  ignores Shield and other attack defenses.
+- Rebuilt the `e5` Ember Colossus guard pool. Half of the 12 candidates are now
+  other-faction monsters that fit a magma chamber: Lava Ooze, Naughty Imp, Demon
+  Dwarf, Rock Monster, Lazydragon and Butterbat. The boss draws 7 guards, so back-row
+  Magic and Reach attackers take part instead of idle melee. Its equipment is much
+  weaker: 4 items (was 5), item level 1 (was 3), cost at most 3 (was 4), and item
+  score at most 210. Excalibur, Armor of Darkness and Protector can no longer appear.
+  Campaign pools accept optional `monsterIds` and `itemMaxScore` fields.
+- Reordered difficulty tiers so difficulty climbs faster: Tier 3 now starts timed
+  enemy powers 1 round earlier, Tier 4 adds the -1 starting crystal, and Tier 5
+  (Total Assault) gives all enemy deck creatures +1 HP (skirmishes included).
+  Removed the Camp Rest card-removal penalty from tiers; Camp Rest stays a normal
+  camp choice.
 - Completed the two-faction bridge set: ten cost-5 cards now cover all ten pairs
   of the five factions. New cards: Spoils Bombardier, Bastion Justicar, Gilded
   Thornseer, Blightroot Behemoth and Entropy Magister, each with lore and original

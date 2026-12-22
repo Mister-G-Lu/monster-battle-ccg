@@ -163,6 +163,20 @@ static func draw_icon(canvas: CanvasItem, keyword: String, center: Vector2, radi
 			_dot(canvas, center, radius, -0.24, -0.24, 0.1, color)
 			_dot(canvas, center, radius, 0.24, 0.24, 0.1, color)
 			_dot(canvas, center, radius, 0.0, 0.0, 0.1, color)
+		"fear":
+			_eye(canvas, center, radius, color)
+			_icon_line(canvas, center, radius, [Vector2(-0.46, 0.52), Vector2(-0.26, 0.36), Vector2(-0.06, 0.52)], color, 0.12)
+			_icon_line(canvas, center, radius, [Vector2(0.06, 0.52), Vector2(0.26, 0.36), Vector2(0.46, 0.52)], color, 0.12)
+		"spoils":
+			_icon_poly(canvas, center, radius, [Vector2(-0.42, -0.26), Vector2(0.42, -0.26), Vector2(0.28, 0.58), Vector2(-0.28, 0.58)], color)
+			_icon_line(canvas, center, radius, [Vector2(-0.52, -0.26), Vector2(0.52, -0.26)], color, 0.16)
+			_icon_line(canvas, center, radius, [Vector2(-0.2, -0.26), Vector2(-0.32, -0.56), Vector2(-0.1, -0.46)], color, 0.12)
+			_icon_line(canvas, center, radius, [Vector2(0.2, -0.26), Vector2(0.32, -0.56), Vector2(0.1, -0.46)], color, 0.12)
+			_dot(canvas, center, radius, 0.0, 0.14, 0.14, color)
+		"onslaught":
+			_icon_line(canvas, center, radius, [Vector2(-0.62, -0.5), Vector2(-0.06, 0.0), Vector2(-0.62, 0.5)], color, 0.16)
+			_icon_line(canvas, center, radius, [Vector2(-0.06, -0.5), Vector2(0.5, 0.0), Vector2(-0.06, 0.5)], color, 0.16)
+			_dot(canvas, center, radius, 0.62, 0.0, 0.1, color)
 		_:
 			_ring(canvas, center, radius, 0.0, 0.0, 0.55, color, 0.14)
 			_dot(canvas, center, radius, 0.0, 0.0, 0.12, color)

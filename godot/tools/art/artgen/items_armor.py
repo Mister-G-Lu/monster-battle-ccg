@@ -21,7 +21,7 @@ def item_armor(g, pal, rng, o):
         "chain": ("#98a5b0", "#dbe4ea"), "monk": ("#b07a45", "#e0c48a"),
         "spiked": ("#5f6672", "#d0a45e"), "rock": ("#6f7480", "#b9b1a0"),
         "darkness": ("#2e2a4a", "#9b7ae0"), "infectious": ("#6f8f4a", "#d6e36a"),
-        "repair": ("#8f9aa3", "#e8b85a"),
+        "repair": ("#8f9aa3", "#e8b85a"), "trophy": ("#7a3530", "#f0cf7a"),
     }
     body, accent = colors.get(style, colors["plain"])
     if style == "darkness":
@@ -100,6 +100,16 @@ def item_armor(g, pal, rng, o):
         for index in range(6):
             g.circ(-16 + index * 6.4, -36 + index * 3.4, 3.4, accent, INK, 1.4)
         g.poly([(0, -10), (12, 4), (0, 18), (-12, 4)], light, INK, 2.2)
+    elif style == "trophy":
+        _plate(g, body, accent, light)
+        g.path("M -16 -42 Q -20 -20 -10 -4 Q 0 6 10 -4 Q 20 -20 16 -42 Z", accent, INK, 2.4)
+        g.rect(-16, -48, 32, 7, accent, 3, INK, 2.0)
+        g.path("M -16 -34 Q -34 -34 -30 -14 Q -26 -2 -14 -4", None, GOLD, 3.4)
+        g.path("M 16 -34 Q 34 -34 30 -14 Q 26 -2 14 -4", None, GOLD, 3.4)
+        g.rect(-4, 0, 8, 14, accent, 2, INK, 1.8)
+        g.rect(-14, 12, 28, 7, GOLD, 3, INK, 2.0)
+        for x, y, r in ((-26, -18, 5), (22, -10, 4), (-10, 32, 4)):
+            g.circ(x, y, r, lighten(accent, 0.35), INK, 1.6)
     elif style == "repair":
         _plate(g, body, accent, light)
         for x, y, rot in ((-32, 12, -8), (12, -22, 12), (16, 26, -4)):

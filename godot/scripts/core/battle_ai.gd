@@ -26,6 +26,8 @@ func prep(actor: Model.Actor, foe: Model.Actor, opening_limit := -1) -> void:
 			var sacrifice := _ai_best_sacrifice(actor, float(action.get("score", 0.0)), allow_monsters, foe)
 			if sacrifice >= 0:
 				_ai_sacrifice(actor, sacrifice)
+				if eng.is_over:
+					break
 				continue
 		if action.is_empty():
 			break
@@ -71,8 +73,20 @@ func _ai_slot_role(slot: Model.Slot, pos: int) -> float:
 func _ai_monster_score(card: Dictionary, pos: int, actor: Model.Actor, first_empty: int) -> float:
 	var score := 4.0 + float(card.get("hp", 1)) * 0.45 + _ai_card_role(card, pos) * 1.6
 	for p in card.get("power_list", []):
-		if p is Dictionary and str(p.get("name", "")) not in ["melee", "ranged", "magic"]:
-			score += float(p.get("value", 0)) * 0.35
+		if p is not Dictionary:
+			continue
+		var power_name := str(p.get("name", ""))
+		if power_name in ["melee", "ranged", "magic"]:
+			continue
+		match power_name:
+			"fear":
+				score += 1.2
+			"onslaught":
+				score += 1.6
+			"spoils":
+				score += 0.8
+			_:
+				score += float(p.get("value", 0)) * 0.35
 	# Inserting a creature can move an existing attacker out of its best slot.
 	for i in range(pos, first_empty):
 		var slot = actor.get_battle_card(i)
@@ -204,11 +218,34 @@ func _ai_sac_gain(card: Dictionary) -> int:
 	return gain + int(_ai_power(card, "crystal"))
 
 
+func _ai_spoils_bonus(actor: Model.Actor, foe: Model.Actor = null) -> float:
+	var opponent: Model.Actor = foe if foe != null else (eng.enemy if actor == eng.own else eng.own)
+	var front = opponent.get_battle_card(0)
+	if front == null or front.monster == null or front.is_dead():
+		front = null
+		for slot in opponent.battle_slot:
+			if slot != null and slot.monster != null and not slot.is_dead():
+				front = slot
+				break
+	if front == null:
+		return 0.0
+	var carriers := 0
+	for slot in actor.battle_slot:
+		if slot != null and slot.monster != null and not slot.is_dead() and slot.has_power("spoils"):
+			carriers += 1
+	if carriers <= 0:
+		return 0.0
+	if carriers >= front.cur_hp:
+		return 2.5 * float(carriers)
+	return 1.2 * float(carriers)
+
+
 func _ai_best_sacrifice(actor: Model.Actor, current_score: float, allow_monsters := true, foe: Model.Actor = null) -> int:
 	var best := -1
 	var best_value := 0.0
 	var fallback := -1
 	var fallback_cost := INF
+	var spoils_bonus := _ai_spoils_bonus(actor, foe)
 	for i in range(Model.HAND_SIZE):
 		var card = actor.get_hand_card(i)
 		if card == null:
@@ -223,7 +260,7 @@ func _ai_best_sacrifice(actor: Model.Actor, current_score: float, allow_monsters
 			fallback = i
 			fallback_cost = opportunity
 		var next: Dictionary = _ai_best_action(actor, actor.cur_crystal + gain, i, allow_monsters, foe)
-		var improvement := float(next.get("score", 0.0)) - current_score - opportunity
+		var improvement := float(next.get("score", 0.0)) - current_score - opportunity + spoils_bonus
 		if improvement > best_value:
 			best_value = improvement
 			best = i
@@ -244,6 +281,7 @@ func _ai_sacrifice(actor: Model.Actor, index: int) -> void:
 		"discard_info_list": [{"is_hand": true, "pos": index, "new_card": new_card}],
 		"sync_crystal": actor.cur_crystal, "effect_list": [], "is_sacrifice": false
 	})
+	eng._after_sacrifice(actor)
 
 
 func _ai_play(actor: Model.Actor, action: Dictionary, foe: Model.Actor = null) -> void:

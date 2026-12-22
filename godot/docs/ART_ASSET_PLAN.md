@@ -26,7 +26,7 @@ sources are worth using later, and how card illustrations are produced now.
 | Option | Cost | Licence clarity | Style fit | Verdict |
 |---|---|---|---|---|
 | Commission or buy exclusive card art | High | Clear, negotiated | Best | Too slow and costly for the prototype. Revisit for a commercial launch or hero cards. |
-| Bulk import a free fantasy card pack | Free | Mixed per pack | Medium | Risky for 187 named subjects; most packs do not match our card names, and one pack rarely covers creatures, weapons, armour, and spells. |
+| Bulk import a free fantasy card pack | Free | Mixed per pack | Medium | Risky for 191 named subjects; most packs do not match our card names, and one pack rarely covers creatures, weapons, armour, and spells. |
 | Pull individual CC0 icons from several sources | Free | Good if logged per file | Low to medium | Useful for UI chrome, status icons, or background textures. Mixed silhouettes and outline weights need a style filter and manual cleanup. |
 | Original in-repo SVG generator (current) | Free | Generated in-repo, no third-party inputs | Consistent | Chosen for card illustrations. It covers every `art_key` now, is deterministic, and can be refined without chasing licences. |
 | Hybrid: generated card art + curated CC0 extras | Low | Good with a manifest | Good | Chosen long-term model. Generated art owns the card faces; CC0 packs can supply optional UI frames, cursors, ambience, or textures later. |
@@ -58,9 +58,10 @@ not import it.
 `tools/art/generate_card_art.py` reads the player and enemy card pools, groups them
 by `art_key`, and writes one original SVG per key to `art/cards/<art_key>.svg`.
 The same key always produces the same file. All cards in both pools use these
-keys, so the current output covers every card in the game (187 keys: 184
+keys, so the current output covers every card in the game (191 keys: 188
 player-pool keys plus 3 enemy tokens; the ten 2026-12-21 two-faction bridge
-keys blend two faction colours).
+keys blend two faction colours, and four 2026-12-22 War package keys use
+custom palettes).
 
 - Style: storybook cut-paper vector art. Layered coloured silhouettes with
   dark ink outlines, a soft glow behind the subject, an environment that

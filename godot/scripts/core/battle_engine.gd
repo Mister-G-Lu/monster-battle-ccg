@@ -218,7 +218,7 @@ func handle_sacrifice(req: Dictionary) -> String:
 		"effect_list": [],
 		"is_sacrifice": false,
 	})
-	check_game_over()
+	_after_sacrifice(actor)
 	return ""
 
 
@@ -356,12 +356,23 @@ func _all_slots(actor: Model.Actor) -> Array:
 	return actor.battle_slot.filter(func(slot): return slot != null)
 
 
-func _damage_slot(slot: Model.Slot, damage: int, events: Array, src_slot: Model.Slot = null, damage_type: String = "others") -> int:
-	return _combat().damage_slot(slot, damage, events, src_slot, damage_type)
+func _damage_slot(slot: Model.Slot, damage: int, events: Array, src_slot: Model.Slot = null, damage_type: String = "others", armor_first: bool = false) -> int:
+	return _combat().damage_slot(slot, damage, events, src_slot, damage_type, armor_first)
 
 
 func _heal_slot(slot: Model.Slot, value: int, events: Array) -> void:
 	_combat().heal_slot(slot, value, events)
+
+
+func _trigger_spoils(actor: Model.Actor) -> Array:
+	return _combat().trigger_spoils(actor)
+
+
+func _after_sacrifice(actor: Model.Actor) -> void:
+	var spoils_events: Array = _trigger_spoils(actor)
+	if not spoils_events.is_empty():
+		_push("cmd_battle_attack", {"event_list": spoils_events, "is_fight_stage": false})
+	check_game_over()
 
 
 func _run_attack_phase(actor: Model.Actor) -> void:

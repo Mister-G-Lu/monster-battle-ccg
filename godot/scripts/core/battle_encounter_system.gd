@@ -18,7 +18,7 @@ func _init(engine_ref) -> void:
 	eng = engine_ref
 
 
-## Tier 5 sets round_shift = 1 so enemy powers start one round earlier.
+## Tiers 3-5 set round_shift = 1 so enemy powers start one round earlier.
 func _round_shift() -> int:
 	return maxi(0, int(eng.enemy_power.get("round_shift", 0))) if eng.enemy_power is Dictionary else 0
 
@@ -41,8 +41,6 @@ func fire_enemy_power() -> void:
 			board_changed = fire_bloodlust()
 		"overgrowth":
 			board_changed = fire_overgrowth()
-		"hunger":
-			fire_hunger()
 		"flamewave":
 			board_changed = fire_flamewave()
 		"toll":
@@ -107,25 +105,21 @@ func fire_overgrowth() -> bool:
 	return summoned
 
 
-func damage_own_board(amount: int) -> void:
+## Burn every player board unit. Armor absorbs the hit first (Flame Wave).
+func damage_own_board(amount: int, armor_first: bool = false) -> void:
 	var events: Array = []
 	# Snapshot the board: a death compacts eng.own.battle_slot mid-loop.
 	for slot in eng._all_slots(eng.own):
 		if slot.monster != null:
-			eng._damage_slot(slot, amount, events)
+			eng._damage_slot(slot, amount, events, null, "others", armor_first)
 	if not events.is_empty():
 		eng._push("cmd_battle_attack", {"event_list": events, "is_fight_stage": false})
-
-
-func fire_hunger() -> void:
-	if eng.round >= maxi(1, 4 - _round_shift()):
-		damage_own_board(1)
 
 
 func fire_flamewave() -> bool:
 	var first_wave := maxi(1, 3 - _round_shift())
 	if eng.round >= first_wave and (eng.round - first_wave) % 3 == 0:
-		damage_own_board(2)
+		damage_own_board(1, true)
 	return mark_below_half_once("enraged") and add_enemy_board_attack(1)
 
 

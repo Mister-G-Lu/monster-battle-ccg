@@ -128,6 +128,57 @@ func swap_front_with_back(actor: Model.Actor, events: Array) -> void:
 	events.append({"type": "swap", "tar_user_id": actor.user_id, "src_pos": 0, "tar_pos": back_pos})
 
 
+## Fear: the first surviving melee hit from this attacker each battle pulls
+## the lowest-current-HP enemy back-row unit to the front (ties: lowest slot).
+func fear_swap(attacker: Model.Slot, defenders: Model.Actor, target: Model.Slot, events: Array) -> void:
+	if attacker == null or attacker.monster == null or attacker.is_dead() or not attacker.has_power("fear") or attacker.used_fear:
+		return
+	if target == null or target.monster == null or target.is_dead():
+		return
+	var front = defenders.get_battle_card(0)
+	if front == null or front.monster == null or front.is_dead():
+		return
+	var best_back: Model.Slot = null
+	for i in range(1, Model.SLOT_COUNT):
+		var candidate = defenders.get_battle_card(i)
+		if candidate == null or candidate.monster == null or candidate.is_dead():
+			continue
+		if best_back == null or candidate.cur_hp < best_back.cur_hp:
+			best_back = candidate
+	if best_back == null:
+		return
+	var front_pos: int = front.pos
+	var back_pos: int = best_back.pos
+	defenders.battle_slot[front_pos] = best_back
+	defenders.battle_slot[back_pos] = front
+	best_back.pos = front_pos
+	front.pos = back_pos
+	attacker.used_fear = true
+	events.append({"type": "swap", "tar_user_id": defenders.user_id, "src_pos": front_pos, "tar_pos": back_pos})
+
+
+## Spoils: each living unit with Spoils deals 1 damage to the enemy front
+## unit. Damage uses the consume-damage path (ignores shield/armor, no source).
+func trigger_spoils(actor: Model.Actor) -> Array:
+	var events: Array = []
+	var foes: Model.Actor = eng.enemy if actor == eng.own else eng.own
+	var carriers: Array = []
+	for slot in actor.battle_slot:
+		if slot != null and slot.monster != null and not slot.is_dead() and slot.has_power("spoils"):
+			carriers.append(slot)
+	for carrier in carriers:
+		var front = get_front_slot(foes)
+		if front == null or front.monster == null:
+			break
+		events.append({
+			"type": "anim", "tar_user_id": front.actor.user_id, "tar_pos": front.pos,
+			"power_name": "spoils", "src_user_id": actor.user_id, "src_pos": carrier.pos,
+			"value": 1,
+		})
+		damage_slot(front, 1, events)
+	return events
+
+
 func heal_slot(slot: Model.Slot, value: int, events: Array) -> void:
 	if slot == null or slot.monster == null:
 		return
@@ -139,7 +190,7 @@ func heal_slot(slot: Model.Slot, value: int, events: Array) -> void:
 
 ## Deal damage to a slot: shield/mshield/armor layers, death, overkill-free
 ## (deck-wipeout has no hero to spill into), killer gains +1 crystal.
-func damage_slot(slot: Model.Slot, damage: int, events: Array, src_slot: Model.Slot = null, damage_type: String = "others") -> int:
+func damage_slot(slot: Model.Slot, damage: int, events: Array, src_slot: Model.Slot = null, damage_type: String = "others", armor_first: bool = false) -> int:
 	if slot == null or slot.monster == null or slot.is_dead():
 		return 0
 	var tid: String = slot.actor.user_id
@@ -161,7 +212,9 @@ func damage_slot(slot: Model.Slot, damage: int, events: Array, src_slot: Model.S
 		damage = maxi(0, damage - slot.get_power_value("shield"))
 
 	# Armor absorbs physical damage (breaker hits it 1.5x as hard).
-	if (damage_type == "melee" or damage_type == "ranged") and slot.cur_ad > 0:
+	# armor_first lets scripted damage (Flame Wave) hit armor without enabling
+	# shield or warding mitigation.
+	if ((damage_type == "melee" or damage_type == "ranged") or armor_first) and slot.cur_ad > 0:
 		var breaker := 0
 		if src_slot != null:
 			breaker = src_slot.get_power_value("breaker")
@@ -279,10 +332,17 @@ func slot_attack_melee(attacker: Model.Slot, defenders: Model.Actor, events: Arr
 	if target != null and target.monster != null:
 		var dmg := attacker.get_melee_strength()
 		strike_target(attacker, target, events, "melee", dmg)
+		var killed: bool = target.monster != null and target.is_dead()
 		if attacker.has_power("thrash"):
 			melee_thrash(attacker, defenders, target, events)
 		if attacker.has_power("trample") and attacker.pos == 0:
 			melee_trample(attacker, defenders, events)
+		if attacker.has_power("fear") and not killed:
+			fear_swap(attacker, defenders, target, events)
+		if killed and attacker.has_power("onslaught") and not attacker.used_onslaught:
+			if attacker.monster != null and not attacker.is_dead():
+				attacker.used_onslaught = true
+				slot_attack_melee(attacker, defenders, events)
 	return true
 
 

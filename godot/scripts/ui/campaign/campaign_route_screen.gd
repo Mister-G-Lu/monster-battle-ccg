@@ -12,8 +12,7 @@ const POWER_NOTES := {
 	"plunder": "Plunder steals one crystal from turn 2 onward.",
 	"bloodlust": "Bloodlust raises enemy attack on turn 4.",
 	"overgrowth": "Overgrowth grows up to two Saplings while the enemy has cards left.",
-	"hunger": "Hunger damages your creatures from turn 4 onward.",
-	"flamewave": "Flame Wave burns your creatures every third turn; the boss enrages below half strength.",
+	"flamewave": "Flame Wave deals 1 to your creatures every third turn (armor takes the hit first); the boss enrages below half strength.",
 	"warding": "Warding reduces enemy damage taken from strong attacks.",
 	"toll": "Umbral Toll drains your front creature from turn 3 and summons Wraithguard below half strength."
 }

@@ -1505,7 +1505,8 @@ func test_difficulty_and_help_controls_change_picker_state_and_route_summary() -
 	for _i in range(5):
 		_meta_button(menu.body, "tier_step", "1").pressed.emit()
 	assert_eq(CampaignSession.selected_tier(), 5)
-	assert_true(_has_label(menu.body, "Tier 5: Early Powers"))
+	assert_true(_has_label(menu.body, "Tier 5: Total Assault"))
+	assert_true(_has_label(menu.body, "All enemy deck creatures gain +1 HP"))
 	assert_true(_has_label(menu.body, "Timed enemy powers start 1 round earlier"))
 	assert_true(_meta_button(menu.body, "tier_step", "1").disabled)
 	assert_false(_meta_button(menu.body, "tier_step", "-1").disabled)
@@ -1519,11 +1520,11 @@ func test_difficulty_and_help_controls_change_picker_state_and_route_summary() -
 	_meta_button(menu.body, "choose_faction", "fortune").pressed.emit()
 	assert_eq(CampaignSession.phase(), "route")
 	assert_true(_has_label(menu.body, "War + Fortune warband"))
-	assert_true(_has_label(menu.body, "Tier 5: Early Powers  ·  Help: Crystal +1, Camp Rest +1"))
+	assert_true(_has_label(menu.body, "Tier 5: Total Assault  ·  Help: Crystal +1, Camp Rest +1"))
 	assert_true(_has_label(menu.body, "Mixed deck +1"))
-	CampaignSession.run["node"] = 9
+	CampaignSession.run["node"] = 8  # c4 elite, plunder
 	menu._show_route()
-	assert_true(_has_label(menu.body, "Tier 5: Hunger starts 1 round earlier."))
+	assert_true(_has_label(menu.body, "Tier 5: Plunder starts 1 round earlier."))
 	await get_tree().process_frame
 	var route_size: Vector2 = menu.body.get_combined_minimum_size()
 	assert_lte(route_size.y, 764.0, "tier 5 route screen fits 1600x900")
@@ -1560,7 +1561,7 @@ func test_card_explorer_home_button_greys_undiscovered_cards_and_inspects() -> v
 	home_button.pressed.emit()
 	await get_tree().process_frame
 	assert_true(_has_label(menu.body, "CARD EXPLORER"))
-	assert_true(_has_label(menu.body, "DISCOVERED  1 / 450"))
+	assert_true(_has_label(menu.body, "DISCOVERED  1 / 454"))
 	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "explorer fits the 1600x900 window")
 	assert_lte(menu.body.get_combined_minimum_size().x, 1400.0)
 	var views: Array = []
@@ -1611,8 +1612,8 @@ func test_card_explorer_sort_filter_and_paging() -> void:
 	var explorer := CardExplorer.new(CampaignSession.cards, CampaignSession.factions)
 	var total := explorer.all_ids().size()
 	var pages := CardExplorer.page_count(total, 5)
-	assert_eq(total, 450)
-	assert_true(_has_label(menu.body, "DISCOVERED  0 / 450"))
+	assert_eq(total, 454)
+	assert_true(_has_label(menu.body, "DISCOVERED  0 / 454"))
 	var expected: Array = explorer.visible_ids()
 	var views: Array = []
 	UiFixture.find_card_views(menu.body, views)
@@ -1653,7 +1654,7 @@ func test_card_explorer_sort_filter_and_paging() -> void:
 	await get_tree().process_frame
 	assert_eq(str(menu.explorer_filter), "war")
 	assert_eq(int(menu.explorer_page), 0)
-	assert_true(_has_label(menu.body, "SHOWING  71 CARDS"))
+	assert_true(_has_label(menu.body, "SHOWING  75 CARDS"))
 	views.clear()
 	UiFixture.find_card_views(menu.body, views)
 	assert_eq(views.size(), 5)

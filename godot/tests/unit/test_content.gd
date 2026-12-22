@@ -373,6 +373,7 @@ func test_player_pool_design_rules() -> void:
 		"counter", "demoralize", "disarm", "disease", "drain_crystal",
 		"immunity", "mshield", "rally", "reach", "reflect", "regenerate",
 		"shield", "stealth", "thorns", "thrash", "trample",
+		"fear", "spoils", "onslaught",
 	]
 	var avoid_violations: Array = []
 	for id in ids:
@@ -487,6 +488,39 @@ func test_war_pool_mixes_melee_with_back_row_roles() -> void:
 		if str(power["name"]) == "reach":
 			spear_reach = true
 	assert_true(spear_reach, "Long Spear should carry Reach")
+
+
+func test_war_formation_package_cards_and_keywords() -> void:
+	var expected := {
+		"110211": {"name": "Dread Vanguard", "type": "monster", "cost": 3, "hp": 5, "attack": 2,
+			"effects": {"fear": 1, "demoralize": 1}, "quality": "rare", "art": "dread_vanguard"},
+		"110221": {"name": "Shieldwall Veteran", "type": "monster", "cost": 3, "hp": 5, "attack": 2,
+			"effects": {"shield": 1, "aggro": 1}, "quality": "rare", "art": "shieldwall_veteran"},
+		"110231": {"name": "Bloodied Champion", "type": "monster", "cost": 4, "hp": 6, "attack": 2,
+			"effects": {"thrash": 1, "onslaught": 1}, "quality": "rare", "art": "bloodied_champion"},
+		"21030": {"name": "Trophy Plate", "type": "armor", "cost": 3, "hp": 4, "attack": 0,
+			"effects": {"spoils": 1, "rally": 1}, "quality": "rare", "art": "trophy_plate"},
+	}
+	for id in expected:
+		var spec: Dictionary = expected[id]
+		assert_true(cards.has(id), "War package card %s missing" % id)
+		var card: Dictionary = cards[id]
+		assert_eq(str(card["pool"]), "player")
+		assert_eq(str(card["type"]), str(spec["type"]))
+		assert_eq(str(card["name"]), str(spec["name"]))
+		assert_eq(str(card["quality"]), str(spec["quality"]))
+		assert_eq(str(card["art_key"]), str(spec["art"]))
+		assert_eq(int(card["cost"]), int(spec["cost"]))
+		assert_true("war" in card["kind_list"])
+		var stats := _stats(card)
+		assert_eq(int(stats[0]), int(spec["hp"]), "%s HP" % id)
+		assert_eq(int(stats[1]), int(spec["attack"]), "%s attack" % id)
+		assert_eq(_effect_map(card), spec["effects"], "%s effects" % id)
+	for keyword in ["fear", "spoils", "onslaught"]:
+		assert_true(KeywordSymbols.KEYWORDS.has(keyword), "%s metadata missing" % keyword)
+		assert_true(keyword in KeywordSymbols.UNIT_ONLY)
+		assert_true(keyword in KeywordSymbols.NON_SCALING)
+		assert_false(KeywordSymbols.uses_value(keyword), "%s is presence-only" % keyword)
 
 
 ## The 2026-12-21 balance pass leaves Rally 2 on only four War cards:

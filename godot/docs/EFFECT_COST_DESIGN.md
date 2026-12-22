@@ -71,6 +71,9 @@ payment of `CV` when present, whatever the stored number says.
 | `immunity` | 1.0 flat | no | Blanket protection from consume targeting and four statuses. |
 | `regenerate` | 1.0 flat | no | Survives one lethal hit at 1 HP per battle; once only and still removable. |
 | `disease` | 0.5 flat | no | Diseased units get -1 Melee, Ranged and Magic strength for 2 rounds. |
+| `fear` | 1.0 flat | no | Once per battle, a surviving Melee hit swaps the enemy front with the lowest-current-HP back-row unit. |
+| `onslaught` | 1.5 flat | no | Once per round, a Melee kill grants one immediate extra Melee attack against the enemy front. |
+| `spoils` | 1.0 flat | no | When the owner sacrifices a card, each living Spoils unit deals 1 damage to the enemy front, ignoring Shield and armor. |
 | `crystal` | 1.0 / pt | yes | Used by enemy gear and Dragon's Tear: +1 extra crystal when the card is sacrificed from hand (items/armor); no effect while equipped. |
 | `cautious` | 0.0 flat | no | Drawback: turns off the holder's own Thorns and Counter for the round. |
 
@@ -267,7 +270,8 @@ The audit now reports `under=0` and `over=0` for every player type, and
 
 The engine and UI already treat these keywords as presence-only:
 `aggro`, `breaker`, `cautious`, `counter`, `disease`, `disarm`,
-`drain_crystal`, `immunity`, `reach`, `regenerate`, `stealth`.
+`drain_crystal`, `fear`, `immunity`, `onslaught`, `reach`, `regenerate`,
+`spoils`, `stealth`.
 `keyword_symbols.gd::NON_SCALING` also hides their numbers.
 
 `effect_costs.json` owns the list in `presence_only` and marks each row

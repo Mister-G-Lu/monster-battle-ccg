@@ -157,6 +157,8 @@ class Slot:
 	var attack_type: String = "melee"
 	var used_charge: bool = false
 	var used_regenerate: bool = false
+	var used_fear: bool = false
+	var used_onslaught: bool = false
 
 	func is_dead() -> bool:
 		return cur_hp <= 0
@@ -248,6 +250,8 @@ class Slot:
 		status_map = {}
 		used_charge = false
 		used_regenerate = false
+		used_fear = false
+		used_onslaught = false
 		rebuild_powers()
 
 	func set_item(card: Dictionary) -> void:

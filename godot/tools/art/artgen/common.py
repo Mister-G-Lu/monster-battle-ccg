@@ -160,6 +160,10 @@ class Canvas:
 
 
 ELEMENT_RULES = [
+    (("dread_vanguard",), "#6a3b42", "#f0a45a"),
+    (("shieldwall_veteran",), "#7a3d36", "#e6c46a"),
+    (("bloodied_champion",), "#7a302c", "#ff9a4a"),
+    (("trophy_plate",), "#7a3530", "#f0cf7a"),
     (("briar_oathkeeper",), "#4f7a4a", "#e08a5a"),
     (("thornwrit_oracle",), "#5c5fa8", "#8fd68a"),
     (("ledger_sphinx",), "#4f5aa8", "#f0cf7a"),
@@ -217,6 +221,10 @@ ENV_OVERRIDES = {
     "bomb": "volcano", "wolf_bombs": "volcano", "blue_dragon": "sky",
     "sky_drake": "sky", "lazydragon": "forest", "midas_wyrm": "astral",
     "aeon": "astral", "abyss_sovereign": "cave", "ironbound_warlord": "ruins",
+    "dread_vanguard": "ruins",
+    "shieldwall_veteran": "ruins",
+    "bloodied_champion": "volcano",
+    "trophy_plate": "ruins",
     "astral_archon": "astral", "beast_whelp": "forest", "tok_whelp": "forest",
     "tok_sapling": "forest", "tok_wraith": "ruins", "sabershark": "sea",
     "squidiver": "sea", "cryeel": "sea", "eelectric": "sea", "pirate_lobster": "sea",

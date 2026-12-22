@@ -49,6 +49,18 @@ const KEYWORDS := {
 		"name": "Aggro",
 		"desc": "Enemy ranged attacks must target this unit instead of their normal target. If several units have Aggro, the first one in slot order draws the shot.",
 	},
+	"fear": {
+		"name": "Fear",
+		"desc": "Once per battle, when this unit's Melee attack leaves its target alive, swaps the enemy front unit with their lowest-HP back-row unit (earliest slot on ties).",
+	},
+	"spoils": {
+		"name": "Spoils",
+		"desc": "When you sacrifice a card during preparation, each unit with Spoils deals 1 damage to the enemy front unit.",
+	},
+	"onslaught": {
+		"name": "Onslaught",
+		"desc": "Once per round, when this unit's Melee attack kills its target, it immediately attacks the enemy front unit again with Melee.",
+	},
 	"charge": {
 		"name": "Charge",
 		"desc": "Gains +value Melee and Ranged strength for its first attack.",
@@ -200,6 +212,7 @@ const UNIT_ONLY := [
 	"melee", "ranged", "magic", "reach", "thrash", "trample", "aggro", "charge",
 	"counter", "thorns", "reflect", "shield", "mshield", "drain_crystal",
 	"demoralize", "antimagic", "rally", "stealth", "regenerate", "immunity", "cautious",
+	"fear", "spoils", "onslaught",
 ]
 
 ## Keywords with no battle effect in the current engine.
@@ -210,6 +223,7 @@ const NON_SCALING := [
 	"counter", "breaker", "drain_crystal", "aggro", "reach", "stealth",
 	"regenerate", "immunity", "cautious", "disarm", "silence", "entangle", "swap",
 	"disease", "cleave", "flying", "disease_all", "destroy", "unsummon",
+	"fear", "spoils", "onslaught",
 ]
 
 

@@ -63,6 +63,7 @@ func prepare_attack_auras(attacking: Model.Actor) -> void:
 		for slot in actor.battle_slot:
 			if slot == null:
 				continue
+			slot.used_onslaught = false
 			for name in Model.ROUND_BUFFS:
 				slot.del_status(name)
 	apply_auras(eng.own, eng.enemy, attacking == eng.own)

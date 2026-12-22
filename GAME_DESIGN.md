@@ -203,9 +203,18 @@ dead units are skipped.
     drawn. This lowers the owner's wipeout counter and can trigger an immediate loss if
     it was the last monster.
 - A hand sacrifice does not lower the board; removing a hand monster can still reduce the
-  monster total if not replaced by a drawn monster. After either sacrifice,
-  `check_game_over()` runs.
-- AI follows the same one-sacrifice-per-prep rule.
+  monster total if not replaced by a drawn monster.
+- **Spoils:** when a card is sacrificed from hand or board, each living unit on
+  that side with `spoils` deals 1 damage to the opponent's front unit. This uses
+  `damage_type = "others"` with no source slot (ignores Shield, Mshield,
+  Reflect, armor and Warding), emits a `spoils` animation event and damage
+  events on `cmd_battle_attack` after `cmd_battle_discard`, and resolves before
+  `check_game_over()`. A carrier that is itself the sacrificed board unit does
+  not trigger. The forced empty-board penalty in §4.6 does not trigger Spoils.
+- After either sacrifice, `check_game_over()` runs.
+- AI follows the same one-sacrifice-per-prep rule. Its sacrifice scorer adds a
+  Spoils bonus when living carriers can damage the enemy front; `_ai_sacrifice`
+  emits the Spoils events and calls `check_game_over()`.
 
 ### 4.6 Empty-board penalty (skipped turn)
 
@@ -244,6 +253,18 @@ mode, chosen in this order:
    - After the primary hit: `thrash` deals its value to the first occupied enemy
      back-row slot if the primary target survived; `trample` (only when attacker is in
      slot 0) deals its value to every back-row unit.
+   - **Fear:** after the primary hit (and after Thrash/Trample), if the target
+     survived, the attacker is still alive, has `fear`, and has not used it this
+     battle, swap the
+     enemy front unit with the occupied enemy back-row slot that has the lowest
+     current HP (tie: lower slot index) and mark the attacker's `used_fear`. A
+     lethal hit or an empty back row does not consume Fear.
+   - **Onslaught:** if the Melee attack killed the target, the attacker has
+     `onslaught`, is alive, and has not used it this round, mark `used_onslaught`
+     and immediately make one more Melee attack against the enemy front. The
+     extra attack is not recursive. `prepare_attack_auras` clears
+     `used_onslaught` at the start of each attack phase; a new unit also starts
+     with fresh flags (`set_monster`).
 3. **Ranged** — if not melee/magic-attacking, `get_ranged_strength() > 0`, and unit is in
    a back-row slot (position 1 or 2; slot 0 does not use ranged).
    - Natural target: diagonal opposite back slot — position 1 targets enemy position 2;
@@ -306,9 +327,9 @@ damage in this order:
      its value (floored at 0). Shield/armor do not affect magic.
    - `melee` or `ranged`: **Shield** subtracts its value (floored at 0).
    - Any other damage type (`"others"`, used by consume direct damage, `chance`,
-     `hunger`, `flamewave`, `toll`, etc.): **no shield, mshield, reflect, warding or
-     armor mitigation** — it goes straight to HP.
-3. **Armor (physical only, `melee`/`ranged`):** if `cur_ad > 0`, compute `armor_dmg`:
+     `flamewave`, `toll`, etc.): **no shield, mshield, reflect or warding
+     mitigation**. It goes to HP, except that Flame Wave applies armor first (step 3).
+3. **Armor (`melee`/`ranged`, plus Flame Wave via `armor_first`):** if `cur_ad > 0`, compute `armor_dmg`:
    - normally equal to remaining damage;
    - if the source slot has `breaker`, `floor(damage * 1.5)`.
    - `absorbed = min(cur_ad, armor_dmg)`; subtract from `cur_ad`; emit `armor` event
@@ -384,7 +405,8 @@ Additional status notes:
      heuristic score divided by `1 + cost * 0.25`.
      - Monsters: scored from HP, attack role (magic/melee/ranged, reach), other powers,
        and slot-fit effects of shifting existing units; placed in any slot from front up
-       to the first empty slot.
+       to the first empty slot. Fear, Onslaught and Spoils receive explicit power
+       weights in `_ai_monster_score`.
      - Equip/armor: scored by armor value and added powers versus the current item, for
        matching-kind monsters (or all-kind items); can replace an existing item.
      - Consume: skips empty powers or lone `crystal`; picks the side allowed by the first
@@ -393,8 +415,10 @@ Additional status notes:
        damage_all, heal, heal_all, unsummon, destroy/disarm, entangle, silence,
        armor/boost, swap, disease/disease_all against the target unit(s).
   2. If the actor still has its one sacrifice and a hand card sacrifice improves the best
-     projected score after opportunity cost, sacrifice that card (gain per §4.5) and
-     re-evaluate. At most one sacrifice per preparation.
+     projected score after opportunity cost (plus the Spoils bonus when living
+     carriers can hit the enemy front), sacrifice that card (gain per §4.5) and
+     re-evaluate. At most one sacrifice per preparation. The AI emits Spoils events
+     and checks game over after an AI sacrifice.
   3. If no play scores positive, stop; otherwise execute the play through engine helpers
      (`_deploy_monster`, `_equip_item`, or `_apply_card_powers`) and emit the normal
      `cmd_battle_move` / `cmd_battle_attack` command stream. Stop early if
@@ -411,7 +435,7 @@ Additional status notes:
 
 Enemy powers are configured by `enemy_power.id` in `campaign.json` or
 `battle_setup.json`, passed through `CampaignSession.encounter()` (only IDs in
-`SUPPORTED_POWERS = ["muster", "plunder", "bloodlust", "overgrowth", "hunger", "flamewave", "warding", "toll"]`
+`SUPPORTED_POWERS = ["muster", "plunder", "bloodlust", "overgrowth", "flamewave", "warding", "toll"]`
 are kept), and fired once per round by `BattleEncounterSystem.fire_enemy_power()` (called
 by the `BattleEngine` facade) **immediately before enemy AI preparation** (after the
 player's attack phase on rounds >1). Warding is passive and applied by
@@ -428,14 +452,13 @@ from the opening enemy deck (before tokens). **Below half** means
 | `plunder` | From round **2**, if the player has at least 1 crystal, steal 1 crystal: player −1, enemy +1; emit crystal event. | Fires every enemy prep from round 2 onward. |
 | `bloodlust` | From round **4**, once per battle, permanently give all enemy board units +1 attack (their current `attack_type`; adds/updates a power entry in the card's `power_list`). | `used` flag is set even if the enemy board is empty and no unit is buffed. Pushes board sync if any unit was buffed. |
 | `overgrowth` | Each enemy prep: if enemy still has cards anywhere in monster deck, item deck, or hand ("fed"), summon 1 Sapling (`tok_sapling`: 1/1 melee, nature); from round **5** summon up to 2. Total Saplings grown per battle is capped at **2**. | If board is full or no slots remain, summoning stops; grown count only increments on successful summon. Pushes board sync if any token spawned. |
-| `hunger` | From round **4**, deal 1 damage to every unit on the player's board (`damage_type="others"`). | Bypasses shields/armor; kills still process death/regeneration/compaction. Events emitted via `cmd_battle_attack`. |
-| `flamewave` | On rounds **>= 3** divisible by **3**, deal 2 damage to every player board unit. Additionally, once when enemy is below half, permanently give all enemy board units +1 attack. | Damage bypasses mitigations; below-half buff is one-shot (`enraged` flag). Pushes board sync if the buff applied. |
+| `flamewave` | On rounds **>= 3** divisible by **3**, deal 1 damage to every player board unit; armor absorbs first. Additionally, once when enemy is below half, permanently give all enemy board units +1 attack. | Damage ignores shield/mshield/reflect/warding, but armor durability takes the hit first (the 1-damage wave is fully absorbed while any armor remains; no breaker bonus because there is no source unit). Below-half buff is one-shot (`enraged` flag). Pushes board sync if the buff applied. |
 | `warding` | Passive: whenever an enemy unit is damaged by a source-headed attack (`src_slot != null`) of type melee/ranged/magic for **≥ 3** damage, reduce that damage by 1 before other mitigation. | Does not reduce consume/`others` damage. |
 | `toll` | From round **3**, deal 1 to the player's front unit; if any damage was dealt, heal the enemy's most wounded unit by 1 (capped at max HP). Once when enemy is below half, summon up to two **Wraithguard** (`tok_wraith`: 2/2 melee, balance) into empty enemy slots. | Final boss power on `s4`. "Most wounded" = largest missing HP; no heal if no front target or zero damage. Pushes board sync if any Wraithguard spawned. |
 
-**Round shift:** an optional `enemy_power.round_shift` (default 0; Tier 5 sets 1) moves
+**Round shift:** an optional `enemy_power.round_shift` (default 0; Tiers 3-5 set 1) moves
 the first trigger round earlier: `muster` uses rounds `max(1, 3 - shift)` and the next
-round; `plunder` starts at `max(1, 2 - shift)`; `bloodlust` and `hunger` start at
+round; `plunder` starts at `max(1, 2 - shift)`; `bloodlust` starts at
 `max(1, 4 - shift)`; `toll` starts at `max(1, 3 - shift)` (3 without shift); `flamewave` first hits at
 `max(1, 3 - shift)` and then every third round; `overgrowth` reaches two Saplings from
 `max(1, 5 - shift)`; `warding` is passive and unchanged.
@@ -455,7 +478,7 @@ Campaign data lives in `godot/data/campaign.json`; starter decks and identities 
 | Act | Region | Faction theme | Nodes (in order) |
 |---|---|---|---|
 | I | Whispering Woods | nature | `w1` skirmish (pool, opening limit 1), `w2` skirmish (pool), `w3` skirmish (pool), `w4` elite (fixed, power `muster`), `w5` boss (fixed, power `overgrowth`) |
-| II | Sunken Caverns | chaos | `c1` skirmish (pool), `c2` skirmish (pool), `c3` skirmish (fixed), `c4` elite (fixed, power `plunder`), `c5` boss (fixed Fortune deck, power `hunger`) |
+| II | Sunken Caverns | chaos | `c1` skirmish (pool), `c2` skirmish (pool), `c3` skirmish (fixed, chaos + Fortune bandits), `c4` elite (fixed, power `plunder`), `c5` boss (fixed Fortune deck, no power) |
 | III | Emberpeak | war | `e1` skirmish (pool), `e2` skirmish (pool), `e3` skirmish (fixed), `e4` elite (fixed, power `bloodlust`), `e5` boss (pool, power `flamewave`) |
 | IV | Shadowspire | balance | `s1` skirmish (pool), `s2` skirmish (pool), `s3` elite (fixed, power `warding`), `s4` boss (fixed, final, power `toll`) |
 
@@ -463,17 +486,40 @@ Campaign data lives in `godot/data/campaign.json`; starter decks and identities 
   fixed decks keep their exact authored monsters/items (no random item fallback).
   - **`c5` fixed deck:** the Act II boss The Drowned Throne uses eight Fortune monsters
     with no items (`120133, 120073, 120064, 120104, 120054, 120044, 120014, 120024`;
-    59 total HP) and keeps power `hunger`. `c5` has no pool, so no campaign pool draws
-    Fortune enemy equipment any more; the other Fortune nodes are fixed decks or use
-    chaos-kind pools.
+    59 total HP) and has no scripted power (its `hunger` power was removed on
+    2026-12-22). `c5` has no pool, so no campaign pool draws Fortune enemy equipment
+    any more; the other Fortune nodes are fixed decks or use chaos-kind pools.
+  - **`e5` mixed guard pool:** the Act III boss authors 12 `monsterIds` candidates:
+    six War guards plus six other-faction monsters that fit the magma chamber (Lava
+    Ooze, Naughty Imp, Demon Dwarf, Rock Monster, Lazydragon, Butterbat). It draws 7
+    guards, so Magic and Reach creatures use the back row instead of sitting idle.
+    Its four items are capped at item level 1, cost 3 and score 210; top gear such as
+    Excalibur, Armor of Darkness and Protector never appears. `kinds` stays War for
+    the item filter, so War-only gear fits the six War guards and neutral gear fits any
+    guard.
+  - **Mixed area rosters:** `e1` and `e2` also use `monsterIds` (six War guards plus
+    six Emberpeak-fit monsters from other factions: `e1` adds Naughty Imp, Mad
+    Dwarf, Butterbat, Lazydragon, Lava Ooze and Sharp Flake; `e2` adds Naughty
+    Imp, Demon Dwarf, Butterbat, Lazydragon, Lava Ooze and Rock Monster), so
+    every Emberpeak deck has back-row Magic or Reach attackers. Fixed decks add
+    area-fit monsters from extra factions too: a Chaos imp on `w4` and `w5` (plus
+    an Eelectric in `w4`), three Fortune bandits in `c3` (the Gilded Fang's
+    shortcut), and Emberpeak monsters in `e3`/`e4` (Butterbat, Naughty Imp and
+    Sharp Flake in `e3`; Butterbat, Naughty Imp, Furryspider and Rock Monster in
+    `e4`). Every encounter roster now includes at least three back-row-capable
+    monsters, and every pool has at least a quarter of its candidates able to
+    attack from the back row (see the 2026-12-22 mono-melee fix in
+    `godot/docs/PVE_ROGUELITE_PLAN.md`).
   - **Skirmish pools:** `enemy_deck_for` draws monsters from the enemy pool matching
   `kinds`, level range (`lvMin..lvMax`), optional `maxCost` and `maxScore`, excluding
   tokens and cards with `flags == 0`; draws up to `pool.size` monsters by cycling if the
-  pool is smaller. Items come from pool-compatible equip/armor (matching pool kinds;
-  neutral `all` items always fit) and consume cards (any faction), filtered by optional
-  `itemMaxLevel`/`itemMaxCost`, up to `itemCount` (`_pool_item_fits` allows
-  `TYPE_CONSUME` too). Fixed decks add only the card ids listed in `deckIds`; random
-  items are added only when no items were authored and a pool exists.
+  pool is smaller. An optional non-empty `monsterIds` list replaces those monster caps
+  and draws monsters only from the listed card ids (used by `e1`, `e2` and `e5`). Items come from
+  pool-compatible equip/armor (matching pool kinds; neutral `all` items always fit) and
+  consume cards (any faction), filtered by optional `itemMaxLevel`/`itemMaxCost`/
+  `itemMaxScore`, up to `itemCount` (`_pool_item_fits` allows `TYPE_CONSUME` too).
+  Fixed decks add only the card ids listed in `deckIds`; random items are added only
+  when no items were authored and a pool exists.
 - **Encounter seeding:** `battle_seed(run_seed, node_index) = run_seed + node_index * 1009`;
   used both for `enemy_deck_for` and passed as the battle RNG seed. Retrying a node
   therefore reproduces the same enemy roster and shuffle.
@@ -634,8 +680,8 @@ After the victory draft that opens Acts II, III and IV (run node index 5, 10, 15
 `choose_camp_option` offers one of three choices; a camp does not consume a route node:
 
 - **Rest (`rest`):** enters phase `"remove"` with `remove_source="camp"` and up to
-  `camp_rest_removals()` removals: `max(1, 2 + camp_rest_delta + help_rest)` (base 2, −1
-  on Tier 3+, +1 with the Camp Rest help option). Each valid `remove_card` removes one matching id and
+  `camp_rest_removals()` removals: `max(1, 2 + help_rest)` (base 2, +1 with the
+  Camp Rest help option). Each valid `remove_card` removes one matching id and
   records a `remove` event with source `camp`. In pack mode Rest removes from the whole
   collection (deck first, then reserve). After the second removal, or when the collection
   is empty, `_finish_camp("rest")` runs. Leaving remove with no removal returns to phase
@@ -693,13 +739,14 @@ only), and the choice is saved with the run. Help options do not restrict unlock
 | 0 | Standard | none |
 | 1 | Hardened Elite | `elite_hp: 1` - elite deck monsters start with +1 HP |
 | 2 | Iron Bosses | plus `boss_hp: 1` - boss deck monsters start with +1 HP |
-| 3 | Lean Camps | plus `camp_rest_delta: -1` - Camp Rest removes 1 fewer card |
+| 3 | Early Powers | plus `power_shift: 1` - timed enemy powers start 1 round earlier (warding unchanged; overgrowth reaches two Saplings sooner) |
 | 4 | Scarce Start | plus `start_crystal_delta: -1` - player starts each battle with 1 less crystal |
-| 5 | Early Powers | plus `power_shift: 1` - timed enemy powers start 1 round earlier (warding unchanged; overgrowth reaches two Saplings sooner) |
+| 5 | Total Assault | plus `skirmish_hp: 1` - skirmish deck monsters also start with +1 HP (all enemy deck creatures have +1 HP) |
 
 `CampaignEncounterBuilder.build_encounter()` maps the selected tier modifiers to
-`enemy_hp_bonus` (elite/boss only; skirmishes get 0), `enemy_power.round_shift` (only when
-the node has a supported power) and `player_crystal_penalty`. `BattleEngine` adds
+`enemy_hp_bonus` (elite via `elite_hp`, boss via `boss_hp`, skirmishes via `skirmish_hp`),
+`enemy_power.round_shift` (only when the node has a supported power) and
+`player_crystal_penalty`. `BattleEngine` adds
 `enemy_hp_bonus` to enemy monster card HP while loading the enemy deck (tokens and player
 cards are unchanged) and subtracts `player_crystal_penalty` from the player's starting
 crystals. `CampaignEncounterBuilder.power_shift_note()` is the single source for the route

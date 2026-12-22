@@ -6,6 +6,7 @@ extends RefCounted
 ## rejected instead of silently ignored by engine loops.
 const KNOWN_POWERS := [
 	"melee", "ranged", "magic", "reach", "thrash", "trample", "cleave", "flying",
+	"fear", "onslaught", "spoils",
 	"aggro", "charge", "counter", "thorns", "reflect", "shield", "mshield",
 	"breaker", "drain_crystal", "disease", "disease_all", "demoralize", "antimagic",
 	"rally", "stealth", "regenerate", "immunity", "cautious", "boost", "heal",

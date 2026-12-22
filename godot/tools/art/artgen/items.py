@@ -69,11 +69,13 @@ def draw_item(g, pal, rng, key):
         weapons.item_shield(g, pal, rng, opts)
         return
     if key in ("plain_clothes", "thief_cloak", "fur_armor", "leather_armor", "chain_mail", "monk_armor",
-               "spiked_armor", "rock_armor", "armor_of_darkness", "infectious_armor", "repair_plate"):
+               "spiked_armor", "rock_armor", "armor_of_darkness", "infectious_armor", "repair_plate",
+               "trophy_plate"):
         style = {
             "plain_clothes": "plain", "thief_cloak": "thief", "fur_armor": "fur", "leather_armor": "leather",
             "chain_mail": "chain", "monk_armor": "monk", "spiked_armor": "spiked", "rock_armor": "rock",
             "armor_of_darkness": "darkness", "infectious_armor": "infectious", "repair_plate": "repair",
+            "trophy_plate": "trophy",
         }[key]
         armor.item_armor(g, pal, rng, {"style": style})
         return

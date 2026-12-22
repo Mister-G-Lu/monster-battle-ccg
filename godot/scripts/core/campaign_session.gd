@@ -665,10 +665,7 @@ func starting_crystals() -> int:
 
 
 func camp_rest_removals() -> int:
-	var removals := CAMP_REST_REMOVALS + int(tier_modifiers().get("camp_rest_delta", 0))
-	if help_option_enabled(HELP_OPTION_REST):
-		removals += 1
-	return maxi(1, removals)
+	return CAMP_REST_REMOVALS + (1 if help_option_enabled(HELP_OPTION_REST) else 0)
 
 
 func camp_rest_remaining() -> int:

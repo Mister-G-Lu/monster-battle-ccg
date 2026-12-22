@@ -600,12 +600,12 @@ func test_draft_offers_follow_faction_mix_and_copy_limit() -> void:
 func test_dual_faction_cards_are_offered_in_both_faction_tabs() -> void:
 	var cases := [
 		{"id": "190103", "seed": 264, "pair": ["balance", "fortune"], "other": ["war", "nature", "chaos"]},
-		{"id": "190101", "seed": 490, "pair": ["war", "nature"], "other": ["fortune", "balance", "chaos"]},
+		{"id": "190101", "seed": 127, "pair": ["war", "nature"], "other": ["fortune", "balance", "chaos"]},
 		{"id": "190102", "seed": 289, "pair": ["nature", "balance"], "other": ["war", "fortune", "chaos"]},
-		{"id": "190105", "seed": 471, "pair": ["chaos", "war"], "other": ["fortune", "balance", "nature"]},
+		{"id": "190105", "seed": 1693, "pair": ["chaos", "war"], "other": ["fortune", "balance", "nature"]},
 		{"id": "190104", "seed": 402, "pair": ["fortune", "chaos"], "other": ["war", "balance", "nature"]},
-		{"id": "190106", "seed": 571, "pair": ["war", "fortune"], "other": ["balance", "nature", "chaos"]},
-		{"id": "190107", "seed": 755, "pair": ["war", "balance"], "other": ["fortune", "nature", "chaos"]},
+		{"id": "190106", "seed": 393, "pair": ["war", "fortune"], "other": ["balance", "nature", "chaos"]},
+		{"id": "190107", "seed": 834, "pair": ["war", "balance"], "other": ["fortune", "nature", "chaos"]},
 		{"id": "190108", "seed": 719, "pair": ["nature", "fortune"], "other": ["war", "balance", "chaos"]},
 		{"id": "190109", "seed": 167, "pair": ["nature", "chaos"], "other": ["war", "fortune", "balance"]},
 		{"id": "190110", "seed": 138, "pair": ["balance", "chaos"], "other": ["war", "fortune", "nature"]},
@@ -731,7 +731,10 @@ func test_every_enemy_equipment_card_is_reachable() -> void:
 		var reachable := false
 		for node in pool_nodes:
 			var pool: Dictionary = node["pool"]
-			if int(card.get("level", 1)) <= int(pool.get("itemMaxLevel", 999)) 				and int(card.get("cost", 0)) <= int(pool.get("itemMaxCost", 999)) 				and Session.item_fits_kinds(card, pool.get("kinds", [])):
+			if int(card.get("level", 1)) <= int(pool.get("itemMaxLevel", 999)) \
+					and int(card.get("cost", 0)) <= int(pool.get("itemMaxCost", 999)) \
+					and int(card.get("score", 0)) <= int(pool.get("itemMaxScore", 999999)) \
+					and Session.item_fits_kinds(card, pool.get("kinds", [])):
 				reachable = true
 				break
 		if not reachable:
@@ -1587,10 +1590,12 @@ func test_difficulty_tiers_unlock_with_profile_and_persist() -> void:
 	assert_true(session.profile_progress_text().contains("All difficulty tiers cleared"))
 	assert_true(session.set_tier(5))
 	assert_false(session.set_tier(6))
-	assert_eq(session.tier_title(5), "Tier 5: Early Powers")
+	assert_eq(session.tier_title(5), "Tier 5: Total Assault")
+	assert_eq(session.tier_description(5), "All enemy deck creatures gain +1 HP. Timed enemy powers start 1 round earlier. Start each battle with 1 less crystal.")
 	assert_eq(session.starting_crystal_penalty(), 1)
-	assert_eq(session.camp_rest_removals(), 1)
+	assert_eq(session.camp_rest_removals(), 2)
 	assert_eq(int(session.tier_modifiers().get("power_shift", 0)), 1)
+	assert_eq(int(session.tier_modifiers().get("skirmish_hp", 0)), 1)
 	session.profile_path = "user://missing_shadow_road_dir/profile.json"
 	session.save_error = ""
 	assert_false(session._save_profile())
@@ -1649,7 +1654,8 @@ func test_help_options_change_crystals_and_camp_rest_without_stats() -> void:
 	session.profile["highest_tier_unlocked"] = 5
 	assert_true(session.set_tier(3))
 	assert_eq(session.starting_crystals(), 4)
-	assert_eq(session.camp_rest_removals(), 2)
+	assert_eq(session.camp_rest_removals(), 3)
+	assert_eq(int(session.tier_modifiers().get("power_shift", 0)), 1)
 	assert_true(session.set_tier(4))
 	assert_eq(session.starting_crystal_penalty(), 1)
 	assert_eq(session.starting_crystals(), 3)
@@ -1678,7 +1684,7 @@ func test_help_options_change_crystals_and_camp_rest_without_stats() -> void:
 	session.run["phase"] = "camp"
 	session.choose_camp_option(Session.CAMP_OPTION_REST)
 	assert_eq(session.phase(), "remove")
-	assert_eq(int(session.run.camp_rest_left), 2, "camp Rest uses tier and help removal count")
+	assert_eq(int(session.run.camp_rest_left), 3, "camp Rest uses the help removal count")
 
 func test_mixed_deck_bonus_grants_one_starting_crystal() -> void:
 	session.new_run()

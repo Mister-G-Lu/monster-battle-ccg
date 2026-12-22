@@ -82,8 +82,8 @@ The hybrid structure below is live in `godot/` and covered by the GUT suite:
 - **Inter-act camps and boons** (`campaign_session.gd`, `campaign_camp_screen.gd`):
   after the victory draft that opens Acts II, III and IV (node indices 5,
   10 and 15) the run enters a camp. Each camp offers one choice: Rest
-  (remove up to `camp_rest_removals()` cards: base 2, -1 on Tier 3+, +1 with
-  the Camp Rest help option), Recruit (bonus recruit draft; backing out
+  (remove up to `camp_rest_removals()` cards: base 2, +1 with the Camp Rest
+  help option), Recruit (bonus recruit draft; backing out
   returns to the camp) or Crystal (+1 starting crystal for the rest of the
   run, applied only to the player's side). A camp does not consume a route
   node.
@@ -102,10 +102,12 @@ The hybrid structure below is live in `godot/` and covered by the GUT suite:
   finishing the run turns it into `won`. `defeats` counts lost battles and
   `total_rounds` counts rounds from every finished battle, so lifetime totals stay
   accurate after history trims. Tier 1 adds +1 HP
-  to elite deck monsters, Tier 2 also +1 HP to bosses, Tier 3 removes one
-  fewer card on Camp Rest, Tier 4 starts each battle with 1 less crystal and
-  Tier 5 starts timed enemy powers 1 round earlier (warding is passive and
-  unchanged; overgrowth reaches two Saplings one round sooner). Help options are
+  to elite deck monsters, Tier 2 also +1 HP to bosses, Tier 3 starts timed
+  enemy powers 1 round earlier (warding is passive and unchanged; overgrowth
+  reaches two Saplings one round sooner), Tier 4 starts each battle with 1
+  less crystal and Tier 5 also adds +1 HP to skirmish deck monsters (so all
+  enemy deck creatures have +1 HP). Difficulty tiers never change Camp Rest.
+  Help options are
   per-run toggles on the faction screen, not permanent stats: Crystal +1
   (start every battle with 1 more crystal) and Camp Rest +1 (remove 1 more
   card at Camp Rest). Help never changes the profile or tier unlocks. The
@@ -130,10 +132,10 @@ The hybrid structure below is live in `godot/` and covered by the GUT suite:
   loads with discoveries kept and an empty history, and version 1 loads with
   clears/tier kept and empty discoveries and history).
 - **Scripted encounter powers** in `battle_encounter_system.gd` (called through the
-  `battle_engine.gd` facade): `muster`, `plunder`, `bloodlust`, `overgrowth`, `hunger`,
-  `flamewave`, `warding` and `toll`. An optional `round_shift` (Tier 5 sets 1) moves
+  `battle_engine.gd` facade): `muster`, `plunder`, `bloodlust`, `overgrowth`,
+  `flamewave`, `warding` and `toll`. An optional `round_shift` (Tiers 3-5 set 1) moves
   their first trigger round earlier; `warding` is passive and unchanged.
-- **Content**: 450 player cards and 1,117 enemy cards in a single canonical
+- **Content**: 454 player cards and 1,117 enemy cards in a single canonical
   `godot/data/cards.json`. Random enemy pools skip tokens and `flags: 0`
   rule-breakers; every non-Fortune enemy equipment card is reachable in a pool
   or fixed deck. `c5` is now a fixed Fortune monster deck, so Fortune enemy
@@ -182,14 +184,19 @@ Implemented node types:
 
 - **Skirmish** — seeded faction deck from `pool` (`kinds`, level band, cost
   cap, optional `maxScore` outlier cap, size, and item caps/count), with an
-  optional opening-deploy limit. Pools draw monsters and capped items that
-  fit the pool faction; neutral `all` items and consume cards are always
-  legal, but equip/armor must match a pool monster kind. Tokens and
-  `flags: 0` cards never enter random pools; `w3` allows item level 3/cost 4,
-  so Nature enemy gear is reachable. Acts II and III use fixed late-skirmish
-  decks for `c3` and `e3` (no scripted power); `e5` keeps a seeded pool with
-  power `flamewave`, and `c5` is a fixed eight-monster Fortune deck with no
-  items and power `hunger` (the 2026-12-20 c5 fix). The route screen shows a visual
+  optional opening-deploy limit. An optional non-empty `monsterIds` list draws
+  monsters only from those exact card ids and skips the other monster caps;
+  items still follow `kinds` and the item caps, which include optional
+  `itemMaxScore`. Pools without `monsterIds` draw monsters that fit the pool
+  faction; neutral `all` items and consume cards are always legal, but
+  equip/armor must match a pool monster kind. Tokens and `flags: 0` cards never
+  enter random pools; `w3` allows item level 3/cost 4, so Nature enemy gear is
+  reachable. Acts II and III use fixed late-skirmish decks for `c3` and `e3`
+  (no scripted power); `e5` keeps a seeded pool with power `flamewave` (see the
+  2026-12-22 roster/equipment redesign below), and `c5` is a fixed
+  eight-monster Fortune deck with no items and no scripted power (the 2026-12-20
+  c5 fix kept the fixed deck; `hunger` was removed on 2026-12-22). The route
+  screen shows a visual
   `ENEMY SCOUT` of up to three actual cards from the exact seeded enemy deck
   (two creatures plus one item, or three creatures when the deck has no
   items) as clickable `CardView`s before the player enters the encounter.
@@ -200,9 +207,11 @@ Implemented node types:
   no random items are added.
 - **Boss** — scripted power and boss card; the final node has `final: true`.
   Act I (`w5`), Act II (`c5`: eight Fortune monsters, 59 HP, no items) and
-  Act IV (`s4`) bosses use fixed decks; Act III boss `e5` keeps a seeded war
-  pool with power `flamewave`. The `c5` fix replaced its random Fortune pool
-  with the fixed monster deck to lower Act II arrival loss.
+  Act IV (`s4`) bosses use fixed decks; Act III boss `e5` keeps a seeded pool
+  with power `flamewave`, a curated 12-card roster (6 War guards and 6
+  magma-fit monsters from the other four factions) that draws 7 guards, and
+  weaker items. The `c5` fix replaced its random Fortune pool with the fixed
+  monster deck to lower Act II arrival loss.
 - **Camp** — between acts after the boss victory recruit: Rest (remove up to
   `camp_rest_removals()` cards), Recruit (bonus draft) or Crystal (+1 starting
   crystal for the rest of the run).
@@ -242,7 +251,7 @@ loads a run; `test_campaign_session.gd`, `test_campaign_encounters.gd`,
 | **M0 — Engine parity** | Done | Full battle rules, deck-wipeout win condition, seeded determinism, scripted powers, GUT suite, CI. |
 | **M1 — Battle feel** | Done | Presenter animations, sound hooks, shake, log, fast mode, settings dialog, hand fan layout. |
 | **M2 — Run scaffold** | Done | `campaign.json`, route map, encounter launch, five-faction starter picker, optional pack-draft opening with deck build/editor, recruit draft, deck thinning, save/reload, retry. |
-| **M3 — Encounter variety** | Done | Seeded pools, fixed elite/boss decks, scripted powers (muster, plunder, bloodlust, overgrowth, hunger, flamewave, warding, toll), opening-deploy limits, inter-act camps (rest/recruit/crystal), camp boons and the persistent run log. |
+| **M3 — Encounter variety** | Done | Seeded pools, fixed elite/boss decks, scripted powers (muster, plunder, bloodlust, overgrowth, flamewave, warding, toll), opening-deploy limits, inter-act camps (rest/recruit/crystal), camp boons and the persistent run log. |
 | **M4 — Boss climax** | Done (option A) | `s4` uses the wipeout-compatible `toll` power: Umbral Toll drain from enemy turn 3 and ECLIPSE Wraithguard below half starting monsters. Hero-health phase B remains deferred behind the gate below. |
 | **M5 — Faction variety and code health** | Done (v0.3.0, 2026-12-21) | Two-faction starter decks with explicit duo data; reward drafts stay open to all five factions; Card Explorer and card discovery; five two-faction bridge cards; difficulty tiers, help options and profile; ADR-0006–0008 helper splits. |
 | **M6 — Complete bridge set and run history** | Done (unreleased, 2026-12-21) | Five new bridge cards (`190106`–`190110`) complete all ten faction pairs; strict card power-key validation in runtime and sanity checks; profile schema v3 with lifetime defeats/rounds, 20-run history and the home Profile screen. |
@@ -488,7 +497,8 @@ tie-fair baseline and War probe are at the end of this section.
 
 **c5 fix:** the old `c5` used a random Fortune pool with items. The new `c5` uses the
 fixed eight-monster Fortune deck `120133, 120073, 120064, 120104, 120054, 120044,
-120014, 120024` (59 HP, no items) and keeps power `hunger`.
+120014, 120024` (59 HP, no items) and keeps power `hunger` (removed on
+2026-12-22; see below).
 
 | `c5` version | Clears | Battle wins | `c5` arrival loss | `e5` arrival loss |
 |---|---|---|---|---|
@@ -516,6 +526,8 @@ lowers `c5` arrival loss (30.2% to 28.9%) and `e5` arrival loss (39.5% to 35.8%)
 but does not make the full run measurably easier for the bot. Camp Rest +1 also does
 not raise clears (21/250). Both options are still available as optional per-run help
 and never change the profile or unlock tiers.
+
+*Historical ladder (different simulator policy; replaced by the 2026-12-22 retune at the end of this section). These rows are not directly comparable to the newer table.*
 
 **Difficulty tiers (150 runs each, 30 per faction, no help, fixed `c5`):**
 
@@ -749,6 +761,273 @@ seed. These are small bot samples, not a human playtest.
   applies to the default Starter deck opening.
 - `campaign_sim.gd --duo cycle|solo` (default `cycle`) lets future balance passes
   compare duo and old mono starters on the same seeds.
+
+### Difficulty tier escalation retune (2026-12-22)
+
+**Problem:** the 2026-12-20 ladder had a dead step. Tier 3 (Lean Camps) only
+changed Camp Rest's removal count, and removing cards is weak because useful
+draft picks are easy to find. A 2026-12-22 bot audit (4 seeds x 20 runs x 5
+factions = 400 campaigns per tier; default duo starter, best-score draft, camp
+cycle, no help) measured old clears of 7.2% / 4.5% / 3.8% / 3.8% / 2.2% / 1.5%
+and battle wins of 92.7% / 92.1% / 91.6% / 91.6% / 90.9% / 90.8% from Standard
+to Tier 5. Tier 4 was also weaker than the older mono-starter table: every duo
+starter has the mixed-deck +1 crystal, so -1 crystal takes the player from 4
+to 3 (equal to the enemy) instead of from 3 to 2.
+
+**Change:** tiers no longer touch Camp Rest. Tier 3 is now Early Powers
+(`power_shift: 1`), Tier 4 is Scarce Start (`start_crystal_delta: -1` on top
+of Tier 3), and Tier 5 is Total Assault (`skirmish_hp: 1` on top, so every
+enemy deck creature has +1 HP). Tier 1 and Tier 2 keep elite/boss +1 HP.
+Camp Rest stays a normal camp choice at 2 removals (+1 with its help option).
+
+**Result (same 400-campaign setup, after the e5 roster/equipment redesign below):**
+
+| Tier | Rule added | Clears | Battle wins | Avg rounds |
+|---|---|---|---|---|
+| 0 Standard | none | 26/400 (6.50%) | 4756/5130 (92.7%) | 13.40 |
+| 1 Hardened Elite | elite +1 HP | 18/400 (4.50%) | 4541/4923 (92.2%) | 13.51 |
+| 2 Iron Bosses | boss +1 HP | 13/400 (3.25%) | 4255/4642 (91.7%) | 13.29 |
+| 3 Early Powers | timed enemy powers 1 round earlier | 10/400 (2.5%) | 4108/4498 (91.3%) | 13.19 |
+| 4 Scarce Start | -1 starting crystal | 10/400 (2.5%) | 3946/4336 (91.0%) | 13.10 |
+| 5 Total Assault | skirmish +1 HP (all enemy creatures +1 HP) | 7/400 (1.75%) | 3694/4087 (90.4%) | 13.67 |
+
+Battle wins fall at every step (92.7% -> 90.4%). Tier 3's earlier powers lower
+boss battle wins from 78.5% (Tier 2) to 75.7% (Tier 3): c5 falls from 62.5% to
+52.6% and s4 from 48.1% to 38.5%, while e5 is noisy (67.4% -> 73.2%). Tier 4's
+crystal cut lowers battle wins from 91.3% to 91.0%. Tier 5's skirmish HP cut
+lowers skirmish battle wins from 95.0% to 93.5% and lengthens fights (13.67
+rounds). Every tier still clears in the sample (Tier 5: 7/400). Single-step
+clear gaps sit inside sampling noise at 400 runs, so the smooth battle-win and
+node-level numbers are the better signal. These are bot runs, not human
+playtests; the bot stops at its first loss. Just before the e5 roster/equipment
+redesign (only the Flame Wave retune applied), the same audit gave clears of
+29 / 19 / 17 / 10 / 6 / 3 and battle wins of 92.8% / 92.3% / 91.8% / 91.3% /
+90.9% / 90.2%. The earlier pre-Flame-Wave audit gave clears of
+29 / 18 / 15 / 7 / 6 / 4 and battle wins of 92.7% / 92.1% / 91.6% / 91.1% /
+90.8% / 90.2%.
+
+**Fixed vs pooled encounters:** the campaign already handcrafts 9 of 19 nodes
+(all four elites, three bosses, and fixed skirmishes c3/e3); the other 10 use
+seeded pools. The Standard 400-run audit did not show pooled decks as the
+source of the pacing problems: the free nodes include fixed c3 (0/336 losses)
+and e3 (3/216) as well as pooled w1/w2 (0/400 each), while pooled e2, s1, s2,
+e5 and fixed c5, s4 hold the losses. Keep the hybrid: fixed decks give set
+pieces and bosses a known shape, seeded pools give run-to-run variety, and the
+route scout plus seeded retry make pooled fights learnable. Convert individual
+outlier nodes only if a specific fight needs a hand-tuned identity.
+
+### e5 Molten Core retune (2026-12-22)
+
+**Problem:** in the same Standard 400-run audit, `e5` (Ember Colossus) was the
+deadliest node by losses and arrival loss rate: 78 of 184 arrivals lost
+(42.4%), 21.0% of all failed runs (next: c5 73 losses, s2 32.5%). Molten Core's
+Flame Wave dealt 2 damage to every player board unit on enemy turns 3, 6, 9...
+and ignored armor, which punished every wide board.
+
+**Change:** Flame Wave now deals **1** damage and applies **armor first**.
+`BattleCombatResolver.damage_slot` takes an optional `armor_first` flag;
+`fire_flamewave` passes it. `hunger` used to bypass armor; the power was removed
+on 2026-12-22. Shield, Mshield, Reflect and Warding still do not reduce Flame
+Wave.
+
+**Result (same 400-campaign Standard setup):**
+
+| Metric | Before | After |
+|---|---|---|
+| e5 arrivals | 184 | 184 |
+| e5 losses | 78 (42.4%) | 42 (22.8%) |
+| e5 share of all failed runs | 21.0% | 11.3% |
+| Act IV arrivals | 106 | 142 |
+| s4 arrivals / losses | 41 / 12 | 49 / 20 |
+| Clears | 29/400 (7.25%) | 29/400 (7.25%) |
+| Battle wins | 4684/5055 (92.7%) | 4771/5142 (92.8%) |
+
+All nodes before e5 have identical results, so the seed set matches. The 36
+runs that now pass e5 fail later in Act IV instead (`s1` 36 losses, `s2` 35,
+`s3` 22, `s4` 20); Act IV is the next wall. At that point the boss still had a
+seeded 8-creature war-only pool and Enrage; the pool was redesigned next (below).
+
+After rerunning Tiers 1-5 on the same seeds (before the roster/equipment
+redesign below): e5 loss rates were 23.0% / 30.2% / 33.0% / 33.3% / 34.1%
+(Tiers 1-5; Tier 3 was 60.7% and Tier 5 was 56.0% before). Clears were
+19 / 17 / 10 / 6 / 3 of 400 and battle wins 92.3% / 91.8% / 91.3% / 90.9% /
+90.2%. At Tier 3 and Tier 5 the top walls were c5 (35.4% / 32.5% of failed
+runs) and Act IV, not e5 (9.5% / 7.8%).
+
+### e5 mixed-faction guard pool and weaker equipment (2026-12-22)
+
+**Problem:** every `e5` pool candidate was a War melee creature. Back-row slots
+(positions 1 and 2) need Magic, Ranged or Reach to attack, so the AI placed
+melee creatures there that could not fight and only the front slot attacked.
+The item pool was also too strong: 298 eligible items reached Melee/Ranged 4,
+armor 8 HP, Rally/Thrash 3 and Shield 3, including Excalibur (`310292`), Armor
+of Darkness (`210262`) and Protector (`210272`).
+
+**Change:**
+- `campaign_encounter_builder.gd` accepts two new optional pool fields:
+  `monsterIds` (a non-empty list draws monsters only from those exact ids and
+  skips the other monster caps) and `itemMaxScore` (an item score cap beside
+  `itemMaxLevel`/`itemMaxCost`). Both have unit tests.
+- `e5` authors 12 `monsterIds`: six War guards (Triglodite, Gloat, Barrier
+  Knight, Wolf Rider, Lost Explorer, Headless) plus six non-War monsters that
+  fit a magma chamber: Chaos Lava Ooze (`150044`), Naughty Imp (`150184`) and
+  Demon Dwarf (`150084`); Balance Rock Monster (`130092`, level 2); Fortune
+  Lazydragon (`120091`, level 1); Nature Butterbat (`140044`). Naughty Imp,
+  Demon Dwarf and Lazydragon attack with Magic; Butterbat has Reach. Four of
+  the twelve candidates can fight from the back row, so a seeded 7-card deck
+  averages 2.3 of them and the back row has a real job. `kinds` stays `["war"]`
+  for the item filter: War-only gear wears only on the six War guards, neutral
+  gear fits any guard, and consume cards are cast by any faction.
+- The boss draws **7** guards (was 8). With 8 guards in the new mixed roster, a
+  400-run audit gave 75/184 e5 losses (40.8%): real back-row attackers sharply
+  raised the boss's active damage. A 6-guard check on 200 campaigns gave 14/95
+  (14.7%); 7 guards gave 22/95 (23.2%) before the final 400-run audit.
+- Equipment is much weaker: 4 items (was 5), `itemMaxLevel: 1` (was 3),
+  `itemMaxCost: 3` (was 4), `itemMaxScore: 210`. Eligible items fall from 298 to
+  64 (32 armor, 23 equip, 9 consume). Top bonuses are Melee/Ranged 2 (was 4),
+  Magic 1 (was 3), armor 5 HP (was 8), Rally/Thrash/Shield 2 (was 3).
+  Excalibur, Armor of Darkness and Protector no longer meet the caps at any
+  level, so none can appear.
+
+**Result (same 400-campaign Standard setup):**
+
+| Metric | Before | After |
+|---|---|---|
+| e5 arrivals | 184 | 184 |
+| e5 losses | 42 (22.8%) | 46 (25.0%) |
+| e5 share of all failed runs | 11.3% | 12.3% |
+| Act IV arrivals | 142 | 138 |
+| s4 arrivals / losses | 49 / 20 | 47 / 21 |
+| Clears | 29/400 (7.25%) | 26/400 (6.50%) |
+| Battle wins | 4771/5142 (92.8%) | 4756/5130 (92.7%) |
+
+All nodes before e5 have identical results, so the seed set matches. The e5
+loss rate stays close to the previous boss (25.0% vs 22.8%; c5 is 22.7%). The
+redesign keeps e5 as a real boss fight while removing idle back-row melee and
+top-tier gear. Across Tiers 1-5 the e5 loss rates are 28.0% / 32.6% / 26.8% /
+31.5% / 28.6%; c5 holds the most losses in every tier.
+
+### Hunger removal and mixed-faction rosters (2026-12-22)
+
+**Problem:** c5's `hunger` power ("Hungering Dark") made every player board
+creature lose 1 HP from enemy turn 4, bypassing armor. It was the biggest single
+loss source in the 400-campaign audit (73/322 losses, 22.7%). Separately, most
+other encounters fielded mono-melee enemy decks. Back-row slots need Magic,
+Ranged or Reach to attack, so melee creatures in positions 1 and 2 sat idle while
+only the front slot attacked.
+
+**Change:**
+- Removed `hunger` from the game: c5's `power` block, `fire_hunger` and its
+  dispatch in `battle_encounter_system.gd`, the power map in
+  `campaign_encounter_builder.gd` (`SUPPORTED_POWERS`,
+  `ROUND_SHIFT_POWERS`, `POWER_SHIFT_LABELS`), the route-screen `POWER_NOTES`
+  hint and the hunger tests. The Drowned Throne keeps its title, description and
+  fixed eight-monster Fortune deck with no items and no scripted power.
+- Mixed area-fit rosters so every encounter can attack from the back row. The
+  rule enforced by `test_campaign_encounters.gd` is at least three
+  back-row-capable monsters in every fixed deck and at least a quarter of the
+  candidates in every seeded pool:
+  - `e1` pool (`monsterIds`, 12 candidates, size 7): six War guards plus Naughty
+    Imp (`150183`), Mad Dwarf (`150193`), Butterbat (`140043`), Lazydragon
+    (`120091`), Lava Ooze (`150044`) and Sharp Flake (`130013`). Four can attack
+    from the back row.
+  - `e2` pool (`monsterIds`, 13 candidates, size 8): seven War guards plus
+    Naughty Imp (`150182`), Demon Dwarf (`150082`), Butterbat (`140043`),
+    Lazydragon (`120091`), Lava Ooze (`150043`) and Rock Monster (`130091`).
+    Four can attack from the back row.
+  - `e3` fixed deck (16 monsters): 13 War guards plus Butterbat (`140043`),
+    Naughty Imp (`150182`) and Sharp Flake (`130012`); three back-row attackers.
+  - `e4` fixed deck (20 monsters): 16 War guards plus Butterbat (`140043`),
+    Naughty Imp (`150182`), Furryspider (`140062`) and Rock Monster (`130091`);
+    three back-row attackers.
+  - `w4` swapped one Gerbip and one Butterbat for Eelectric (`140102`) and
+    Naughty Imp (`150182`); `w5` swapped one Mushrhum for Naughty Imp (`150183`);
+    `c3` swapped one Staglamite, one Skeleton and one Big Pliers for Fortune Tux
+    Shooter (`120043`), Dust Maiden (`120023`) and Flying Carpet (`120103`).
+    `e5` keeps its earlier mixed guard pool.
+- An earlier mix with five back-row attackers (including level-4 Magic) in `e3`
+  and six in `e4` overcorrected: the audit fell to 4/400 clears with `e3` at
+  149/219 losses (68.0%) and `e4` at 56/70 (80.0%). Lower-level extras and
+  three back-row attackers per fixed deck restore a normal ramp.
+
+**Result (same 400-campaign Standard setup as the e5 audit: 4 seeds x 20 runs x
+5 primary factions, opening starter, `--camp cycle --draft pick`, same seeds):**
+
+| Stage | Clears | Battle wins | c5 losses | e5 losses | Avg rounds |
+|---|---|---|---|---|---|
+| Baseline (Hunger on c5, old rosters) | 26/400 (6.50%) | 4756/5130 (92.7%) | 73/322 (22.7%) | 46/184 (25.0%) | 13.4 |
+| Hunger removed only | 29/400 (7.25%) | 5087/5458 (93.2%) | 4/322 (1.2%) | 63/223 (28.3%) | 13.73 |
+| Hunger removed + mixed rosters | 23/400 (5.75%) | 4844/5221 (92.8%) | 3/312 (1.0%) | 39/176 (22.2%) | 13.0 |
+
+| Node | Baseline | Hunger removed only | Hunger removed + mixed rosters |
+|---|---|---|---|
+| `w4` | 6/383 (1.6%) | 6/383 (1.6%) | 18/383 (4.7%) |
+| `w5` | 12/377 (3.2%) | 12/377 (3.2%) | 9/365 (2.5%) |
+| `c3` | 0/336 (0.0%) | 0/336 (0.0%) | 4/329 (1.2%) |
+| `c5` | 73/322 (22.7%) | 4/322 (1.2%) | 3/312 (1.0%) |
+| `e1` | 5/249 (2.0%) | 9/318 (2.8%) | 16/309 (5.2%) |
+| `e2` | 28/244 (11.5%) | 41/309 (13.3%) | 31/293 (10.6%) |
+| `e3` | 3/216 (1.4%) | 4/268 (1.5%) | 33/262 (12.6%) |
+| `e4` | 29/213 (13.6%) | 41/264 (15.5%) | 53/229 (23.1%) |
+| `e5` | 46/184 (25.0%) | 63/223 (28.3%) | 39/176 (22.2%) |
+| `s1` | 35/138 (25.4%) | 44/160 (27.5%) | 40/137 (29.2%) |
+| `s2` | 35/103 (34.0%) | 38/116 (32.8%) | 31/97 (32.0%) |
+| `s3` | 21/68 (30.9%) | 24/78 (30.8%) | 26/66 (39.4%) |
+| `s4` | 21/47 (44.7%) | 25/54 (46.3%) | 17/40 (42.5%) |
+
+**What changed in losses:**
+- Hunger removal alone moves the c5 wall: losses fall from 73 to 4 (-69) and
+  c5 goes from the largest single loss source to 1.2%. Of those 69 extra c5
+  survivors, 47 lose across e1-e5, 19 lose in Act IV and 3 become clears, so
+  clears rise only from 26 to 29 (+3) and battle wins from 92.7% to 93.2%.
+- With mixed rosters, Act III is no longer a breather after c5: e1-e4 loss
+  rates rise from 2.0% / 11.5% / 1.4% / 13.6% to 5.2% / 10.6% / 12.6% / 23.1%,
+  while c5 stays low at 1.0% and e5 is 22.2%. Act IV remains the main wall
+  (s1 29.2%, s2 32.0%, s3 39.4%, s4 42.5%). Overall clears settle at 23/400
+  (5.75%), slightly below the 26/400 baseline, because Act III now takes losses
+  that the old mono-melee decks gave away.
+- Primary-faction clears in the final run: War 8, Fortune 5, Balance 5, Nature
+  3, Chaos 2.
+
+### War formation package (2026-12-22)
+
+**Problem:** War's melee-first pool could not pull a low-HP enemy back-row
+unit into reach without spending a consume card, and sacrifice was mostly an
+economy move. The package adds three presence-only keywords and four rare War
+cards (details in `CARD_DESIGN.md`): Dread Vanguard (Fear), Shieldwall Veteran
+(Aggro), Bloodied Champion (Onslaught) and Trophy Plate (Spoils). All four can
+enter cost-4-capped packs and recruit drafts; starter decks are unchanged.
+
+**Result (same 400-campaign Standard setup: 4 seeds x 20 runs x 5 primary
+factions, opening starter, `--camp cycle --draft pick`, same seeds):**
+
+| Metric | Before War package | After War package |
+|---|---|---|
+| Clears | 23/400 (5.75%) | 25/400 (6.25%) |
+| Battle wins | 4844/5221 (92.8%) | 4885/5260 (92.9%) |
+| Avg rounds per battle | 13.0 | 12.9 |
+| War primary clears | 8/80 (10.0%) | 13/80 (16.3%) |
+| Fortune / Balance / Nature / Chaos clears | 5 / 5 / 3 / 2 | 6 / 1 / 3 / 2 |
+| Per-seed clears (100 each) | - | 8 / 10 / 4 / 3 |
+| Per-seed battle wins | - | 92.8% / 93.2% / 92.8% / 92.7% |
+
+**What changed:** Fear resolves after Thrash/Trample on a surviving Melee hit
+and swaps the enemy front with the lowest-current-HP occupied back-row slot
+(earlier slot on ties), once per battle per unit. Onslaught grants one
+immediate extra Melee attack against the enemy front after a Melee kill, once
+per round per unit; it refreshes in `prepare_attack_auras`. Spoils deals 1
+damage to the enemy front for each living carrier when its owner sacrifices a
+card, through the source-less `others` path that ignores Shield, Mshield,
+Reflect, armor and Warding; the sacrificed carrier itself does not trigger and
+the forced empty-board penalty does not trigger Spoils. Aggro redirects enemy
+ranged fire to the first Aggro unit in slot order.
+
+**Read:** total clears move by +2/400 and battle wins by +0.1 points, within
+sampling noise at this sample size; all five primary factions still clear.
+War primary clears rise from 8/80 to 13/80 (35% to 52% of all clears), so the
+package gives War a real formation-breaking tool without changing the overall
+clear rate. Keep watching War's share in later passes; no retune was needed
+because every card stays inside the +1.5 CV tolerance and the effect budget.
 
 ## 8. Guardrails
 

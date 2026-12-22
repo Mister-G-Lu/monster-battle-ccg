@@ -7,11 +7,11 @@ extends RefCounted
 
 const Model = preload("res://scripts/core/battle_model.gd")
 
-const SUPPORTED_POWERS := ["muster", "plunder", "bloodlust", "overgrowth", "hunger", "flamewave", "warding", "toll"]
-const ROUND_SHIFT_POWERS := ["muster", "plunder", "bloodlust", "overgrowth", "hunger", "flamewave", "toll"]
+const SUPPORTED_POWERS := ["muster", "plunder", "bloodlust", "overgrowth", "flamewave", "warding", "toll"]
+const ROUND_SHIFT_POWERS := ["muster", "plunder", "bloodlust", "overgrowth", "flamewave", "toll"]
 const POWER_SHIFT_LABELS := {
 	"muster": "Muster", "plunder": "Plunder", "bloodlust": "Bloodlust",
-	"hunger": "Hunger", "flamewave": "Flame Wave", "toll": "Umbral Toll",
+	"flamewave": "Flame Wave", "toll": "Umbral Toll",
 }
 const DEFAULT_POOL_SIZE := 9
 const DEFAULT_ITEM_COUNT := 6
@@ -25,7 +25,7 @@ func _init(session_ref) -> void:
 	session = session_ref
 
 
-## True when Tier 5 round_shift moves this power's first trigger.
+## True when a tier's power_shift moves this power's first trigger.
 static func supports_round_shift(power_id: String) -> bool:
 	return power_id in ROUND_SHIFT_POWERS
 
@@ -66,6 +66,8 @@ func build_encounter(base: Dictionary) -> Dictionary:
 		hp_bonus = int(modifiers.get("elite_hp", 0))
 	elif node_type == "boss":
 		hp_bonus = int(modifiers.get("boss_hp", 0))
+	elif node_type == "skirmish":
+		hp_bonus = int(modifiers.get("skirmish_hp", 0))
 	result["enemy_hp_bonus"] = maxi(0, hp_bonus)
 	var power: Dictionary = node.get("power", {})
 	result["enemy_power"] = {}
@@ -143,11 +145,27 @@ static func _pool_item_fits(card: Dictionary, pool: Dictionary) -> bool:
 		return false
 	if pool.has("itemMaxCost") and int(card.get("cost", 0)) > int(pool.itemMaxCost):
 		return false
+	if pool.has("itemMaxScore") and int(card.get("score", 0)) > int(pool.itemMaxScore):
+		return false
 	return item_fits_kinds(card, pool.get("kinds", []))
 
 
+## JSON ids may be numbers or strings; compare them in one canonical form.
+static func _pool_card_id(value) -> String:
+	return str(int(value)) if value is float or value is int else str(value)
+
+
+## A pool with a non-empty monsterIds list draws monsters only from that list
+## (the other monster caps are skipped); items still follow kinds and item caps.
 static func _pool_monster_fits(card: Dictionary, pool: Dictionary) -> bool:
 	if card.get("type") != Model.TYPE_MONSTER or not _is_pool_drawable(card):
+		return false
+	var allowed_ids: Array = pool.get("monsterIds", [])
+	if not allowed_ids.is_empty():
+		var card_id := _pool_card_id(card.get("id", ""))
+		for raw_id in allowed_ids:
+			if _pool_card_id(raw_id) == card_id:
+				return true
 		return false
 	var level := int(card.get("level", 1))
 	if level < int(pool.get("lvMin", POOL_DEFAULT_LEVEL_MIN)) or level > int(pool.get("lvMax", POOL_DEFAULT_LEVEL_MAX)):

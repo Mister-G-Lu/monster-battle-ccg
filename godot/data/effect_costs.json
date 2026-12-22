@@ -7,12 +7,15 @@
     "breaker",
     "cautious",
     "counter",
-    "disease",
     "disarm",
+    "disease",
     "drain_crystal",
+    "fear",
     "immunity",
+    "onslaught",
     "reach",
     "regenerate",
+    "spoils",
     "stealth"
   ],
   "chassis": {
@@ -75,6 +78,10 @@
       "cv": 1.0,
       "scales": false
     },
+    "fear": {
+      "cv": 1.0,
+      "scales": false
+    },
     "immunity": {
       "cv": 1.0,
       "scales": false
@@ -82,6 +89,10 @@
     "mshield": {
       "cv": 0.5,
       "scales": true
+    },
+    "onslaught": {
+      "cv": 1.5,
+      "scales": false
     },
     "rally": {
       "cv": 0.5,
@@ -102,6 +113,10 @@
     "shield": {
       "cv": 0.5,
       "scales": true
+    },
+    "spoils": {
+      "cv": 1.0,
+      "scales": false
     },
     "stealth": {
       "cv": 0.5,
