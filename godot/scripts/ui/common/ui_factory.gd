@@ -57,15 +57,34 @@ static func flat_style(
 ## Show a popup centered at a fixed size. Godot 4.7 shrinks popups to their
 ## content when popup_centered(size) runs, so apply the size after showing.
 static func popup_centered_sized(popup: Window, popup_size: Vector2i) -> void:
-	popup.popup_centered(popup_size)
-	popup.size = popup_size
-	# Wrapping dialogs may clamp to their content minimum; recenter it now.
 	var parent := popup.get_parent()
 	var anchor: Viewport = parent.get_viewport() if parent != null else null
+	var requested := popup_size
+	if anchor != null:
+		# Keep popups inside the logical viewport when UI scale grows.
+		var area := anchor.get_visible_rect().size
+		requested = Vector2i(
+			mini(popup_size.x, maxi(320, int(area.x) - 32)),
+			mini(popup_size.y, maxi(240, int(area.y) - 32))
+		)
+	popup.popup_centered(requested)
+	popup.size = requested
 	if anchor == null:
 		return
+	# Wrapping dialogs may clamp to their content minimum; recenter it now.
 	var area := anchor.get_visible_rect().size
 	popup.position = Vector2i((area - Vector2(popup.size)) * 0.5)
+
+
+## Centered Close button shared by card and equipment popups.
+static func popup_close_button(on_pressed: Callable) -> Button:
+	var close := Button.new()
+	close.text = "Close"
+	close.focus_mode = Control.FOCUS_NONE
+	close.custom_minimum_size = Vector2(140, 42)
+	close.add_theme_font_size_override("font_size", 16)
+	close.pressed.connect(on_pressed)
+	return close
 
 
 ## Dark forest-styled theme for stock popups (dialogs, menus, tooltips) so
@@ -74,18 +93,18 @@ static func dark_theme() -> Theme:
 	if _dark_theme != null:
 		return _dark_theme
 	var theme := Theme.new()
-	theme.default_font_size = 15
+	theme.default_font_size = 16
 	theme.set_color("font_color", "Label", THEME_TEXT)
 	theme.set_stylebox("normal", "Button", flat_style(THEME_PANEL_ALT, THEME_BORDER, 8, 2, 14, 6))
 	theme.set_stylebox("hover", "Button", flat_style(Color("#395047"), THEME_GOLD, 8, 2, 14, 6))
 	theme.set_stylebox("pressed", "Button", flat_style(Color("#1b2c27"), THEME_GOLD, 8, 2, 14, 6))
-	theme.set_stylebox("disabled", "Button", flat_style(Color("#1c2926"), Color("#3b4c43"), 8, 2, 14, 6))
+	theme.set_stylebox("disabled", "Button", flat_style(Color("#24332e"), Color("#617367"), 8, 2, 14, 6))
 	theme.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	theme.set_color("font_color", "Button", THEME_TEXT)
 	theme.set_color("font_hover_color", "Button", Color("#fff3d6"))
 	theme.set_color("font_pressed_color", "Button", THEME_TEXT)
 	theme.set_color("font_focus_color", "Button", THEME_TEXT)
-	theme.set_color("font_disabled_color", "Button", Color("#7c8a7f"))
+	theme.set_color("font_disabled_color", "Button", Color("#d3dacb"))
 	theme.set_stylebox("panel", "AcceptDialog", flat_style(Color("#162422"), THEME_GOLD, 12, 2, 22, 18))
 	theme.set_stylebox("panel", "PopupPanel", flat_style(Color("#162422"), THEME_BORDER, 12, 2, 12, 12))
 	theme.set_stylebox("panel", "PanelContainer", flat_style(THEME_PANEL, THEME_BORDER, 10, 1, 10, 8))
@@ -131,15 +150,15 @@ static func action_button(
 ) -> Button:
 	var button := Button.new()
 	button.text = text_value
-	button.add_theme_font_size_override("font_size", 12)
+	button.add_theme_font_size_override("font_size", 16)
 	button.add_theme_color_override("font_color", text_color)
 	button.add_theme_color_override("font_hover_color", text_color)
-	button.add_theme_color_override("font_disabled_color", Color("#59677d"))
+	button.add_theme_color_override("font_disabled_color", Color("#d5dccd"))
 	button.add_theme_stylebox_override("normal", flat_style(background, border, 10, 1))
 	button.add_theme_stylebox_override("hover", flat_style(background.lightened(0.12), accent, 10, 1))
 	button.add_theme_stylebox_override("pressed", flat_style(background.darkened(0.1), accent, 10, 1))
 	button.add_theme_stylebox_override(
-		"disabled", flat_style(Color("#172033"), Color("#263146"), 10, 1)
+		"disabled", flat_style(Color("#263431"), Color("#607267"), 10, 1)
 	)
 	return button
 

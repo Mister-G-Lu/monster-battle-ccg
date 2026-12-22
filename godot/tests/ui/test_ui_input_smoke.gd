@@ -375,6 +375,21 @@ func _open_battle_ready(owner: Node) -> Node:
 	return main
 
 
+## Open a training battle that fills the current logical viewport size.
+func _open_scaled_battle(owner: Node) -> Node:
+	CampaignSession.battle_active = false
+	seed(12345)
+	var main = Main.new()
+	main.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	owner.add_child(main)
+	await _settle(4)
+	main.presenter.pause_playback()
+	main.engine.own.cur_crystal = _max_card_cost(main.cards) + 1
+	main._render_ui(true)
+	await _settle(2)
+	return main
+
+
 func _click_dialog_cancel(button: Button, missing_message: String, visible_message: String) -> bool:
 	assert_not_null(button, missing_message)
 	if button == null:
@@ -509,6 +524,48 @@ func test_battle_real_click_selects_deselects_and_deploys_hand_card() -> void:
 	assert_true(await _wait_until_idle(main), "deployment playback finishes")
 	remove_child(main)
 	main.free()
+
+
+func test_hover_preview_does_not_block_clicking_covered_player_slot() -> void:
+	var previous_scale := PlaybackSettings.load_ui_scale()
+	var previous_factor := get_window().content_scale_factor
+	for percent in [100, 130]:
+		PlaybackSettings.save_ui_scale(percent)
+		get_window().content_scale_factor = float(percent) / 100.0
+		await _settle(2)
+		var main = await _open_scaled_battle(self)
+		assert_almost_eq(get_window().content_scale_factor, float(percent) / 100.0, 0.001)
+		var pick: Array = _playable_hand_monster(main)
+		var hand_index := int(pick[0])
+		assert_gte(hand_index, 0, "training hand offers a playable monster at %d%%" % percent)
+		if hand_index >= 0:
+			var slot_pos := int(pick[1])
+			var hand_button: CardView = main.hand_buttons[hand_index]
+			var slot: Button = main.frames["player"][slot_pos]
+			var card_point := _root_point(hand_button)
+			var hover := InputEventMouseMotion.new()
+			hover.position = card_point
+			hover.global_position = card_point
+			get_tree().root.push_input(hover, true)
+			await _settle(2)
+			assert_eq(main.hand_view.hovered_card, hand_index, "hover preview starts at %d%%" % percent)
+			await get_tree().create_timer(0.22).timeout
+			await _push_click(card_point, MOUSE_BUTTON_LEFT)
+			assert_eq(main.selected, hand_index, "hovered card selects at %d%%" % percent)
+			await get_tree().create_timer(0.22).timeout
+			# The enlarged preview covers this slot. A real click must still reach it.
+			await _push_click(_root_point(slot), MOUSE_BUTTON_LEFT)
+			assert_not_null(main.engine.own.get_battle_card(slot_pos), "hover preview does not block its covered player slot at %d%%" % percent)
+			assert_true(await _wait_until_idle(main), "deploy finish at %d%%" % percent)
+			main.presenter.pause_playback()
+		remove_child(main)
+		if main.presenter != null and is_instance_valid(main.presenter):
+			main.presenter.free()
+		main.free()
+		await _settle(2)
+	get_window().content_scale_factor = previous_factor
+	PlaybackSettings.save_ui_scale(previous_scale)
+	await _settle(2)
 
 
 func test_battle_real_drag_deploys_hand_card() -> void:
@@ -700,6 +757,25 @@ func test_battle_end_turn_button_advances_round() -> void:
 	await _wait_until_idle(main)
 	main.presenter.pause_playback()
 	await _settle()
+	remove_child(main)
+	main.free()
+
+
+func test_battle_log_toggle_button_with_real_click() -> void:
+	var main = await _open_training(self)
+	assert_not_null(main.log_host, "battle builds a log host")
+	assert_false(main.log_host.visible, "battle log is hidden by default")
+	var show_button := _find_button_text(main, "SHOW LOG")
+	assert_not_null(show_button, "battle has a SHOW LOG button")
+	if show_button != null:
+		await _click_control(show_button)
+		assert_true(main.log_host.visible, "SHOW LOG opens the battle log")
+		var hide_button := _find_button_text(main, "HIDE LOG")
+		assert_not_null(hide_button, "log button changes to HIDE LOG")
+		if hide_button != null:
+			await _click_control(hide_button)
+			assert_false(main.log_host.visible, "HIDE LOG closes the battle log")
+			assert_not_null(_find_button_text(main, "SHOW LOG"), "log button returns to SHOW LOG")
 	remove_child(main)
 	main.free()
 

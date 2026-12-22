@@ -7,14 +7,14 @@ extends RefCounted
 
 const PlaybackSettings = preload("res://scripts/ui/common/playback_settings.gd")
 
-const HAND_ANCHOR := Vector2(0.08, 0.635)
-const HAND_SPAN := Vector2(0.84, 0.345)
+const HAND_ANCHOR := Vector2(0.08, 0.62)
+const HAND_SPAN := Vector2(0.84, 0.36)
 const CRYSTAL_ANCHOR := Vector2(0.865, 0.70)
 const CRYSTAL_SPAN := Vector2(0.115, 0.21)
 const END_TURN_ANCHOR := Vector2(0.87, 0.925)
 const END_TURN_SPAN := Vector2(0.105, 0.06)
-const HOVER_SCALE := 1.08
-const HOVER_LIFT := 18.0
+const HOVER_SCALE := 1.4
+const HOVER_LIFT := 10.0
 
 const C_BG := Color("#091114")
 const C_PANEL := Color("#172323")
@@ -34,9 +34,11 @@ static func hand_layout(host_size: Vector2, count: int) -> Array:
 	var result: Array = []
 	if count <= 0 or host_size.x <= 0.0 or host_size.y <= 0.0:
 		return result
-	var card_width := clampf(host_size.x * 0.185, 208.0, 250.0)
-	var card_height := minf(card_width * 1.14, maxf(160.0, host_size.y - 22.0))
-	var step := card_width * 0.70
+	# Use the free hand width and height: cards are wider and taller, with a
+	# tighter fan step and enough room for the 1.4x hover preview.
+	var card_width := clampf(host_size.x * 0.21, 208.0, 290.0)
+	var card_height := minf(card_width * 1.18, maxf(180.0, host_size.y - 18.0))
+	var step := card_width * 0.72
 	var span := card_width + step * float(maxi(count - 1, 0))
 	var start_x := (host_size.x - span) * 0.5
 	var middle := float(count - 1) * 0.5
@@ -44,12 +46,12 @@ static func hand_layout(host_size: Vector2, count: int) -> Array:
 		var offset := float(index) - middle
 		result.append({
 			"size": Vector2(card_width, card_height),
-			"pivot": Vector2(card_width * 0.5, card_height - 24.0),
+			"pivot": Vector2(card_width * 0.5, card_height - 20.0),
 			"position": Vector2(
 				start_x + step * float(index),
-				host_size.y - card_height - 14.0 + absf(offset) * 5.0
+				host_size.y - card_height - 10.0 + absf(offset) * 4.0
 			),
-			"rotation": deg_to_rad(offset * 4.6),
+			"rotation": deg_to_rad(offset * 4.2),
 		})
 	return result
 

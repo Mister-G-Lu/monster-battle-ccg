@@ -1,18 +1,26 @@
 extends PopupPanel
 
 ## Full card/unit keyword explanation. Card faces show only symbols; this
-## popup is opened by clicking the card (or the unit's "?" button) and spells
-## out every keyword with its full name and effect.
+## popup is opened by clicking the card (or the unit's "?" button) and shows
+## a large card preview beside every keyword's full name and effect.
 
 const UIFactory = preload("res://scripts/ui/common/ui_factory.gd")
 const KeywordSymbols = preload("res://scripts/ui/cards/keyword_symbols.gd")
 const KeywordIcon = preload("res://scripts/ui/cards/keyword_icon.gd")
+const CardView = preload("res://scripts/ui/cards/card_view.gd")
 
 const TEXT := Color("#f1ecd9")
-const MUTED := Color("#aaa994")
+const MUTED := Color("#b8b7a2")
 const GOLD := Color("#e5bd75")
+const MIN_FONT_SIZE := 16
+const POPUP_WIDTH := 1080
+const POPUP_MAX_HEIGHT := 820
+const PREVIEW_SIZE := Vector2(300, 420)
 
 var _content: VBoxContainer
+var _preview_holder: VBoxContainer
+var _preview: CardView
+var _scroll: ScrollContainer
 var _keyword_rows: Array = []
 var _status_rows: Array = []
 var _has_lore := false
@@ -20,24 +28,33 @@ var _has_lore := false
 
 func _init() -> void:
 	wrap_controls = false
-	min_size = Vector2i(500, 0)
+	min_size = Vector2i(900, 0)
 	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 18)
-	margin.add_theme_constant_override("margin_right", 18)
-	margin.add_theme_constant_override("margin_top", 16)
-	margin.add_theme_constant_override("margin_bottom", 14)
+	margin.add_theme_constant_override("margin_left", 20)
+	margin.add_theme_constant_override("margin_right", 20)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 16)
 	add_child(margin)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.x = 440
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	margin.add_child(scroll)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 22)
+	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_child(columns)
+	_preview_holder = VBoxContainer.new()
+	_preview_holder.custom_minimum_size = Vector2(PREVIEW_SIZE.x, 0)
+	_preview_holder.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	columns.add_child(_preview_holder)
+	_scroll = ScrollContainer.new()
+	_scroll.custom_minimum_size.x = 420
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columns.add_child(_scroll)
 	_content = VBoxContainer.new()
 	_content.add_theme_constant_override("separation", 10)
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_content)
+	_scroll.add_child(_content)
 	popup_hide.connect(queue_free)
 
 
@@ -49,7 +66,7 @@ func build_details(
 	statuses: Dictionary = {},
 	unit_state: Dictionary = {}
 ) -> void:
-	_clear()
+	_clear_content()
 	_keyword_rows.clear()
 	_status_rows.clear()
 	_has_lore = false
@@ -59,7 +76,8 @@ func build_details(
 	var display_name := str(card.get("name", "")).strip_edges()
 	if display_name.is_empty():
 		display_name = "Card %s" % str(card.get("id", "?"))
-	var title := UIFactory.label(display_name, 24, GOLD, true, HORIZONTAL_ALIGNMENT_LEFT)
+	_add_preview(card)
+	var title := UIFactory.label(display_name, 28, GOLD, true, HORIZONTAL_ALIGNMENT_LEFT)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_content.add_child(title)
 	var subtitle_parts: Array[String] = [
@@ -69,7 +87,7 @@ func build_details(
 	]
 	if not item.is_empty():
 		subtitle_parts.append("Item: %s" % str(item.get("name", "Equipment")))
-	var subtitle := UIFactory.label("  ·  ".join(subtitle_parts), 13, MUTED, false, HORIZONTAL_ALIGNMENT_LEFT)
+	var subtitle := UIFactory.label("  ·  ".join(subtitle_parts), MIN_FONT_SIZE, MUTED, false, HORIZONTAL_ALIGNMENT_LEFT)
 	_content.add_child(subtitle)
 	var stats: Array[String] = []
 	if is_unit:
@@ -82,12 +100,14 @@ func build_details(
 		if card.has("hp"):
 			stats.append("HP %d" % int(card.get("hp", 0)))
 	if not stats.is_empty():
-		_content.add_child(UIFactory.label("  ·  ".join(stats), 14, TEXT, true, HORIZONTAL_ALIGNMENT_LEFT))
+		_content.add_child(UIFactory.label("  ·  ".join(stats), 18, TEXT, true, HORIZONTAL_ALIGNMENT_LEFT))
 	var lore := str(card.get("lore", "")).strip_edges()
 	if not lore.is_empty():
 		_has_lore = true
-		_content.add_child(UIFactory.label("LORE", 11, MUTED, true, HORIZONTAL_ALIGNMENT_LEFT))
-		_content.add_child(UIFactory.label(lore, 13, TEXT, false, HORIZONTAL_ALIGNMENT_LEFT))
+		_content.add_child(UIFactory.label("LORE", MIN_FONT_SIZE, MUTED, true, HORIZONTAL_ALIGNMENT_LEFT))
+		var lore_label := UIFactory.label(lore, MIN_FONT_SIZE, TEXT, false, HORIZONTAL_ALIGNMENT_LEFT)
+		lore_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_content.add_child(lore_label)
 	var rule := ColorRect.new()
 	rule.color = Color("#718475", 0.55)
 	rule.custom_minimum_size.y = 1
@@ -103,20 +123,19 @@ func build_details(
 		var flavor := str(card.get("description", "")).strip_edges()
 		if flavor.is_empty() or not item.is_empty():
 			flavor = "No keyword effects."
-		_content.add_child(UIFactory.label(flavor, 14, MUTED, false, HORIZONTAL_ALIGNMENT_LEFT))
+		var flavor_label := UIFactory.label(flavor, MIN_FONT_SIZE, MUTED, false, HORIZONTAL_ALIGNMENT_LEFT)
+		flavor_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_content.add_child(flavor_label)
 	else:
-		_content.add_child(UIFactory.label("KEYWORDS", 11, MUTED, true, HORIZONTAL_ALIGNMENT_LEFT))
+		_content.add_child(UIFactory.label("KEYWORDS", MIN_FONT_SIZE, MUTED, true, HORIZONTAL_ALIGNMENT_LEFT))
 		for power in powers:
 			_add_keyword_row(power, _keyword_rows, card_type, has_item, false, lone_crystal)
 	if not statuses.is_empty():
-		_content.add_child(UIFactory.label("STATUSES", 11, MUTED, true, HORIZONTAL_ALIGNMENT_LEFT))
+		_content.add_child(UIFactory.label("STATUSES", MIN_FONT_SIZE, MUTED, true, HORIZONTAL_ALIGNMENT_LEFT))
 		for row in KeywordSymbols.status_items(statuses):
 			_add_keyword_row(row, _status_rows, card_type, has_item, true)
-	var close := Button.new()
-	close.text = "Close"
-	close.focus_mode = Control.FOCUS_NONE
+	var close := UIFactory.popup_close_button(hide)
 	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	close.pressed.connect(hide)
 	_content.add_child(close)
 
 
@@ -129,15 +148,15 @@ func show_details(
 	theme = UIFactory.dark_theme()
 	build_details(card, item, statuses, unit_state)
 	var rows := _keyword_rows.size() + _status_rows.size()
-	var popup_size := Vector2i(500, _detail_height(rows))
+	var popup_size := Vector2i(POPUP_WIDTH, _detail_height(rows))
 	UIFactory.popup_centered_sized(self, popup_size)
 
 
 ## Popup height for the current detail content; lore adds one paragraph block.
 func _detail_height(rows: int) -> int:
-	var height := 230 if rows == 0 else mini(820, 190 + rows * 92 + 20)
+	var height := 520 if rows == 0 else mini(POPUP_MAX_HEIGHT, 370 + rows * 96)
 	if _has_lore:
-		height = mini(820, height + 76)
+		height = mini(POPUP_MAX_HEIGHT, height + 110)
 	return height
 
 
@@ -202,6 +221,21 @@ static func replace_owned(
 	return popup
 
 
+func _add_preview(card: Dictionary) -> void:
+	var preview_data: Dictionary = card.duplicate(true) if card is Dictionary else {}
+	if str(preview_data.get("uid", "")).is_empty():
+		preview_data["uid"] = "detail_preview"
+	_preview = CardView.new()
+	_preview.name = "CardPreview"
+	_preview.custom_minimum_size = PREVIEW_SIZE
+	_preview.size = PREVIEW_SIZE
+	_preview.focus_mode = Control.FOCUS_NONE
+	_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_preview_holder.add_child(_preview)
+	_preview.configure(preview_data, -1, false, true)
+	_preview.tooltip_text = ""
+
+
 func _add_keyword_row(
 	power: Dictionary,
 	target_rows: Array,
@@ -217,28 +251,37 @@ func _add_keyword_row(
 	var desc := KeywordSymbols.explanation(pname) if is_status else KeywordSymbols.explanation(pname, card_type, has_item, lone_crystal)
 	var show_value := value > 0 and (is_status or KeywordSymbols.uses_value(pname, card_type, has_item))
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(KeywordIcon.new(pname, GOLD, 24.0))
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(KeywordIcon.new(pname, GOLD, 26.0))
 	var stack := VBoxContainer.new()
 	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stack.add_theme_constant_override("separation", 1)
+	stack.add_theme_constant_override("separation", 2)
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var heading := KeywordSymbols.display_name(pname)
 	if show_value:
 		heading += " %d" % value
-	var name_label := UIFactory.label(heading, 15, TEXT, true, HORIZONTAL_ALIGNMENT_LEFT)
+	var name_label := UIFactory.label(heading, 18, TEXT, true, HORIZONTAL_ALIGNMENT_LEFT)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stack.add_child(name_label)
-	var desc_label := UIFactory.label(desc, 13, MUTED, false, HORIZONTAL_ALIGNMENT_LEFT)
-	desc_label.custom_minimum_size.x = 380
+	var desc_label := UIFactory.label(desc, MIN_FONT_SIZE, MUTED, false, HORIZONTAL_ALIGNMENT_LEFT)
+	desc_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stack.add_child(desc_label)
 	row.add_child(stack)
 	_content.add_child(row)
 	target_rows.append({"keyword": pname, "name": heading, "desc": desc})
 
 
-func _clear() -> void:
-	for child in _content.get_children():
-		_content.remove_child(child)
-		child.free()
-
+func _clear_content() -> void:
+	if _content != null:
+		for child in _content.get_children():
+			_content.remove_child(child)
+			child.free()
+	if _preview_holder != null:
+		for child in _preview_holder.get_children():
+			_preview_holder.remove_child(child)
+			child.free()
+	_preview = null
+	if _scroll != null:
+		_scroll.scroll_vertical = 0

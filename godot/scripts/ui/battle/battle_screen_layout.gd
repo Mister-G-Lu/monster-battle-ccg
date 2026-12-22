@@ -14,7 +14,7 @@ const BattleLog = preload("res://scripts/ui/battle/battle_log.gd")
 const Layout = preload("res://scripts/ui/battle/battle_layout.gd")
 
 
-static func build(
+static func build_battle_screen(
 	host: Control,
 	setup: Dictionary,
 	campaign_battle: bool,
@@ -22,7 +22,8 @@ static func build(
 	on_settings: Callable,
 	on_sacrifice: Callable,
 	on_end_turn: Callable,
-	is_locked: Callable
+	is_locked: Callable,
+	on_log_toggle: Callable
 ) -> Dictionary:
 	var background := BattleTable.new()
 	background.name = "BattleTable"
@@ -32,39 +33,52 @@ static func build(
 	var frames := {"player": [], "enemy": []}
 	var enemy_caption := _quiet_label(
 		str(setup.get("title", "ENEMY")).to_upper() if campaign_battle else "OPPONENT",
-		11, Color("#e9c5a0"), true)
-	_place(host, enemy_caption, Vector2(0.115, 0.145), Vector2(0.18, 0.035))
-	var player_caption := _quiet_label("YOUR CREATURES", 11, Color("#c5d5a7"), true)
-	_place(host, player_caption, Vector2(0.115, 0.410), Vector2(0.22, 0.035))
+		16, Color("#f0cfaa"), true)
+	enemy_caption.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_place(host, enemy_caption, Vector2(0.115, 0.140), Vector2(0.24, 0.038))
+	var player_caption := _quiet_label("YOUR CREATURES", 16, Color("#d3e3b5"), true)
+	player_caption.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_place(host, player_caption, Vector2(0.115, 0.398), Vector2(0.26, 0.038))
 
 	var enemy_row := _build_terrain_row("enemy", frames)
 	_place(host, enemy_row, Vector2(0.105, 0.18), Vector2(0.79, 0.20))
 	var player_row := _build_terrain_row("player", frames)
 	_place(host, player_row, Vector2(0.105, 0.44), Vector2(0.79, 0.20))
 
-	var enemy_info := _quiet_label("ENEMY DECK", 15, Color("#f3d79b"), true)
+	var enemy_info := _quiet_label("ENEMY DECK", 17, Color("#f3d79b"), true)
 	enemy_info.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_place(host, enemy_info, Vector2(0.035, 0.025), Vector2(0.36, 0.05))
-	var round_label := _quiet_label("ROUND 01", 12, Color("#f3d79b"), true)
+	_place(host, enemy_info, Vector2(0.035, 0.022), Vector2(0.38, 0.055))
+	var round_label := _quiet_label("ROUND 01", 17, Color("#f3d79b"), true)
 	round_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(host, round_label, Vector2(0.42, 0.035), Vector2(0.16, 0.035))
+	round_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_place(host, round_label, Vector2(0.42, 0.022), Vector2(0.16, 0.055))
 	var settings_button := _button("SETTINGS", Layout.C_PANEL_ALT)
 	settings_button.pressed.connect(on_settings)
 	_place(host, settings_button, Vector2(0.615, 0.025), Vector2(0.10, 0.045))
-	var speed_label := _quiet_label("SPEED  ×1.0", 11, Layout.C_MUTED, true)
+	var speed_label := _quiet_label("SPEED  ×1.0", 15, Layout.C_MUTED, true)
 	speed_label.name = "SpeedBadge"
 	speed_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_place(host, speed_label, Vector2(0.725, 0.025), Vector2(0.15, 0.045))
-	var status_label := _quiet_label("", 11, Color("#e4dfc8"))
+	_place(host, speed_label, Vector2(0.715, 0.025), Vector2(0.16, 0.045))
+	var status_label := _quiet_label("", 16, Color("#f1ecd9"))
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(host, status_label, Vector2(0.28, 0.075), Vector2(0.44, 0.03))
+	status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	status_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	status_label.clip_text = false
+	_place(host, status_label, Vector2(0.14, 0.068), Vector2(0.72, 0.045))
 
 	var crystal_host := CrystalGem.new()
 	crystal_host.name = "CrystalGem"
 	_place(host, crystal_host, Layout.CRYSTAL_ANCHOR, Layout.CRYSTAL_SPAN)
 
 	var log_panel := battle_log.build_panel()
-	_place(host, log_panel, Vector2(0.9, 0.105), Vector2(0.095, 0.575))
+	log_panel.visible = false
+	_place(host, log_panel, Vector2(0.88, 0.105), Vector2(0.115, 0.575))
+	var log_button := _button("SHOW LOG", Layout.C_PANEL_ALT)
+	log_button.name = "BattleLogToggle"
+	log_button.focus_mode = Control.FOCUS_NONE
+	log_button.tooltip_text = "Show or hide the battle log"
+	log_button.pressed.connect(on_log_toggle)
+	_place(host, log_button, Vector2(0.88, 0.022), Vector2(0.115, 0.062))
 
 	var sacrifice_button := _button("SACRIFICE", Color("#34352d"))
 	sacrifice_button.custom_minimum_size = Vector2(142, 42)
@@ -99,6 +113,8 @@ static func build(
 		"status_label": status_label,
 		"crystal_host": crystal_host,
 		"log_box": battle_log.log_box,
+		"log_host": log_panel,
+		"log_button": log_button,
 		"sacrifice_button": sacrifice_button,
 		"end_turn_button": end_turn_button,
 		"surrender_button": surrender_button,

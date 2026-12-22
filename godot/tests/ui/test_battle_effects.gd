@@ -68,7 +68,7 @@ func test_effects_animate_board_and_banner() -> void:
 	effects.action_cue(Vector2(100, 100), "damage_all", 3)
 	effects.spawn_number(Vector2(100, 100), "-4", Layout.C_RED, true)
 	var ghost := effects.make_ghost({"name": "Ghost", "tint": "#76bbff"}, Vector2(80, 80))
-	assert_almost_eq(ghost.position.x, 10.0, 0.1)
+	assert_almost_eq(ghost.position.x + ghost.size.x * 0.5, 80.0, 0.1, "ghost stays centered on its board point")
 	assert_lte(ghost.position.y, 60.0)
 	await effects.projectile(unit, target, Color("#ffd27a"))
 	await effects.show_banner("YOUR TURN", Layout.C_BLUE, 0.01, true)

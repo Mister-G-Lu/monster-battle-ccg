@@ -46,6 +46,7 @@ extends SceneTree
 
 const BattleContent = preload("res://scripts/core/battle_content.gd")
 const Session = preload("res://scripts/core/campaign_session.gd")
+const RunLog = preload("res://scripts/core/campaign_run_log.gd")
 const Fixture = preload("res://tests/support/support.gd")
 
 const SAVE_PATH := "user://campaign_sim.json"
@@ -199,10 +200,15 @@ func _write_sim_profile(unlocked: int) -> void:
 	file.close()
 
 
-func _run() -> void:
+func _delete_test_files() -> void:
 	Fixture.delete_user_file(SAVE_PATH)
 	Fixture.delete_user_file(LOG_PATH)
+	Fixture.delete_user_file(RunLog.text_path_for(LOG_PATH))
 	Fixture.delete_user_file(PROFILE_PATH)
+
+
+func _run() -> void:
+	_delete_test_files()
 	if tier_arg > 0:
 		_write_sim_profile(tier_arg)
 	session = Session.new()
@@ -270,9 +276,7 @@ func _run() -> void:
 		printerr("  %s" % str(line))
 	root.remove_child(session)
 	session.free()
-	Fixture.delete_user_file(SAVE_PATH)
-	Fixture.delete_user_file(LOG_PATH)
-	Fixture.delete_user_file(PROFILE_PATH)
+	_delete_test_files()
 	quit(0 if errors.is_empty() and total_failed_runs == 0 else 1)
 
 

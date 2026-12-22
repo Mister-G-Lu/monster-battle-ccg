@@ -7,6 +7,9 @@ const FactionEmblem = preload("res://scripts/ui/common/faction_emblem.gd")
 const CardView = preload("res://scripts/ui/cards/card_view.gd")
 const CardExplorer = preload("res://scripts/core/card_explorer.gd")
 const UIFactory = preload("res://scripts/ui/common/ui_factory.gd")
+const CampaignWidgets = preload("res://scripts/ui/campaign/campaign_widgets.gd")
+const PlaybackSettings = preload("res://scripts/ui/common/playback_settings.gd")
+const TitleAction = preload("res://scripts/ui/campaign/title_action.gd")
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const BattleContent = preload("res://scripts/core/battle_content.gd")
 const Fixture = preload("res://tests/support/support.gd")
@@ -30,6 +33,20 @@ func before_each() -> void:
 func after_each() -> void:
 	CampaignFixture.end_case(_saved_campaign, TEST_SAVE, TEST_LOG)
 	UIFactory._dark_theme = null
+
+
+func _settle_frames(count: int = 3) -> void:
+	for _i in range(count):
+		await get_tree().process_frame
+
+
+func _assert_scale_width(menu, tag: String) -> void:
+	var viewport: Vector2 = get_window().get_visible_rect().size
+	var side := CampaignWidgets.page_side_margin(viewport.x)
+	var available := viewport.x - float(side) * 2.0
+	var body_min: Vector2 = menu.body.get_combined_minimum_size()
+	assert_lte(body_min.x, available + 0.5, "%s fits the logical width at 130%%" % tag)
+	assert_false(menu._screen_scroll.get_h_scroll_bar().visible, "%s needs no horizontal scroll at 130%%" % tag)
 
 
 func _has_label(node: Node, fragment: String) -> bool:
@@ -1557,17 +1574,22 @@ func test_card_explorer_home_button_greys_undiscovered_cards_and_inspects() -> v
 		"the whole page row fits without an inner scroll")
 	var saw_discovered := false
 	var saw_greyed := false
+	var discovered_paper := Color.BLACK
+	var greyed_paper := Color.BLACK
 	for view in views:
 		assert_false(view.disabled, "explorer cards stay clickable")
+		assert_almost_eq(view.modulate.v, 1.0, 0.001, "every card keeps full opacity")
 		if str(view._data.get("id", "")) == discovered_id:
 			assert_false(view.dimmed)
-			assert_almost_eq(view.modulate.v, 1.0, 0.001)
+			discovered_paper = (view._surface.get_theme_stylebox("panel") as StyleBoxFlat).bg_color
 			saw_discovered = true
 		else:
 			assert_true(view.dimmed)
-			assert_lt(view.modulate.v, 1.0)
+			greyed_paper = (view._surface.get_theme_stylebox("panel") as StyleBoxFlat).bg_color
+			assert_ne(view._title_label.get_theme_color("font_color"), Color("#382b22"), "undiscovered ink changes colour but stays dark")
 			saw_greyed = true
 	assert_true(saw_discovered and saw_greyed)
+	assert_ne(discovered_paper, greyed_paper, "undiscovered cards use grey paper, not faded text")
 	views[1].pressed.emit()
 	assert_not_null(menu._detail_popup, "clicking an explorer card opens its details")
 	var back := _find_caption(menu.body, "Main menu")
@@ -1676,7 +1698,7 @@ func test_card_explorer_sort_filter_and_paging() -> void:
 	menu.free()
 
 
-func test_card_view_dimmed_keeps_clicks_and_restores_modulate() -> void:
+func test_card_view_dimmed_keeps_clicks_and_readable_text() -> void:
 	var view = CardView.new()
 	add_child(view)
 	var sample := {
@@ -1687,18 +1709,106 @@ func test_card_view_dimmed_keeps_clicks_and_restores_modulate() -> void:
 	assert_false(view.dimmed)
 	assert_false(view.disabled)
 	assert_almost_eq(view.modulate.v, 1.0, 0.001)
+	var enabled_paper: Color = (view._surface.get_theme_stylebox("panel") as StyleBoxFlat).bg_color
+	var enabled_ink: Color = view._title_label.get_theme_color("font_color")
 	view.set_dimmed(true)
 	assert_true(view.dimmed)
 	assert_false(view.disabled)
-	assert_lt(view.modulate.v, 1.0)
+	assert_almost_eq(view.modulate.v, 1.0, 0.001, "dimmed cards keep full opacity")
+	var dimmed_paper: Color = (view._surface.get_theme_stylebox("panel") as StyleBoxFlat).bg_color
+	var dimmed_ink: Color = view._title_label.get_theme_color("font_color")
+	assert_ne(dimmed_paper, enabled_paper)
+	assert_ne(dimmed_ink, enabled_ink)
+	assert_gte(UiFixture.contrast_ratio(dimmed_ink, dimmed_paper), 4.5, "dimmed card title keeps readable contrast")
+	assert_gte(UiFixture.contrast_ratio(view._description_label.get_theme_color("font_color"), dimmed_paper), 4.5, "dimmed card rules keep readable contrast")
 	view.set_dimmed(false)
 	assert_almost_eq(view.modulate.v, 1.0, 0.001)
+	assert_eq((view._surface.get_theme_stylebox("panel") as StyleBoxFlat).bg_color, enabled_paper)
 	view.configure(sample, -1, false, true, false)
-	assert_lt(view.modulate.v, 1.0, "unaffordable card keeps its warm dim")
+	assert_almost_eq(view.modulate.v, 1.0, 0.001, "unaffordable card text stays full opacity")
+	assert_ne((view._surface.get_theme_stylebox("panel") as StyleBoxFlat).bg_color, enabled_paper, "unaffordable card uses darker paper")
+	view.configure(sample, -1, false, false, false)
+	assert_true(view.disabled, "unplayable offer is disabled")
+	assert_almost_eq(view.modulate.v, 1.0, 0.001, "disabled card text stays full opacity")
+	var disabled_paper: Color = (view._surface.get_theme_stylebox("panel") as StyleBoxFlat).bg_color
+	assert_gte(UiFixture.contrast_ratio(view._title_label.get_theme_color("font_color"), disabled_paper), 4.5, "disabled card title keeps readable contrast")
+	assert_gte(UiFixture.contrast_ratio(view._description_label.get_theme_color("font_color"), disabled_paper), 4.5, "disabled card rules keep readable contrast")
 	view.set_dimmed(true)
-	assert_lt(view.modulate.v, 0.5, "undiscovered grey overrides affordable state")
+	assert_true(view.dimmed)
+	assert_almost_eq(view.modulate.v, 1.0, 0.001, "undiscovered grey keeps full opacity")
 	remove_child(view)
 	view.free()
+
+
+func test_title_action_disabled_palette_keeps_text_readable() -> void:
+	assert_gte(UiFixture.contrast_ratio(TitleAction.DISABLED_INK, TitleAction.DISABLED_BASE), 4.5, "disabled title action ink contrasts with its fill")
+	var button := TitleAction.new()
+	button.caption = "Disabled"
+	button.disabled = true
+	add_child(button)
+	await get_tree().process_frame
+	assert_eq(button.modulate, Color.WHITE, "disabled title action does not fade the whole control")
+	assert_true(button.flat)
+	remove_child(button)
+	button.free()
+
+
+func test_campaign_screens_have_no_horizontal_overflow_at_130_ui_scale() -> void:
+	var previous_scale := PlaybackSettings.load_ui_scale()
+	var previous_factor := get_window().content_scale_factor
+	PlaybackSettings.save_ui_scale(130)
+	CampaignSession.run = {}
+	var menu = CampaignMenu.new()
+	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(menu)
+	await _settle_frames(4)
+	assert_eq(PlaybackSettings.load_ui_scale(), 130)
+	assert_almost_eq(get_window().content_scale_factor, 1.3, 0.001, "campaign menu applies the saved UI scale")
+	assert_almost_eq(get_window().get_visible_rect().size.x, 1600.0 / 1.3, 1.0, "130% shrinks the campaign viewport")
+	_assert_scale_width(menu, "home")
+	menu._show_card_explorer()
+	await _settle_frames(3)
+	_assert_scale_width(menu, "explorer")
+	CampaignSession.new_run()
+	menu._show_faction_pick()
+	await _settle_frames(3)
+	_assert_scale_width(menu, "first faction picker")
+	CampaignSession.choose_primary_faction("war")
+	menu._show_faction_pick()
+	await _settle_frames(3)
+	_assert_scale_width(menu, "second faction picker")
+	CampaignSession.choose_secondary_faction("fortune")
+	menu._show_route()
+	await _settle_frames(3)
+	_assert_scale_width(menu, "route")
+	menu._open_deck_editor()
+	await _settle_frames(3)
+	_assert_scale_width(menu, "deck editor")
+	CampaignSession.close_deck_editor()
+	CampaignSession.run["phase"] = "camp"
+	menu._show_camp()
+	await _settle_frames(3)
+	_assert_scale_width(menu, "camp")
+	CampaignSession.run = {}
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("nature")
+	CampaignSession.finish_battle(true)
+	menu._show_draft()
+	await _settle_frames(3)
+	_assert_scale_width(menu, "draft picker")
+	menu._choose_draft_faction("chaos")
+	await _settle_frames(3)
+	_assert_scale_width(menu, "draft cards")
+	CampaignSession.run["phase"] = "remove"
+	menu._show_remove()
+	await _settle_frames(3)
+	_assert_scale_width(menu, "remove")
+	menu.queue_free()
+	await _settle_frames(2)
+	CampaignSession.run = {}
+	get_window().content_scale_factor = previous_factor
+	PlaybackSettings.save_ui_scale(previous_scale)
+	await get_tree().process_frame
 
 # dup-ok: scenario test repeats standard campaign menu setup and assertions
 func test_profile_home_button_shows_totals_and_run_history() -> void:

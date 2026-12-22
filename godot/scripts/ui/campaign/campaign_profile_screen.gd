@@ -10,19 +10,19 @@ const UIFactory = preload("res://scripts/ui/common/ui_factory.gd")
 func build(body: VBoxContainer) -> void:
 	menu._begin_screen(Color("#101c1c", 0.86), 8)
 	var history: Array = CampaignSession.run_history()
-	body.add_child(CampaignWidgets.center_label("PROFILE  /  RUN HISTORY", 15, CampaignWidgets.GOLD, true))
+	body.add_child(CampaignWidgets.center_label("PROFILE  /  RUN HISTORY", 16, CampaignWidgets.GOLD, true))
 	body.add_child(CampaignWidgets.center_label("Warband Record", 38, CampaignWidgets.TEXT, true))
 	body.add_child(CampaignWidgets.center_label(
 		"CLEARS  %d   ·   DEFEATS  %d   ·   ROUNDS  %d   ·   CARDS DISCOVERED  %d" % [
 			CampaignSession.profile_clears(), CampaignSession.profile_defeats(),
 			CampaignSession.total_run_rounds(), CampaignSession.discovered_card_count()],
-		15, CampaignWidgets.GOLD))
+		16, CampaignWidgets.GOLD))
 	body.add_child(CampaignWidgets.center_label(
 		"Clears are full campaign wins. Every finished battle adds its rounds to the total.",
-		14, CampaignWidgets.MUTED))
+		16, CampaignWidgets.MUTED))
 	body.add_child(CampaignWidgets.center_label(
 		"RECENT RUNS  ·  NEWEST FIRST  ·  LAST %d KEPT" % CampaignSession.MAX_RUN_HISTORY,
-		13, CampaignWidgets.GOLD, true))
+		15, CampaignWidgets.GOLD, true))
 	if history.is_empty():
 		body.add_child(CampaignWidgets.center_label(
 			"No finished runs yet. Finish or lose a battle to record it here.",
@@ -76,7 +76,7 @@ func _cell(caption: String, value: String, width: float, color: Color) -> VBoxCo
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(width, 0)
 	box.add_theme_constant_override("separation", 2)
-	var caption_label := CampaignWidgets.label(caption, 11, CampaignWidgets.MUTED, true)
+	var caption_label := CampaignWidgets.label(caption, 14, CampaignWidgets.MUTED, true)
 	caption_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	box.add_child(caption_label)
 	var value_label := CampaignWidgets.label(value, 16, color, true)

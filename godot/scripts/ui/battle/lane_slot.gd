@@ -8,6 +8,7 @@ signal card_dropped(hand_index: int, side: String, pos: int, card_uid: String)
 const EDGE := Color("#aaa17b")
 const LICHEN := Color("#718054")
 const ROMAN := ["I", "II", "III"]
+const ROLE_FONT_SIZE := 16
 
 var side := "player"
 var pos := 0
@@ -72,11 +73,11 @@ func _draw() -> void:
 		draw_line(Vector2(w * (0.11 + t), h * 0.23 + lift), Vector2(w * (0.085 + t), h * (0.29 + t * 0.08) + lift), Color(LICHEN, 0.55), 2.0, true)
 		draw_line(Vector2(w * (0.88 - t), h * 0.78 + lift), Vector2(w * (0.9 - t), h * (0.71 + t * 0.08) + lift), Color(LICHEN, 0.48), 2.0, true)
 	# Engraved position mark lives on the leading lip, not over deployed units.
-	var mark_color := Color("#f2d291") if targetable else Color("#c4b990", 0.66)
+	var mark_color := Color("#f6d89a") if targetable else Color("#e0d5aa", 0.86)
 	var font := ThemeDB.fallback_font
 	if font != null:
 		var role := "MELEE" if pos == 0 else "RANGED"
-		draw_string(font, Vector2(w * 0.3, h * 0.88), role, HORIZONTAL_ALIGNMENT_CENTER, w * 0.4, 12, mark_color)
+		draw_string(font, Vector2(w * 0.3, h * 0.88), role, HORIZONTAL_ALIGNMENT_CENTER, w * 0.4, ROLE_FONT_SIZE, mark_color)
 	var edge := Color("#e9c576") if targetable else (Color("#b9b493", 0.48) if side == "player" else Color("#d2a28a", 0.48))
 	draw_polyline(PackedVector2Array([top[0], top[1], top[2], top[3]]), edge, 2.0 if targetable else 1.2, true)
 	if targetable:

@@ -44,7 +44,7 @@ func present(payload: Dictionary) -> void:
 	stack.add_theme_constant_override("separation", 12)
 	panel.add_child(stack)
 	var kicker := UIFactory.quiet_label(
-		str(payload.get("kicker", "SHADOW ROAD")), 11, Color("#c9c2a6"), true
+		str(payload.get("kicker", "SHADOW ROAD")), 16, Color("#d6cfb8"), true
 	)
 	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(kicker)
@@ -53,7 +53,7 @@ func present(payload: Dictionary) -> void:
 	stack.add_child(heading)
 	var line := UIFactory.quiet_label(
 		"The enemy deck is wiped out." if won else "Your forces were wiped out.",
-		13, Layout.C_TEXT
+		17, Layout.C_TEXT
 	)
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(line)
@@ -102,11 +102,11 @@ func present(payload: Dictionary) -> void:
 func _stat_row(caption: String, value: String) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
-	var left := UIFactory.quiet_label(caption, 12, Layout.C_MUTED)
+	var left := UIFactory.quiet_label(caption, 16, Color("#c9c6b4"))
 	left.autowrap_mode = TextServer.AUTOWRAP_OFF
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(left)
-	var right := UIFactory.quiet_label(value, 12, Layout.C_TEXT, true)
+	var right := UIFactory.quiet_label(value, 16, Layout.C_TEXT, true)
 	right.autowrap_mode = TextServer.AUTOWRAP_OFF
 	right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(right)

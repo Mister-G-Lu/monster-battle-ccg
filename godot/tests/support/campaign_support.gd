@@ -3,6 +3,7 @@ extends RefCounted
 ## Save and restore the CampaignSession autoload around UI tests.
 
 const Fixture = preload("res://tests/support/support.gd")
+const RunLog = preload("res://scripts/core/campaign_run_log.gd")
 const PROFILE_PATH := "user://campaign_ui_test_profile.json"
 
 
@@ -41,7 +42,7 @@ static func begin_case(save_path: String, log_path: String) -> Dictionary:
 	CampaignSession.battle_active = false
 	CampaignSession.return_to_route = false
 	Fixture.delete_user_file(save_path)
-	Fixture.delete_user_file(log_path)
+	_delete_log_files(log_path)
 	Fixture.delete_user_file(PROFILE_PATH)
 	return saved
 
@@ -49,5 +50,10 @@ static func begin_case(save_path: String, log_path: String) -> Dictionary:
 static func end_case(saved: Dictionary, save_path: String, log_path: String) -> void:
 	restore(saved)
 	Fixture.delete_user_file(save_path)
-	Fixture.delete_user_file(log_path)
+	_delete_log_files(log_path)
 	Fixture.delete_user_file(PROFILE_PATH)
+
+
+static func _delete_log_files(log_path: String) -> void:
+	Fixture.delete_user_file(log_path)
+	Fixture.delete_user_file(RunLog.text_path_for(log_path))

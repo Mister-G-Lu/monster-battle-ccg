@@ -15,6 +15,7 @@ const Main = preload("res://scripts/main.gd")
 const PlaybackSettings = preload("res://scripts/ui/common/playback_settings.gd")
 const RouteMap = preload("res://scripts/ui/campaign/route_map.gd")
 const Sfx = preload("res://scripts/ui/common/sfx.gd")
+const TitleAction = preload("res://scripts/ui/campaign/title_action.gd")
 const TitleBackdrop = preload("res://scripts/ui/campaign/title_backdrop.gd")
 const UIFactory = preload("res://scripts/ui/common/ui_factory.gd")
 const Fixture = preload("res://tests/support/support.gd")
@@ -90,7 +91,10 @@ func test_card_view_configure_before_ready_shows_real_card_face() -> void:
 	assert_true(empty_view.disabled, "pre-ready empty card is disabled")
 	assert_eq(dimmed_view._title_label.text, str(card.get("name", "")).strip_edges(), "pre-ready dimmed card shows the real name")
 	assert_true(dimmed_view.dimmed, "pre-ready dimmed state is kept")
-	assert_lt(dimmed_view.modulate.v, 1.0, "pre-ready dimmed card stays grey")
+	assert_almost_eq(dimmed_view.modulate.v, 1.0, 0.001, "pre-ready dimmed card stays full opacity")
+	var normal_paper := (view._surface.get_theme_stylebox("panel") as StyleBoxFlat).bg_color
+	var dimmed_paper := (dimmed_view._surface.get_theme_stylebox("panel") as StyleBoxFlat).bg_color
+	assert_ne(dimmed_paper, normal_paper, "dimmed cards change paper colour instead of fading text")
 	remove_child(empty_view)
 	empty_view.free()
 	remove_child(dimmed_view)
@@ -173,6 +177,31 @@ func test_hand_view_lays_out_hovers_and_reports_inspect() -> void:
 	view.reset_pose()
 	assert_eq(view.hovered_card, -1)
 	assert_eq(card0.scale, Vector2.ONE)
+	# Dragging collapses the hover preview and lets the pointer reach drop slots.
+	view._on_card_drag_started(0)
+	assert_eq(card0.mouse_filter, Control.MOUSE_FILTER_IGNORE, "hand cards ignore the pointer during a drag")
+	assert_eq(card1.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	assert_eq(card0.scale, Vector2.ONE, "drag start collapses the hover preview immediately")
+	assert_eq(card0.position, view.rest_positions[0])
+	view._on_card_hover(0, true)
+	assert_eq(view.hovered_card, -1, "hand ignores hover while dragging")
+	view.end_drag()
+	assert_eq(card0.mouse_filter, Control.MOUSE_FILTER_STOP, "drag end restores card input")
+	assert_eq(card1.mouse_filter, Control.MOUSE_FILTER_STOP)
+	# Real pointer motion hovers the rest card, then snaps back on leaving its
+	# unscaled footprint so the enlarged preview cannot swallow board clicks.
+	var motion_in := InputEventMouseMotion.new()
+	motion_in.position = view.get_global_transform_with_canvas() * (view.rest_positions[0] + card0.size * 0.5)
+	view._input(motion_in)
+	assert_eq(view.hovered_card, 0, "motion over the rest card starts the hover preview")
+	await get_tree().create_timer(0.2).timeout
+	var motion_out := InputEventMouseMotion.new()
+	motion_out.position = view.get_global_transform_with_canvas() * Vector2(10, 10)
+	view._input(motion_out)
+	assert_eq(view.hovered_card, -1, "motion off the rest card clears hover")
+	assert_eq(card0.scale, Vector2.ONE, "leaving the rest footprint collapses the preview at once")
+	assert_almost_eq(card0.position.y, view.rest_positions[0].y, 0.1, "the card returns to its rest height")
+	assert_eq(card0.z_index, 0)
 	# Zero-size hosts are ignored by the layout pass.
 	view.size = Vector2.ZERO
 	view.layout_hand()
@@ -219,6 +248,9 @@ func test_result_overlay_renders_training_and_campaign_variants() -> void:
 		assert_not_null(_find_label(overlay, str(payload.line)))
 		assert_not_null(_find_label(overlay, str(payload.kicker)))
 		assert_not_null(_find_label(overlay, str(payload.rounds)))
+		assert_gte(_find_label(overlay, str(payload.kicker)).get_theme_font_size("font_size"), 16)
+		assert_gte(_find_label(overlay, str(payload.line)).get_theme_font_size("font_size"), 16)
+		assert_gte(_find_label(overlay, str(payload.rounds)).get_theme_font_size("font_size"), 16)
 		var events: Array = []
 		overlay.primary_pressed.connect(func(): events.append("primary"))
 		overlay.menu_pressed.connect(func(): events.append("menu"))
@@ -345,10 +377,13 @@ func test_playback_settings_include_slow_and_fast_rates() -> void:
 func test_playback_settings_open_dialog_connects_rate_callback() -> void:
 	var host := Node.new()
 	add_child(host)
+	# dup-ok: independent playback settings signal spies for this test
 	var seen: Array = []
 	var seen_scales: Array = []
+	var seen_ui: Array = []
 	var dialog = PlaybackSettings.open_dialog(
-		host, func(rate: float): seen.append(rate), func(scale: int): seen_scales.append(scale)
+		host, func(rate: float): seen.append(rate), func(scale: int): seen_scales.append(scale),
+		func(percent: int): seen_ui.append(percent)
 	)
 	assert_true(dialog is AcceptDialog)
 	assert_eq(host.get_child_count(), 1)
@@ -358,6 +393,8 @@ func test_playback_settings_open_dialog_connects_rate_callback() -> void:
 	dialog.emit_signal("stats_scale_changed", 3)
 	assert_eq(seen_scales.size(), 1)
 	assert_eq(int(seen_scales[0]), 3)
+	dialog.emit_signal("ui_scale_changed", 120)
+	assert_eq(seen_ui, [120])
 	remove_child(host)
 	host.free()
 
@@ -368,31 +405,43 @@ func test_playback_settings_persist_and_dialog_controls() -> void:
 	var backup := FileAccess.get_file_as_string(config_path) if had_file else ""
 	var previous_rate := PlaybackSettings.load_rate()
 	var previous_stats_scale := PlaybackSettings.load_stats_scale()
+	var previous_ui_scale := PlaybackSettings.load_ui_scale()
+	var previous_factor := get_window().content_scale_factor
 	var previous_sound := Sfx.is_enabled()
 	assert_eq(PlaybackSettings.save_rate(9.9), ERR_INVALID_PARAMETER)
 	assert_eq(PlaybackSettings.save_stats_scale(4), ERR_INVALID_PARAMETER)
+	assert_eq(PlaybackSettings.save_ui_scale(140), ERR_INVALID_PARAMETER)
 	assert_true(1 in PlaybackSettings.STATS_SCALES)
 	assert_true(2 in PlaybackSettings.STATS_SCALES)
 	assert_true(3 in PlaybackSettings.STATS_SCALES)
+	assert_true(100 in PlaybackSettings.UI_SCALES)
+	assert_true(130 in PlaybackSettings.UI_SCALES)
 	assert_eq(PlaybackSettings.MAX_STATS_SCALE, 3)
 	var bad := ConfigFile.new()
 	bad.set_value("playback", "rate", 9.9)
 	bad.set_value("display", "monster_stats_scale", 9)
+	bad.set_value("display", "ui_scale", 9)
 	assert_eq(bad.save(config_path), OK)
 	assert_almost_eq(PlaybackSettings.load_rate(), 1.0, 0.001)
 	assert_eq(PlaybackSettings.load_stats_scale(), 1)
+	assert_eq(PlaybackSettings.load_ui_scale(), 100)
+	# dup-ok: independent playback settings signal spies for this test
 	var seen: Array = []
 	var seen_scales: Array = []
+	var seen_ui: Array = []
 	var dialog = PlaybackSettings.open_dialog(
-		self, func(rate): seen.append(rate), func(scale): seen_scales.append(scale)
+		self, func(rate): seen.append(rate), func(scale): seen_scales.append(scale),
+		func(percent): seen_ui.append(percent)
 	)
 	await get_tree().process_frame
 	assert_eq(dialog.title, "Settings")
 	var options: OptionButton = dialog.find_child("RateOption", true, false) as OptionButton
 	var stats_options: OptionButton = dialog.find_child("StatsScaleOption", true, false) as OptionButton
+	var ui_options: OptionButton = dialog.find_child("UiScaleOption", true, false) as OptionButton
 	var toggle: CheckButton = dialog.find_child("SoundToggle", true, false) as CheckButton
 	assert_not_null(options)
 	assert_not_null(stats_options)
+	assert_not_null(ui_options)
 	assert_not_null(toggle)
 	if options != null:
 		options.select(3)
@@ -409,6 +458,16 @@ func test_playback_settings_persist_and_dialog_controls() -> void:
 		assert_eq(seen_scales.size(), 1)
 		assert_eq(int(seen_scales[0]), 3)
 		assert_eq(PlaybackSettings.load_stats_scale(), 3)
+	if ui_options != null:
+		assert_eq(ui_options.item_count, 4, "UI scale lists 100%, 110%, 120% and 130%")
+		ui_options.select(3)
+		ui_options.item_selected.emit(3)
+		await get_tree().process_frame
+		assert_eq(seen_ui, [130])
+		assert_eq(PlaybackSettings.load_ui_scale(), 130)
+		assert_almost_eq(get_window().content_scale_factor, 1.3, 0.001, "UI scale applies immediately")
+		assert_lte(dialog.size.x, int(get_window().get_visible_rect().size.x) - 32, "settings dialog stays inside the scaled viewport")
+		assert_lte(dialog.size.y, int(get_window().get_visible_rect().size.y) - 32, "settings dialog stays inside the scaled viewport")
 	if toggle != null:
 		toggle.toggled.emit(false)
 		assert_false(Sfx.is_enabled())
@@ -418,8 +477,10 @@ func test_playback_settings_persist_and_dialog_controls() -> void:
 	dialog.canceled.emit()
 	await get_tree().process_frame
 	assert_false(is_instance_valid(dialog))
+	get_window().content_scale_factor = previous_factor
 	PlaybackSettings.save_rate(previous_rate)
 	PlaybackSettings.save_stats_scale(previous_stats_scale)
+	PlaybackSettings.save_ui_scale(previous_ui_scale)
 	Sfx.set_enabled(previous_sound)
 	Sfx._config_loaded = false
 	if had_file:
@@ -431,6 +492,21 @@ func test_playback_settings_persist_and_dialog_controls() -> void:
 	PlaybackSettings.load_rate()
 	Sfx._config_loaded = false
 	Sfx.is_enabled()
+
+
+func test_disabled_button_styles_keep_text_contrast() -> void:
+	var theme := UIFactory.dark_theme()
+	var theme_ink: Color = theme.get_color("font_disabled_color", "Button")
+	var theme_fill: Color = (theme.get_stylebox("disabled", "Button") as StyleBoxFlat).bg_color
+	assert_gte(UiFixture.contrast_ratio(theme_ink, theme_fill), 4.5, "disabled theme button text keeps readable contrast")
+	var button := UIFactory.action_button("Disabled", Color("#34352d"))
+	button.disabled = true
+	assert_gte(button.get_theme_font_size("font_size"), 16, "action button text stays at least 16px")
+	var button_ink: Color = button.get_theme_color("font_disabled_color")
+	var button_fill: Color = (button.get_theme_stylebox("disabled") as StyleBoxFlat).bg_color
+	assert_gte(UiFixture.contrast_ratio(button_ink, button_fill), 4.5, "disabled action button text keeps readable contrast")
+	button.free()
+	assert_gte(UiFixture.contrast_ratio(TitleAction.DISABLED_INK, TitleAction.DISABLED_BASE), 4.5, "disabled title action text keeps readable contrast")
 
 
 func test_title_backdrop_process_and_draw() -> void:

@@ -25,6 +25,8 @@ const CardExplorer = preload("res://scripts/core/card_explorer.gd")
 const ACTIVE_RUN_PHASES := ["faction", "build", "route", "deck", "draft", "remove", "camp", "failed"]
 
 var body: VBoxContainer
+var _screen_scroll: ScrollContainer
+var _margins: MarginContainer
 var veil: ColorRect
 var title_backdrop: Control
 var _detail_popup: PopupPanel = null
@@ -39,6 +41,7 @@ var explorer_page := 0
 
 func _ready() -> void:
 	theme = UIFactory.dark_theme()
+	PlaybackSettings.apply_ui_scale(self, PlaybackSettings.load_ui_scale())
 	var background := BattleTable.new()
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
@@ -50,22 +53,47 @@ func _ready() -> void:
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(veil)
-	var margins := MarginContainer.new()
-	margins.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for edge in ["left", "right"]:
-		margins.add_theme_constant_override("margin_" + edge, 100)
-	for edge in ["top", "bottom"]:
-		margins.add_theme_constant_override("margin_" + edge, 68)
-	add_child(margins)
+	_screen_scroll = ScrollContainer.new()
+	_screen_scroll.name = "ScreenScroll"
+	_screen_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_screen_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_screen_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	add_child(_screen_scroll)
+	_margins = MarginContainer.new()
+	_margins.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_margins.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_screen_scroll.add_child(_margins)
 	body = VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 18)
 	body.alignment = BoxContainer.ALIGNMENT_CENTER
-	margins.add_child(body)
+	_margins.add_child(body)
+	resized.connect(_apply_page_margins)
+	_apply_page_margins()
 	if CampaignSession.return_to_route:
 		CampaignSession.return_to_route = false
 		_show_route()
 	else:
 		_show_home()
+
+
+func _apply_page_margins() -> void:
+	if _margins == null:
+		return
+	var logical := size
+	if logical.x <= 1.0 or logical.y <= 1.0:
+		logical = get_viewport().get_visible_rect().size
+	var side := CampaignWidgets.page_side_margin(logical.x)
+	var vertical := CampaignWidgets.page_top_margin(logical.y)
+	for edge in ["left", "right"]:
+		_margins.add_theme_constant_override("margin_" + edge, side)
+	for edge in ["top", "bottom"]:
+		_margins.add_theme_constant_override("margin_" + edge, vertical)
+
+
+func _on_ui_scale_changed(_percent: int) -> void:
+	_apply_page_margins.call_deferred()
 
 
 func _run_phase() -> String:
@@ -92,6 +120,9 @@ func _navigate_to_phase() -> void:
 
 func _clear() -> void:
 	_dismiss_new_campaign_confirm()
+	if _screen_scroll != null:
+		_screen_scroll.scroll_vertical = 0
+		_screen_scroll.scroll_horizontal = 0
 	body.add_theme_constant_override("separation", 18)
 	CardDetailPopup.dismiss(_detail_popup)
 	_detail_popup = null
@@ -215,7 +246,7 @@ func _training() -> void:
 
 
 func _open_settings() -> void:
-	PlaybackSettings.open_dialog(self)
+	PlaybackSettings.open_dialog(self, Callable(), Callable(), _on_ui_scale_changed)
 
 
 func _show_route() -> void:
@@ -311,10 +342,10 @@ func _on_deck_popup_hidden(popup: PopupPanel) -> void:
 
 func _show_enemy_scout_popup() -> void:
 	_dismiss_scout_popup()
-	var column := CampaignWidgets.scout_panel(15, "Click a card for keyword details.", 14, _show_card_detail)
+	var column := CampaignWidgets.scout_panel(16, "Click a card for keyword details.", 16, _show_card_detail)
 	if column == null:
 		return
-	_scout_popup = _open_popup("EnemyScoutPopup", column, Vector2i(610, 380), _on_scout_popup_hidden)
+	_scout_popup = _open_popup("EnemyScoutPopup", column, Vector2i(700, 440), _on_scout_popup_hidden)
 
 
 ## Open a read-only view of the current battle deck. Used between rewards and
@@ -324,7 +355,7 @@ func _show_deck_popup() -> void:
 	_dismiss_deck_popup()
 	var column := CampaignWidgets.deck_view_panel(_show_card_detail)
 	var height := 610 if not CampaignSession.deck_card_ids().is_empty() else 250
-	_deck_popup = _open_popup("DeckViewPopup", column, Vector2i(1380, height), _on_deck_popup_hidden)
+	_deck_popup = _open_popup("DeckViewPopup", column, Vector2i(1400, height), _on_deck_popup_hidden)
 
 
 func _retry() -> void:

@@ -150,17 +150,21 @@ func end_turn() -> void:
 	if host._input_locked():
 		return
 	Sfx.play(host, "click", -5.0)
+	var round := int(host.engine.round)
 	var error_code: String = host.engine.handle_attack()
 	if not error_code.is_empty():
 		host._show_error(error_code)
 		return
+	_trace({"event": "end_turn", "round": round})
 	host._after_action()
 
 
 func surrender() -> void:
 	if host._input_locked():
 		return
+	var round := int(host.engine.round)
 	host.engine.handle_surrender()
+	_trace({"event": "surrender", "round": round})
 	host._after_action()
 
 
@@ -230,21 +234,49 @@ func _confirm_equip_replace(
 func _commit_move(hand_index: int, side: String, pos: int) -> void:
 	if host._input_locked():
 		return
+	var played = host.engine.own.get_hand_card(hand_index)
+	var card: Dictionary = played if played is Dictionary else {}
+	var round := int(host.engine.round)
 	var error_code: String = host.engine.handle_move(
 		{"src_pos": hand_index, "is_enemy": side == "enemy", "target_pos": pos}
 	)
 	if not error_code.is_empty():
 		host._show_error(error_code)
 		return
+	_trace({
+		"event": "play", "round": round, "card": str(card.get("id", "")),
+		"card_name": str(card.get("name", "")), "target_side": side, "target_pos": pos,
+	})
 	host._after_action()
 
 
 func _submit_sacrifice(is_hand: bool, pos: int) -> void:
+	var round := int(host.engine.round)
+	var source = null
+	if is_hand:
+		source = host.engine.own.get_hand_card(pos)
+	else:
+		var slot = host.engine.own.get_battle_card(pos)
+		if slot != null:
+			source = slot.monster
+	var card: Dictionary = source if source is Dictionary else {}
 	var error_code: String = host.engine.handle_sacrifice({"is_hand": is_hand, "pos": pos})
 	if not error_code.is_empty():
 		host._show_error(error_code)
 		return
+	_trace({
+		"event": "sacrifice", "round": round, "card": str(card.get("id", "")),
+		"card_name": str(card.get("name", "")),
+		"from": "hand" if is_hand else "board", "pos": pos,
+	})
 	host._after_action()
+
+
+## Best-effort trace of player battle actions for the active campaign run.
+func _trace(entry: Dictionary) -> void:
+	if host == null or not bool(host.campaign_battle) or not CampaignSession.has_run():
+		return
+	CampaignSession.log_run_event(entry)
 
 
 func _restore_sacrifice_status() -> void:

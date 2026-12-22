@@ -156,11 +156,11 @@ func make_ghost(card: Dictionary, at: Vector2) -> Control:
 		"panel",
 		UIFactory.flat_style(Color("#101828"), Color(str(card.get("tint", "#76bbff"))), 10, 2, 6, 4)
 	)
-	var label := UIFactory.label(str(card.get("name", "Card")), 12, Color("#edf3ff"), true, HORIZONTAL_ALIGNMENT_CENTER)
+	var label := UIFactory.label(str(card.get("name", "Card")), 16, Color("#edf3ff"), true, HORIZONTAL_ALIGNMENT_CENTER)
 	ghost.add_child(label)
 	if board_layer != null:
 		board_layer.add_child(ghost)
-	ghost.size = Vector2(140, 40)
+	ghost.size = Vector2(180, 46)
 	ghost.position = at - ghost.size * 0.5
 	return ghost
 

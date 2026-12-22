@@ -8,6 +8,8 @@ const CampaignFixture = preload("res://tests/support/campaign_support.gd")
 const Fixture = preload("res://tests/support/support.gd")
 const UiFixture = preload("res://tests/support/ui_support.gd")
 const PlaybackSettings = preload("res://scripts/ui/common/playback_settings.gd")
+const Layout = preload("res://scripts/ui/battle/battle_layout.gd")
+const RunLog = preload("res://scripts/core/campaign_run_log.gd")
 const TEST_SAVE := "user://main_scene_test.json"
 const TEST_LOG := "user://main_scene_test_log.json"
 
@@ -95,6 +97,136 @@ func test_campaign_battle_finish_passes_real_rounds_to_session() -> void:
 	_free_main(main)
 
 
+# dup-ok: UI trace test repeats standard campaign setup and readable assertions
+func test_campaign_ui_battle_actions_are_logged_for_last_run() -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_primary_faction("war")
+	CampaignSession.choose_secondary_faction("fortune")
+	CampaignSession.battle_active = true
+	var main := Main.new()
+	seed(12345)
+	add_child(main)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(main.campaign_battle)
+	UiFixture.pause_battle_playback(main)
+	main.show_action_errors = false
+	var hand_index := -1
+	var slot_pos := -1
+	for i in range(4):
+		var targets: Dictionary = main.engine.get_place_slots(i)
+		var own_slots: Array = targets.get("own", [])
+		if not own_slots.is_empty():
+			hand_index = i
+			slot_pos = int(own_slots[0])
+			break
+	assert_true(hand_index >= 0, "opening hand has a playable card")
+	main.interaction.on_hand_pressed(hand_index)
+	main.interaction.on_slot_pressed("player", slot_pos)
+	UiFixture.pause_battle_playback(main)
+	main.interaction.end_turn()
+	UiFixture.pause_battle_playback(main)
+	main.engine.round = 5
+	main.engine.is_over = true
+	main.engine.win_user_id = main.engine.own.user_id
+	main._playback_finished()
+	await get_tree().process_frame
+	var entries: Array = CampaignSession.run_log.get("entries", [])
+	var events: Array = []
+	var start_entry: Dictionary = {}
+	var play_entry: Dictionary = {}
+	var end_entry: Dictionary = {}
+	for raw in entries:
+		var entry: Dictionary = raw
+		var event_name := str(entry.get("event", ""))
+		events.append(event_name)
+		if event_name == "battle_start":
+			start_entry = entry
+		elif event_name == "play":
+			play_entry = entry
+		elif event_name == "end_turn":
+			end_entry = entry
+	assert_has(events, "faction")
+	assert_has(events, "battle_start")
+	assert_has(events, "play")
+	assert_has(events, "end_turn")
+	assert_eq(str(events[events.size() - 1]), "battle")
+	assert_eq(int(start_entry.get("player_crystals", -1)), 4)
+	assert_eq(int(start_entry.get("enemy_crystals", -1)), 3)
+	assert_gt(int(start_entry.get("enemy_monsters", 0)), 0)
+	assert_eq(str(play_entry.get("target_side", "")), "player")
+	assert_eq(int(play_entry.get("round", -1)), 1)
+	assert_false(str(play_entry.get("card_name", "")).is_empty())
+	assert_eq(int(end_entry.get("round", -1)), 1)
+	var transcript := FileAccess.get_file_as_string(RunLog.text_path_for(TEST_LOG))
+	assert_true(transcript.contains("FACTION | War + Fortune"))
+	assert_true(transcript.contains("crystals 4v3"))
+	assert_true(transcript.contains("PLAY |"))
+	assert_true(transcript.contains("END TURN"))
+	assert_true(transcript.contains("RESULT | WIN in 5 rounds"))
+	remove_child(main)
+	_free_main(main)
+
+
+# dup-ok: focused UI trace test repeats standard campaign battle setup
+func test_campaign_ui_logs_board_sacrifice_and_surrender() -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("war")
+	CampaignSession.battle_active = true
+	var main := Main.new()
+	seed(12345)
+	add_child(main)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	UiFixture.pause_battle_playback(main)
+	main.show_action_errors = false
+	var hand_index := -1
+	var slot_pos := -1
+	for i in range(4):
+		var targets: Dictionary = main.engine.get_place_slots(i)
+		var own_slots: Array = targets.get("own", [])
+		if not own_slots.is_empty():
+			hand_index = i
+			slot_pos = int(own_slots[0])
+			break
+	assert_true(hand_index >= 0)
+	main.interaction.on_hand_pressed(hand_index)
+	main.interaction.on_slot_pressed("player", slot_pos)
+	UiFixture.pause_battle_playback(main)
+	main.interaction._submit_sacrifice(false, slot_pos)
+	UiFixture.pause_battle_playback(main)
+	main.interaction.surrender()
+	UiFixture.pause_battle_playback(main)
+	main._playback_finished()
+	await get_tree().process_frame
+	var entries: Array = CampaignSession.run_log.get("entries", [])
+	var events: Array = []
+	var sacrifice_entry: Dictionary = {}
+	var surrender_entry: Dictionary = {}
+	for raw in entries:
+		var entry: Dictionary = raw
+		var event_name := str(entry.get("event", ""))
+		events.append(event_name)
+		if event_name == "sacrifice":
+			sacrifice_entry = entry
+		elif event_name == "surrender":
+			surrender_entry = entry
+	assert_has(events, "sacrifice")
+	assert_has(events, "surrender")
+	assert_has(events, "battle")
+	assert_eq(str(sacrifice_entry.get("from", "")), "board")
+	assert_eq(int(sacrifice_entry.get("round", -1)), 1)
+	assert_false(str(sacrifice_entry.get("card_name", "")).is_empty())
+	assert_eq(int(surrender_entry.get("round", -1)), 1)
+	var transcript := FileAccess.get_file_as_string(RunLog.text_path_for(TEST_LOG))
+	assert_true(transcript.contains("SACRIFICE |"))
+	assert_true(transcript.contains("board slot %d" % slot_pos))
+	assert_true(transcript.contains("SURRENDER"))
+	assert_true(transcript.contains("LOSS in 1 round"))
+	remove_child(main)
+	_free_main(main)
+
+
 func test_started_battle_uses_new_normal_speed_baseline() -> void:
 	var previous_rate := PlaybackSettings.load_rate()
 	PlaybackSettings.save_rate(1.0)
@@ -137,6 +269,61 @@ func test_started_battle_uses_saved_monster_stats_size() -> void:
 	remove_child(main)
 	_free_main(main)
 	PlaybackSettings.save_stats_scale(previous_scale)
+
+
+func test_saved_ui_scale_and_live_change_relayout_battle() -> void:
+	var previous_scale := PlaybackSettings.load_ui_scale()
+	var previous_factor := get_window().content_scale_factor
+	PlaybackSettings.save_ui_scale(130)
+	CampaignSession.battle_active = false
+	seed(12345)
+	var main := Main.new()
+	main.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(main)
+	for _i in range(4):
+		await get_tree().process_frame
+	UiFixture.pause_battle_playback(main)
+	assert_almost_eq(get_window().content_scale_factor, 1.3, 0.001, "saved 130% UI scale applies when the battle opens")
+	var viewport: Vector2 = get_window().get_visible_rect().size
+	assert_almost_eq(viewport.x, 1600.0 / 1.3, 1.0, "130% shrinks the logical viewport")
+	assert_almost_eq(main.size.x, viewport.x, 1.5, "the battle root follows the scaled viewport")
+	for index in range(main.hand_buttons.size()):
+		var hand_card: Control = main.hand_buttons[index]
+		assert_lte(hand_card.get_global_rect().end.y, viewport.y + 0.5, "hand card %d stays inside the scaled viewport" % index)
+		assert_gte(hand_card.size.y, 208.0, "hand cards stay large at 130%")
+	var expected: Array = Layout.hand_layout(main.hand_view.size, main.hand_buttons.size())
+	assert_almost_eq(main.hand_buttons[0].size.x, float(expected[0].size.x), 0.5, "hand cards use the scaled layout size")
+	# Changing the scale from the settings dialog re-lays out the open battle.
+	main._open_settings()
+	for _i in range(2):
+		await get_tree().process_frame
+	var dialog: AcceptDialog = null
+	for child in main.get_children():
+		if child is AcceptDialog:
+			dialog = child
+	assert_not_null(dialog, "battle settings dialog opens")
+	if dialog != null:
+		var ui_options := dialog.find_child("UiScaleOption", true, false) as OptionButton
+		assert_not_null(ui_options, "settings dialog has a UI scale option")
+		if ui_options != null:
+			ui_options.select(1)
+			ui_options.item_selected.emit(1)
+			for _i in range(4):
+				await get_tree().process_frame
+			assert_eq(PlaybackSettings.load_ui_scale(), 110, "live UI scale choice saves")
+			assert_almost_eq(get_window().content_scale_factor, 1.1, 0.001, "live UI scale applies to the window")
+			var scaled_viewport: Vector2 = get_window().get_visible_rect().size
+			assert_almost_eq(scaled_viewport.x, 1600.0 / 1.1, 1.0, "live UI scale resizes the logical viewport")
+			assert_almost_eq(main.size.x, scaled_viewport.x, 1.5, "the battle root follows the live scale change")
+			var scaled_layout: Array = Layout.hand_layout(main.hand_view.size, main.hand_buttons.size())
+			assert_almost_eq(main.hand_buttons[0].custom_minimum_size.x, float(scaled_layout[0].size.x), 0.5, "live UI scale change relayouts the hand")
+		dialog.hide()
+	for _i in range(2):
+		await get_tree().process_frame
+	remove_child(main)
+	_free_main(main)
+	get_window().content_scale_factor = previous_factor
+	PlaybackSettings.save_ui_scale(previous_scale)
 
 
 func test_keyboard_shortcuts_and_guards() -> void:

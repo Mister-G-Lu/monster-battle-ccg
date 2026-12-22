@@ -25,12 +25,12 @@ func build(body: VBoxContainer) -> void:
 	if CampaignSession.opening_mode() == CampaignSession.OPENING_PACK:
 		ids = CampaignSession.collection_card_ids()
 	var grid := CampaignWidgets.card_scroll_grid(
-		body, ids, CampaignSession.cards, "remove", 356.0, menu._remove_card, menu._show_card_detail)
+		body, ids, CampaignSession.cards, "remove", menu._remove_card, menu._show_card_detail)
 	if grid.get_child_count() == 0:
 		CampaignWidgets.hide_empty_card_grid(grid)
 		body.add_child(CampaignWidgets.center_label("No cards left to remove.", 18, CampaignWidgets.GOLD))
 	else:
-		body.add_child(CampaignWidgets.center_label("Click a card to remove it  ·  Right-click to inspect keywords", 15, CampaignWidgets.MUTED))
+		body.add_child(CampaignWidgets.center_label("Click a card to remove it  ·  Right-click to inspect keywords", 16, CampaignWidgets.MUTED))
 	var keep_caption := "Back to camp"
 	if rest_touched:
 		keep_caption = "Finish rest"

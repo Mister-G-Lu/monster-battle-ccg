@@ -140,7 +140,7 @@ func _draw() -> void:
 			if _hover:
 				hint_alpha = 1.0
 			if font != null:
-				draw_string(font, p + Vector2(-70, -radius - 16), "ENTER", HORIZONTAL_ALIGNMENT_CENTER, 140, 13, Color(GOLD, hint_alpha))
+				draw_string(font, p + Vector2(-70, -radius - 16), "ENTER", HORIZONTAL_ALIGNMENT_CENTER, 140, 16, Color(GOLD, hint_alpha))
 		if font != null:
 			var name_text := str(node.get("name", ""))
 			var kind_label := "FINAL BOSS" if bool(node.get("final", false)) else kind.to_upper()
@@ -148,4 +148,4 @@ func _draw() -> void:
 			var name_size := _name_font_size(font, name_text, width)
 			var name_color := TEXT_LIGHT if active else (Color("#d7e0cc") if cleared else TEXT_DIM)
 			draw_string(font, p + Vector2(-width * 0.5, radius + 27.0), name_text, HORIZONTAL_ALIGNMENT_CENTER, width, name_size, name_color)
-			draw_string(font, p + Vector2(-width * 0.5, radius + 49.0), kind_label, HORIZONTAL_ALIGNMENT_CENTER, width, 13, Color(rim, 0.95))
+			draw_string(font, p + Vector2(-width * 0.5, radius + 49.0), kind_label, HORIZONTAL_ALIGNMENT_CENTER, width, 16, Color(rim, 0.95))

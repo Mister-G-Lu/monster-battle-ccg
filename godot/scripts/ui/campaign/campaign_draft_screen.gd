@@ -21,7 +21,7 @@ func build(body: VBoxContainer) -> void:
 		header_row.alignment = BoxContainer.ALIGNMENT_CENTER
 		header_row.add_theme_constant_override("separation", 10)
 		body.add_child(header_row)
-		var header_label := CampaignWidgets.label(_header_text(next_node, act), 14, CampaignWidgets.GOLD, true)
+		var header_label := CampaignWidgets.label(_header_text(next_node, act), 16, CampaignWidgets.GOLD, true)
 		header_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 		header_row.add_child(header_label)
 		if not (CampaignSession.enemy_preview().get("cards", []) as Array).is_empty():

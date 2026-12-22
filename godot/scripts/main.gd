@@ -55,6 +55,9 @@ var round_label: Label
 var status_label: Label
 var crystal_host: CrystalGem
 var log_box: VBoxContainer
+var log_host: Control
+var log_button: Button
+var _log_visible := false
 var sacrifice_button: Button
 var end_turn_button: Button
 var surrender_button: Button
@@ -79,6 +82,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	theme = UIFactory.dark_theme()
+	PlaybackSettings.apply_ui_scale(self, PlaybackSettings.load_ui_scale())
 	var loaded: Dictionary = ContentLoader.load_game_content(
 		"res://data/cards.json",
 		"res://data/battle_setup.json"
@@ -118,8 +122,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
+	if what != NOTIFICATION_DRAG_END:
+		return
+	if hand_view != null and is_instance_valid(hand_view):
+		hand_view.end_drag()
 	# A drag released outside a legal slot must not leave the card selected.
-	if what == NOTIFICATION_DRAG_END and not get_viewport().gui_is_drag_successful():
+	if not get_viewport().gui_is_drag_successful():
 		interaction.handle_drag_end()
 
 
@@ -127,6 +135,7 @@ func _notification(what: int) -> void:
 
 func _start_battle() -> void:
 	_reset_battle_state()
+	_set_log_visible(false)
 	engine = BattleEngine.new(cards, setup, _battle_seed())
 	engine.start()
 	presenter.setup(engine)
@@ -134,7 +143,30 @@ func _start_battle() -> void:
 	status_label.text = "Battle joined — wipe out the enemy deck."
 	presenter.battle_log.clear()
 	_render_ui(false)
+	_trace_battle_start()
 	presenter.enqueue(engine.take_commands())
+
+
+## Record a campaign battle start (enemy size and starting crystals) best-effort.
+func _trace_battle_start() -> void:
+	if not campaign_battle or not CampaignSession.has_run():
+		return
+	var node: Dictionary = CampaignSession.current_node()
+	var enemy_deck: Dictionary = setup.get("enemy_deck", {})
+	var monsters = enemy_deck.get("monsters", [])
+	var items = enemy_deck.get("items", [])
+	CampaignSession.log_run_event({
+		"event": "battle_start",
+		"node": CampaignSession.node_index(),
+		"node_id": str(node.get("id", "")),
+		"title": str(node.get("name", "")),
+		"node_type": str(node.get("type", "")),
+		"act": str(CampaignSession.current_act().get("id", "")),
+		"enemy_monsters": monsters.size() if monsters is Array else 0,
+		"enemy_items": items.size() if items is Array else 0,
+		"player_crystals": int(engine.own.cur_crystal),
+		"enemy_crystals": int(engine.enemy.cur_crystal),
+	})
 
 
 func _reset_battle_state() -> void:
@@ -233,6 +265,23 @@ func _toggle_fast() -> void:
 	PlaybackSettings.save_rate(next_rate)
 
 
+func _toggle_log() -> void:
+	Sfx.play(self, "click", -6.0)
+	_set_log_visible(not _log_visible)
+
+
+## Show or hide the battle log panel and keep its button label in sync.
+func _set_log_visible(visible_now: bool) -> void:
+	_log_visible = visible_now
+	if log_host != null and is_instance_valid(log_host):
+		log_host.visible = visible_now
+	if log_button != null and is_instance_valid(log_button):
+		log_button.text = "HIDE LOG" if visible_now else "SHOW LOG"
+		var color := Layout.C_GOLD if visible_now else Layout.C_TEXT
+		log_button.add_theme_color_override("font_color", color)
+		log_button.add_theme_color_override("font_hover_color", color)
+
+
 func _set_playback_rate(rate: float) -> void:
 	presenter.speed = PlaybackSettings.speed_for_rate(rate)
 	_show_speed_indicator(rate)
@@ -253,7 +302,20 @@ func _show_speed_indicator(rate: float) -> void:
 
 
 func _open_settings() -> void:
-	PlaybackSettings.open_dialog(self, _set_playback_rate, _set_stats_scale)
+	PlaybackSettings.open_dialog(self, _set_playback_rate, _set_stats_scale, _on_ui_scale_changed)
+
+
+func _on_ui_scale_changed(_percent: int) -> void:
+	call_deferred("_relayout_after_scale_change")
+
+
+## Keep unit panels, the hand and the board aligned after a live UI scale
+## change resizes the logical viewport.
+func _relayout_after_scale_change() -> void:
+	if hand_view != null and is_instance_valid(hand_view):
+		hand_view.layout_hand()
+	if presenter != null and presenter.board_view != null:
+		presenter.board_view.apply_stats_scale(presenter.board_view.stats_scale)
 
 
 func _show_card_detail(card: Dictionary) -> void:
@@ -361,9 +423,9 @@ func _render_ui(interactive: bool) -> void:
 # ------------------------------------------------------------------ layout
 
 func _build_layout() -> void:
-	var layout := BattleScreenLayout.build(
+	var layout := BattleScreenLayout.build_battle_screen(
 		self, setup, campaign_battle, presenter.battle_log,
-		_open_settings, _toggle_sacrifice, _end_turn, _input_locked
+		_open_settings, _toggle_sacrifice, _end_turn, _input_locked, _toggle_log
 	)
 	frames = layout.frames
 	round_label = layout.round_label
@@ -371,6 +433,8 @@ func _build_layout() -> void:
 	status_label = layout.status_label
 	crystal_host = layout.crystal_host
 	log_box = layout.log_box
+	log_host = layout.log_host
+	log_button = layout.log_button
 	sacrifice_button = layout.sacrifice_button
 	end_turn_button = layout.end_turn_button
 	surrender_button = layout.surrender_button

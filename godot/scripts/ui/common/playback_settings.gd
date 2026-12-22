@@ -3,6 +3,7 @@ extends AcceptDialog
 ## Shared, persistent playback and display preferences for the menu and battle scene.
 signal rate_changed(rate: float)
 signal stats_scale_changed(scale: int)
+signal ui_scale_changed(percent: int)
 
 const UIFactory = preload("res://scripts/ui/common/ui_factory.gd")
 const Sfx = preload("res://scripts/ui/common/sfx.gd")
@@ -16,6 +17,11 @@ const DURATION_BASE := 2.0
 ## 190px panel extends 5px past each row and sits close to the hand fan.
 const STATS_SCALES := [1, 2, 3]
 const MAX_STATS_SCALE := 3
+## Whole-interface scale. 130% is the largest size that still leaves room
+## for the battle board and two rows of monsters on a 1600x900 window.
+const UI_SCALES := [100, 110, 120, 130]
+const DEFAULT_UI_SCALE := 100
+const SETTINGS_SIZE := Vector2i(460, 640)
 
 var _sound_toggle: CheckButton
 
@@ -54,6 +60,37 @@ static func save_stats_scale(scale: int) -> Error:
 	return config.save(CONFIG_PATH)
 
 
+static func load_ui_scale() -> int:
+	var config := ConfigFile.new()
+	if config.load(CONFIG_PATH) != OK:
+		return DEFAULT_UI_SCALE
+	var percent := int(config.get_value("display", "ui_scale", DEFAULT_UI_SCALE))
+	return percent if percent in UI_SCALES else DEFAULT_UI_SCALE
+
+
+static func save_ui_scale(percent: int) -> Error:
+	if not (percent in UI_SCALES):
+		return ERR_INVALID_PARAMETER
+	var config := ConfigFile.new()
+	config.load(CONFIG_PATH)
+	config.set_value("display", "ui_scale", percent)
+	return config.save(CONFIG_PATH)
+
+
+## Apply whole-window UI scale through the owning window. Returns the factor.
+static func apply_ui_scale(host: Node, percent: int) -> float:
+	var safe_percent := percent if percent in UI_SCALES else DEFAULT_UI_SCALE
+	var factor := float(safe_percent) / 100.0
+	var window: Window = null
+	if host is Window:
+		window = host as Window
+	elif host != null and host.is_inside_tree():
+		window = host.get_window()
+	if window != null:
+		window.content_scale_factor = factor
+	return factor
+
+
 ## Animation duration multiplier for a displayed UI rate.
 static func speed_for_rate(rate: float) -> float:
 	if rate <= 0.0:
@@ -71,15 +108,18 @@ static func rate_for_speed(speed: float) -> float:
 ## Open the settings dialog under parent and optionally watch rate and stats-size changes.
 static func open_dialog(
 	parent: Node, on_rate_changed: Callable = Callable(),
-	on_stats_scale_changed: Callable = Callable()
+	on_stats_scale_changed: Callable = Callable(),
+	on_ui_scale_changed: Callable = Callable()
 ) -> AcceptDialog:
 	var dialog = load("res://scripts/ui/common/playback_settings.gd").new()
 	if on_rate_changed.is_valid():
 		dialog.rate_changed.connect(on_rate_changed)
 	if on_stats_scale_changed.is_valid():
 		dialog.stats_scale_changed.connect(on_stats_scale_changed)
+	if on_ui_scale_changed.is_valid():
+		dialog.ui_scale_changed.connect(on_ui_scale_changed)
 	parent.add_child(dialog)
-	UIFactory.popup_centered_sized(dialog, Vector2i(460, 480))
+	UIFactory.popup_centered_sized(dialog, SETTINGS_SIZE)
 	return dialog
 
 
@@ -109,11 +149,31 @@ func _ready() -> void:
 			stats_options.select(i)
 	stats_options.item_selected.connect(_on_stats_scale_selected)
 	var stats_note := Label.new()
-	stats_note.text = "Makes HP and armor numbers on deployed monsters bigger. 3× is the largest size that fits the board."
+	stats_note.text = "Makes HP and armor numbers on deployed monsters bigger. 3× fits at 100% UI scale; use 2× or 1× with a larger UI scale."
 	stats_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stats_note.custom_minimum_size.x = 360
-	stats_note.add_theme_color_override("font_color", Color("#b5baa8"))
+	stats_note.add_theme_color_override("font_color", Color("#c8ccbc"))
 	column.add_child(stats_note)
+	var ui_label := Label.new()
+	ui_label.text = "UI scale"
+	column.add_child(ui_label)
+	var ui_options := OptionButton.new()
+	ui_options.name = "UiScaleOption"
+	ui_options.custom_minimum_size.x = 320
+	column.add_child(ui_options)
+	var ui_scale := load_ui_scale()
+	for i in range(UI_SCALES.size()):
+		var percent: int = UI_SCALES[i]
+		ui_options.add_item("%d%%%s" % [percent, "  Normal" if percent == DEFAULT_UI_SCALE else ""])
+		if percent == ui_scale:
+			ui_options.select(i)
+	ui_options.item_selected.connect(_on_ui_scale_selected)
+	var ui_note := Label.new()
+	ui_note.text = "Scales every screen and text. 130% is the largest size that keeps the battle board usable."
+	ui_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ui_note.custom_minimum_size.x = 360
+	ui_note.add_theme_color_override("font_color", Color("#c8ccbc"))
+	column.add_child(ui_note)
 	var caption := Label.new()
 	caption.text = "Battle feel"
 	column.add_child(caption)
@@ -140,11 +200,22 @@ func _ready() -> void:
 	note.text = "Slower speeds make attacks and effects easier to follow."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.x = 360
-	note.add_theme_color_override("font_color", Color("#b5baa8"))
+	note.add_theme_color_override("font_color", Color("#c8ccbc"))
 	column.add_child(note)
 	confirmed.connect(queue_free)
 	canceled.connect(queue_free)
 	close_requested.connect(queue_free)
+
+
+func _on_ui_scale_selected(index: int) -> void:
+	var percent: int = UI_SCALES[index]
+	var error := save_ui_scale(percent)
+	if error != OK:
+		push_warning("Could not save display settings: %s" % error_string(error))
+	apply_ui_scale(get_parent(), percent)
+	UIFactory.popup_centered_sized(self, SETTINGS_SIZE)
+	ui_scale_changed.emit(percent)
+	Sfx.play(self, "click", -6.0)
 
 
 func _on_stats_scale_selected(index: int) -> void:

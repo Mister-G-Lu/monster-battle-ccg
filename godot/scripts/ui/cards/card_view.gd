@@ -11,10 +11,20 @@ const CardArtLibrary = preload("res://scripts/ui/cards/card_art_library.gd")
 const KeywordStrip = preload("res://scripts/ui/cards/keyword_strip.gd")
 const TiltShader = preload("res://scripts/ui/cards/card_tilt.gdshader")
 
+## Every readable line on a card face uses at least this font size.
+const MIN_FONT_SIZE := 16
+## Render the face above screen size so the 1.4x hover preview stays sharp.
+const FACE_RENDER_SCALE := 1.5
+const TITLE_FONT := 24
+const TITLE_COMPACT_FONT := 20
+
 var _hand_index := -1
 var _card_uid := ""
 var _data: Dictionary = {}
 var _face: VBoxContainer
+var _margin: MarginContainer
+var _content: VBoxContainer
+var _top: HBoxContainer
 var _cost_label: Label
 var _type_label: Label
 var _title_label: Label
@@ -26,10 +36,12 @@ var _art_texture: TextureRect
 var _gem: PanelContainer
 var _dual_frame: Control
 var _dual_colors: Array = []
+var _frame_colors: Array = []
 var _accent := Color("#8f6047")
 var _selected := false
 var _affordable := true
 var _configured := false
+var _compact := false
 var dimmed := false
 var _viewport: SubViewport
 var _surface: Panel
@@ -63,10 +75,15 @@ func _process(delta: float) -> void:
 func _resize_surface() -> void:
 	if _viewport == null or size.x < 2 or size.y < 2:
 		return
-	_viewport.size = Vector2i(ceili(size.x), ceili(size.y))
+	_viewport.size = Vector2i(ceili(size.x * FACE_RENDER_SCALE), ceili(size.y * FACE_RENDER_SCALE))
 	_surface.size = size
+	_surface.scale = Vector2(FACE_RENDER_SCALE, FACE_RENDER_SCALE)
 	_material.set_shader_parameter("dimensions", size)
-	_fit_title_label()
+	_apply_metrics()
+	if _configured:
+		_render_face()
+	else:
+		_fit_title_label()
 
 
 func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool, affordable := true) -> void:
@@ -87,35 +104,33 @@ func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool
 ## and again from _ready when configure was called before the view entered the
 ## tree, so callers can build card rows before mounting them.
 func _render_face() -> void:
+	if _face == null:
+		return
 	if _card_uid.is_empty():
 		_accent = Color("#8f6047")
 		_cost_label.text = "—"
 		_type_label.text = "EMPTY"
-		_type_label.add_theme_color_override("font_color", Color("#78583a"))
+		_type_label.add_theme_font_size_override("font_size", MIN_FONT_SIZE)
 		_title_label.text = "No card"
 		_description_label.text = "Your deck is exhausted."
 		_description_label.visible = true
 		_keyword_strip.visible = false
 		_footer_label.text = ""
-		_footer_label.add_theme_color_override("font_color", Color("#78583a"))
 		_art.card_type = "empty"
+		_art.card_name = _title_label.text
 		_art.tint = _accent
 		_dual_colors = []
 		if _dual_frame != null:
 			_dual_frame.visible = false
-		_type_label.add_theme_font_size_override("font_size", 12)
 		CardArtLibrary.show_art(_art_texture, "")
 		tooltip_text = "Empty hand slot"
 	else:
 		var card_type := str(_data.get("type", "monster"))
 		_accent = UIFactory.faction_color(_data)
 		_dual_colors = UIFactory.faction_colors(_data)
-		if _dual_frame != null:
-			_dual_frame.visible = _dual_colors.size() >= 2
-			_dual_frame.queue_redraw()
-		_type_label.add_theme_font_size_override("font_size", 11 if _dual_colors.size() >= 2 else 12)
 		_cost_label.text = str(int(_data.get("cost", 0)))
 		_type_label.text = "%s  ·  %s" % [UIFactory.card_type_name(card_type).to_upper(), UIFactory.faction_name(_data).to_upper()]
+		_type_label.add_theme_font_size_override("font_size", MIN_FONT_SIZE)
 		_title_label.text = str(_data.get("name", "")).strip_edges()
 		if _title_label.text.is_empty():
 			_title_label.text = "Card %s" % str(_data.get("id", "?"))
@@ -129,53 +144,153 @@ func _render_face() -> void:
 		else:
 			_description_label.visible = false
 			_keyword_strip.visible = true
-			_keyword_strip.set_keywords(powers, _accent.darkened(0.52), "", 22.0, 14, card_type)
+			_keyword_strip.set_keywords(
+				powers, _keyword_ink(), "", 20.0 if _compact else 24.0, MIN_FONT_SIZE, card_type
+			)
 		_footer_label.text = _footer_text(_data)
 		_art.card_type = card_type
 		_art.card_name = _title_label.text
-		_art.tint = _accent
 		CardArtLibrary.show_art(_art_texture, str(_data.get("art_key", "")))
 		var details_hint := "Right-click for keyword details"
 		if not str(_data.get("lore", "")).strip_edges().is_empty():
 			details_hint = "Right-click for lore and keyword details"
+		if disabled or not _affordable:
+			details_hint += " · Not playable now"
 		tooltip_text = "%s · %s · %s\n%s" % [
 			_title_label.text,
 			UIFactory.faction_name(_data),
 			str(_data.get("quality", "normal")).capitalize(),
 			details_hint,
 		]
-		_cost_label.add_theme_color_override("font_color", Color("#fff4d4"))
-		# Darkened faction ink on parchment clears 4.5:1 contrast for every faction.
-		_type_label.add_theme_color_override("font_color", _accent.darkened(0.52))
-	_title_label.add_theme_color_override("font_color", Color("#382b22"))
-	_description_label.add_theme_color_override("font_color", Color("#55493c"))
+	_apply_palette()
 	_fit_title_label()
-	_footer_label.add_theme_color_override("font_color", _accent.darkened(0.52))
 	_art.queue_redraw()
-	var paper := Color("#ead9b5") if not disabled else Color("#bcb69f")
-	if _card_uid.is_empty():
-		_gem.add_theme_stylebox_override("panel", UIFactory.flat_style(Color("#3a4340"), Color("#806c4a"), 18, 2, 0, 0))
-		_surface.add_theme_stylebox_override("panel", UIFactory.flat_style(paper, Color("#806c4a"), 13, 2, 0, 0))
-	else:
-		_gem.add_theme_stylebox_override("panel", UIFactory.flat_style(_accent.darkened(0.55), _accent.lightened(0.2), 18, 3, 0, 0))
-		# The whole border carries the faction colour so cards read at a glance.
-		var border := _accent.lightened(0.14) if _selected else _accent
-		_surface.add_theme_stylebox_override("panel", UIFactory.flat_style(paper, border, 13, 6 if _selected else 4, 0, 0))
-	_apply_modulate()
 	queue_redraw()
 
 
-## Grey a card the player has not discovered. Clicks and inspection stay on.
+## Grey a card the player has not discovered. Clicks and inspection stay on,
+## and the ink stays dark so the name and rules remain readable.
 func set_dimmed(value: bool) -> void:
+	if dimmed == value:
+		return
 	dimmed = value
-	_apply_modulate()
-
-
-func _apply_modulate() -> void:
-	if dimmed:
-		modulate = Color(0.42, 0.42, 0.42, 0.78)
+	if _face != null and _configured:
+		_render_face()
 	else:
-		modulate = Color.WHITE if _affordable else Color(0.8, 0.78, 0.72)
+		_apply_modulate()
+
+
+func _keyword_ink() -> Color:
+	if dimmed:
+		return Color("#383d36")
+	if disabled or not _affordable:
+		return _accent.darkened(0.58)
+	return _accent.darkened(0.52)
+
+
+## Keep full opacity in every state. Disabled and undiscovered cards change
+## paper, frame and ink colours instead of fading their text.
+func _apply_modulate() -> void:
+	modulate = Color.WHITE
+
+
+func _apply_metrics() -> void:
+	_compact = size.y > 1.0 and (size.y < 292.0 or size.x < 212.0)
+	var margin_x := 8 if _compact else 11
+	var margin_y := 6 if _compact else 9
+	if _margin != null:
+		_margin.add_theme_constant_override("margin_left", margin_x)
+		_margin.add_theme_constant_override("margin_right", margin_x)
+		_margin.add_theme_constant_override("margin_top", margin_y)
+		_margin.add_theme_constant_override("margin_bottom", margin_y)
+	if _content != null:
+		_content.add_theme_constant_override("separation", 3 if _compact else 5)
+	if _top != null:
+		_top.add_theme_constant_override("separation", 5 if _compact else 7)
+	var gem_px := 30.0 if _compact else 34.0
+	if _gem != null:
+		_gem.custom_minimum_size = Vector2(gem_px, gem_px)
+	if _cost_label != null:
+		_cost_label.add_theme_font_size_override("font_size", 16 if _compact else 18)
+	if _art != null:
+		_art.custom_minimum_size = Vector2(0, 34 if _compact else 56)
+	if _type_label != null:
+		_type_label.add_theme_font_size_override("font_size", MIN_FONT_SIZE)
+	if _description_label != null:
+		_description_label.add_theme_font_size_override("font_size", MIN_FONT_SIZE)
+	if _footer_label != null:
+		_footer_label.add_theme_font_size_override("font_size", MIN_FONT_SIZE)
+	if _keyword_strip != null:
+		_keyword_strip.add_theme_constant_override("separation", 3 if _compact else 4)
+
+
+func _apply_palette() -> void:
+	var empty := _card_uid.is_empty()
+	var paper := Color("#ead9b5")
+	var border := _accent
+	var title_color := Color("#382b22")
+	var desc_color := Color("#55493c")
+	var type_color := _accent.darkened(0.52)
+	var footer_color := _accent.darkened(0.52)
+	var gem_fill := _accent.darkened(0.55)
+	var gem_border := _accent.lightened(0.2)
+	var cost_color := Color("#fff4d4")
+	var frame_colors: Array = _dual_colors
+	var gem_radius := 18
+	var border_width := 4
+	if empty:
+		paper = Color("#d0c6af")
+		border = Color("#806c4a")
+		title_color = Color("#2e251e")
+		desc_color = Color("#463b31")
+		type_color = Color("#5a4530")
+		footer_color = Color("#5a4530")
+		gem_fill = Color("#3a4340")
+		gem_border = Color("#806c4a")
+		border_width = 2
+	elif dimmed:
+		paper = Color("#c4c3b7")
+		border = Color("#6d756c")
+		title_color = Color("#272b26")
+		desc_color = Color("#3a3f38")
+		type_color = Color("#3e443d")
+		footer_color = Color("#3e443d")
+		gem_fill = Color("#3d4843")
+		gem_border = Color("#8b948a")
+		cost_color = Color("#fff8e6")
+		gem_radius = 16
+		if frame_colors.size() >= 2:
+			frame_colors = [border, border]
+	elif disabled or not _affordable:
+		paper = Color("#d0c3a4")
+		border = _accent.darkened(0.16)
+		title_color = Color("#2b221b")
+		desc_color = Color("#42372d")
+		type_color = _accent.darkened(0.58)
+		footer_color = _accent.darkened(0.58)
+		gem_fill = _accent.darkened(0.66)
+		gem_border = _accent.darkened(0.18)
+		gem_radius = 15
+	_frame_colors = frame_colors
+	var strong_selected := _selected and not empty and not dimmed
+	var edge := border.lightened(0.14) if strong_selected else border
+	if strong_selected and border_width > 2:
+		border_width = 6
+	_surface.add_theme_stylebox_override("panel", UIFactory.flat_style(paper, edge, 13, border_width, 0, 0))
+	_gem.add_theme_stylebox_override(
+		"panel", UIFactory.flat_style(gem_fill, gem_border, gem_radius, 2 if empty or dimmed else 3, 0, 0)
+	)
+	_title_label.add_theme_color_override("font_color", title_color)
+	_description_label.add_theme_color_override("font_color", desc_color)
+	_type_label.add_theme_color_override("font_color", type_color)
+	_footer_label.add_theme_color_override("font_color", footer_color)
+	_cost_label.add_theme_color_override("font_color", cost_color)
+	if _art != null:
+		_art.tint = Color("#7d867e") if dimmed else _accent
+	if _dual_frame != null:
+		_dual_frame.visible = (not empty) and _frame_colors.size() >= 2
+		_dual_frame.queue_redraw()
+	_apply_modulate()
 
 
 func _make_face() -> void:
@@ -210,57 +325,61 @@ func _make_face() -> void:
 	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_face.add_theme_constant_override("separation", 5)
 	_surface.add_child(_face)
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 11)
-	margin.add_theme_constant_override("margin_right", 11)
-	margin.add_theme_constant_override("margin_top", 10)
-	margin.add_theme_constant_override("margin_bottom", 10)
-	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_face.add_child(margin)
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 5)
-	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_child(content)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 7)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(top)
+	_margin = MarginContainer.new()
+	_margin.add_theme_constant_override("margin_left", 11)
+	_margin.add_theme_constant_override("margin_right", 11)
+	_margin.add_theme_constant_override("margin_top", 9)
+	_margin.add_theme_constant_override("margin_bottom", 9)
+	_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_face.add_child(_margin)
+	_content = VBoxContainer.new()
+	_content.add_theme_constant_override("separation", 5)
+	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_margin.add_child(_content)
+	_top = HBoxContainer.new()
+	_top.add_theme_constant_override("separation", 7)
+	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content.add_child(_top)
 	_gem = PanelContainer.new()
 	_gem.custom_minimum_size = Vector2(34, 34)
 	_gem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_gem.add_theme_stylebox_override("panel", UIFactory.flat_style(Color("#285b60"), Color("#d3b16f"), 18, 2, 0, 0))
-	_cost_label = UIFactory.label("0", 17, Color("#fff4d4"), true, HORIZONTAL_ALIGNMENT_CENTER, Control.MOUSE_FILTER_IGNORE)
+	_cost_label = UIFactory.label("0", 18, Color("#fff4d4"), true, HORIZONTAL_ALIGNMENT_CENTER, Control.MOUSE_FILTER_IGNORE)
+	_cost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_gem.add_child(_cost_label)
-	top.add_child(_gem)
-	_title_label = UIFactory.label("Creature", 20, Color("#382b22"), true, HORIZONTAL_ALIGNMENT_LEFT, Control.MOUSE_FILTER_IGNORE)
+	_top.add_child(_gem)
+	_title_label = UIFactory.label("Creature", TITLE_FONT, Color("#382b22"), true, HORIZONTAL_ALIGNMENT_LEFT, Control.MOUSE_FILTER_IGNORE)
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	top.add_child(_title_label)
+	_top.add_child(_title_label)
 	_art = CardIllustration.new()
-	_art.custom_minimum_size = Vector2(0, 111)
+	_art.custom_minimum_size = Vector2(0, 56)
 	_art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(_art)
+	_content.add_child(_art)
 	_art_texture = CardArtLibrary.mount(_art)
-	_type_label = UIFactory.label("MONSTER", 12, Color("#78583a"), true, HORIZONTAL_ALIGNMENT_CENTER, Control.MOUSE_FILTER_IGNORE)
-	content.add_child(_type_label)
+	_type_label = UIFactory.label("MONSTER", MIN_FONT_SIZE, Color("#78583a"), true, HORIZONTAL_ALIGNMENT_CENTER, Control.MOUSE_FILTER_IGNORE)
+	_type_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_type_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content.add_child(_type_label)
 	var rule := ColorRect.new()
 	rule.color = Color("#96774d", 0.54)
 	rule.custom_minimum_size.y = 1
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(rule)
-	_description_label = UIFactory.label("", 11, Color("#55493c"), false, HORIZONTAL_ALIGNMENT_CENTER, Control.MOUSE_FILTER_IGNORE)
+	_content.add_child(rule)
+	_description_label = UIFactory.label("", MIN_FONT_SIZE, Color("#55493c"), false, HORIZONTAL_ALIGNMENT_CENTER, Control.MOUSE_FILTER_IGNORE)
 	_description_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_description_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	content.add_child(_description_label)
+	_content.add_child(_description_label)
 	_keyword_strip = KeywordStrip.new()
 	_keyword_strip.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_keyword_strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_keyword_strip.visible = false
-	content.add_child(_keyword_strip)
-	_footer_label = UIFactory.label("", 10, Color("#78583a"), true, HORIZONTAL_ALIGNMENT_CENTER, Control.MOUSE_FILTER_IGNORE)
-	content.add_child(_footer_label)
+	_content.add_child(_keyword_strip)
+	_footer_label = UIFactory.label("", MIN_FONT_SIZE, Color("#78583a"), true, HORIZONTAL_ALIGNMENT_CENTER, Control.MOUSE_FILTER_IGNORE)
+	_content.add_child(_footer_label)
 
 
 func _draw() -> void:
@@ -276,7 +395,7 @@ func _draw() -> void:
 
 func _draw_dual_frame() -> void:
 	UIFactory.draw_dual_frame(
-		_dual_frame, _dual_frame.size, _dual_colors, 13.0,
+		_dual_frame, _dual_frame.size, _frame_colors, 13.0,
 		6.0 if _selected else 4.0, 0.14 if _selected else 0.0
 	)
 
@@ -296,16 +415,25 @@ func _get_drag_data(at_position: Vector2) -> Variant:
 	return payload
 
 
-## Shrink long names slightly so they stay on one line at every card size.
+## Shrink long names down to the 16px minimum, then wrap inside the title
+## column so every card keeps its full readable name.
 func _fit_title_label() -> void:
 	if _title_label == null or size.x < 2.0:
 		return
-	var available := maxf(40.0, size.x - 63.0)
+	var margin_x := 8.0 if _compact else 11.0
+	var gem_px := 30.0 if _compact else 34.0
+	var top_sep := 5.0 if _compact else 7.0
+	var available := maxf(40.0, size.x - margin_x * 2.0 - gem_px - top_sep)
 	var title_font: Font = _title_label.get_theme_font("font")
-	var font_size := 20
-	while font_size > 12 and title_font.get_string_size(_title_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > available:
-		font_size -= 1
+	var font_size := TITLE_COMPACT_FONT if _compact else TITLE_FONT
+	var text_value := _title_label.text
+	if title_font != null:
+		while font_size > MIN_FONT_SIZE and title_font.get_string_size(text_value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > available:
+			font_size -= 1
 	_title_label.add_theme_font_size_override("font_size", font_size)
+	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_title_label.clip_text = false
+	_title_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 
 
 func _make_drag_preview(at_position: Vector2) -> Control:
@@ -338,7 +466,6 @@ func _gui_input(event: InputEvent) -> void:
 		if not _card_uid.is_empty():
 			inspect_requested.emit(_data)
 			accept_event()
-
 
 
 func _footer_text(card: Dictionary) -> String:

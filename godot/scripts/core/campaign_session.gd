@@ -106,6 +106,8 @@ func _ready() -> void:
 			_save()
 	_run_log_store.path = run_log_path
 	run_log = _run_log_store.load_log()
+	if not run_log.is_empty():
+		_run_log_store.sync_run_fields(run_log, run)
 
 
 func _load_factions() -> void:
@@ -215,6 +217,52 @@ func _reset_run_log() -> void:
 func log_run_event(entry: Dictionary) -> void:
 	_run_log_store.path = run_log_path
 	_run_log_store.append_event(run_log, entry, run)
+
+
+func _faction_label(faction_id: String) -> String:
+	if faction_id.is_empty():
+		return ""
+	return str(faction_info(faction_id).get("name", faction_id))
+
+
+func _log_faction_decision(primary: String, secondary: String) -> void:
+	log_run_event({
+		"event": "faction",
+		"primary": primary,
+		"secondary": secondary,
+		"primary_name": _faction_label(primary),
+		"secondary_name": _faction_label(secondary),
+		"opening": opening_mode(),
+		"tier": selected_tier(),
+		"tier_name": tier_title(selected_tier()),
+	})
+
+
+func _log_deck_change(action: String, card_id: String = "") -> void:
+	var sizes := deck_pile_sizes()
+	var entry := {
+		"event": "deck",
+		"action": action,
+		"monsters": int(sizes.get("monsters", 0)),
+		"items": int(sizes.get("items", 0)),
+	}
+	if not card_id.is_empty():
+		entry["card"] = card_id
+		entry["card_name"] = str(cards.get(card_id, {}).get("name", card_id))
+	log_run_event(entry)
+
+
+func _reward_source() -> String:
+	var source := draft_source() if phase() == "draft" else remove_source()
+	return source if not source.is_empty() else "victory"
+
+
+func _log_draft_skip() -> void:
+	log_run_event({
+		"event": "skip",
+		"node": _reward_node(),
+		"source": _reward_source(),
+	})
 
 
 func _default_profile() -> Dictionary:
@@ -481,6 +529,8 @@ func set_tier(tier: int) -> bool:
 		return false
 	run["tier"] = tier
 	_save()
+	_run_log_store.path = run_log_path
+	_run_log_store.set_field(run_log, run, "tier", tier)
 	return true
 
 
@@ -537,6 +587,7 @@ func set_help_option(option: String, enabled: bool) -> bool:
 	var help: Dictionary = run.help
 	help[option] = enabled
 	_save()
+	log_run_event({"event": "help", "option": option, "enabled": enabled})
 	return true
 
 
@@ -710,6 +761,8 @@ func set_opening_mode(mode: String) -> bool:
 		return false
 	run["opening"] = mode
 	_save()
+	_run_log_store.path = run_log_path
+	_run_log_store.set_field(run_log, run, "opening", mode)
 	return true
 
 
@@ -957,6 +1010,7 @@ func choose_secondary_faction(partner_id: String) -> void:
 		return
 	run["secondary_faction"] = partner_id
 	_start_route_deck(deck)
+	_log_faction_decision(faction_id(), partner_id)
 
 
 ## Direct solo-faction starter and pack-draft start. The starter UI uses
@@ -971,6 +1025,7 @@ func choose_faction(faction_id: String) -> void:
 	run["secondary_faction"] = ""
 	_run_log_store.path = run_log_path
 	_run_log_store.set_faction(run_log, run, faction_id)
+	_log_faction_decision(faction_id, "")
 	if opening_mode() == OPENING_PACK:
 		_begin_pack_opening(faction_id)
 		return
@@ -1061,6 +1116,7 @@ func finish_build() -> bool:
 	_refresh_opening_hand()
 	run["phase"] = "route"
 	_save()
+	_log_deck_change("done")
 	return true
 
 
@@ -1082,6 +1138,7 @@ func move_to_deck(card_id: String) -> bool:
 	deck[pile] = deck_cards + [card_id]
 	_refresh_opening_hand()
 	_save()
+	_log_deck_change("add", card_id)
 	return true
 
 
@@ -1103,6 +1160,7 @@ func move_to_reserve(card_id: String) -> bool:
 	reserve[pile] = reserve_cards + [card_id]
 	_refresh_opening_hand()
 	_save()
+	_log_deck_change("remove", card_id)
 	return true
 
 
@@ -1161,6 +1219,7 @@ func auto_build_deck() -> bool:
 	}
 	_refresh_opening_hand()
 	_save()
+	_log_deck_change("auto")
 	return true
 
 
@@ -1290,6 +1349,7 @@ func _finish_reward() -> void:
 func decline_reward() -> void:
 	if phase() != "draft":
 		return
+	_log_draft_skip()
 	_finish_reward()
 
 
@@ -1313,11 +1373,18 @@ func _apply_boon(boon_id: String, amount: int) -> void:
 
 
 func _finish_camp(option: String) -> void:
+	var detail := ""
+	if option == CAMP_OPTION_CRYSTAL:
+		detail = "+1 starting crystal"
+	elif option == CAMP_OPTION_REST:
+		var removed := maxi(0, int(run.get("camp_removed", 0)))
+		detail = "removed %d card%s" % [removed, "" if removed == 1 else "s"]
 	log_run_event({
 		"event": "camp",
 		"node": _reward_node(),
 		"act": str(current_act().get("id", "")),
 		"option": option,
+		"detail": detail,
 	})
 	run["draft"] = []
 	run["draft_faction"] = ""
@@ -1365,6 +1432,7 @@ func finish_battle(won: bool, rounds: int = 0) -> void:
 		"event": "battle",
 		"node": node_index,
 		"node_id": str(node.get("id", "")),
+		"title": str(node.get("name", "")),
 		"node_type": str(node.get("type", "")),
 		"won": won,
 		"rounds": battle_rounds,
@@ -1385,6 +1453,11 @@ func finish_battle(won: bool, rounds: int = 0) -> void:
 		# Never mark the run recorded unless the profile write succeeds.
 		if _record_profile_clear():
 			_save()
+		log_run_event({
+			"event": "run_clear",
+			"nodes": int(run.node),
+			"rounds": int(run.get("rounds", 0)),
+		})
 	else:
 		run["phase"] = "draft"
 		_flush_pending_rounds()
@@ -1509,6 +1582,14 @@ func retry_current() -> void:
 	battle_active = false
 	return_to_route = false
 	_save()
+	var node := current_node()
+	log_run_event({
+		"event": "retry",
+		"node": node_index(),
+		"node_id": str(node.get("id", "")),
+		"title": str(node.get("name", "")),
+		"node_type": str(node.get("type", "")),
+	})
 
 
 func choose_recruit(id: String) -> void:
@@ -1525,14 +1606,13 @@ func choose_recruit(id: String) -> void:
 		run.reserve[pile].append(id)
 	elif added:
 		run.deck[pile].append(id)
-	var source := draft_source()
-	if source.is_empty():
-		source = "victory"
+	var source := _reward_source()
 	if added:
 		log_run_event({
 			"event": "recruit",
 			"node": _reward_node(),
 			"card": id,
+			"card_name": str(cards[id].get("name", id)),
 			"source": source,
 		})
 	if source == "camp":
@@ -1555,6 +1635,7 @@ func skip_recruit() -> void:
 		run["phase"] = "camp"
 		_save()
 		return
+	_log_draft_skip()
 	_finish_reward()
 
 
@@ -1572,13 +1653,12 @@ func remove_card(card_id: String) -> void:
 	if not removed:
 		return
 	_refresh_opening_hand()
-	var source := remove_source()
-	if source.is_empty():
-		source = "victory"
+	var source := _reward_source()
 	log_run_event({
 		"event": "remove",
 		"node": _reward_node(),
 		"card": card_id,
+		"card_name": str(cards.get(card_id, {}).get("name", card_id)),
 		"source": source,
 	})
 	if source == "camp":

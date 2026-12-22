@@ -61,3 +61,17 @@ static func find_card_view_by_id(node: Node, card_id: String) -> CardView:
 		if found != null:
 			return found
 	return null
+
+
+## WCAG relative luminance of a colour, used to check text contrast in tests.
+static func luminance(color: Color) -> float:
+	var linear: Array[float] = []
+	for channel in [color.r, color.g, color.b]:
+		linear.append(float(channel) / 12.92 if float(channel) <= 0.03928 else pow((float(channel) + 0.055) / 1.055, 2.4))
+	return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+static func contrast_ratio(first: Color, second: Color) -> float:
+	var a := luminance(first)
+	var b := luminance(second)
+	return (maxf(a, b) + 0.05) / (minf(a, b) + 0.05)

@@ -380,11 +380,11 @@ func test_stats_scale_resizes_live_board_units_and_keeps_them_on_slots() -> void
 	_build_presenter(engine)
 	var unit = _spawn("player", 0, _unit_card("p0", "Scaled"))
 	assert_eq(unit.stats_scale, 1, "board units start at 1×")
-	assert_eq(unit._stats_label.get_theme_font_size("font_size"), 12)
+	assert_eq(unit._stats_label.get_theme_font_size("font_size"), 16)
 	var base_size: Vector2 = unit.size
 	_presenter.set_stats_scale(2)
 	assert_eq(unit.stats_scale, 2)
-	assert_eq(unit._stats_label.get_theme_font_size("font_size"), 24)
+	assert_eq(unit._stats_label.get_theme_font_size("font_size"), 26)
 	assert_gt(unit.size.x, base_size.x, "2× widens the unit panel")
 	assert_gt(unit.size.y, base_size.y, "2× heightens the unit panel")
 	assert_almost_eq(unit.position, _presenter.board_view.unit_origin("player", 0), Vector2(0.05, 0.05))
@@ -671,10 +671,12 @@ func test_presenter_facade_and_hud_edge_paths() -> void:
 	_presenter.log_box = _log_box
 	for index in range(10):
 		_presenter.battle_log.line("line %d" % index)
-	assert_eq(_log_box.get_child_count(), 8, "battle log keeps the newest 8 lines")
+	assert_eq(_log_box.get_child_count(), 8, "battle log keeps the newest 8 readable lines")
 	assert_true(_log_contains("line 9"))
 	assert_true(_log_contains("line 2"))
+	assert_false(_log_contains("line 1"))
 	assert_false(_log_contains("line 0"))
+	assert_gte((_log_box.get_child(0) as Label).get_theme_font_size("font_size"), 13)
 	var before_card = _presenter.hand_cards["player"][0]
 	_presenter.hud.set_hand("player", -1, {})
 	_presenter.hud.set_hand("player", 4, {})

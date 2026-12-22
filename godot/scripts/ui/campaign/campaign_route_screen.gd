@@ -29,9 +29,10 @@ func build(body: VBoxContainer) -> void:
 	body.add_child(CampaignWidgets.label("CAMPAIGN  /  ROUTE  /  STEP %d OF %d" % [node_index + 1, all_nodes.size()], 18, CampaignWidgets.GOLD, true))
 	body.add_child(CampaignWidgets.label(str(act.get("name", "The Shadow Road")), 48, CampaignWidgets.TEXT, true))
 	body.add_child(CampaignWidgets.label(str(act.get("sub", "")), 22, CampaignWidgets.MUTED))
-	var columns := HBoxContainer.new()
+	var narrow := CampaignWidgets.viewport_logical_width(menu) < 1320.0
+	var columns: BoxContainer = VBoxContainer.new() if narrow else HBoxContainer.new()
 	columns.alignment = BoxContainer.ALIGNMENT_CENTER
-	columns.add_theme_constant_override("separation", 22)
+	columns.add_theme_constant_override("separation", 12 if narrow else 22)
 	body.add_child(columns)
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -47,7 +48,7 @@ func build(body: VBoxContainer) -> void:
 	info.add_child(map)
 	info.add_child(CampaignWidgets.label("%s  ·  %s" % [str(current.get("type", "skirmish")).to_upper(), str(current.get("name", ""))], 18, CampaignWidgets.GOLD))
 	var node_desc := CampaignWidgets.label(str(current.get("desc", "")), 20, CampaignWidgets.TEXT)
-	node_desc.custom_minimum_size.x = 760
+	node_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	node_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(node_desc)
 	var power: Dictionary = current.get("power", {})
@@ -60,10 +61,10 @@ func build(body: VBoxContainer) -> void:
 		if not shift_note.is_empty():
 			power_text += " " + shift_note
 		var power_note := CampaignWidgets.label(power_text, 18, CampaignWidgets.GOLD)
-		power_note.custom_minimum_size.x = 760
+		power_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		power_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info.add_child(power_note)
-	_add_enemy_scout(columns)
+	_add_enemy_scout(columns, narrow)
 	var warband := CampaignSession.warband_name()
 	var roster_text := "%s  ·  %d creatures  ·  %d items  ·  %s" % [
 		warband, int(deck_sizes.get("monsters", 0)), int(deck_sizes.get("items", 0)),
@@ -77,24 +78,41 @@ func build(body: VBoxContainer) -> void:
 	# Keep the long label out of the button row: autowrap would squeeze it to one letter per line.
 	roster.autowrap_mode = TextServer.AUTOWRAP_OFF
 	body.add_child(roster)
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 16)
+	# Four fixed-width actions do not fit on one line at larger UI scales;
+	# split them into two centered rows when the page span is too narrow.
+	var logical_width := CampaignWidgets.viewport_logical_width(menu)
+	var available_body := logical_width - 2.0 * float(CampaignWidgets.page_side_margin(logical_width))
+	var stack_actions := available_body < 1330.0
+	var actions: BoxContainer = VBoxContainer.new() if stack_actions else HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", 10 if stack_actions else 16)
 	body.add_child(actions)
+	var top_row: BoxContainer = actions
+	var bottom_row: BoxContainer = actions
+	if stack_actions:
+		top_row = HBoxContainer.new()
+		top_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		top_row.add_theme_constant_override("separation", 16)
+		actions.add_child(top_row)
+		bottom_row = HBoxContainer.new()
+		bottom_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		bottom_row.add_theme_constant_override("separation", 16)
+		actions.add_child(bottom_row)
 	var view_deck := CampaignWidgets.title_action(menu, "View deck", menu._show_deck_popup, false)
 	view_deck.custom_minimum_size = Vector2(240, 64)
-	actions.add_child(view_deck)
+	top_row.add_child(view_deck)
 	if CampaignSession.can_edit_deck():
 		var edit_deck := CampaignWidgets.title_action(menu, "Edit deck", menu._open_deck_editor, false)
 		edit_deck.custom_minimum_size = Vector2(280, 64)
-		actions.add_child(edit_deck)
-	actions.add_child(CampaignWidgets.title_action(menu, "Enter encounter", menu._launch, true))
-	actions.add_child(CampaignWidgets.title_action(menu, "Main menu", menu._show_home, false))
+		top_row.add_child(edit_deck)
+	bottom_row.add_child(CampaignWidgets.title_action(menu, "Enter encounter", menu._launch, true))
+	bottom_row.add_child(CampaignWidgets.title_action(menu, "Main menu", menu._show_home, false))
 
 
-func _add_enemy_scout(columns: HBoxContainer) -> void:
-	var panel := CampaignWidgets.scout_panel(14, "Click a card to inspect its keywords.", 13, menu._show_card_detail)
+func _add_enemy_scout(columns: Container, narrow: bool = false) -> void:
+	var panel := CampaignWidgets.scout_panel(16, "Click a card to inspect its keywords.", 16, menu._show_card_detail)
 	if panel == null:
 		return
 	panel.custom_minimum_size = Vector2(560, 0)
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if narrow else Control.SIZE_SHRINK_END
 	columns.add_child(panel)

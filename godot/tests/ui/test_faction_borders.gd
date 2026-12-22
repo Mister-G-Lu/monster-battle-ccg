@@ -102,15 +102,17 @@ func test_card_view_fits_long_titles_without_clipping() -> void:
 	assert_false(card._title_label.clip_text)
 	assert_ne(card._title_label.text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS)
 	assert_eq(card._gem.size_flags_vertical, Control.SIZE_SHRINK_CENTER)
-	for card_size in [Vector2(250, 350), Vector2(249, 283), Vector2(208, 237)]:
+	for card_size in [Vector2(282, 306), Vector2(262, 367), Vector2(250, 350), Vector2(208, 232)]:
 		card.custom_minimum_size = card_size
 		card.size = card_size
 		await get_tree().process_frame
 		await get_tree().process_frame
-		assert_eq(card._title_label.get_line_count(), 1, "name stays on one line at %s" % card_size)
+		assert_gte(card._title_label.get_theme_font_size("font_size"), CardView.MIN_FONT_SIZE, "title keeps at least 16px at %s" % card_size)
+		assert_lte(card._title_label.get_line_count(), 2, "long name wraps at most two lines at %s" % card_size)
+		assert_lte(card._margin.get_combined_minimum_size().y, card_size.y + 0.5, "card face fits its height at %s" % card_size)
 		assert_lte(
 			card._footer_label.get_global_rect().end.y,
-			card_size.y,
+			card._surface.get_global_rect().end.y + 0.5,
 			"long title must not push the footer out of %s" % card_size
 		)
 	remove_child(card)
@@ -202,10 +204,10 @@ func test_dual_faction_cards_use_split_frame_and_both_names() -> void:
 	assert_eq(card._dual_colors.size(), 2)
 	assert_true(card._dual_frame.visible)
 	assert_true(card._type_label.text.contains("WAR / NATURE"))
-	assert_eq(card._type_label.get_theme_font_size("font_size"), 11)
+	assert_eq(card._type_label.get_theme_font_size("font_size"), CardView.MIN_FONT_SIZE)
 	var type_font: Font = card._type_label.get_theme_font("font")
-	var type_width := type_font.get_string_size(card._type_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-	assert_lte(type_width, card.size.x - 22.0, "dual type line fits the 208px card face")
+	var type_width := type_font.get_string_size(card._type_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, CardView.MIN_FONT_SIZE).x
+	assert_lte(type_width, (card.size.x - 16.0) * 2.0, "dual type line fits on at most two lines")
 	assert_true(card.tooltip_text.contains("War / Nature"))
 	assert_true(card.tooltip_text.contains("lore and keyword details"))
 	card.configure(dual, 0, true, true)
@@ -215,7 +217,7 @@ func test_dual_faction_cards_use_split_frame_and_both_names() -> void:
 	card.configure(_war_card(), 0, false, true)
 	assert_false(card._dual_frame.visible)
 	assert_eq(card._dual_colors.size(), 1)
-	assert_eq(card._type_label.get_theme_font_size("font_size"), 12)
+	assert_eq(card._type_label.get_theme_font_size("font_size"), CardView.MIN_FONT_SIZE)
 	card.configure({}, -1, false, false)
 	assert_false(card._dual_frame.visible)
 	assert_eq(card._dual_colors.size(), 0)

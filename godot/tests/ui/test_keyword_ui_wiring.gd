@@ -83,6 +83,13 @@ func _find_confirmation_dialog(node: Node) -> ConfirmationDialog:
 	return null
 
 
+func _close_enemy_detail(enemy_unit, message: String) -> void:
+	enemy_unit._detail_popup.hide()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_null(enemy_unit._detail_popup, message)
+
+
 func _click_at(at: Vector2, button_index: int = MOUSE_BUTTON_LEFT) -> void:
 	# dup-ok: real input click helper repeats the smoke suite event sequence
 	var motion := InputEventMouseMotion.new()
@@ -109,15 +116,31 @@ func _click_at(at: Vector2, button_index: int = MOUSE_BUTTON_LEFT) -> void:
 
 
 
-func test_training_battle_builds_visible_battle_log_panel() -> void:
+func test_training_battle_battle_log_starts_hidden_and_toggles() -> void:
 	var main = await UiFixture.open_training_battle(self)
 	assert_not_null(main.log_box, "main layout must host the battle log widget")
 	assert_true(main.log_box.get_parent() is PanelContainer)
+	assert_not_null(main.log_host, "main layout must host the battle log panel")
+	assert_false(main.log_host.visible, "battle log starts hidden")
+	assert_not_null(main.log_button, "battle has a log toggle button")
+	assert_eq(main.log_button.text, "SHOW LOG")
 	assert_eq(main.presenter.log_box, main.log_box)
 	main.presenter.battle_log.line("log probe")
-	assert_true(_has_label_containing(main.log_box, "log probe"))
+	assert_true(_has_label_containing(main.log_box, "log probe"), "hidden log still records lines")
+	main.log_button.pressed.emit()
+	assert_true(main.log_host.visible, "log button shows the battle log")
+	assert_eq(main.log_button.text, "HIDE LOG")
+	main.log_button.pressed.emit()
+	assert_false(main.log_host.visible, "log button hides the battle log again")
+	assert_eq(main.log_button.text, "SHOW LOG")
+	main.log_button.pressed.emit()
+	main._start_battle()
+	assert_false(main.log_host.visible, "a new battle hides the battle log")
+	assert_eq(main.log_button.text, "SHOW LOG")
 	main.presenter.battle_log.clear()
 	assert_eq(main.log_box.get_child_count(), 0, "BattleLog.clear removes every line")
+	remove_child(main)
+	main.free()
 
 
 func test_deployed_unit_clicks_open_full_detail_for_both_sides() -> void:
@@ -172,8 +195,9 @@ func test_deployed_unit_clicks_open_full_detail_for_both_sides() -> void:
 	assert_not_null(enemy_unit._detail_popup, "right-clicking an enemy card opens its detail popup")
 	assert_true(is_instance_valid(enemy_unit._detail_popup) and enemy_unit._detail_popup.visible)
 	assert_eq(main.selected, monster_index, "right-click inspection keeps the selected hand card")
-	# A real click on an own deployed card opens the same full detail; clicking
-	# another unit also closes the previous popup.
+	# Close the large detail popup, then a real click on an own deployed card
+	# opens the same full detail.
+	await _close_enemy_detail(enemy_unit, "closing the enemy detail clears its handle")
 	main.selected = -1
 	await _click_at(player_center)
 	assert_not_null(player_unit._detail_popup, "clicking an own card opens its detail popup")
@@ -202,10 +226,7 @@ func test_deployed_unit_clicks_open_full_detail_for_both_sides() -> void:
 	assert_true(is_instance_valid(enemy_unit._detail_popup) and enemy_unit._detail_popup.visible)
 	assert_true(main.sacrifice_armed, "right-click keeps sacrifice mode armed")
 	main.sacrifice_armed = false
-	enemy_unit._detail_popup.hide()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	assert_null(enemy_unit._detail_popup, "closed popup clears the enemy handle")
+	await _close_enemy_detail(enemy_unit, "closed popup clears the enemy handle")
 	# Input-locked unit clicks still open detail for inspection during playback.
 	main.presenter.busy = true
 	main.selected = -1

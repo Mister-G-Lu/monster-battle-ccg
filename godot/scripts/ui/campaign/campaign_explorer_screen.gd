@@ -22,16 +22,16 @@ func build(body: VBoxContainer, explorer: CardExplorer, ids: Array) -> void:
 	for raw_id in all_ids:
 		if CampaignSession.is_card_discovered(str(raw_id)):
 			discovered_total += 1
-	body.add_child(CampaignWidgets.center_label("COLLECTION  /  CARD EXPLORER", 15, CampaignWidgets.GOLD, true))
+	body.add_child(CampaignWidgets.center_label("COLLECTION  /  CARD EXPLORER", 16, CampaignWidgets.GOLD, true))
 	body.add_child(CampaignWidgets.center_label("Card Explorer", 38, CampaignWidgets.TEXT, true))
 	body.add_child(CampaignWidgets.center_label(
 		"DISCOVERED  %d / %d   ·   SHOWING  %d CARDS" % [discovered_total, all_ids.size(), ids.size()],
-		15, CampaignWidgets.GOLD))
+		16, CampaignWidgets.GOLD))
 	body.add_child(CampaignWidgets.center_label(
 		"Cards you own in a campaign or training battle light up. Undiscovered cards stay grey.",
-		14, CampaignWidgets.MUTED))
+		16, CampaignWidgets.MUTED))
 	var filter_row := CampaignWidgets.tab_row(body, 6)
-	var filter_label := CampaignWidgets.label("FILTER", 13, CampaignWidgets.GOLD, true)
+	var filter_label := CampaignWidgets.label("FILTER", 15, CampaignWidgets.GOLD, true)
 	filter_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	filter_row.add_child(filter_label)
 	for raw_key in explorer.filter_options():
@@ -40,7 +40,7 @@ func build(body: VBoxContainer, explorer: CardExplorer, ids: Array) -> void:
 			filter_row, _filter_caption(key), str(menu.explorer_filter) == key,
 			"explorer_filter", key, menu._set_explorer_filter.bind(key), Vector2(88, 30))
 	var sort_row := CampaignWidgets.tab_row(body, 8)
-	var sort_label := CampaignWidgets.label("SORT", 13, CampaignWidgets.GOLD, true)
+	var sort_label := CampaignWidgets.label("SORT", 15, CampaignWidgets.GOLD, true)
 	sort_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	sort_row.add_child(sort_label)
 	CampaignWidgets.pill_tab(
@@ -57,7 +57,7 @@ func build(body: VBoxContainer, explorer: CardExplorer, ids: Array) -> void:
 		if not CampaignSession.is_card_discovered(str(raw_id)):
 			dimmed.append(str(raw_id))
 	CampaignWidgets.card_scroll_grid(
-		body, page_ids, CampaignSession.cards, "explorer_%d" % page, 356.0,
+		body, page_ids, CampaignSession.cards, "explorer_%d" % page,
 		menu._inspect_explorer_card, menu._show_card_detail, dimmed)
 	_add_pager(body, page, pages)
 	var back := CampaignWidgets.title_action(menu, "Main menu", menu._show_home, false)
@@ -74,7 +74,7 @@ func _add_pager(body: VBoxContainer, page: int, pages: int) -> void:
 		pager, "◀ Prev", page > 0, "explorer_page", "prev",
 		menu._step_explorer_page.bind(-1), Vector2(120, 32))
 	prev.disabled = page <= 0
-	var page_label := CampaignWidgets.center_label("Page %d / %d" % [page + 1, pages], 15, CampaignWidgets.MUTED)
+	var page_label := CampaignWidgets.center_label("Page %d / %d" % [page + 1, pages], 16, CampaignWidgets.MUTED)
 	page_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	pager.add_child(page_label)
 	var next := CampaignWidgets.pill_tab(

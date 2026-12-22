@@ -61,7 +61,7 @@ func _build_first_faction(body: VBoxContainer) -> void:
 	if not footnote.is_empty():
 		body.add_child(CampaignWidgets.center_label(footnote, 16, CampaignWidgets.MUTED))
 	if not cross_text.is_empty():
-		body.add_child(CampaignWidgets.center_label(cross_text, 14, CampaignWidgets.GOLD))
+		body.add_child(CampaignWidgets.center_label(cross_text, 16, CampaignWidgets.GOLD))
 	if not bottom_note.is_empty():
 		body.add_child(CampaignWidgets.center_label(bottom_note, 16, CampaignWidgets.MUTED))
 	var back := CampaignWidgets.title_action(menu, "Main menu", menu._show_home, false)
@@ -97,7 +97,7 @@ func _build_second_faction(body: VBoxContainer) -> void:
 	var cross_text := "MIXED DECK BONUS  ·  Your %d partner cards turn on the bonus: +%d starting crystal each battle. Every reward draft still offers all five factions." % [
 		CampaignSession.DUO_SECONDARY_CARDS, CampaignSession.MIXED_DECK_CRYSTAL_BONUS,
 	]
-	body.add_child(CampaignWidgets.center_label(cross_text, 14, CampaignWidgets.GOLD))
+	body.add_child(CampaignWidgets.center_label(cross_text, 16, CampaignWidgets.GOLD))
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation", 14)
@@ -124,7 +124,7 @@ func _add_run_options(body: VBoxContainer) -> void:
 	controls.alignment = BoxContainer.ALIGNMENT_CENTER
 	controls.add_theme_constant_override("separation", 8)
 	body.add_child(controls)
-	var difficulty_label := CampaignWidgets.label("DIFFICULTY", 14, CampaignWidgets.GOLD, true)
+	var difficulty_label := CampaignWidgets.label("DIFFICULTY", 16, CampaignWidgets.GOLD, true)
 	difficulty_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	controls.add_child(difficulty_label)
 	var previous := CampaignWidgets.pill_tab(controls, "◀", false, "tier_step", "-1", menu._step_tier.bind(-1), Vector2(36, 32))
@@ -139,7 +139,7 @@ func _add_run_options(body: VBoxContainer) -> void:
 	var spacer := Control.new()
 	spacer.custom_minimum_size.x = 16
 	controls.add_child(spacer)
-	var help_label := CampaignWidgets.label("HELP", 14, CampaignWidgets.GOLD, true)
+	var help_label := CampaignWidgets.label("HELP", 16, CampaignWidgets.GOLD, true)
 	help_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	controls.add_child(help_label)
 	var crystal := CampaignWidgets.pill_tab(controls, "Crystal +1", CampaignSession.help_option_enabled(CampaignSession.HELP_OPTION_CRYSTAL), "help_option", CampaignSession.HELP_OPTION_CRYSTAL, menu._toggle_help.bind(CampaignSession.HELP_OPTION_CRYSTAL), Vector2(132, 32))
@@ -149,6 +149,6 @@ func _add_run_options(body: VBoxContainer) -> void:
 	if tier == unlocked and tier < CampaignSession.tier_count():
 		var current_name := "Standard" if tier == 0 else "Tier %d" % tier
 		summary += "  Clear %s to unlock Tier %d." % [current_name, tier + 1]
-	var summary_label := CampaignWidgets.center_label(summary, 14, CampaignWidgets.MUTED)
+	var summary_label := CampaignWidgets.center_label(summary, 16, CampaignWidgets.MUTED)
 	summary_label.custom_minimum_size.x = 1000
 	body.add_child(summary_label)

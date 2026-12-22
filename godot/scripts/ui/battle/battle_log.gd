@@ -5,7 +5,8 @@ extends RefCounted
 ## status. Missing widgets are ignored so headless tests can run without a log.
 
 const UIFactory = preload("res://scripts/ui/common/ui_factory.gd")
-const MUTED := Color("#9aabc6")
+const MUTED := Color("#d9dfe9")
+const FONT_SIZE := 13
 const MAX_LINES := 8
 
 var log_box: VBoxContainer = null
@@ -15,30 +16,38 @@ var log_box: VBoxContainer = null
 func line(text: String) -> void:
 	if log_box == null:
 		return
-	var label := UIFactory.label(text, 9, MUTED)
+	var label := UIFactory.label(text, FONT_SIZE, MUTED)
 	log_box.add_child(label)
 	log_box.move_child(label, 0)
 	while log_box.get_child_count() > MAX_LINES:
 		var oldest := log_box.get_child(log_box.get_child_count() - 1)
 		log_box.remove_child(oldest)
-		oldest.queue_free()
+		oldest.free()
 
 
 ## Build the log's framed panel and host VBox; main.gd only places it.
-func build_panel() -> PanelContainer:
+## A clipped host keeps long wrapped lines from growing over the crystal and
+## END TURN controls at large UI scales.
+func build_panel() -> Control:
+	var host_control := Control.new()
+	host_control.name = "BattleLogHost"
+	host_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host_control.clip_contents = true
 	var panel := PanelContainer.new()
 	panel.name = "BattleLogPanel"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_theme_stylebox_override(
 		"panel",
-		UIFactory.flat_style(Color("#101c1c", 0.7), Color("#46574d", 0.6), 8, 1, 7, 7)
+		UIFactory.flat_style(Color("#101c1c", 0.84), Color("#56695d", 0.8), 8, 1, 8, 8)
 	)
+	host_control.add_child(panel)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	log_box = VBoxContainer.new()
 	log_box.name = "BattleLog"
 	log_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	log_box.add_theme_constant_override("separation", 2)
+	log_box.add_theme_constant_override("separation", 3)
 	panel.add_child(log_box)
-	return panel
+	return host_control
 
 
 ## Remove every line between battles.
@@ -47,7 +56,7 @@ func clear() -> void:
 		return
 	for child in log_box.get_children():
 		log_box.remove_child(child)
-		child.queue_free()
+		child.free()
 
 
 ## Result banner, color, log line and sound cue for one battle outcome.

@@ -55,7 +55,7 @@ func _ensure_labels() -> void:
 	_caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption_label.text = "CRYSTALS"
 	_caption_label.add_theme_font_override("font", number_font)
-	_caption_label.add_theme_font_size_override("font_size", 14)
+	_caption_label.add_theme_font_size_override("font_size", 16)
 	_caption_label.add_theme_color_override("font_color", Color("#d9f2ff"))
 	_caption_label.add_theme_color_override("font_outline_color", Color("#061a36"))
 	_caption_label.add_theme_constant_override("outline_size", 5)
@@ -85,7 +85,7 @@ func _layout_labels() -> void:
 	_value_label.add_theme_font_size_override("font_size", font_size)
 	_value_label.size = Vector2(size.x, radius * 1.25)
 	_value_label.position = center - _value_label.size * 0.5 + Vector2(0, 1)
-	_caption_label.size = Vector2(size.x, 22)
+	_caption_label.size = Vector2(size.x, 24)
 	_caption_label.position = Vector2(0, center.y + radius * 1.07 + 4.0)
 
 

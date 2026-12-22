@@ -17,14 +17,11 @@ var loaded: Dictionary
 func before_each() -> void:
 	loaded = Fixture.load_fixture()
 	assert_true(loaded.ok)
-	Fixture.delete_user_file(TEST_SAVE)
-	Fixture.delete_user_file(TEST_LOG)
-	Fixture.delete_user_file(TEST_PROFILE)
+	_delete_test_files()
 	session = Session.new()
 	session.save_path = TEST_SAVE
 	session.profile_path = TEST_PROFILE
 	session.run_log_path = TEST_LOG
-	session.profile_path = TEST_PROFILE
 	add_child(session)
 	assert_false(session.campaign.is_empty())
 	assert_false(session.cards.is_empty())
@@ -35,8 +32,13 @@ func after_each() -> void:
 	if is_instance_valid(session):
 		session.get_parent().remove_child(session)
 		session.free()
+	_delete_test_files()
+
+
+func _delete_test_files() -> void:
 	Fixture.delete_user_file(TEST_SAVE)
 	Fixture.delete_user_file(TEST_LOG)
+	Fixture.delete_user_file(RunLog.text_path_for(TEST_LOG))
 	Fixture.delete_user_file(TEST_PROFILE)
 
 
@@ -86,17 +88,31 @@ func test_run_log_persists_current_run_and_resets_on_new_run() -> void:
 	assert_eq(int(log.version), 1)
 	assert_eq(str(log.faction), "war")
 	assert_eq(int(log.run_seed), first_seed)
-	assert_eq(log.entries.size(), 3)
-	assert_eq(str(log.entries[0].event), "battle")
-	assert_eq(str(log.entries[0].node_id), "w1")
-	assert_eq(bool(log.entries[0].won), false)
-	assert_eq(int(log.entries[0].rounds), 6)
-	assert_eq(bool(log.entries[1].won), true)
-	assert_eq(int(log.entries[1].rounds), 9)
-	assert_eq(str(log.entries[2].event), "recruit")
-	assert_eq(str(log.entries[2].card), pick)
-	assert_eq(str(log.entries[2].source), "victory")
-	assert_eq(int(log.entries[2].node), 0)
+	assert_eq(str(log.opening), "starter")
+	assert_eq(log.entries.size(), 5)
+	assert_eq(str(log.entries[0].event), "faction")
+	assert_eq(str(log.entries[0].primary), "war")
+	assert_eq(str(log.entries[0].primary_name), "War")
+	assert_eq(str(log.entries[1].event), "battle")
+	assert_eq(str(log.entries[1].node_id), "w1")
+	assert_eq(str(log.entries[1].title), "Forest Trail")
+	assert_eq(bool(log.entries[1].won), false)
+	assert_eq(int(log.entries[1].rounds), 6)
+	assert_eq(str(log.entries[2].event), "retry")
+	assert_eq(str(log.entries[2].node_id), "w1")
+	assert_eq(str(log.entries[3].event), "battle")
+	assert_eq(bool(log.entries[3].won), true)
+	assert_eq(int(log.entries[3].rounds), 9)
+	assert_eq(str(log.entries[4].event), "recruit")
+	assert_eq(str(log.entries[4].card), pick)
+	assert_eq(str(log.entries[4].card_name), str(session.cards[pick].name))
+	assert_eq(str(log.entries[4].source), "victory")
+	assert_eq(int(log.entries[4].node), 0)
+	var transcript := FileAccess.get_file_as_string(RunLog.text_path_for(TEST_LOG))
+	assert_true(transcript.contains("FACTION | War"))
+	assert_true(transcript.contains("LOSS in 6 rounds"))
+	assert_true(transcript.contains("RETRY | Forest Trail (w1)"))
+	assert_true(transcript.contains("DRAFT | took"))
 	# The active log is capped so a long run cannot grow without bound.
 	for index in range(session.MAX_RUN_LOG_ENTRIES + 3):
 		session.log_run_event({"event": "test", "index": index})
@@ -124,6 +140,80 @@ func test_run_log_persists_current_run_and_resets_on_new_run() -> void:
 	session.run_log_path = "res://__missing_test_dir__/log.json"
 	session.new_run()
 	assert_true(session.run_log.entries.is_empty())
+
+
+func test_run_log_records_run_decisions_and_deck_edits() -> void:
+	session.new_run()
+	session.choose_primary_faction("balance")
+	session.choose_secondary_faction("fortune")
+	var first: Dictionary = session.run_log.entries[0]
+	assert_eq(str(first.event), "faction")
+	assert_eq(str(first.primary), "balance")
+	assert_eq(str(first.secondary), "fortune")
+	assert_eq(str(first.secondary_name), "Fortune")
+	assert_eq(str(first.opening), "starter")
+	assert_true(session.open_deck_editor())
+	var moved_id := str(session.run.deck.monsters[0])
+	assert_true(session.move_to_reserve(moved_id))
+	var moved: Dictionary = session.run_log.entries[session.run_log.entries.size() - 1]
+	assert_eq(str(moved.event), "deck")
+	assert_eq(str(moved.action), "remove")
+	assert_eq(str(moved.card), moved_id)
+	assert_eq(str(moved.card_name), str(session.cards[moved_id].name))
+	assert_eq(int(moved.monsters), 9)
+	assert_true(session.move_to_deck(moved_id))
+	var added: Dictionary = session.run_log.entries[session.run_log.entries.size() - 1]
+	assert_eq(str(added.action), "add")
+	assert_eq(int(added.monsters), 10)
+	session.close_deck_editor()
+	session.finish_battle(true, 3)
+	session.skip_recruit()
+	var skipped: Dictionary = session.run_log.entries[session.run_log.entries.size() - 1]
+	assert_eq(str(skipped.event), "skip")
+	assert_eq(str(skipped.source), "victory")
+	var transcript := FileAccess.get_file_as_string(RunLog.text_path_for(TEST_LOG))
+	assert_true(transcript.contains("Balance + Fortune"))
+	assert_true(transcript.contains("DECK | remove"))
+	assert_true(transcript.contains("DECK | add"))
+	assert_true(transcript.contains("DRAFT | skipped | victory"))
+
+
+func test_run_log_records_help_and_migrates_legacy_v1_log() -> void:
+	session.new_run()
+	assert_true(session.set_help_option("crystal", true))
+	var help_entry: Dictionary = session.run_log.entries[session.run_log.entries.size() - 1]
+	assert_eq(str(help_entry.event), "help")
+	assert_eq(str(help_entry.option), "crystal")
+	assert_true(bool(help_entry.enabled))
+	assert_true(session.set_help_option("rest", true))
+	var transcript := FileAccess.get_file_as_string(RunLog.text_path_for(TEST_LOG))
+	assert_true(transcript.contains("HELP | Crystal +1 | on"))
+	assert_true(transcript.contains("HELP | Camp Rest +1 | on"))
+	session.choose_faction("war")
+	var legacy_log := {
+		"version": 1,
+		"run_seed": int(session.run.seed),
+		"faction": "war",
+		"started_at": "2026-01-01T00:00:00",
+		"entries": [{"event": "recruit", "node": 0, "card": "110011", "source": "victory"}],
+	}
+	var file := FileAccess.open(TEST_LOG, FileAccess.WRITE)
+	assert_not_null(file)
+	file.store_string(JSON.stringify(legacy_log))
+	file.close()
+	Fixture.delete_user_file(RunLog.text_path_for(TEST_LOG))
+	var migrated = Session.new()
+	migrated.save_path = TEST_SAVE
+	migrated.profile_path = TEST_PROFILE
+	migrated.run_log_path = TEST_LOG
+	add_child(migrated)
+	assert_eq(int(migrated.run_log.get("tier", -1)), int(session.run.tier))
+	assert_eq(str(migrated.run_log.get("opening", "")), "starter")
+	var migrated_text := FileAccess.get_file_as_string(RunLog.text_path_for(TEST_LOG))
+	assert_true(migrated_text.contains("Starter opening"))
+	assert_true(migrated_text.contains("DRAFT | took 110011 | victory | node 0"))
+	remove_child(migrated)
+	migrated.free()
 
 
 func test_run_log_helper_filters_bad_files_and_bounds_entries() -> void:
@@ -199,7 +289,10 @@ func test_decline_reward_and_open_bonus_draft_public_helpers() -> void:
 	session.decline_reward()
 	assert_eq(session.phase(), "route")
 	assert_eq(session.deck_card_count(), deck_before)
-	assert_eq(str(session.run_log.entries[session.run_log.entries.size() - 1].event), "battle")
+	var declined: Array = session.run_log.entries
+	assert_eq(str(declined[declined.size() - 1].event), "skip")
+	assert_eq(str(declined[declined.size() - 1].source), "victory")
+	assert_eq(str(declined[declined.size() - 2].event), "battle")
 	# Extra picks reopen the draft and return to the route.
 	session.finish_battle(true, 5)
 	session.choose_draft_faction("war")
@@ -254,6 +347,7 @@ func test_camp_boundaries_offer_rest_recruit_and_crystal_boons() -> void:
 	var rest_log: Dictionary = session.run_log.entries[session.run_log.entries.size() - 1]
 	assert_eq(str(rest_log.event), "camp")
 	assert_eq(str(rest_log.option), "rest")
+	assert_eq(str(rest_log.detail), "removed 2 cards")
 	assert_eq(int(rest_log.node), 4)
 	# Recruit camp draft: backing out returns to camp; a pick adds one card.
 	_reach_act_two_camp()
