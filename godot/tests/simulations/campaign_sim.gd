@@ -38,8 +38,11 @@ extends SceneTree
 ##                    compares modes with the same seeds.
 ##   --probe MODE     balance probe (default none): no-reach (remove Reach from War
 ##                    player cards), no-rally (remove Rally from War player items),
-##                    mono-draft (only starter faction offers), or legacy-ties
-##                    (War-first score ties, for reproducing older reports).
+##                    no-rally-all (remove Rally from all War cards), no-rally-counter
+##                    (remove Rally from War items that also have Counter), no-fear
+##                    (remove Fear from War cards), no-fear-rally (both), mono-draft
+##                    (only starter faction offers), or legacy-ties (War-first score
+##                    ties, for reproducing older reports).
 ##   --verbose        print one line per battle
 ##
 ## Exits 0 only when every campaign reaches the complete phase with no errors.
@@ -61,7 +64,10 @@ const OPENING_MODES := ["starter", "pack", "both"]
 const DUO_MODES := ["cycle", "solo"]
 const CAMP_CYCLE := ["crystal", "recruit", "rest"]
 const HELP_MODES := ["none", "crystal", "rest", "both"]
-const PROBE_MODES := ["none", "no-reach", "no-rally", "mono-draft", "legacy-ties"]
+const PROBE_MODES := [
+	"none", "no-reach", "no-rally", "no-rally-all", "no-rally-counter",
+	"no-fear", "no-fear-rally", "mono-draft", "legacy-ties",
+]
 
 var cards: Dictionary = {}
 var base_setup: Dictionary = {}
@@ -139,7 +145,9 @@ func _parse_options() -> bool:
 		return false
 	probe_mode = str(args.get("probe", "none"))
 	if probe_mode not in PROBE_MODES:
-		_usage_error(2, "Unknown --probe '%s' (use none, no-reach, no-rally, mono-draft or legacy-ties)" % probe_mode)
+		_usage_error(2, "Unknown --probe '%s' (use %s)" % [
+			probe_mode, ", ".join(PackedStringArray(PROBE_MODES)),
+		])
 		return false
 	verbose = str(args.get("verbose", "0")) != "0"
 	faction_arg = str(args.get("faction", "all"))
@@ -216,7 +224,7 @@ func _run() -> void:
 	session.run_log_path = LOG_PATH
 	session.profile_path = PROFILE_PATH
 	root.add_child(session)
-	if probe_mode in ["no-reach", "no-rally"]:
+	if probe_mode != "none" and probe_mode not in ["mono-draft", "legacy-ties"]:
 		_apply_card_probe()
 	if session.campaign.is_empty() or session.factions.is_empty():
 		printerr("Campaign data failed to load")
@@ -520,27 +528,51 @@ func _resolve_camp(choice_index: int) -> String:
 
 
 func _apply_card_probe() -> void:
-	var power_name := "reach" if probe_mode == "no-reach" else "rally"
-	var items_only := probe_mode == "no-rally"
 	var stripped := 0
 	for store in [cards, session.cards]:
 		for raw_id in store:
 			var card: Dictionary = store[raw_id]
 			if str(card.get("pool", "")) != "player" or not ("war" in card.get("kind_list", [])):
 				continue
-			if items_only and str(card.get("type", "")) == "monster":
-				continue
-			var kept: Array = []
-			var removed := false
-			for power in card.get("power_list", []):
-				if str(power.get("name", "")) == power_name:
-					removed = true
-				else:
-					kept.append(power)
-			if removed:
-				card["power_list"] = kept
+			if _strip_probe_powers(card):
 				stripped += 1
-	print("probe %s: removed %s from %d War cards" % [probe_mode, power_name, stripped / 2])
+	print("probe %s: stripped powers from %d War cards" % [probe_mode, stripped / 2])
+
+
+func _strip_probe_powers(card: Dictionary) -> bool:
+	var is_monster := str(card.get("type", "")) == "monster"
+	var names: Array = []
+	match probe_mode:
+		"no-reach":
+			names = ["reach"]
+		"no-rally":
+			if not is_monster:
+				names = ["rally"]
+		"no-rally-all":
+			names = ["rally"]
+		"no-rally-counter":
+			for power in card.get("power_list", []):
+				if not is_monster and str(power.get("name", "")) == "counter":
+					names = ["rally"]
+					break
+		"no-fear":
+			names = ["fear"]
+		"no-fear-rally":
+			names = ["fear"]
+			if not is_monster:
+				names.append("rally")
+	if names.is_empty():
+		return false
+	var kept: Array = []
+	var removed := false
+	for power in card.get("power_list", []):
+		if str(power.get("name", "")) in names:
+			removed = true
+		else:
+			kept.append(power)
+	if removed:
+		card["power_list"] = kept
+	return removed
 
 
 func _best_offer() -> Dictionary:

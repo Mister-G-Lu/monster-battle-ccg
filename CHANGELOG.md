@@ -18,7 +18,12 @@ Notable development snapshots. Release archives are built by the `v*` tag workfl
   player pool is now 454 cards (War 75). In the 400-campaign Standard audit
   clears are 25/400 (6.25%) vs 23/400 (5.75%) and battle wins 4885/5260
   (92.9%) vs 4844/5221 (92.8%); War primary clears are 13/80 vs 8/80, and all
-  five primary factions still clear. See `godot/docs/PVE_ROGUELITE_PLAN.md`.
+  five primary factions still clear. Follow-up War-only probes (160 campaigns)
+  show the bot drafted Dread Vanguard 0 times and stripping Fear changed
+  nothing (22/160 clears with and without); fixed-deck probes (800 games per
+  build) put Dread Vanguard at 56.9% vs 48.0% for base War, with extra
+  Rally+Counter items adding only about 1 point. See
+  `godot/docs/PVE_ROGUELITE_PLAN.md`.
 - Removed the `hunger` encounter power and c5's Hungering Dark. The Drowned
   Throne keeps its fixed eight-monster Fortune deck with no items and no
   scripted power. In the 400-campaign audit c5 losses fell from 73/322 (22.7%)

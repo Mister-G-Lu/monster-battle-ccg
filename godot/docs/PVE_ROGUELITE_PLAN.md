@@ -1024,10 +1024,31 @@ ranged fire to the first Aggro unit in slot order.
 
 **Read:** total clears move by +2/400 and battle wins by +0.1 points, within
 sampling noise at this sample size; all five primary factions still clear.
-War primary clears rise from 8/80 to 13/80 (35% to 52% of all clears), so the
-package gives War a real formation-breaking tool without changing the overall
-clear rate. Keep watching War's share in later passes; no retune was needed
-because every card stays inside the +1.5 CV tolerance and the effect budget.
+War primary clears rise from 8/80 to 13/80 (35% to 52% of all clears) in this
+run, but a follow-up War-only probe (8 seeds x 20 runs = 160 campaigns,
+seeds 20261219-20261226, same setup) shows the bot drafted Dread Vanguard 0
+times and stripping Fear changed nothing: 22/160 clears and 2046/2184 battle
+wins both with and without Fear. The 13/80 result is therefore a draft-offer
+sequence shift from the larger pool, not proof of Fear power. In the same
+probe, removing Rally from War items cut clears to 15/160, removing Rally
+from all War cards cut them to 2/160, and removing Rally only from the three
+Rally+Counter items left 22/160. The bot drafted Trophy Plate twice and Monk
+Armor twice.
+
+A fixed-deck probe (War fixed deck against the four other faction fixed decks,
+100 seeds x 2 sides = 800 games per build) gives Dread Vanguard replacing
+Lost Explorer 56.9% wins vs 48.0% for base War; Dread Vanguard without Fear
+(Demoralize only) is 52.0%, and adding Balance Ring plus Monk Armor to the
+Fear build gives 57.9% (about +1 point, noise). Item Rally is worth about 7-9
+points in this probe, and the Fear gain is about the same with or without item
+Rally (no meaningful Rally/Fear stacking). In its own 50-seed
+`balance_sim.gd --deck-mode fixed` sample War is 52.0% cross-faction and
+Balance is 76.5%, so Dread Vanguard is a real upgrade over Lost Explorer but
+does not push Rally or War past the historical range. Rally, especially
+monster Rally, remains War's main campaign lever to watch. No retune was
+needed because every card stays inside the +1.5 CV tolerance and the effect
+budget. Reproduce the card probes with `campaign_sim.gd --probe no-fear`,
+`no-rally-all` or `no-rally-counter`.
 
 ## 8. Guardrails
 
