@@ -26,8 +26,10 @@ const ST_RALLIED := "rallied"
 const ST_CHARGED := "charged"
 const ST_CAUTIOUS := "cautious"
 
-# Powers cleared at every round start (temporary round buffs)
+# Aura/buff statuses skipped by normal duration expiry.
 const ROUND_BUFFS := [ST_RALLIED, ST_DEMORALIZED, ST_ANTIMAGICD, ST_CHARGED, ST_CAUTIOUS]
+# Aura statuses refreshed for both sides before every attack phase.
+const PHASE_AURAS := [ST_ANTIMAGICD, ST_CHARGED, ST_CAUTIOUS]
 
 
 ## Fisher-Yates shuffle shared by the battle engine and campaign drafts.
@@ -152,7 +154,8 @@ class Slot:
 	var item = null  # Dictionary card instance or null
 	var cur_hp: int = 0
 	var cur_ad: int = 0  # armor durability (item hp)
-	var status_map: Dictionary = {}  # name -> {"round": int, "value": int}
+	var item_decay: int = 0  # remaining owner turns before Decay destroys the item
+	var status_map: Dictionary = {}  # name -> {"round": int, "value": int}; demoralized adds "sources"
 	var power_map: Dictionary = {}  # power name -> summed value
 	var attack_type: String = "melee"
 	var used_charge: bool = false
@@ -168,6 +171,12 @@ class Slot:
 
 	func has_power(name: String) -> bool:
 		return power_map.has(name)
+
+	func has_item() -> bool:
+		return item != null
+
+	func can_be_healed() -> bool:
+		return not has_power("unhealable")
 
 	func is_status(name: String) -> bool:
 		return status_map.has(name)
@@ -247,6 +256,7 @@ class Slot:
 		cur_hp = int(card.get("hp", 1))
 		item = null
 		cur_ad = 0
+		item_decay = 0
 		status_map = {}
 		used_charge = false
 		used_regenerate = false
@@ -258,6 +268,7 @@ class Slot:
 		item = card
 		cur_ad = int(card.get("hp", 0))
 		rebuild_powers()
+		item_decay = get_power_value("decay")
 		var boost := get_power_value("boost")
 		if boost > 0:
 			cur_ad += boost
@@ -265,6 +276,7 @@ class Slot:
 	func clean_item() -> void:
 		item = null
 		cur_ad = 0
+		item_decay = 0
 		rebuild_powers()
 
 	## Permanently raise this creature's attack (Bloodlust etc.). Mutates the

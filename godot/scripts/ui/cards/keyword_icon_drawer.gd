@@ -177,6 +177,17 @@ static func draw_icon(canvas: CanvasItem, keyword: String, center: Vector2, radi
 			_icon_line(canvas, center, radius, [Vector2(-0.62, -0.5), Vector2(-0.06, 0.0), Vector2(-0.62, 0.5)], color, 0.16)
 			_icon_line(canvas, center, radius, [Vector2(-0.06, -0.5), Vector2(0.5, 0.0), Vector2(-0.06, 0.5)], color, 0.16)
 			_dot(canvas, center, radius, 0.62, 0.0, 0.1, color)
+		"hexed":
+			_star(canvas, center, radius, 4, 0.16, 0.52, color, -0.22, -0.2)
+			_icon_line(canvas, center, radius, [Vector2(0.32, -0.46), Vector2(0.32, 0.46)], color, 0.14)
+			_icon_poly(canvas, center, radius, [Vector2(0.08, 0.22), Vector2(0.56, 0.22), Vector2(0.32, 0.58)], color)
+		"unhealable":
+			_plus(canvas, center, radius, 0.0, 0.0, 0.55, color, 0.22)
+			_icon_line(canvas, center, radius, [Vector2(-0.62, -0.62), Vector2(0.62, 0.62)], color, 0.18)
+		"decay":
+			_icon_line(canvas, center, radius, [Vector2(-0.46, -0.68), Vector2(0.46, -0.68), Vector2(0.0, 0.0), Vector2(0.46, 0.68), Vector2(-0.46, 0.68), Vector2(0.0, 0.0), Vector2(-0.46, -0.68)], color, 0.14)
+			_icon_line(canvas, center, radius, [Vector2(-0.22, -0.44), Vector2(0.22, -0.44)], color, 0.14)
+			_icon_line(canvas, center, radius, [Vector2(-0.22, 0.44), Vector2(0.22, 0.44)], color, 0.14)
 		_:
 			_ring(canvas, center, radius, 0.0, 0.0, 0.55, color, 0.14)
 			_dot(canvas, center, radius, 0.0, 0.0, 0.12, color)

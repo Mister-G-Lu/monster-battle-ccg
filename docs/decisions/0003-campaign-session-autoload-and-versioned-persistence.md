@@ -56,7 +56,9 @@ profile files.
   (ADR-0007).
 - Runtime flags drive scene routing: `campaign_menu.gd` opens the route dispatcher when
   `return_to_route` is set; `main.gd` calls `CampaignSession.finish_battle(won, rounds)`
-  before showing the result overlay; training clears `battle_active`.
+  before showing the result overlay; training clears `battle_active`. A campaign timeout
+  loss's **Retry encounter** overlay action calls `retry_current()`, restores
+  `battle_active`, and restarts the encounter in place.
 
 ## Alternatives considered
 

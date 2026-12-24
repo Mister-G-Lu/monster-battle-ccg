@@ -13,8 +13,7 @@ const POWER_NOTES := {
 	"bloodlust": "Bloodlust raises enemy attack on turn 4.",
 	"overgrowth": "Overgrowth grows up to two Saplings while the enemy has cards left.",
 	"flamewave": "Flame Wave deals 1 to your creatures every third turn (armor takes the hit first); the boss enrages below half strength.",
-	"warding": "Warding reduces enemy damage taken from strong attacks.",
-	"toll": "Umbral Toll drains your front creature from turn 3 and summons Wraithguard below half strength."
+	"warding": "Warding reduces enemy damage taken from strong attacks."
 }
 
 # dup-ok: campaign screen build interface shared by sibling screens
@@ -25,7 +24,18 @@ func build(body: VBoxContainer) -> void:
 	var all_nodes := CampaignSession.nodes()
 	var deck_sizes: Dictionary = CampaignSession.deck_pile_sizes()
 	var node_index := CampaignSession.node_index()
-	body.add_child(CampaignWidgets.label("CAMPAIGN  /  ROUTE  /  STEP %d OF %d" % [node_index + 1, all_nodes.size()], 18, CampaignWidgets.GOLD, true))
+	var header_row := HBoxContainer.new()
+	header_row.add_theme_constant_override("separation", 12)
+	body.add_child(header_row)
+	var header_label := CampaignWidgets.label("CAMPAIGN  /  ROUTE  /  STEP %d OF %d" % [node_index + 1, all_nodes.size()], 18, CampaignWidgets.GOLD, true)
+	header_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	header_row.add_child(header_label)
+	var header_gap := Control.new()
+	header_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header_row.add_child(header_gap)
+	CampaignWidgets.pill_tab(
+		header_row, "BOSS DOSSIER", false, "boss_dossier", "open",
+		menu._open_boss_dossier_from_route, Vector2(190, 28))
 	body.add_child(CampaignWidgets.label(str(act.get("name", "The Shadow Road")), 48, CampaignWidgets.TEXT, true))
 	body.add_child(CampaignWidgets.label(str(act.get("sub", "")), 22, CampaignWidgets.MUTED))
 	var narrow := CampaignWidgets.viewport_logical_width(menu) < 1320.0

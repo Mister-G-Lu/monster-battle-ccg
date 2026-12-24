@@ -7,10 +7,17 @@ const FACTIONS := ["war", "fortune", "balance", "nature", "chaos"]
 const NEUTRAL_CONSUMES := ["40003", "40012"]  # Potion, Dragon'S Tear
 
 
+static func _data_file(file_name: String) -> String:
+	var custom := OS.get_environment("MB_DATA_DIR").strip_edges()
+	if custom.is_empty():
+		return "res://data/%s" % file_name
+	return "%s/%s" % [custom.trim_suffix("/"), file_name]
+
+
 static func load_fixture() -> Dictionary:
 	return ContentLoader.load_game_content(
-		"res://data/cards.json",
-		"res://data/battle_setup.json"
+		_data_file("cards.json"),
+		_data_file("battle_setup.json")
 	)
 
 

@@ -4,6 +4,8 @@ extends GutTest
 ## campaign finish telemetry and result routing.
 
 const Main = preload("res://scripts/main.gd")
+const BattleEngine = preload("res://scripts/core/battle_engine.gd")
+const BattleResultOverlay = preload("res://scripts/ui/battle/battle_result_overlay.gd")
 const CampaignFixture = preload("res://tests/support/campaign_support.gd")
 const Fixture = preload("res://tests/support/support.gd")
 const UiFixture = preload("res://tests/support/ui_support.gd")
@@ -93,6 +95,87 @@ func test_campaign_battle_finish_passes_real_rounds_to_session() -> void:
 	assert_true(bool(last.get("won", false)))
 	assert_eq(int(last.get("rounds", -1)), 7)
 	assert_eq(main._result_title, str(main.setup.get("title", "")))
+	remove_child(main)
+	_free_main(main)
+
+
+# dup-ok: UI trace test repeats standard campaign setup and readable assertions
+func test_campaign_timeout_loss_retries_the_encounter_in_place() -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("war")
+	CampaignSession.battle_active = true
+	CampaignSession.run["node"] = 0
+	var main := Main.new()
+	seed(12345)
+	add_child(main)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(main.campaign_battle)
+	var battle_id := str(main.setup.get("battle_id", ""))
+	var node_id := str(CampaignSession.current_node().get("id", ""))
+	var battle_seed := CampaignSession.battle_seed(CampaignSession.run_seed(), CampaignSession.node_index())
+	var enemy_roster: Array = main.setup.get("enemy_deck", {}).get("monsters", []).duplicate()
+	var enemy_hand_ids: Array = []
+	for card in main.engine.enemy.hand_card:
+		if card is Dictionary:
+			enemy_hand_ids.append(str(card.get("id", "")))
+	UiFixture.pause_battle_playback(main)
+	main.presenter.speed = 0.02
+	# Leave one player monster against a larger enemy force, then end round 50.
+	main.engine.round = 50
+	main.engine.own.monster_card = []
+	main.engine.own.hand_card = [null, null, null, null]
+	for pos in range(3):
+		main.engine.own.battle_slot[pos] = null
+	var survivor_id := str(main.setup.get("player_deck", {}).get("monsters", [])[0])
+	var survivor: Dictionary = main.engine._make_card_instance(
+		main.engine.cards[survivor_id], "timeout_survivor", main.engine.own.user_id
+	)
+	main.engine.own.set_hand_card(0, survivor)
+	assert_gt(main.engine.enemy.get_monster_total(), main.engine.own.get_monster_total())
+	assert_eq(main.engine.handle_attack(), "")
+	assert_true(main.engine.is_over)
+	assert_eq(main.engine.end_reason, BattleEngine.END_TIMEOUT)
+	assert_eq(main.engine.win_user_id, "enemy")
+	main.presenter.enqueue(main.engine.take_commands())
+	var guard := 0
+	while not main.result_shown and guard < 600:
+		await get_tree().process_frame
+		guard += 1
+	assert_true(main.result_shown, "timeout result overlay appears after playback")
+	assert_eq(str(CampaignSession.phase()), "failed")
+	var overlay := main._result_overlay as BattleResultOverlay
+	assert_not_null(overlay)
+	var shows_time_limit := false
+	var shows_heading := false
+	for node in main.find_children("*", "Label", true, false):
+		if node is Label and (node as Label).text.contains("Time limit reached"):
+			shows_time_limit = true
+		if node is Label and (node as Label).text == "TIME LIMIT REACHED":
+			shows_heading = true
+	assert_true(shows_time_limit, "result overlay shows the timeout reason")
+	assert_true(shows_heading, "result overlay heading names the time limit")
+	if overlay != null:
+		assert_eq(overlay.primary_button.text, "Retry encounter")
+		overlay.primary_button.pressed.emit()
+		await get_tree().process_frame
+		assert_false(main.result_shown, "retry resets the result state")
+		assert_false(main.engine.is_over)
+		assert_eq(main.engine.round, 1)
+		assert_eq(main.engine.end_reason, "")
+		assert_eq(str(CampaignSession.phase()), "route")
+		assert_eq(str(CampaignSession.current_node().get("id", "")), node_id)
+		assert_eq(int(CampaignSession.run.get("node", -1)), 0)
+		assert_eq(str(main.setup.get("battle_id", "")), battle_id)
+		assert_eq(CampaignSession.battle_seed(CampaignSession.run_seed(), CampaignSession.node_index()), battle_seed)
+		assert_eq(main.setup.get("enemy_deck", {}).get("monsters", []), enemy_roster)
+		var retry_hand_ids: Array = []
+		for card in main.engine.enemy.hand_card:
+			if card is Dictionary:
+				retry_hand_ids.append(str(card.get("id", "")))
+		assert_eq(retry_hand_ids, enemy_hand_ids, "retry repeats the enemy opening hand and seed")
+		assert_true(CampaignSession.battle_active)
+	UiFixture.pause_battle_playback(main)
 	remove_child(main)
 	_free_main(main)
 

@@ -6,8 +6,9 @@ const RunLog = preload("res://scripts/core/campaign_run_log.gd")
 const CampaignEncounterBuilder = preload("res://scripts/core/campaign_encounter_builder.gd")
 const CampaignDraftSystem = preload("res://scripts/core/campaign_draft_system.gd")
 const CampaignPackSystem = preload("res://scripts/core/campaign_pack_system.gd")
-const CAMPAIGN_PATH := "res://data/campaign.json"
-const FACTIONS_PATH := "res://data/factions.json"
+const CampaignBossDossier = preload("res://scripts/core/campaign_boss_dossier.gd")
+## Debug/testing hook: MB_DATA_DIR swaps the data folder (see devtools/balance_lab.py).
+const DATA_DIR_ENV := "MB_DATA_DIR"
 ## Overridable so tests never touch the player's real campaign save, log or profile.
 var save_path := "user://shadow_road.json"
 var run_log_path := "user://run_log.json"
@@ -62,7 +63,6 @@ const CAMP_OPTION_CRYSTAL := "crystal"
 const CAMP_OPTIONS := [CAMP_OPTION_REST, CAMP_OPTION_RECRUIT, CAMP_OPTION_CRYSTAL]
 const CAMP_REST_REMOVALS := 2
 const BASE_STARTING_CRYSTALS := 3
-const BATTLE_SETUP_PATH := "res://data/battle_setup.json"
 const PROFILE_VERSION := 3
 const PRE_HISTORY_PROFILE_VERSION := 2
 const LEGACY_PROFILE_VERSION := 1
@@ -88,9 +88,9 @@ var _legacy_profile_loaded := false
 
 
 func _ready() -> void:
-	campaign = _read(CAMPAIGN_PATH)
+	campaign = _read(data_path("campaign.json"))
 	_load_factions()
-	for card in _read("res://data/cards.json").get("cards", []):
+	for card in _read(data_path("cards.json")).get("cards", []):
 		cards[str(card.get("id", ""))] = card
 	_load_profile()
 	if FileAccess.file_exists(save_path):
@@ -113,7 +113,7 @@ func _ready() -> void:
 func _load_factions() -> void:
 	factions = []
 	faction_by_id = {}
-	for raw in _read(FACTIONS_PATH).get("factions", []):
+	for raw in _read(data_path("factions.json")).get("factions", []):
 		if raw is Dictionary and not str(raw.get("id", "")).is_empty():
 			var entry: Dictionary = raw
 			factions.append(entry)
@@ -188,6 +188,15 @@ func _normalize_pile_store(store: Dictionary) -> void:
 	for pile in ["monsters", "items"]:
 		if not (store.get(pile) is Array):
 			store[pile] = []
+
+
+## Data file path. MB_DATA_DIR replaces res://data when set, so parallel
+## balance runs can point at patched copies without touching the game data.
+static func data_path(file_name: String) -> String:
+	var custom := OS.get_environment(DATA_DIR_ENV).strip_edges()
+	if custom.is_empty():
+		return "res://data/%s" % file_name
+	return "%s/%s" % [custom.trim_suffix("/"), file_name]
 
 
 func _read(path: String) -> Dictionary:
@@ -423,7 +432,7 @@ func discovered_card_count() -> int:
 
 ## Card ids in the standalone Training battle player deck.
 func training_card_ids() -> Array:
-	var deck = _read(BATTLE_SETUP_PATH).get("player_deck", {})
+	var deck = _read(data_path("battle_setup.json")).get("player_deck", {})
 	if not (deck is Dictionary):
 		return []
 	var ids: Array = []
@@ -1260,7 +1269,9 @@ func nodes() -> Array:
 func current_node() -> Dictionary:
 	var all := nodes()
 	var index := int(run.get("node", 0))
-	return all[index] if index >= 0 and index < all.size() else {}
+	if index < 0 or index >= all.size():
+		return {}
+	return _encounters().resolve_node(all[index])
 
 
 func current_act() -> Dictionary:
@@ -1301,6 +1312,12 @@ func encounter(base: Dictionary) -> Dictionary:
 ## items). What is shown is what enters play.
 func enemy_preview() -> Dictionary:
 	return _encounters().enemy_preview()
+
+
+## Read-only region boss dossier: every elite/boss node with each authored
+## random variant, its power, hint, deck shape and key cards.
+func boss_dossier() -> Array:
+	return CampaignBossDossier.new(campaign, cards).build_regions()
 
 
 ## Equip and armor only make sense on a monster of a matching faction (or any

@@ -81,6 +81,8 @@ func move_consume(actor: Model.Actor, card: Dictionary, src_pos: int, target_pos
 		return "battle_consume_deploy_target_fail"
 	if target_slot.has_power("immunity"):
 		return "battle_immunity_consume_card"
+	if _is_healing_card(card) and not target_slot.can_be_healed():
+		return "battle_consume_deploy_target_fail"
 	var effects: Array = eng._apply_card_powers(card, target_slot, actor, target_slot.actor.user_id)
 	actor.cur_crystal -= int(card.get("cost", 0))
 	var new_spell = actor.draw_card("item")
@@ -114,6 +116,13 @@ func consume_gating_error(card: Dictionary, is_enemy: bool) -> String:
 	if not can_use:
 		return "battle_consume_deploy_target_fail"
 	return ""
+
+
+func _is_healing_card(card: Dictionary) -> bool:
+	for power in card.get("power_list", []):
+		if power is Dictionary and str(power.get("name", "")) in ["heal", "heal_all"]:
+			return true
+	return false
 
 
 func push_move_command(actor: Model.Actor, src_pos: int, desc_user_id: String, desc_slot_pos: int, new_card: Variant) -> void:
@@ -160,6 +169,8 @@ func place_slots(hand_pos: int) -> Dictionary:
 			for i in range(Model.SLOT_COUNT):
 				var slot = eng.own.battle_slot[i]
 				if slot != null and slot.monster != null and not slot.has_power("immunity"):
+					if _is_healing_card(card) and not slot.can_be_healed():
+						continue
 					result["own"].append(i)
 	else:  # equip / armor: own monsters the kind matches
 		var kind := int(card.get("kind", 0))
@@ -191,4 +202,7 @@ func deploy_monster(actor: Model.Actor, card: Dictionary, target_pos: int) -> vo
 
 
 func equip_item(slot: Model.Slot, card: Dictionary) -> void:
+	var had_demoralize: bool = slot.has_power("demoralize")
 	slot.set_item(card)
+	if had_demoralize or slot.has_power("demoralize"):
+		eng._status().refresh_demoralize_from(slot.actor)

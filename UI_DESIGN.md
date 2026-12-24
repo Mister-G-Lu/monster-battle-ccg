@@ -18,7 +18,7 @@ Everything inside is constructed in code:
 
 | Scene | Root node / script | Purpose |
 |---|---|---|
-| `godot/scenes/menu.tscn` | `CampaignMenu` → `ui/campaign/campaign_menu.gd` | Project main scene. Title/home, Card Explorer, Profile/run history, faction picker, pack deck build/editor, route map, recruit draft, deck thinning, camp, run end. |
+| `godot/scenes/menu.tscn` | `CampaignMenu` → `ui/campaign/campaign_menu.gd` | Project main scene. Title/home, Card Explorer, Boss Dossier, Profile/run history, faction picker, pack deck build/editor, route map, recruit draft, deck thinning, camp, run end. |
 | `godot/scenes/main.tscn` | `LaneBattle` → `main.gd` | Battle screen for training and campaign encounters. |
 
 ### Campaign menu (`menu.tscn`)
@@ -45,7 +45,7 @@ deck popup, and hides the title backdrop. `_begin_screen()` re-shows backdrop, s
 body spacing. Screen methods instantiate the owning builder (`CampaignHomeScreen`,
 `CampaignFactionScreen`, `CampaignDeckScreen`, `CampaignRouteScreen`,
 `CampaignDraftScreen`, `CampaignRemoveScreen`, `CampaignCampScreen`,
-`CampaignExplorerScreen`, `CampaignProfileScreen`) with the menu host
+`CampaignExplorerScreen`, `CampaignBossDossierScreen`, `CampaignProfileScreen`) with the menu host
 reference; builders lay out widgets and invoke menu action Callables without mutating run
 state. In pack mode the menu also owns `deck_tab` (`"reserve"` or `"deck"`) for the
 shared build/editor screen.
@@ -57,7 +57,7 @@ Phase routing (`_show_route`) uses `CampaignSession.phase()`:
 | `faction` | Faction picker (`campaign_faction_screen.gd`) | **Starter deck** uses two steps. Step 1 (`CAMPAIGN / PICK YOUR FIRST FACTION`, `Pick your first faction`, subtitle: `Choose the faction that leads your deck.`); **Pack draft** shows a single-pick heading (`CAMPAIGN / CHOOSE YOUR PACK FACTION`, `Pick your pack faction`, subtitle: every faction pack is included, choose the faction that gets the bigger pack): **Starter deck / Pack draft** pill toggle (calls `CampaignSession.set_opening_mode`), compact **DIFFICULTY** pager (`tier_step` ◀/▶ buttons, tier title, disabled at locked/bound tiers; calls `CampaignSession.set_tier`), **HELP** toggles (`help_option` pills **Crystal +1** and **Camp Rest +1**; calls `CampaignSession.set_help_option`; optional per-run help, no permanent stats), a tier-description/unlock hint line, pack footnote (builds 10 + 10 and edits up to 12 + 12) or, in starter mode, the bottom line `Every faction starts with 10 creatures and 7 items.`, gold `TWO-FACTION STARTER` line (`Next, pick a partner and mix in 5 cards.`; pack mode shows the mixed deck bonus instead), and five compact faction cards/crests (name, tagline, `short_identity` line, Choose button; no keyword row or per-card count); choosing a faction stores the primary and opens Step 2. Step 2 (`CAMPAIGN / PICK YOUR SECOND FACTION`, `Pick your second faction`, `First faction: <name>.`): four partner faction cards (no primary) with `Adds 3 creatures · 2 items` and a card tooltip (`<Name> · <tagline>` + `Partner cards: <5 exact card names from duo.partner>`), footnote (starter swaps out 3 primary creatures + 2 primary faction items for the partner's 5 cards; 2 shared items stay), gold line (5 partner cards turn on the mixed bonus: +1 starting crystal each battle; every reward draft still offers all five factions), **Change first faction** (clears the primary pick) and **Main menu**; choosing a partner starts the run on the route. In pack mode a single faction pick starts the build screen. Copy counts (10/7/5/3/2) come from the `CampaignSession` constants. |
 | `build` | Deck build (`campaign_deck_screen.gd`) | `PACK DRAFT / BUILD YOUR DECK`, hint, deck/reserve counts, **Deck / Reserve** pill tabs, scrollable `CardView` grid (click moves a card between deck and reserve; right-click inspects), **Auto-build**, **Start run** (disabled unless the deck has 10 creatures + 10 items), and **Main menu**. |
 | `deck` | Deck editor (`campaign_deck_screen.gd`) | `WARBAND / DECK EDITOR`, hint and counts for the mode cap (12 creatures + 12 items in pack mode, 15 + 15 for starter decks; build stays 10 + 10), the same tabs/grid, **Auto-build** (fills to the cap and opens the deck tab), and **Done**; opened from the route **Edit deck** button in both opening modes. |
-| `route` | Route map (`_show_route_map` → `campaign_route_screen.gd`) | Act heading, step count, left column with custom-drawn `RouteMap` (act nodes/ENTER button), current node type/encounter name/description and power note (`POWER_NOTES` in `campaign_route_screen.gd`; when a tier has `power_shift` and the power is timed, the note names its earlier start; overgrowth says its two-Sapling round moves earlier and passive warding shows no note), right column `ENEMY SCOUT` row of up to three scaled `CardView`s from the exact seeded enemy deck (two creatures + one item, or three creatures when the deck has no items; click to inspect), warband roster line starting with `CampaignSession.warband_name()` (`War + Fortune warband` for a duo, `War warband` for pack/legacy solo), roster sizes (with `· N in reserve` when any cards are in reserve and `· <tier> · Help: .../No help` plus `· Mixed deck +1` while active from `CampaignSession.setup_summary()`), **View deck** (read-only current-deck popup), **Edit deck** (both opening modes), **Enter encounter** and **Main menu**. Enemy deck names and full text rosters are no longer shown. |
+| `route` | Route map (`_show_route_map` → `campaign_route_screen.gd`) | Act heading and step count beside a compact **BOSS DOSSIER** button (opens the current region and resolved variant), left column with custom-drawn `RouteMap` (act nodes/ENTER button), current node type/encounter name/description and power note (`POWER_NOTES` in `campaign_route_screen.gd`; when a tier has `power_shift` and the power is timed, the note names its earlier start; overgrowth says its two-Sapling round moves earlier and passive warding shows no note), right column `ENEMY SCOUT` row of up to three scaled `CardView`s from the exact seeded enemy deck (two creatures + one item, or three creatures when the deck has no items; click to inspect), warband roster line starting with `CampaignSession.warband_name()` (`War + Fortune warband` for a duo, `War warband` for pack/legacy solo), roster sizes (with `· N in reserve` when any cards are in reserve and `· <tier> · Help: .../No help` plus `· Mixed deck +1` while active from `CampaignSession.setup_summary()`), **View deck** (read-only current-deck popup), **Edit deck** (both opening modes), **Enter encounter** and **Main menu**. Enemy deck names and full text rosters are no longer shown. |
 | `draft` | Recruit draft | Header (`VICTORY / RECRUIT` or `CAMP / BONUS RECRUIT`) and next encounter name/act (`NEXT ENCOUNTER`) with a compact `SCOUT ENEMY` button that opens a popup showing the same three-card visual enemy scout (`CardView`s, click to inspect), without an enemy card-name list; five faction tabs (never restricted to the two starter factions); a gold second-faction hint line under the tabs (`Duo <Primary> + <Partner>: N card(s) with another faction. All five tabs stay open for rewards; check them for gaps: ...` for a duo run, `No second faction yet...` for a pure legacy deck, or `Mixed deck: N card(s) with another faction beside <starter>...`, then what each other faction adds: Reach/Rally, crystals, Reflect, Regeneration, disruption; counts come from `collection_card_ids()` so pack reserve cards count too, and a two-faction card counts once) and a second gold line for the mixed deck bonus (`MIXED DECK BONUS · Deck: N/4 cards from another faction for +1 starting crystal each battle` or `MIXED DECK BONUS · +1 starting crystal each battle`; deck count, not reserve); body separation 6 keeps the screen inside 1600x900; selected faction identity/tagline; three `CardView` offers; neutral badge when neutral gear is present; in starter mode offers for a full 15 + 15 owned collection are disabled and a `Warband full` note names the full pile; **View deck** (read-only current-deck popup), then **Skip recruit** or **Back to camp**. |
 | `remove` | Remove card | Heading and blurb for camp Rest (and legacy skipped-recruit saves; the camp blurb shows the current `camp_rest_left` card count), scrollable 5-column grid of `CardView`s from `deck_card_ids()` (or `collection_card_ids()` in pack mode, covering deck and reserve), **Keep warband / Back to camp / Finish rest**. |
 | `camp` | Camp | Interlude heading, `STARTING CRYSTALS  ·  N each battle` from `starting_crystals()` (camp boon + help + mixed deck bonus − tier penalty), three option panels (Rest with dynamic caption/description from `camp_rest_removals()`, Recruit, Crystal), **View deck** (read-only current-deck popup) and **Main menu**. |
@@ -81,6 +81,25 @@ order, then dual cards, then neutral, with cost ascending and name/id tie-breaks
 Crystal sort orders cost ascending, then faction rank, name and id. The menu owns
 `explorer_filter`, `explorer_sort` and `explorer_page`; enemy-pool cards are never shown.
 
+**Boss Dossier** (`_open_boss_dossier` / `_open_boss_dossier_from_route` →
+`campaign_boss_dossier_screen.gd`, opened from home or the route header, not a run
+phase): heading `CAMPAIGN  /  REGION BOSS DOSSIER`, title `Boss Dossier`, four region
+pill tabs (`dossier_region`: Whispering Woods, Sunken Caverns, Emberpeak, Shadowspire),
+and a scrollable body with a left roster (`ENEMY ROSTER  ·  n OPTIONS`) grouped
+under tier headings `ELITE  ·  n OPTION(S)` and `BOSS  ·  n OPTION(S)`. Every pre-boss
+node and random `bossChoices` variant uses the single tier name Elite; bosses use Boss.
+Roster buttons use `CampaignWidgets.pill_tab` (meta `dossier_entry` =
+`node_id:index`) and show `ELITE  ·  name` or `BOSS  ·  name`.
+The detail shows the title (`ELITE`/`BOSS`/`FINAL BOSS` — name, or an authored boss title), encounter name,
+node meta with `RANDOM VARIANT n OF m` on choice entries, description,
+`POWER  ·  <name>` or `NO SCRIPTED POWER`, `TIP  ·  ...`,
+`DECK  ·  ...` (fixed decks, seeded pools, or `Elite deck · fixed core ...` for
+authored elite decks) and up to five clickable key `CardView`s (boss and signature creatures)
+in a `CampaignWidgets.scout_row`. Opened from the route it selects the current act and
+resolved variant; the back button reads `Back to route` and returns to the route, or
+`Main menu` from home. Data comes from `CampaignSession.boss_dossier()` and
+`scripts/core/campaign_boss_dossier.gd`.
+
 **Profile** (`_open_profile` → `campaign_profile_screen.gd`, opened from home, not a
 run phase): heading `PROFILE / RUN HISTORY`, lifetime totals line
 `CLEARS n · DEFEATS n · ROUNDS n · CARDS DISCOVERED n`, hint line, and
@@ -91,8 +110,9 @@ newest-first rows with columns `RESULT` (`WON`/`FAILED`), `WARBAND`, `OPENING`, 
 
 Home (`_show_home`) shows the title block, **Continue campaign** (only if
 `CampaignSession.has_run()` and phase is an active run phase), **New campaign**
-(confirmation dialog if an active run exists), **Training battle**, **Card Explorer**,
-**Profile**, and **Settings**. The first available action receives focus.
+(confirmation dialog if an active run exists), **Training battle**, a side-by-side
+**Card Explorer** and **Boss Dossier** row, **Profile**, and **Settings**. The first
+available action receives focus.
 `CampaignSession.save_error` is shown in red under the home content when set.
 
 ### Battle screen (`main.tscn`)
@@ -427,10 +447,20 @@ clears pending commands and resets transient effects (used by tests/UI cleanup).
   for campaign battles, and shows `BattleResultOverlay`.
 - Overlay stats come from `engine.round` and `presenter.totals` after sync. The kicker
   uses `Layout.result_kicker(campaign_battle, _result_title, current_node.name)`.
+  The payload sets `timeout = (engine.end_reason == "timeout")`; timeout results use the
+  shared `BattleLog.timeout_outcome(won, player_left, enemy_left)` wording: the playback
+  banner and overlay heading show **TIME LIMIT REACHED**, and the log/status/overlay line
+  says `Time limit reached` instead of wipeout text. Win/loss comes from `won`; totals
+  only split an outnumber win (`you outnumbered the enemy and win`) from a tie win
+  (`tied forces; you survived and win`). A timeout loss says the enemy outnumbered you
+  and tells the player to retry.
 - Training overlay primary button is **Rematch** (`_rematch()` restarts the battle in
-  place with a new random seed); campaign overlay primary is **Continue campaign** on
-  win or **Continue** on loss and routes to `menu.tscn`. **Main menu** routes to
-  `menu.tscn`; for campaign battles `_leave_to_menu()` clears
+  place with a new random seed), switching to **Retry encounter** on a timeout loss for
+  the same action; campaign overlay primary is **Continue campaign** on win, **Retry
+  encounter** on a timeout loss, or **Continue** on a normal loss. Campaign **Retry
+  encounter** calls `CampaignSession.retry_current()` and restarts the same encounter in
+  place (`_start_battle()`); the other campaign buttons route to `menu.tscn`.
+  **Main menu** routes to `menu.tscn`; for campaign battles `_leave_to_menu()` clears
   `CampaignSession.return_to_route` so the menu opens home instead of the route screen.
   Campaign `finish_battle` set `return_to_route = true`, so **Continue** opens the route
   dispatcher (draft/camp/complete after a win, failed screen after a loss).

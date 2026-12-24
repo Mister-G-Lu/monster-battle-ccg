@@ -1522,9 +1522,27 @@ func test_difficulty_and_help_controls_change_picker_state_and_route_summary() -
 	assert_true(_has_label(menu.body, "War + Fortune warband"))
 	assert_true(_has_label(menu.body, "Tier 5: Total Assault  ·  Help: Crystal +1, Camp Rest +1"))
 	assert_true(_has_label(menu.body, "Mixed deck +1"))
-	CampaignSession.run["node"] = 8  # c4 elite, plunder
-	menu._show_route()
-	assert_true(_has_label(menu.body, "Tier 5: Plunder starts 1 round earlier."))
+	CampaignSession.run["node"] = 8  # c4 elite, Ember Colossus or Lazydragon
+	var c4_notes := {
+		"Ember Colossus": "Tier 5: Flame Wave starts 1 round earlier.",
+		"Lazydragon": "Tier 5: Plunder starts 1 round earlier.",
+	}
+	var seen_c4 := {}
+	for seed_value in range(1, 256):
+		CampaignSession.run["seed"] = seed_value
+		var resolved: Dictionary = CampaignSession.current_node()
+		var enemy_name := str(resolved.get("enemyName", ""))
+		if not c4_notes.has(enemy_name) or seen_c4.has(enemy_name):
+			continue
+		seen_c4[enemy_name] = true
+		menu._show_route()
+		assert_true(
+			_has_label(menu.body, str(c4_notes[enemy_name])),
+			"c4 %s shows its tier shift note" % enemy_name
+		)
+		if seen_c4.size() == 2:
+			break
+	assert_eq(seen_c4.size(), 2, "c4 shows both authored route notes")
 	await get_tree().process_frame
 	var route_size: Vector2 = menu.body.get_combined_minimum_size()
 	assert_lte(route_size.y, 764.0, "tier 5 route screen fits 1600x900")
@@ -1532,7 +1550,7 @@ func test_difficulty_and_help_controls_change_picker_state_and_route_summary() -
 	CampaignSession.run["node"] = 17  # s3 elite, passive warding
 	menu._show_route()
 	assert_false(_has_label(menu.body, "starts 1 round earlier"), "warding never shows a shift note")
-	CampaignSession.run["node"] = 4  # w5 boss, overgrowth
+	CampaignSession.run["node"] = 9  # c5 boss, Verdant Tyrant overgrowth
 	menu._show_route()
 	assert_true(_has_label(menu.body, "Tier 5: Overgrowth reaches two Saplings 1 round earlier."))
 	CampaignSession.run["tier"] = 0
@@ -1767,6 +1785,11 @@ func test_campaign_screens_have_no_horizontal_overflow_at_130_ui_scale() -> void
 	assert_almost_eq(get_window().content_scale_factor, 1.3, 0.001, "campaign menu applies the saved UI scale")
 	assert_almost_eq(get_window().get_visible_rect().size.x, 1600.0 / 1.3, 1.0, "130% shrinks the campaign viewport")
 	_assert_scale_width(menu, "home")
+	menu._open_boss_dossier()
+	await _settle_frames(3)
+	_assert_scale_width(menu, "boss dossier")
+	menu._show_home()
+	await _settle_frames(2)
 	menu._show_card_explorer()
 	await _settle_frames(3)
 	_assert_scale_width(menu, "explorer")
@@ -1865,5 +1888,165 @@ func test_profile_home_button_shows_totals_and_run_history() -> void:
 	assert_eq(CampaignSession.run_history().size(), CampaignSession.MAX_RUN_HISTORY)
 	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "full history scroll fits 1600x900")
 	assert_lte(menu.body.get_combined_minimum_size().x, 1400.0)
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: scenario test repeats standard campaign screen setup and assertions
+func test_boss_dossier_home_button_browses_regions_powers_tips_and_cards() -> void:
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "home screen with Boss Dossier fits 1600x900")
+	var dossier_button := _find_caption(menu.body, "Boss Dossier")
+	assert_not_null(dossier_button, "home menu offers Boss Dossier")
+	dossier_button.pressed.emit()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "REGION BOSS DOSSIER"))
+	assert_true(_has_label(menu.body, "Act I — Whispering Woods"))
+	assert_true(_has_label(menu.body, "ENEMY ROSTER  ·  3 OPTIONS"))
+	assert_true(_has_label(menu.body, "ELITE  ·  1 OPTION"))
+	assert_true(_has_label(menu.body, "BOSS  ·  2 OPTIONS"))
+	assert_true(_has_label(menu.body, "ELITE — Boarlord's Vanguard"))
+	assert_true(_has_label(menu.body, "POWER  ·  Muster"))
+	assert_true(_has_label(menu.body, "TIP  ·  Clear Beast Whelps fast. A full enemy board turns Muster into +1 attack for every enemy creature."))
+	assert_true(_has_label(menu.body, "DECK  ·  Fixed deck · 8 creatures + 0 items"))
+	var region_tabs: Array = []
+	_find_meta(menu.body, "dossier_region", region_tabs)
+	assert_eq(region_tabs.size(), 4, "dossier offers all four region tabs")
+	var entry_nodes: Array = []
+	_find_meta(menu.body, "dossier_entry", entry_nodes)
+	assert_eq(entry_nodes.size(), 3, "Act I lists its elite and two boss options")
+	var card_views: Array = []
+	UiFixture.find_card_views(menu.body, card_views)
+	assert_eq(card_views.size(), 3, "selected elite shows three key cards")
+	card_views[0].pressed.emit()
+	assert_not_null(menu._detail_popup, "clicking a dossier key card opens details")
+	var hollow_entry := _meta_button(menu.body, "dossier_entry", "w5:0")
+	assert_not_null(hollow_entry, "Act I dossier exposes Hollow King")
+	hollow_entry.pressed.emit()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "BOSS — His Hunger Unending"))
+	assert_true(_has_label(menu.body, "NO SCRIPTED POWER"))
+	assert_true(_has_label(menu.body, "RANDOM VARIANT 1 OF 2"))
+	assert_true(_has_label(menu.body, "TIP  ·  No scripted power: trade cleanly and bring back-row attackers."))
+	assert_true(_has_label(menu.body, "DECK  ·  Fixed deck · 8 creatures + 1 item"))
+	card_views.clear()
+	UiFixture.find_card_views(menu.body, card_views)
+	assert_eq(card_views.size(), 3, "Hollow King shows three key cards")
+	var boar_boss_entry := _meta_button(menu.body, "dossier_entry", "w5:1")
+	assert_not_null(boar_boss_entry, "Act I dossier exposes Boarlord Gruff")
+	boar_boss_entry.pressed.emit()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "BOSS — Lord of the War-Camp"))
+	assert_true(_has_label(menu.body, "POWER  ·  Muster"))
+	assert_true(_has_label(menu.body, "RANDOM VARIANT 2 OF 2"))
+	assert_true(_has_label(menu.body, "DECK  ·  Fixed deck · 8 creatures + 1 item"))
+	card_views.clear()
+	UiFixture.find_card_views(menu.body, card_views)
+	assert_eq(card_views.size(), 3, "Boarlord Gruff shows three key cards")
+	assert_eq(str(card_views[0]._data.get("id", "")), "140074", "Polar Lizard is Boarlord's first key card")
+	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "boss dossier fits 1600x900")
+	assert_lte(menu.body.get_combined_minimum_size().x, 1400.0, "boss dossier fits the margins")
+	var scrolls: Array = menu.body.find_children("*", "ScrollContainer", true, false)
+	assert_eq(scrolls.size(), 1, "dossier content scrolls inside the page")
+	var act3_tab := _meta_button(menu.body, "dossier_region", "act3")
+	assert_not_null(act3_tab, "dossier offers the Act III tab")
+	act3_tab.pressed.emit()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "Act III — Emberpeak"))
+	assert_true(_has_label(menu.body, "ELITE  ·  3 OPTIONS"))
+	assert_true(_has_label(menu.body, "BOSS  ·  1 OPTION"))
+	var act3_entries: Array = []
+	_find_meta(menu.body, "dossier_entry", act3_entries)
+	assert_eq(act3_entries.size(), 4, "Act III lists three e4 variants and the boss")
+	var act3_texts: Array = []
+	for raw in act3_entries:
+		act3_texts.append((raw as Button).text)
+	assert_true("ELITE  ·  Red Dragon" in act3_texts, "Act III lists Red Dragon as an elite")
+	assert_eq(act3_texts.size(), 4, "Act III has three Elites then one Boss")
+	for elite_index in range(3):
+		assert_true(str(act3_texts[elite_index]).begins_with("ELITE"), "Act III Elite entry %d comes first" % elite_index)
+	assert_true(str(act3_texts[3]).begins_with("BOSS"), "Act III Boss entry comes after the Elites")
+	var red_entry := _meta_button(menu.body, "dossier_entry", "e4:2")
+	assert_not_null(red_entry, "dossier exposes Red Dragon")
+	red_entry.pressed.emit()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "ELITE — The Ashen Sky"))
+	assert_true(_has_label(menu.body, "Inferno Roar"))
+	assert_true(_has_label(menu.body, "RANDOM VARIANT 3 OF 3"))
+	assert_true(_has_label(menu.body, "TIP  ·  End the fight before round 4"))
+	card_views.clear()
+	UiFixture.find_card_views(menu.body, card_views)
+	assert_eq(card_views.size(), 3)
+	assert_eq(str(card_views[0]._data.get("id", "")), "110094", "Red Dragon boss card is the first key card")
+	var act4_tab := _meta_button(menu.body, "dossier_region", "act4")
+	assert_not_null(act4_tab, "dossier offers the Act IV tab")
+	act4_tab.pressed.emit()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "Act IV — Shadowspire"))
+	assert_true(_has_label(menu.body, "ELITE  ·  6 OPTIONS"))
+	assert_true(_has_label(menu.body, "BOSS  ·  1 OPTION"))
+	var act4_entries: Array = []
+	_find_meta(menu.body, "dossier_entry", act4_entries)
+	assert_eq(act4_entries.size(), 7, "Act IV lists six s3 variants and the final boss")
+	var names: Array = []
+	for raw in act4_entries:
+		names.append((raw as Button).text)
+	for boss_name in ["Vault Sentinel", "Frosty", "Murble", "Fishmon", "Blue Dragon", "Archmage", "Fangmaster Vex"]:
+		var found := false
+		for text in names:
+			if str(text).ends_with(boss_name):
+				found = true
+				break
+		assert_true(found, "Act IV dossier names %s" % boss_name)
+	var archmage_entry := _meta_button(menu.body, "dossier_entry", "s3:5")
+	assert_not_null(archmage_entry, "dossier exposes Archmage")
+	archmage_entry.pressed.emit()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "ELITE — The Mirror Tower"))
+	assert_true(_has_label(menu.body, "Arcane Ward"))
+	assert_true(_has_label(menu.body, "RANDOM VARIANT 6 OF 6"))
+	assert_true(_has_label(menu.body, "TIP  ·  Use many small attacks"))
+	card_views.clear()
+	UiFixture.find_card_views(menu.body, card_views)
+	assert_eq(str(card_views[0]._data.get("id", "")), "130154", "Archmage boss card is the first key card")
+	var back := _find_caption(menu.body, "Main menu")
+	assert_not_null(back, "dossier opened from home returns to Main menu")
+	back.pressed.emit()
+	await get_tree().process_frame
+	assert_true(_has_caption(menu.body, "Boss Dossier"))
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: scenario test repeats standard campaign screen setup and assertions
+func test_route_boss_dossier_button_opens_current_region_variant_and_returns() -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("war")
+	CampaignSession.run["seed"] = 42
+	CampaignSession.run["node"] = 13
+	var resolved: Dictionary = CampaignSession.current_node()
+	var enemy_name := str(resolved.get("enemyName", ""))
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._show_route()
+	await get_tree().process_frame
+	var route_size: Vector2 = menu.body.get_combined_minimum_size()
+	assert_lte(route_size.y, 764.0, "route with dossier header fits 1600x900")
+	assert_lte(route_size.x, 1400.0, "route with dossier header fits the margins")
+	var open_button := _meta_button(menu.body, "boss_dossier", "open")
+	assert_not_null(open_button, "route offers Boss Dossier")
+	open_button.pressed.emit()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "Act III — Emberpeak"))
+	assert_true(_has_label(menu.body, enemy_name), "route dossier opens on the resolved elite")
+	assert_true(_has_label(menu.body, "RANDOM VARIANT"))
+	var back := _find_caption(menu.body, "Back to route")
+	assert_not_null(back, "dossier opened from route returns to route")
+	back.pressed.emit()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "CAMPAIGN  /  ROUTE  /  STEP 14 OF 19"))
 	remove_child(menu)
 	menu.free()

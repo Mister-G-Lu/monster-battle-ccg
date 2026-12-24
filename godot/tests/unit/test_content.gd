@@ -286,7 +286,7 @@ func test_player_pool_design_rules() -> void:
 	assert_true(player.size() >= 400, "expected the full level-1 player pool")
 	# flags=0 tutorial/boss cards (the original balance audit) stay enemy-side.
 	assert_false(player.has("119001"), "Triglodite Brute is a boss card")
-	assert_false(player.has("149018"), "Gerbip king is a boss card")
+	assert_false(player.has("149018"), "Gerbip king stays out of the player pool")
 	assert_false(player.has("21901"), "Vibranium Armor is a boss card")
 	for group in ["monsters", "items"]:
 		for card_id in setup.player_deck[group]:
@@ -432,6 +432,219 @@ func test_player_pool_design_rules() -> void:
 		band_violations.is_empty(),
 		"chassis/effect bands violated: %s" % str(band_violations)
 	)
+
+
+## Aeon copies scale with level: +1 HP each level, Mshield stays 1 on L1-L3
+## (L4 has none), Demoralize scales 1/1/1/2, and L4 moves to cost 3 (L1-L3
+## stay 2) and gains Unhealable.
+func test_aeon_level_progression_scales_demoralize_without_l4_mshield() -> void:
+	var expected := {
+		"150151": {"level": 1, "cost": 2, "hp": 4, "mshield": 1, "demoralize": 1, "unhealable": 0},
+		"150152": {"level": 2, "cost": 2, "hp": 5, "mshield": 1, "demoralize": 1, "unhealable": 0},
+		"150153": {"level": 3, "cost": 2, "hp": 6, "mshield": 1, "demoralize": 1, "unhealable": 0},
+		"150154": {"level": 4, "cost": 3, "hp": 7, "mshield": 0, "demoralize": 2, "unhealable": 1},
+	}
+	for id in expected:
+		assert_true(cards.has(id), "Aeon card %s missing" % id)
+		if not cards.has(id):
+			continue
+		var card: Dictionary = cards[id]
+		var spec: Dictionary = expected[id]
+		assert_eq(str(card["name"]), "Aeon", "%s name" % id)
+		assert_eq(str(card["type"]), "monster", "%s type" % id)
+		assert_eq(int(card["level"]), int(spec["level"]), "%s level" % id)
+		assert_eq(int(card["cost"]), int(spec["cost"]), "%s cost" % id)
+		assert_eq(int(card["hp"]), int(spec["hp"]), "%s HP" % id)
+		var powers: Dictionary = {}
+		for power in card["power_list"]:
+			powers[str(power["name"])] = int(power["value"])
+		var mshield := int(spec["mshield"])
+		var demoralize := int(spec["demoralize"])
+		var expected_powers := {"magic": 2, "demoralize": demoralize}
+		var expected_description := "Magic 2"
+		if mshield > 0:
+			expected_powers["mshield"] = mshield
+			expected_description += " · Mshield %d" % mshield
+		expected_description += " · Demoralize %d" % demoralize
+		if int(spec["unhealable"]) > 0:
+			expected_powers["unhealable"] = int(spec["unhealable"])
+			expected_description += " · Unhealable"
+		assert_eq(powers, expected_powers, "%s powers" % id)
+		assert_eq(str(card["description"]), expected_description, "%s description" % id)
+
+
+## Top-10 outlier pass caps low-cost auras and reflect values.
+func test_top_outlier_nerfs_cap_effects() -> void:
+	var expected := {
+		"150153": {"powers": {"magic": 2, "mshield": 1, "demoralize": 1}, "description": "Magic 2 · Mshield 1 · Demoralize 1"},
+		"120023": {"powers": {"magic": 2, "reflect": 1}, "description": "Magic 2 · Reflect 1"},
+		"120024": {"powers": {"magic": 2, "reflect": 1}, "description": "Magic 2 · Reflect 1"},
+		"150074": {"powers": {"magic": 2, "demoralize": 2, "disease": 2}, "description": "Magic 2 · Demoralize 2 · Disease 2"},
+		"150084": {"powers": {"magic": 2, "demoralize": 2, "disease": 2}, "description": "Magic 2 · Demoralize 2 · Disease 2"},
+		"150163": {"powers": {"magic": 2, "demoralize": 1}, "description": "Magic 2 · Demoralize 1"},
+		"150164": {"powers": {"magic": 2, "demoralize": 1}, "description": "Magic 2 · Demoralize 1"},
+		"140074": {"powers": {"magic": 2, "mshield": 4, "thorns": 2}, "description": "Magic 2 · Mshield 4 · Thorns 2"},
+	}
+	for id in expected:
+		assert_true(cards.has(id), "card %s missing" % id)
+		if not cards.has(id):
+			continue
+		var card: Dictionary = cards[id]
+		var powers: Dictionary = {}
+		for power in card["power_list"]:
+			powers[str(power["name"])] = int(power["value"])
+		var spec: Dictionary = expected[id]
+		assert_eq(powers, spec["powers"], "%s powers" % id)
+		assert_eq(str(card["description"]), str(spec["description"]), "%s description" % id)
+
+
+## Every Eagle Archer and Admiral Eagle copy (including the Hexed Admiral L4
+## commander) caps Rally at 2 so the War aura cannot scale past 2. Scans by name
+## so future copies are covered too.
+func test_eagle_family_caps_rally_at_two() -> void:
+	var family_copies := {"Eagle Archer": 0, "Admiral Eagle": 0, "Hexed Admiral": 0}
+	for raw_id in cards:
+		var card: Dictionary = cards[raw_id]
+		var card_name := str(card.get("name", ""))
+		if not family_copies.has(card_name):
+			continue
+		family_copies[card_name] = int(family_copies[card_name]) + 1
+		assert_eq(str(card.get("type", "")), "monster", "%s is a monster" % str(raw_id))
+		var rally := 0
+		var rally_powers := 0
+		for power in card["power_list"]:
+			if str(power["name"]) == "rally":
+				rally_powers += 1
+				rally += int(power["value"])
+		assert_eq(rally_powers, 1, "%s has one Rally power" % str(raw_id))
+		assert_eq(rally, 2, "%s caps Rally at 2" % str(raw_id))
+		var description := str(card.get("description", ""))
+		assert_true(description.contains("Rally 2"), "%s text shows Rally 2" % str(raw_id))
+		assert_false(
+			description.contains("Rally 3") or description.contains("Rally 4"),
+			"%s text has no stale higher Rally" % str(raw_id)
+		)
+	assert_eq(family_copies, {"Eagle Archer": 4, "Admiral Eagle": 3, "Hexed Admiral": 1}, "four levels per eagle family")
+
+## Follow-up pass: Admiral Eagle L4 drops Charge 3 -> 2, so L3 and L4 cap
+## Charge at 2 and L1/L2 keep no Charge. L4 is now the Hexed Admiral commander.
+func test_admiral_eagle_caps_charge_at_two() -> void:
+	var expected := {
+		"110071": {"charge": 0, "description": "Ranged 2 · Rally 2 · Shield 1"},
+		"110072": {"charge": 0, "description": "Ranged 2 · Rally 2"},
+		"110073": {"charge": 2, "description": "Ranged 2 · Rally 2 · Charge 2"},
+		"110074": {"charge": 2, "description": "Ranged 2 · Rally 2 · Charge 2 · Hexed"},
+	}
+	for id in expected:
+		assert_true(cards.has(id), "Admiral Eagle card %s missing" % id)
+		if not cards.has(id):
+			continue
+		var card: Dictionary = cards[id]
+		var charge := 0
+		for power in card["power_list"]:
+			if str(power["name"]) == "charge":
+				charge += int(power["value"])
+		assert_eq(charge, int(expected[id]["charge"]), "%s Charge" % id)
+		assert_eq(str(card["description"]), str(expected[id]["description"]), "%s description" % id)
+		if id == "110074":
+			assert_eq(str(card.get("name", "")), "Hexed Admiral", "L4 admiral is the Hexed Admiral")
+
+## Elite reservation marks exactly three L4 enemy monsters and six enemy
+## equipment cards. The equipment marks come from the equal-cost 5M+5I swap
+## pass (four win-rate outliers and two timeout outliers).
+func test_elite_cards_are_reserved_monsters_and_equipment() -> void:
+	var expected := {"110074": "Hexed Admiral", "110194": "Eagle Archer", "150154": "Aeon"}
+	var expected_items := {
+		"220172": "Shield",
+		"220252": "Rock Armor",
+		"320022": "Short Bow",
+		"320242": "Crossbow",
+		"320301": "Molten Crossbow",
+		"350252": "Staff Of Flight",
+	}
+	var marked_monsters: Array = []
+	var marked_items: Array = []
+	for raw_id in cards:
+		var card: Dictionary = cards[raw_id]
+		if not bool(card.get("elite", false)):
+			continue
+		assert_eq(str(card.get("pool", "")), "enemy", "%s elite is enemy-pool" % str(raw_id))
+		assert_false(bool(card.get("bossOnly", false)), "%s elite is not bossOnly" % str(raw_id))
+		assert_false(bool(card.get("token", false)), "%s elite is not a token" % str(raw_id))
+		var card_type := str(card.get("type", ""))
+		if card_type == "monster":
+			marked_monsters.append(str(raw_id))
+			assert_eq(int(card.get("level", 0)), 4, "%s elite is level 4" % str(raw_id))
+		else:
+			marked_items.append(str(raw_id))
+			assert_true(card_type in ["equip", "armor"], "%s elite is equipment" % str(raw_id))
+	marked_monsters.sort()
+	marked_items.sort()
+	assert_eq(marked_monsters, ["110074", "110194", "150154"], "only the three reserved monsters carry elite")
+	assert_eq(marked_items, ["220172", "220252", "320022", "320242", "320301", "350252"], "only the six reserved equipment cards carry elite")
+	for id in expected:
+		assert_eq(str(cards[id].get("name", "")), str(expected[id]))
+	for id in expected_items:
+		assert_eq(str(cards[id].get("name", "")), str(expected_items[id]), "%s name" % str(id))
+		assert_true(str(cards[id].get("type", "")) in ["equip", "armor"], "%s is equipment" % str(id))
+	for normal_id in ["110073", "110193", "150153"]:
+		assert_false(bool(cards[normal_id].get("elite", false)), "normal %s stays non-elite" % normal_id)
+	for normal_item in ["220082", "320021", "350251"]:
+		assert_false(bool(cards[normal_item].get("elite", false)), "normal item %s stays non-elite" % normal_item)
+
+
+## Elite keyword pass: only Hexed Admiral L4 carries Hexed and only Aeon L4
+## carries Unhealable. Both are presence-only unit keywords.
+func test_elite_commander_and_aeon_carry_new_weakness_keywords() -> void:
+	var hexed_ids: Array = []
+	var unhealable_ids: Array = []
+	for raw_id in cards:
+		var card: Dictionary = cards[raw_id]
+		for power in card.get("power_list", []):
+			if not power is Dictionary:
+				continue
+			if str(power.get("name", "")) == "hexed":
+				hexed_ids.append(str(raw_id))
+				assert_eq(int(power.get("value", 0)), 1, "Hexed is presence-only")
+			if str(power.get("name", "")) == "unhealable":
+				unhealable_ids.append(str(raw_id))
+				assert_eq(int(power.get("value", 0)), 1, "Unhealable is presence-only")
+	hexed_ids.sort()
+	unhealable_ids.sort()
+	assert_eq(hexed_ids, ["110074"], "only Hexed Admiral L4 carries Hexed")
+	assert_eq(unhealable_ids, ["150154"], "only Aeon L4 carries Unhealable")
+	assert_eq(str(cards["110074"]["description"]), "Ranged 2 · Rally 2 · Charge 2 · Hexed")
+	assert_eq(str(cards["150154"]["description"]), "Magic 2 · Demoralize 2 · Unhealable")
+
+
+## Shield and Rock Armor trade durability for Decay 1: no hp field, the same
+## Shield 2 + Mshield 1 defenses, and removal at the next controller turn.
+func test_shield_and_rock_armor_have_no_durability_and_decay_one() -> void:
+	var expected := {"220172": "Shield", "220252": "Rock Armor"}
+	for id in expected:
+		var card: Dictionary = cards[id]
+		assert_eq(str(card.get("name", "")), str(expected[id]))
+		assert_eq(str(card.get("type", "")), "armor")
+		assert_false(card.has("hp"), "%s has no durability field" % id)
+		assert_eq(str(card.get("description", "")), "Shield 2 · Mshield 1 · Decay 1")
+		var powers := {}
+		for power in card.get("power_list", []):
+			if not power is Dictionary:
+				continue
+			var pname := str(power.get("name", ""))
+			powers[pname] = int(power.get("value", 0))
+			if pname == "decay":
+				assert_eq(int(power.get("value", 0)), 1, "%s Decay 1" % id)
+				assert_eq(str(power.get("type", "")), "passive", "%s Decay is passive" % id)
+				assert_eq(str(power.get("target_type", "")), "", "%s Decay has no target" % id)
+		assert_eq(powers, {"shield": 2, "mshield": 1, "decay": 1}, "%s powers" % id)
+	var decay_cards: Array = []
+	for raw_id in cards:
+		for power in cards[raw_id].get("power_list", []):
+			if power is Dictionary and str(power.get("name", "")) == "decay":
+				decay_cards.append(str(raw_id))
+	decay_cards.sort()
+	assert_eq(decay_cards, ["220172", "220252"], "only Shield and Rock Armor carry Decay")
 
 
 ## War stays melee-first with a small back-row Reach package: Headless and

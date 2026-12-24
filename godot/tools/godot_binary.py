@@ -39,7 +39,9 @@ def require_godot():
 
 def isolated_env():
     env = os.environ.copy()
-    userdata = GODOT_DIR / ".userdata"
+    # MB_USERDATA gives each parallel run its own user:// folder.
+    override = env.get("MB_USERDATA", "").strip()
+    userdata = Path(override).resolve() if override else GODOT_DIR / ".userdata"
     for key, subdir in (
         ("APPDATA", "roaming"),
         ("LOCALAPPDATA", "local"),

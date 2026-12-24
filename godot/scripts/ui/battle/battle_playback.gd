@@ -296,7 +296,11 @@ func _apply_sync(data: Dictionary) -> void:
 func _apply_over(data: Dictionary) -> void:
 	await animator.wait(0.12)
 	var winner := str(data.get("win_user_id", ""))
-	var outcome := battle_log.result(winner, engine.own.user_id)
+	var timeout := str(data.get("reason", "")) == BattleEngine.END_TIMEOUT
+	var outcome := battle_log.result(
+		winner, engine.own.user_id, timeout,
+		engine.own.get_monster_total(), engine.enemy.get_monster_total()
+	)
 	var log_line := str(outcome.get("log", ""))
 	var sound := str(outcome.get("sound", ""))
 	if not sound.is_empty():

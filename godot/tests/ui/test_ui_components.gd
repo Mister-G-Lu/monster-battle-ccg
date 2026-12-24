@@ -235,6 +235,34 @@ func test_result_overlay_renders_training_and_campaign_variants() -> void:
 			"heading": "DEFEAT", "line": "Your forces were wiped out.",
 			"primary": "Rematch",
 		},
+		{
+			"won": true, "is_campaign": true, "timeout": true, "kicker": "FOREST TRAIL",
+			"rounds": 50, "player_left": 3, "enemy_left": 1,
+			"heading": "TIME LIMIT REACHED",
+			"line": "Time limit reached — you outnumbered the enemy and win.",
+			"primary": "Continue campaign",
+		},
+		{
+			"won": true, "is_campaign": false, "timeout": true, "kicker": "TRAINING BATTLE",
+			"rounds": 50, "player_left": 2, "enemy_left": 2,
+			"heading": "TIME LIMIT REACHED",
+			"line": "Time limit reached — tied forces; you survived and win.",
+			"primary": "Rematch",
+		},
+		{
+			"won": false, "is_campaign": true, "timeout": true, "kicker": "FOREST TRAIL",
+			"rounds": 50, "player_left": 1, "enemy_left": 3,
+			"heading": "TIME LIMIT REACHED",
+			"line": "Time limit reached — the enemy outnumbered you. Retry the encounter.",
+			"primary": "Retry encounter",
+		},
+		{
+			"won": false, "is_campaign": false, "timeout": true, "kicker": "TRAINING BATTLE",
+			"rounds": 50, "player_left": 1, "enemy_left": 3,
+			"heading": "TIME LIMIT REACHED",
+			"line": "Time limit reached — the enemy outnumbered you. Retry the encounter.",
+			"primary": "Retry encounter",
+		},
 	]
 	for payload in cases:
 		var overlay = BattleResultOverlay.new()

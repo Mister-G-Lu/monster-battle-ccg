@@ -18,8 +18,10 @@ extends SceneTree
 ##   --mode smoke|full  smoke shortens enemy decks to 1 monster, no items and no
 ##                    scripted power so every campaign clears quickly for logic
 ##                    checks (default); full uses the real encounter and fails on a loss
-##   --draft pick|skip  take the strongest offer, or decline the recruit
-##                    without changing the deck
+##   --draft pick|skip|random  take the strongest offer, decline the recruit
+##                    without changing the deck, or pick a seeded random card
+##                    from your starter factions (primary only with --probe
+##                    mono-draft; declines only when no legal card fits)
 ##   --bonus N        extra recruit picks after every rewarded victory (default 0)
 ##   --elite-extra N  extra recruit picks after elite/boss victories (default 0)
 ##   --reward-every N grant the victory reward only on every Nth win (default 1)
@@ -43,7 +45,8 @@ extends SceneTree
 ##                    (remove Fear from War cards), no-fear-rally (both), mono-draft
 ##                    (only starter faction offers), or legacy-ties (War-first score
 ##                    ties, for reproducing older reports).
-##   --verbose        print one line per battle
+##   --verbose        print one line per battle with its resolved variant name
+##   --stats          print a per-node variant win/loss summary at the end
 ##
 ## Exits 0 only when every campaign reaches the complete phase with no errors.
 
@@ -57,7 +60,7 @@ const LOG_PATH := "user://campaign_sim_log.json"
 const PROFILE_PATH := "user://campaign_sim_profile.json"
 const MAX_STEPS := 80
 const SMOKE_ENEMY_MONSTERS := 1
-const DRAFT_MODES := ["pick", "skip"]
+const DRAFT_MODES := ["pick", "skip", "random"]
 const RUN_MODES := ["smoke", "full"]
 const CAMP_MODES := ["rest", "recruit", "crystal", "cycle"]
 const OPENING_MODES := ["starter", "pack", "both"]
@@ -82,7 +85,9 @@ var camp_mode := "cycle"
 var opening_arg := "starter"
 var duo_mode := "cycle"
 var camp_counts: Dictionary = {}
+var variant_stats: Dictionary = {}
 var verbose := false
+var stats_mode := false
 var session: Session = null
 var failed_runs := 0
 var cleared_runs := 0
@@ -121,7 +126,7 @@ func _usage_error(exit_code: int, message: String) -> void:
 func _parse_options() -> bool:
 	draft_mode = str(args.get("draft", "pick"))
 	if draft_mode not in DRAFT_MODES:
-		_usage_error(2, "Unknown --draft '%s' (use pick or skip)" % draft_mode)
+		_usage_error(2, "Unknown --draft '%s' (use pick, skip or random)" % draft_mode)
 		return false
 	mode = str(args.get("mode", "smoke"))
 	if mode not in RUN_MODES:
@@ -150,6 +155,7 @@ func _parse_options() -> bool:
 		])
 		return false
 	verbose = str(args.get("verbose", "0")) != "0"
+	stats_mode = str(args.get("stats", "0")) != "0"
 	faction_arg = str(args.get("faction", "all"))
 	var factions: Array = Fixture.FACTIONS.duplicate()
 	if faction_arg != "all":
@@ -257,6 +263,7 @@ func _run() -> void:
 		total_losses = 0
 		total_rounds = 0
 		camp_counts = {}
+		variant_stats = {}
 		if openings.size() > 1:
 			print("")
 			print("--- opening: %s ---" % str(opening_mode))
@@ -279,6 +286,8 @@ func _run() -> void:
 				int(camp_counts.get("rest", 0)), int(camp_counts.get("recruit", 0)),
 				int(camp_counts.get("crystal", 0)),
 			])
+		if stats_mode:
+			_print_variant_stats()
 		total_failed_runs += failed_runs
 	for line in errors:
 		printerr("  %s" % str(line))
@@ -399,12 +408,20 @@ func _play_node(node: Dictionary, stats: Dictionary) -> String:
 	if not bool(result.get("ok", false)):
 		return "%s battle error: %s" % [node_id, str(result.get("error", "unknown"))]
 	var won := str(result.winner) == "player"
+	var enemy_name := str(node.get("enemyName", "?"))
 	var battle_rounds := int(result.rounds)
 	stats["battles"] = int(stats.get("battles", 0)) + 1
 	stats["rounds"] = int(stats.get("rounds", 0)) + battle_rounds
+	if stats_mode:
+		var key := "%s\t%s" % [node_id, enemy_name]
+		if not variant_stats.has(key):
+			variant_stats[key] = {"node": node_id, "variant": enemy_name, "battles": 0, "losses": 0}
+		variant_stats[key]["battles"] = int(variant_stats[key]["battles"]) + 1
+		if not won:
+			variant_stats[key]["losses"] = int(variant_stats[key]["losses"]) + 1
 	if verbose:
-		print("  %s %s: %s in %d rounds" % [
-			node_id, str(node.get("name", "?")), "WIN" if won else "LOSS", battle_rounds,
+		print("  %s [%s] %s: %s in %d rounds" % [
+			node_id, enemy_name, str(node.get("name", "?")), "WIN" if won else "LOSS", battle_rounds,
 		])
 	if not won:
 		return _handle_loss(node_id, node, battle_rounds, stats)
@@ -443,6 +460,22 @@ func _shrink_smoke_encounter(enc: Dictionary) -> void:
 		"items": [],
 	}
 	enc.erase("enemy_power")
+
+
+func _print_variant_stats() -> void:
+	if variant_stats.is_empty():
+		return
+	print("Variant stats: losses/battles (loss rate):")
+	var keys: Array = variant_stats.keys()
+	keys.sort()
+	for raw_key in keys:
+		var entry: Dictionary = variant_stats[raw_key]
+		var battles := int(entry.get("battles", 0))
+		var losses := int(entry.get("losses", 0))
+		print("  %s\t%s\t%d/%d\t%.1f%%" % [
+			str(entry.get("node", "")), str(entry.get("variant", "")), losses, battles,
+			100.0 * float(losses) / float(maxi(1, battles)),
+		])
 
 
 func _finish_campaign(
@@ -613,11 +646,40 @@ func _best_offer() -> Dictionary:
 		chosen = tied[rng.randi_range(0, tied.size() - 1)]
 	return {"problem": "", "faction": str(chosen.get("faction", "")), "card": str(chosen.get("card", ""))}
 
+
+func _random_offer() -> Dictionary:
+	# "Same faction" strategy: pick uniformly from legal offers on the tabs of
+	# the factions already in the starter (primary, plus partner for duo).
+	var factions: Array = [session.faction_id()]
+	var partner := session.secondary_faction_id()
+	if probe_mode != "mono-draft" and not partner.is_empty() and partner != session.faction_id():
+		factions.append(partner)
+	var seen := {}
+	var candidates: Array = []
+	for raw_faction in factions:
+		var faction_id := str(raw_faction)
+		if faction_id.is_empty():
+			continue
+		for raw_id in session.draft_offers_for(faction_id):
+			var card_id := str(raw_id)
+			if seen.has(card_id) or not session.can_add_recruit(card_id):
+				continue
+			seen[card_id] = true
+			candidates.append({"faction": faction_id, "card": card_id})
+	if candidates.is_empty():
+		return {"problem": "", "faction": "", "card": ""}
+	candidates.sort_custom(func(a, b): return str(a["card"]) < str(b["card"]))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(session.run.get("seed", 0)) + int(session.run.get("node", 0)) * 7919 + 424242
+	var chosen: Dictionary = candidates[rng.randi_range(0, candidates.size() - 1)]
+	return {"problem": "", "faction": str(chosen.get("faction", "")), "card": str(chosen.get("card", ""))}
+
+
 func _bonus_draft_pick() -> String:
 	if not session.open_bonus_draft():
 		# dup-ok: repeated draft offer validation
 		return "bonus draft could not open from phase '%s'" % session.phase()
-	var best := _best_offer()
+	var best := _random_offer() if draft_mode == "random" else _best_offer()
 	if not str(best.problem).is_empty():
 		return str(best.problem)
 	if str(best.card).is_empty() or str(best.faction).is_empty():
@@ -633,7 +695,7 @@ func _bonus_draft_pick() -> String:
 func _auto_draft(extra_picks: int = 0, force_pick: bool = false) -> String:
 	if session.phase() != "draft":
 		return "winning battle did not open the draft phase (phase '%s')" % session.phase()
-	var best := _best_offer()
+	var best := _random_offer() if draft_mode == "random" else _best_offer()
 	if not str(best.problem).is_empty():
 		return str(best.problem)
 	if (draft_mode == "skip" and not force_pick) or str(best.card).is_empty() or str(best.faction).is_empty():

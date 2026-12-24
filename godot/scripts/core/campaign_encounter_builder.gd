@@ -7,11 +7,11 @@ extends RefCounted
 
 const Model = preload("res://scripts/core/battle_model.gd")
 
-const SUPPORTED_POWERS := ["muster", "plunder", "bloodlust", "overgrowth", "flamewave", "warding", "toll"]
-const ROUND_SHIFT_POWERS := ["muster", "plunder", "bloodlust", "overgrowth", "flamewave", "toll"]
+const SUPPORTED_POWERS := ["muster", "plunder", "bloodlust", "overgrowth", "flamewave", "warding"]
+const ROUND_SHIFT_POWERS := ["muster", "plunder", "bloodlust", "overgrowth", "flamewave"]
 const POWER_SHIFT_LABELS := {
 	"muster": "Muster", "plunder": "Plunder", "bloodlust": "Bloodlust",
-	"flamewave": "Flame Wave", "toll": "Umbral Toll",
+	"flamewave": "Flame Wave",
 }
 const DEFAULT_POOL_SIZE := 9
 const DEFAULT_ITEM_COUNT := 6
@@ -38,6 +38,26 @@ static func power_shift_note(power_id: String, shift: int, tier: int) -> String:
 	if power_id == "overgrowth":
 		return "Tier %d: Overgrowth reaches two Saplings %s earlier." % [tier, rounds]
 	return "Tier %d: %s starts %s earlier." % [tier, str(POWER_SHIFT_LABELS.get(power_id, "This power")), rounds]
+
+
+## Pick one authored boss choice for this node and run. The choice is seeded
+## only by the run seed and node index, so route previews, battles and retries
+## all see the same elite variant and deck.
+func resolve_node(node: Dictionary) -> Dictionary:
+	var choices = node.get("bossChoices", [])
+	if not (choices is Array) or choices.is_empty():
+		return node
+	var rng := RandomNumberGenerator.new()
+	rng.seed = session.battle_seed(session.run_seed(), session.node_index())
+	var choice = choices[rng.randi_range(0, choices.size() - 1)]
+	if not (choice is Dictionary):
+		return node
+	var resolved: Dictionary = node.duplicate(true)
+	resolved.erase("bossChoices")
+	for key in choice:
+		var value = choice[key]
+		resolved[key] = value.duplicate(true) if value is Dictionary or value is Array else value
+	return resolved
 
 
 ## Build the active node's battle setup: seeded enemy deck, node metadata,
@@ -128,10 +148,11 @@ static func item_fits_kinds(card: Dictionary, kinds: Array) -> bool:
 	return false
 
 
-## Tokens, boss cards and flags=0 rule-breakers stay out of random pools.
-## Authored fixed decks (deckIds) may still use them on purpose.
+## Tokens, bossOnly cards, elite-reserved cards and flags=0 rule-breakers stay
+## out of random pools. Authored fixed decks (deckIds) and boss decks may still
+## use them on purpose.
 static func _is_pool_drawable(card: Dictionary) -> bool:
-	if bool(card.get("token", false)):
+	if bool(card.get("token", false)) or bool(card.get("bossOnly", false)) or bool(card.get("elite", false)):
 		return false
 	return int(card.get("flags", 1)) != 0
 
@@ -184,6 +205,11 @@ static func _pool_monster_fits(card: Dictionary, pool: Dictionary) -> bool:
 func enemy_deck_for(node: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var monsters: Array = []
 	var items: Array = []
+	if node.has("bossChoices"):
+		node = resolve_node(node)
+	var boss_deck = node.get("bossDeck", {})
+	if boss_deck is Dictionary and not boss_deck.is_empty():
+		return _boss_deck_for(boss_deck, rng)
 	var pool: Dictionary = node.get("pool", {})
 	for raw_id in node.get("deckIds", []):
 		var id: String = session.card_id(raw_id)
@@ -212,3 +238,54 @@ func enemy_deck_for(node: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 		for i in range(mini(int(pool.get("itemCount", DEFAULT_ITEM_COUNT)), choices.size())):
 			items.append(choices[i])
 	return {"monsters": monsters, "items": items}
+
+
+## Authored elite deck: fixed boss, fixed elite core and fixed items, then
+## seeded support monsters drawn while their score fits the value budget.
+func _boss_deck_for(boss_deck: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var monsters: Array = []
+	var items: Array = []
+	_append_boss_monster(monsters, boss_deck.get("bossId", ""))
+	var elite_core = boss_deck.get("eliteCore", [])
+	if elite_core is Array:
+		for raw_id in elite_core:
+			_append_boss_monster(monsters, raw_id)
+	var support_ids = boss_deck.get("supportMonsterIds", [])
+	if not (support_ids is Array):
+		support_ids = []
+	# Support draws follow the random-pool rule, so elite cards stay out of
+	# support lists; only the fixed boss and elite core may use them.
+	var candidates: Array = []
+	for raw_id in support_ids:
+		var id: String = session.card_id(raw_id)
+		if not session.cards.has(id) or id in monsters or id in candidates:
+			continue
+		if _pool_monster_fits(session.cards[id], {"monsterIds": support_ids}):
+			candidates.append(id)
+	Model.shuffle_in_place(candidates, rng)
+	var budget := int(boss_deck.get("supportValueBudget", 0))
+	var max_monsters := int(boss_deck.get("maxMonsters", monsters.size()))
+	var spent := 0
+	for id in candidates:
+		if monsters.size() >= max_monsters:
+			break
+		var score := int(session.cards[id].get("score", 0))
+		if spent + score > budget:
+			continue
+		monsters.append(str(id))
+		spent += score
+	var item_ids = boss_deck.get("items", [])
+	if item_ids is Array:
+		for raw_id in item_ids:
+			var item_id: String = session.card_id(raw_id)
+			if session.cards.has(item_id) and str(session.cards[item_id].get("type", "")) != Model.TYPE_MONSTER:
+				items.append(item_id)
+	return {"monsters": monsters, "items": items}
+
+
+func _append_boss_monster(monsters: Array, raw_id) -> void:
+	var id: String = session.card_id(raw_id)
+	if not session.cards.has(id) or id in monsters:
+		return
+	if str(session.cards[id].get("type", "")) == Model.TYPE_MONSTER:
+		monsters.append(id)

@@ -20,6 +20,7 @@ const CampaignCampScreen = preload("res://scripts/ui/campaign/campaign_camp_scre
 const CampaignDeckScreen = preload("res://scripts/ui/campaign/campaign_deck_screen.gd")
 const CampaignExplorerScreen = preload("res://scripts/ui/campaign/campaign_explorer_screen.gd")
 const CampaignProfileScreen = preload("res://scripts/ui/campaign/campaign_profile_screen.gd")
+const CampaignBossDossierScreen = preload("res://scripts/ui/campaign/campaign_boss_dossier_screen.gd")
 const CardExplorer = preload("res://scripts/core/card_explorer.gd")
 
 const ACTIVE_RUN_PHASES := ["faction", "build", "route", "deck", "draft", "remove", "camp", "failed"]
@@ -37,6 +38,10 @@ var deck_tab := "reserve"
 var explorer_filter := CardExplorer.FILTER_ALL
 var explorer_sort := CardExplorer.SORT_FACTION
 var explorer_page := 0
+var dossier_region_id := ""
+var dossier_node_id := ""
+var dossier_choice_index := 0
+var dossier_return := "home"
 
 
 func _ready() -> void:
@@ -193,6 +198,109 @@ func _open_profile() -> void:
 
 func _show_profile() -> void:
 	CampaignProfileScreen.new(self).build(body)
+
+
+func _open_boss_dossier() -> void:
+	dossier_return = "home"
+	dossier_region_id = ""
+	dossier_node_id = ""
+	dossier_choice_index = 0
+	_show_boss_dossier()
+
+
+func _open_boss_dossier_from_route() -> void:
+	dossier_return = "route"
+	dossier_region_id = ""
+	dossier_node_id = ""
+	dossier_choice_index = 0
+	_focus_dossier_on_route()
+	_show_boss_dossier()
+
+
+func _show_boss_dossier() -> void:
+	_normalize_dossier_selection()
+	CampaignBossDossierScreen.new(self).build(body)
+
+
+func _select_dossier_region(region_id: String) -> void:
+	Sfx.play(self, "select", -4.0)
+	dossier_region_id = region_id
+	dossier_node_id = ""
+	dossier_choice_index = 0
+	_show_boss_dossier()
+
+
+func _select_dossier_entry(key: String) -> void:
+	Sfx.play(self, "select", -4.0)
+	var parts := key.split(":", true, 1)
+	if parts.size() != 2:
+		return
+	dossier_node_id = parts[0]
+	dossier_choice_index = maxi(0, int(parts[1]))
+	_show_boss_dossier()
+
+
+func _close_boss_dossier() -> void:
+	if dossier_return == "route" and CampaignSession.has_run():
+		_show_route()
+		return
+	_show_home()
+
+
+func _focus_dossier_on_route() -> void:
+	var act: Dictionary = CampaignSession.current_act()
+	dossier_region_id = str(act.get("id", ""))
+	var current: Dictionary = CampaignSession.current_node()
+	var current_id := str(current.get("id", ""))
+	var current_enemy := str(current.get("enemyName", ""))
+	for raw_region in CampaignSession.boss_dossier():
+		if not (raw_region is Dictionary) or str(raw_region.get("id", "")) != dossier_region_id:
+			continue
+		for raw_boss in raw_region.get("bosses", []):
+			if not (raw_boss is Dictionary) or str(raw_boss.get("node_id", "")) != current_id:
+				continue
+			var options = raw_boss.get("options", [])
+			if options is Array:
+				for index in range(options.size()):
+					if options[index] is Dictionary and str(options[index].get("enemy_name", "")) == current_enemy:
+						dossier_node_id = current_id
+						dossier_choice_index = index
+						return
+
+
+func _normalize_dossier_selection() -> void:
+	var dossier: Array = CampaignSession.boss_dossier()
+	if dossier.is_empty():
+		dossier_region_id = ""
+		dossier_node_id = ""
+		dossier_choice_index = 0
+		return
+	var region: Dictionary = {}
+	for raw_region in dossier:
+		if raw_region is Dictionary and str(raw_region.get("id", "")) == dossier_region_id:
+			region = raw_region
+			break
+	if region.is_empty():
+		region = dossier[0]
+		dossier_region_id = str(region.get("id", ""))
+		dossier_node_id = ""
+		dossier_choice_index = 0
+	var bosses = region.get("bosses", [])
+	if not (bosses is Array) or bosses.is_empty():
+		dossier_node_id = ""
+		dossier_choice_index = 0
+		return
+	for raw_boss in bosses:
+		if not (raw_boss is Dictionary) or str(raw_boss.get("node_id", "")) != dossier_node_id:
+			continue
+		var options = raw_boss.get("options", [])
+		var count: int = options.size() if options is Array else 0
+		if count > 0:
+			dossier_choice_index = clampi(dossier_choice_index, 0, count - 1)
+			return
+	var first: Dictionary = bosses[0]
+	dossier_node_id = str(first.get("node_id", ""))
+	dossier_choice_index = 0
 
 
 func _explorer() -> CardExplorer:

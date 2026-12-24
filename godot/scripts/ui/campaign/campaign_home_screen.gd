@@ -39,7 +39,11 @@ func build(body: VBoxContainer) -> void:
 	var new_button := CampaignWidgets.title_action(menu, "New campaign", menu._new_campaign, first == null)
 	intro.add_child(new_button)
 	intro.add_child(CampaignWidgets.title_action(menu, "Training battle", menu._training, false))
-	intro.add_child(CampaignWidgets.title_action(menu, "Card Explorer", menu._open_card_explorer, false))
+	var secondary := HBoxContainer.new()
+	secondary.add_theme_constant_override("separation", 12)
+	secondary.add_child(CampaignWidgets.title_action(menu, "Card Explorer", menu._open_card_explorer, false))
+	secondary.add_child(CampaignWidgets.title_action(menu, "Boss Dossier", menu._open_boss_dossier, false))
+	intro.add_child(secondary)
 	intro.add_child(CampaignWidgets.title_action(menu, "Profile", menu._open_profile, false))
 	intro.add_child(CampaignWidgets.title_action(menu, "Settings", menu._open_settings, false))
 	if first == null:

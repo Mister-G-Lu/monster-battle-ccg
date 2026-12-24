@@ -59,8 +59,40 @@ func clear() -> void:
 		child.free()
 
 
+## Timeout outcome shared by the battle log and result overlay. Win/loss comes
+## from `won`; totals only separate an outnumber win from a tie win.
+static func timeout_outcome(won: bool, own_total: int, enemy_total: int) -> Dictionary:
+	if not won:
+		return {
+			"won": false,
+			"banner": "TIME LIMIT REACHED",
+			"color": Color("#ff7a83"),
+			"log": "Time limit reached — the enemy outnumbered you. Retry the encounter.",
+			"sound": "defeat",
+		}
+	var win_line := "Time limit reached — tied forces; you survived and win."
+	if own_total > enemy_total:
+		win_line = "Time limit reached — you outnumbered the enemy and win."
+	return {
+		"won": true,
+		"banner": "TIME LIMIT REACHED",
+		"color": Color("#f1c66d"),
+		"log": win_line,
+		"sound": "victory",
+	}
+
+
 ## Result banner, color, log line and sound cue for one battle outcome.
-func result(winner: String, own_user_id: String) -> Dictionary:
+## A timeout shows time-limit wording instead of wipeout wording.
+func result(
+	winner: String,
+	own_user_id: String,
+	timeout: bool = false,
+	own_total: int = 0,
+	enemy_total: int = 0
+) -> Dictionary:
+	if timeout:
+		return timeout_outcome(winner == own_user_id, own_total, enemy_total)
 	if winner == own_user_id:
 		return {
 			"banner": "VICTORY",

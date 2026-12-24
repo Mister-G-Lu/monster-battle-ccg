@@ -24,6 +24,9 @@ const BattleEncounterSystem = preload("res://scripts/core/battle_encounter_syste
 const BattleStatusSystem = preload("res://scripts/core/battle_status_system.gd")
 
 const MAX_ROUNDS := 50
+const END_WIPEOUT := "wipeout"
+const END_TIMEOUT := "timeout"
+const END_SURRENDER := "surrender"
 const STARTING_CRYSTALS := 3
 const ROUND_CRYSTAL_GAIN := 3
 const HAND_SIZE := Model.HAND_SIZE
@@ -45,6 +48,7 @@ var battle_id: String = "offline"
 var round: int = 0
 var is_over: bool = false
 var win_user_id: String = ""
+var end_reason: String = ""
 var own: Model.Actor
 var enemy: Model.Actor
 var enemy_power: Dictionary = {}
@@ -136,12 +140,19 @@ func start() -> void:
 
 func _begin_prep(user_id: String) -> void:
 	var actor := own if user_id == own.user_id else enemy
+	_tick_item_decay(actor)
 	actor.is_sacrifice = true
 	_push("cmd_battle_prepa", {
 		"user_id": actor.user_id,
 		"sync_crystal": actor.cur_crystal,
 		"is_sacrifice": true,
 	})
+
+
+func _tick_item_decay(actor: Model.Actor) -> void:
+	var events: Array = _status().tick_item_decay(actor)
+	if not events.is_empty():
+		_push("cmd_battle_attack", {"event_list": events, "is_fight_stage": false})
 
 
 ## Win/loss: deck wipeout. A side loses the moment it has zero monsters
@@ -151,19 +162,21 @@ func check_game_over() -> bool:
 	if is_over:
 		return true
 	if own.get_monster_total() <= 0:
-		_finish("enemy")
+		_finish("enemy", END_WIPEOUT)
 		return true
 	if enemy.get_monster_total() <= 0:
-		_finish(own.user_id)
+		_finish(own.user_id, END_WIPEOUT)
 		return true
 	return false
 
 
-func _finish(winner: String) -> void:
+func _finish(winner: String, reason: String) -> void:
 	is_over = true
 	win_user_id = winner
+	end_reason = reason
 	_push("cmd_battle_over", {
 		"win_user_id": winner,
+		"reason": reason,
 		"reward_info": {},
 		"mvp_card_info": {},
 	})
@@ -208,6 +221,7 @@ func handle_sacrifice(req: Dictionary) -> String:
 		discard_info_list.append({"is_hand": false, "pos": pos, "new_card": null})
 		actor.battle_slot[pos] = null
 		actor.compact_slots()
+		_status().refresh_demoralize_from(actor)
 
 	actor.cur_crystal += crystal_gain
 	actor.is_sacrifice = false
@@ -231,11 +245,12 @@ func handle_attack() -> String:
 	if check_game_over():
 		return ""
 	if round >= MAX_ROUNDS:
-		# Long wars are decided by whoever still holds more monsters.
+		# Time limit: the player wins when they outnumber the enemy or tie
+		# (survived). With fewer monsters they lose and must retry the encounter.
 		if own.get_monster_total() >= enemy.get_monster_total():
-			_finish(own.user_id)
+			_finish(own.user_id, END_TIMEOUT)
 		else:
-			_finish("enemy")
+			_finish("enemy", END_TIMEOUT)
 		return ""
 	if _get_front_slot(own) == null:
 		# Skipping a turn with no creature on the board is punished.
@@ -246,12 +261,7 @@ func handle_attack() -> String:
 		_run_attack_phase(own)
 		if is_over:
 			return ""
-	enemy.is_sacrifice = true
-	_push("cmd_battle_prepa", {
-		"user_id": enemy.user_id,
-		"sync_crystal": enemy.cur_crystal,
-		"is_sacrifice": true,
-	})
+	_begin_prep(enemy.user_id)
 	_fire_enemy_power()
 	if check_game_over():
 		return ""
@@ -272,7 +282,7 @@ func handle_attack() -> String:
 func handle_surrender() -> String:
 	if is_over:
 		return "battle_is_null"
-	_finish("enemy")
+	_finish("enemy", END_SURRENDER)
 	return ""
 
 
@@ -358,10 +368,6 @@ func _all_slots(actor: Model.Actor) -> Array:
 
 func _damage_slot(slot: Model.Slot, damage: int, events: Array, src_slot: Model.Slot = null, damage_type: String = "others", armor_first: bool = false) -> int:
 	return _combat().damage_slot(slot, damage, events, src_slot, damage_type, armor_first)
-
-
-func _heal_slot(slot: Model.Slot, value: int, events: Array) -> void:
-	_combat().heal_slot(slot, value, events)
 
 
 func _trigger_spoils(actor: Model.Actor) -> Array:
@@ -526,6 +532,8 @@ func _make_card_instance(definition: Dictionary, uid: String, user_id: String) -
 	var lore := str(definition.get("lore", ""))
 	if not lore.is_empty():
 		instance["lore"] = lore
+	if not definition.has("hp"):
+		instance.erase("hp")
 	return instance
 
 

@@ -58,10 +58,13 @@ func apply_damage_heal_power(name: String, value: int, target_slot: Model.Slot, 
 				events.append({"type": "damage", "tar_user_id": ts.actor.user_id, "tar_pos": ts.pos, "value": value})
 				damage_slot(ts, value, events)
 		"heal":
-			events.append(anim_event(caster_actor, tid, tpos, name, value))
-			heal_slot(target_slot, value, events)
+			if target_slot.can_be_healed():
+				events.append(anim_event(caster_actor, tid, tpos, name, value))
+				heal_slot(target_slot, value, events)
 		"heal_all":
 			for ts in eng._all_slots(target_slot.actor):
+				if not ts.can_be_healed():
+					continue
 				events.append(anim_event(caster_actor, ts.actor.user_id, ts.pos, name, value))
 				heal_slot(ts, value, events)
 		"chance":
@@ -89,10 +92,10 @@ func apply_control_power(name: String, value: int, target_slot: Model.Slot, cast
 			events.append({"type": "crystal", "tar_user_id": caster_actor.user_id, "value": value})
 		"swap":
 			swap_front_with_back(target_slot.actor, events)
-		"destroy":
-			if target_slot.cur_ad > 0:
-				target_slot.cur_ad = 0
+		"destroy", "disarm":
+			if target_slot.has_item():
 				target_slot.clean_item()
+				eng._status().refresh_demoralize_from(target_slot.actor)
 				events.append({"type": "destroy", "tar_user_id": tid, "tar_pos": tpos})
 		"unsummon":
 			var act = target_slot.actor
@@ -100,11 +103,8 @@ func apply_control_power(name: String, value: int, target_slot: Model.Slot, cast
 			act.compact_slots()
 			if target_slot.monster != null:
 				act.monster_card.append(target_slot.monster)
+			eng._status().refresh_demoralize_from(act)
 			events.append({"type": "unsummon", "tar_user_id": tid, "tar_pos": tpos})
-		"disarm":
-			if target_slot.cur_ad > 0:
-				target_slot.clean_item()
-				events.append({"type": "destroy", "tar_user_id": tid, "tar_pos": tpos})
 		"boost", "armor":
 			target_slot.cur_ad += value
 			events.append({"type": "armor", "tar_user_id": tid, "tar_pos": tpos, "value": value})
@@ -179,9 +179,18 @@ func trigger_spoils(actor: Model.Actor) -> Array:
 	return events
 
 
+## Heal applies to Disease first: a healable Diseased unit loses Disease, then
+## the heal's full value restores HP (even when Disease was the only change).
 func heal_slot(slot: Model.Slot, value: int, events: Array) -> void:
 	if slot == null or slot.monster == null:
 		return
+	if not slot.can_be_healed():
+		return
+	if eng._status().clear_disease_for_heal(slot):
+		events.append({
+			"type": "status_clear", "tar_user_id": slot.actor.user_id,
+			"tar_pos": slot.pos, "power_name": Model.ST_DISEASED,
+		})
 	var healed := mini(value, int(slot.monster.get("hp", 1)) - slot.cur_hp)
 	if healed > 0:
 		slot.cur_hp += healed
@@ -197,6 +206,10 @@ func damage_slot(slot: Model.Slot, damage: int, events: Array, src_slot: Model.S
 	var tpos: int = slot.pos
 	var dealt := 0
 	damage = int(eng._encounter().reduce_incoming_damage(slot, src_slot, damage_type, damage))
+
+	# Hexed doubles incoming magic damage before Reflect and Mshield reduce it.
+	if damage_type == "magic" and slot.has_power("hexed"):
+		damage *= 2
 
 	if damage_type == "magic":
 		var reflect := slot.get_power_value("reflect")
@@ -227,6 +240,7 @@ func damage_slot(slot: Model.Slot, damage: int, events: Array, src_slot: Model.S
 		dealt += absorbed
 		if slot.cur_ad <= 0:
 			slot.clean_item()
+			eng._status().refresh_demoralize_from(slot.actor)
 		damage -= absorbed
 		if damage <= 0:
 			return dealt
@@ -245,6 +259,7 @@ func damage_slot(slot: Model.Slot, damage: int, events: Array, src_slot: Model.S
 		slot.actor.battle_slot[slot.pos] = null
 		slot.actor.compact_slots()
 		slot.actor.dead_num += 1
+		eng._status().refresh_demoralize_from(slot.actor)
 		if src_slot != null:
 			# Killer's spoils: +1 crystal.
 			src_slot.actor.cur_crystal += 1
@@ -424,6 +439,7 @@ func after_hit(attacker: Model.Slot, target: Model.Slot, events: Array, attack_t
 		if eng._status().apply_disease(target):
 			events.append({"type": "status", "tar_user_id": target.actor.user_id, "tar_pos": target.pos, "power_name": Model.ST_DISEASED, "round": 2, "value": 1})
 
-	if attacker.has_power("disarm") and target.cur_ad > 0:
+	if attacker.has_power("disarm") and target.has_item():
 		target.clean_item()
+		eng._status().refresh_demoralize_from(target.actor)
 		events.append({"type": "destroy", "tar_user_id": target.actor.user_id, "tar_pos": target.pos})

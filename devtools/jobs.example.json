@@ -1,0 +1,33 @@
+{
+  "workers": 4,
+  "args": "--mode full --opening starter --faction all --runs 20 --camp cycle --stats 1",
+  "seeds": ["20261221"],
+  "jobs": [
+    {
+      "name": "baseline"
+    },
+    {
+      "name": "red_budget500",
+      "patches": [
+        {
+          "file": "campaign.json",
+          "op": "merge",
+          "path": "regions[].nodes[id=e4].bossChoices[enemyName=Red Dragon].bossDeck",
+          "value": {"supportValueBudget": 500, "maxMonsters": 7}
+        }
+      ]
+    },
+    {
+      "name": "coach_smoke_check",
+      "args": "--mode smoke --runs 1",
+      "patches": [
+        {
+          "file": "campaign.json",
+          "op": "set",
+          "path": "regions[].nodes[id=c1].enemyName",
+          "value": "Coach Test"
+        }
+      ]
+    }
+  ]
+}

@@ -361,6 +361,7 @@ func _show_result_menu() -> void:
 	overlay.present({
 		"won": won,
 		"is_campaign": campaign_battle,
+		"timeout": engine.end_reason == BattleEngine.END_TIMEOUT,
 		"kicker": Layout.result_kicker(
 			campaign_battle, _result_title,
 			str(CampaignSession.current_node().get("name", "SHADOW ROAD"))
@@ -373,6 +374,17 @@ func _show_result_menu() -> void:
 
 func _on_result_primary() -> void:
 	if campaign_battle:
+		if (
+			engine != null
+			and engine.end_reason == BattleEngine.END_TIMEOUT
+			and engine.win_user_id != engine.own.user_id
+		):
+			Sfx.play(self, "click", -4.0)
+			if CampaignSession.phase() == "failed":
+				CampaignSession.retry_current()
+			CampaignSession.battle_active = true
+			_start_battle()
+			return
 		_leave_battle("res://scenes/menu.tscn")
 	else:
 		_rematch()

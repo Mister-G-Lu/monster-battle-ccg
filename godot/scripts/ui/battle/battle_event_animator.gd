@@ -93,6 +93,9 @@ func play_event(event: Dictionary) -> void:
 		"status":
 			apply_status(event)
 			await get_tree().process_frame
+		"status_clear":
+			apply_status_clear(event)
+			await get_tree().process_frame
 		"crystal":
 			apply_crystal(event)
 			await get_tree().process_frame
@@ -206,6 +209,22 @@ func apply_status(event: Dictionary) -> void:
 		unit.set_statuses(statuses)
 		effects.spawn_number(_event_position(event), sname.to_upper(), C_PURPLE)
 		Sfx.play(self, "status", -6.0)
+
+
+func apply_status_clear(event: Dictionary) -> void:
+	var side := _side_for(str(event.get("tar_user_id", "")))
+	var pos := int(event.get("tar_pos", -1))
+	var unit = board.units[side][pos] if pos >= 0 and pos < 3 else null
+	if unit == null:
+		return
+	var sname := str(event.get("power_name", ""))
+	if sname.is_empty() or not unit.statuses.has(sname):
+		return
+	var statuses: Dictionary = unit.statuses.duplicate()
+	statuses.erase(sname)
+	unit.set_statuses(statuses)
+	effects.spawn_number(_event_position(event), "CURED", C_GREEN)
+	Sfx.play(self, "status", -6.0)
 
 
 func apply_crystal(event: Dictionary) -> void:

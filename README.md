@@ -54,6 +54,8 @@ macOS. `make` targets are optional shortcuts for the same checks.
 | Fast static checks only (no Godot binary) | `python3 godot/tools/checks/run_checks.py` |
 | Audit card costs after card edits | `python3 godot/tools/checks/effect_cost_audit.py` |
 | Run a campaign bot smoke test | `python3 godot/tools/run_godot.py --headless --path godot -s res://tests/simulations/campaign_sim.gd -- --mode smoke --runs 1` |
+| Run parallel balance variants (any data override) | `python3 devtools/balance_lab.py run devtools/jobs.example.json` |
+| List or delete balance test runs | `python3 devtools/balance_lab.py list` / `python3 devtools/balance_lab.py clean` |
 | Optional GDScript syntax parse (needs gdtoolkit) | `python3 godot/tools/checks/check_gdscript_parse.py` |
 | Open the project in the Godot editor | `python3 godot/tools/run_godot.py --editor --path godot` (or `godot/open_editor.bat` on Windows) |
 | Run the game | `python3 godot/tools/run_godot.py --path godot` (or `godot/play.bat` on Windows) |
@@ -94,6 +96,43 @@ and [§4](CONTRIBUTING.md#4-gdscript-style-and-type-rules). The full convention 
 and lint details are in
 [godot/README.md#linting-formatting-and-naming](godot/README.md#linting-formatting-and-naming).
 
+## Balance testing and debugging (`devtools/`)
+
+Agents: see [`AGENTS.md`](AGENTS.md) for the short balance-work rule list.
+
+`devtools/` holds debugging tools that are not part of the game. The main tool is
+`devtools/balance_lab.py`: it runs many balance variants of the headless campaign bot at
+the same time and never edits the real `godot/data/` files.
+
+```sh
+# run every job in a jobs file (default workers: from CPU cores and free RAM)
+python3 devtools/balance_lab.py run devtools/jobs.example.json
+python3 devtools/balance_lab.py run my_jobs.json --workers 6 --run-id red_try1
+python3 devtools/balance_lab.py list               # show runs and their last line
+python3 devtools/balance_lab.py clean              # delete all runs
+python3 devtools/balance_lab.py clean red_try1     # delete one run
+```
+
+- **Jobs file:** `devtools/jobs.example.json` is a working sample. Top-level `args`,
+  `seeds`, `workers` are defaults; each job has `name`, optional `args`, `seeds` and
+  `patches`. A patch is `{"file", "path", "op", "value"}` with `op` = `set`, `merge` or
+  `delete`. Paths select any part of any `godot/data/*.json`, for example
+  `regions[].nodes[id=e4].bossChoices[enemyName=Red Dragon].bossDeck` or a card in
+  `cards.json`. `[]` or `[*]` means every element; `[field=value]` picks matching
+  elements. Updates to `data/cards.json` are verified with `effect_cost_audit.py`.
+- **One run folder:** every run lives in `devtools/runs/<run-id>/` (ignored by Git).
+  `data/<job>/` holds the patched data copy, `logs/<job>__<seed>.log` the raw sim
+  output, `userdata/<job>__<seed>/` the private `user://` folder, plus `summary.txt`
+  and `results.json`. Deleting the folder removes everything; `clean` does the same.
+- **For agents:** start a run in the background, then read `devtools/runs/<run-id>/summary.txt`.
+  The last line is `RUN_DONE exit=0` or `RUN_DONE exit=1`; no polling loop is needed.
+  Exit code is 1 when any task fails.
+- **Hooks used by the lab (defaults unchanged):** env `MB_DATA_DIR` makes
+  `campaign_session.gd` and `tests/support/support.gd` read `campaign.json`,
+  `cards.json`, `factions.json` and `battle_setup.json` from another folder; env
+  `MB_USERDATA` in `godot/tools/godot_binary.py` moves `user://` to another folder.
+  Set them by hand to debug any simulator run against a patched data copy.
+
 ## Documentation
 
 | Document | Purpose |
@@ -109,7 +148,7 @@ and lint details are in
 
 ## Content, builds and checks
 
-- **One card source:** `godot/data/cards.json` holds 440 player cards and 1,117 enemy
+- **One card source:** `godot/data/cards.json` holds 454 player cards and 862 enemy
   cards, each tagged with its `pool`. Campaign and encounter data live in
   `godot/data/campaign.json`, `battle_setup.json`, `factions.json` and
   `effect_costs.json`. After card edits, run
@@ -118,7 +157,8 @@ and lint details are in
 - **Repository map:** `godot/scripts/core/` (rules and campaign state),
   `godot/scripts/ui/` (`battle/`, `campaign/`, `cards/`, `common/`),
   `godot/scenes/` (two scene roots), `godot/data/`, `godot/art/`, `godot/tests/` and
-  `godot/tools/` (`checks/`, `art/`, `release/`). See
+  `godot/tools/` (`checks/`, `art/`, `release/`), plus `devtools/` for debugging tools
+  that are not part of the game (`balance_lab.py`). See
   [`godot/README.md#project-map`](godot/README.md#project-map).
 - **Release:** presets for Windows Desktop and Linux (x86_64) are in
   `godot/export_presets.cfg`; version `0.3.0` lives in `VERSION`. Run

@@ -85,6 +85,9 @@ func _ai_monster_score(card: Dictionary, pos: int, actor: Model.Actor, first_emp
 				score += 1.6
 			"spoils":
 				score += 0.8
+			"hexed", "unhealable":
+				# Weakness-only keywords add no deployment value.
+				pass
 			_:
 				score += float(p.get("value", 0)) * 0.35
 	# Inserting a creature can move an existing attacker out of its best slot.
@@ -102,9 +105,22 @@ func _ai_item_value(card: Dictionary, slot: Model.Slot, attached: bool) -> float
 	var value := armor * 0.95
 	value += (_ai_card_role(slot.monster, slot.pos, card) - _ai_card_role(slot.monster, slot.pos)) * 1.6
 	for p in card.get("power_list", []):
-		if p is Dictionary and str(p.get("name", "")) not in ["melee", "ranged", "magic", "boost"]:
+		if p is Dictionary and str(p.get("name", "")) not in ["melee", "ranged", "magic", "boost", "decay"]:
 			value += float(p.get("value", 0)) * 0.7
 	return value
+
+
+## Heal values missing HP and also values curing Disease, especially on a
+## Demoralize source that can activate again after healing.
+func _ai_heal_value(slot: Model.Slot, value: int) -> float:
+	if not slot.can_be_healed():
+		return 0.0
+	var total := maxf(0.0, minf(value, int(slot.monster.get("hp", 1)) - slot.cur_hp)) * 1.4
+	if slot.is_diseased():
+		total += 2.0
+		if slot.has_power("demoralize"):
+			total += 1.5
+	return total
 
 
 func _ai_spell_value(card: Dictionary, target: Model.Slot) -> float:
@@ -121,14 +137,15 @@ func _ai_spell_value(card: Dictionary, target: Model.Slot) -> float:
 				for s in eng._all_slots(target.actor):
 					value += minf(v, s.cur_hp) * 1.5 + (3.0 if v >= s.cur_hp else 0.0)
 			"heal":
-				value += maxf(0.0, minf(v, int(target.monster.get("hp", 1)) - target.cur_hp)) * 1.4
+				value += _ai_heal_value(target, v)
 			"heal_all":
 				for s in eng._all_slots(target.actor):
-					value += maxf(0.0, minf(v, int(s.monster.get("hp", 1)) - s.cur_hp)) * 1.4
+					value += _ai_heal_value(s, v)
 			"unsummon":
 				value += 4.0 + _ai_slot_role(target, target.pos)
 			"destroy", "disarm":
-				value += float(target.cur_ad) * 1.2
+				if target.has_item():
+					value += maxf(float(target.cur_ad), 1.0) * 1.2
 			"entangle":
 				if not target.is_status(Model.ST_ENTANGLED): value += 2.5
 			"silence":

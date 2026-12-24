@@ -102,8 +102,12 @@ func test_explanations_and_values_match_card_type() -> void:
 	assert_true(KeywordSymbols.explanation("draft", "armor").contains("Not active"))
 	assert_true(KeywordSymbols.explanation("heal", "armor").contains("Not active"))
 	assert_true(KeywordSymbols.explanation("heal", "consume").contains("Heals"))
+	assert_true(KeywordSymbols.explanation("heal", "consume").contains("Disease"))
+	assert_true(KeywordSymbols.explanation("demoralize", "monster").contains("Disease"))
+	assert_true(KeywordSymbols.explanation("diseased", "unit").contains("Heal"))
 	var disease_consume: String = KeywordSymbols.explanation("disease", "consume")
 	assert_true(disease_consume.contains("Applies Diseased"))
+	assert_true(disease_consume.contains("Heal or Heal All"))
 	assert_false(disease_consume.contains("Melee and ranged hits"))
 	assert_true(KeywordSymbols.explanation("disease", "monster").contains("Melee and ranged hits"))
 	assert_true(KeywordSymbols.explanation("disease_all", "consume").contains("Diseased"))
@@ -122,6 +126,25 @@ func test_explanations_and_values_match_card_type() -> void:
 	assert_false(KeywordSymbols.uses_value("boost", "unit", false))
 	assert_true(KeywordSymbols.uses_value("boost", "unit", true))
 	assert_false(KeywordSymbols.uses_value("crystal", "unit"))
+	assert_false(KeywordSymbols.uses_value("hexed", "monster"))
+	assert_false(KeywordSymbols.uses_value("unhealable", "monster"))
+	assert_true(KeywordSymbols.is_active("hexed", "unit"))
+	assert_true(KeywordSymbols.is_active("unhealable", "unit"))
+	assert_true(KeywordSymbols.explanation("hexed", "monster").contains("double damage"))
+	assert_true(KeywordSymbols.explanation("unhealable", "monster").contains("cannot be healed"))
+	assert_true(KeywordSymbols.is_active("decay", "armor"))
+	assert_true(KeywordSymbols.is_active("decay", "equip"))
+	assert_false(KeywordSymbols.is_active("decay", "monster"))
+	assert_false(KeywordSymbols.is_active("decay", "consume"))
+	assert_false(KeywordSymbols.is_active("decay", "unit", false))
+	assert_true(KeywordSymbols.is_active("decay", "unit", true))
+	assert_true(KeywordSymbols.uses_value("decay", "armor"))
+	assert_true(KeywordSymbols.uses_value("decay", "equip"))
+	assert_true(KeywordSymbols.uses_value("decay", "unit", true))
+	assert_false(KeywordSymbols.uses_value("decay", "monster"))
+	assert_true(KeywordSymbols.explanation("decay", "armor").contains("Destroyed after X turns"))
+	assert_true(KeywordSymbols.explanation("decay", "monster").contains("Not active"))
+	assert_eq(KeywordSymbols.icon_key("decay"), "decay")
 	# A strip with inactive/non-scaling keywords shows symbols but no numbers.
 	var strip = KeywordStrip.new()
 	add_child(strip)
@@ -171,6 +194,27 @@ func test_explanations_and_values_match_card_type() -> void:
 	assert_false(popup._keyword_rows[2].desc.contains("Not active"))
 	remove_child(popup)
 	popup.free()
+	var decay_popup = CardDetailPopup.new()
+	add_child(decay_popup)
+	decay_popup.build_details(
+		{
+			"name": "Shield",
+			"type": "armor",
+			"cost": 2,
+			"tint": "#5aa7e8",
+			"kind_list": ["fortune"],
+			"power_list": [
+				{"name": "shield", "value": 2},
+				{"name": "mshield", "value": 1},
+				{"name": "decay", "value": 1},
+			],
+		}
+	)
+	assert_eq(decay_popup._keyword_rows.size(), 3)
+	assert_eq(decay_popup._keyword_rows[2].name, "Decay 1")
+	assert_true(decay_popup._keyword_rows[2].desc.contains("Destroyed after X turns"))
+	remove_child(decay_popup)
+	decay_popup.free()
 
 
 func test_metadata_helpers_cover_fallbacks_and_contexts() -> void:
@@ -347,6 +391,28 @@ func test_card_face_uses_symbols_and_keeps_full_text_for_inspect() -> void:
 	assert_false(card._keyword_strip.visible)
 	assert_eq(card._description_label.text, "A curious little relic.")
 	assert_eq(card._footer_label.text, "♥  2")
+	# An item without hp has no durability footer; its Decay value stays visible.
+	card.configure(
+		{
+			"uid": "decay_armor",
+			"id": "220172",
+			"name": "Shield",
+			"type": "armor",
+			"cost": 2,
+			"tint": "#5aa7e8",
+			"kind_list": ["fortune"],
+			"power_list": [
+				{"name": "shield", "value": 2},
+				{"name": "mshield", "value": 1},
+				{"name": "decay", "value": 1},
+			],
+		},
+		2,
+		false,
+		true
+	)
+	assert_true(card._keyword_strip.visible)
+	assert_eq(card._footer_label.text, "", "an item without hp shows no durability")
 	remove_child(card)
 	card.free()
 

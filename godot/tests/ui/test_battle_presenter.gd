@@ -967,6 +967,46 @@ func test_playback_lifecycle_commands_empty_queue_busy_and_over() -> void:
 	assert_true(round_label.text.begins_with("ROUND"))
 
 
+func test_playback_timeout_results_show_time_limit_reason() -> void:
+	var engine := _make_engine()
+	_build_presenter(engine)
+	var winners: Array = []
+	_presenter.battle_over.connect(func(winner: String): winners.append(winner))
+	await _play_commands([
+		{"cmd": "cmd_battle_over", "data": {
+			"win_user_id": engine.own.user_id, "reason": BattleEngine.END_TIMEOUT,
+		}},
+	])
+	assert_eq(winners, [engine.own.user_id])
+	assert_true(_status_label.text.contains("Time limit reached"))
+	assert_true(_status_label.text.contains("outnumbered the enemy and win"))
+	assert_true(_log_contains("Time limit reached"))
+	# Remove every player monster so the enemy outnumbers on the next timeout.
+	engine.own.monster_card = []
+	engine.own.hand_card = [null, null, null, null]
+	for pos in range(3):
+		engine.own.battle_slot[pos] = null
+	await _play_commands([
+		{"cmd": "cmd_battle_over", "data": {
+			"win_user_id": engine.enemy.user_id, "reason": BattleEngine.END_TIMEOUT,
+		}},
+	])
+	assert_eq(winners, [engine.own.user_id, engine.enemy.user_id])
+	assert_true(_status_label.text.contains("Time limit reached"))
+	assert_true(_status_label.text.contains("Retry the encounter"))
+	assert_true(_log_contains("Time limit reached"))
+	var tie: Dictionary = _presenter.battle_log.result(
+		engine.own.user_id, engine.own.user_id, true, 3, 3
+	)
+	assert_eq(str(tie.get("banner", "")), "TIME LIMIT REACHED")
+	assert_true(str(tie.get("log", "")).contains("tied forces; you survived and win"))
+	var loss: Dictionary = _presenter.battle_log.result(
+		engine.enemy.user_id, engine.own.user_id, true, 2, 4
+	)
+	assert_eq(str(loss.get("banner", "")), "TIME LIMIT REACHED")
+	assert_true(str(loss.get("log", "")).contains("Retry the encounter"))
+
+
 func test_playback_animator_is_child_bound_and_shares_speed() -> void:
 	var engine := _make_engine()
 	_build_presenter(engine)
@@ -984,3 +1024,24 @@ func test_playback_animator_is_child_bound_and_shares_speed() -> void:
 	assert_almost_eq(animator.speed, 0.4, 0.0001)
 	_presenter.playback.speed = 0.75
 	assert_almost_eq(animator.speed, 0.75, 0.0001)
+
+
+func test_playback_status_clear_removes_disease_icon() -> void:
+	var engine := _make_engine()
+	_build_presenter(engine)
+	var animator = _presenter.playback.animator
+	var unit = _spawn("player", 0, _unit_card("cured_unit", "Cured"))
+	unit.set_statuses({"diseased": 2})
+	var event := {
+		"type": "status_clear", "tar_user_id": engine.own.user_id,
+		"tar_pos": 0, "power_name": "diseased",
+	}
+	await animator.play_event(event)
+	assert_false(unit.statuses.has("diseased"), "status_clear removes the Diseased icon at once")
+	assert_true(unit.statuses.is_empty())
+	# Empty slots and absent statuses are ignored without errors.
+	await animator.play_event({
+		"type": "status_clear", "tar_user_id": engine.own.user_id,
+		"tar_pos": 2, "power_name": "diseased",
+	})
+	await animator.play_event(event)

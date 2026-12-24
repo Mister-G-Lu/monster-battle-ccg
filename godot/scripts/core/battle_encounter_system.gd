@@ -43,8 +43,6 @@ func fire_enemy_power() -> void:
 			board_changed = fire_overgrowth()
 		"flamewave":
 			board_changed = fire_flamewave()
-		"toll":
-			board_changed = fire_toll()
 	if board_changed:
 		eng._push_board_sync()
 
@@ -123,29 +121,6 @@ func fire_flamewave() -> bool:
 	return mark_below_half_once("enraged") and add_enemy_board_attack(1)
 
 
-func fire_toll() -> bool:
-	if eng.round >= maxi(1, 3 - _round_shift()):
-		var events: Array = []
-		var front: Model.Slot = eng._get_front_slot(eng.own)
-		var drained: int = 0
-		if front != null and front.monster != null:
-			drained = eng._damage_slot(front, 1, events)
-		if drained > 0:
-			var wounded: Model.Slot = most_wounded_slot(eng.enemy)
-			if wounded != null:
-				eng._heal_slot(wounded, 1, events)
-		if not events.is_empty():
-			eng._push("cmd_battle_attack", {"event_list": events, "is_fight_stage": false})
-	if not mark_below_half_once("eclipse_used"):
-		return false
-	var summoned := 0
-	for _i in range(2):
-		if not summon_token(eng.enemy, "wraith"):
-			break
-		summoned += 1
-	return summoned > 0
-
-
 ## True when the enemy holds fewer than half of its starting monsters.
 func enemy_below_half() -> bool:
 	var start_total := maxi(1, int(eng.enemy_power.get("start_total", 1)))
@@ -168,20 +143,7 @@ func count_tokens(actor: Model.Actor, card_id: String) -> int:
 	return count
 
 
-func most_wounded_slot(actor: Model.Actor) -> Model.Slot:
-	var best: Model.Slot = null
-	var missing := 0
-	for slot in actor.battle_slot:
-		if slot == null or slot.monster == null:
-			continue
-		var gap: int = int(slot.monster.get("hp", 1)) - int(slot.cur_hp)
-		if gap > missing:
-			missing = gap
-			best = slot
-	return best
-
-
-## Summon a scripted token (Sapling / Beast Whelp / Wraithguard) into the
+## Summon a scripted token (Sapling / Beast Whelp) into the
 ## first empty slot. Returns false when the card or board is unavailable.
 func summon_token(actor: Model.Actor, token_key: String) -> bool:
 	var token_def: Dictionary = eng.cards.get("tok_" + token_key, {})

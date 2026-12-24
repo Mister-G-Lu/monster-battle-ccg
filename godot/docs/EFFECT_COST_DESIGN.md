@@ -33,7 +33,8 @@ math lives in `godot/tools/checks/effect_cost.py` (`build_cv`, `effective_cost`,
 - **Dead or negative effects cost 0 CV until they become real.** `cautious`
   is 0 (a drawback). `disease` is implemented and costs 0.5 CV
   (presence-only): Diseased units get -1 Melee, Ranged and Magic strength
-  for 2 rounds.
+  for 2 rounds, and Demoralize does not activate while Diseased; Heal/Heal All
+  removes Disease first, then heals HP.
 - **Dynamic upgrades pay `ceil(new CV) - ceil(old CV)`.** This telescopes,
   so upgrading Thorns 1 → 2 then 2 → 3 costs the same as jumping to 3
   directly. Rounding headroom is kept; there is no sequential-upgrade
@@ -53,8 +54,8 @@ payment of `CV` when present, whatever the stored number says.
 | `thorns` | 0.5 / pt | yes | Each melee hit bounces 1 damage. Same price as 1 HP or 1 Shield. |
 | `shield` | 0.5 / pt | yes | Absorbs 1 melee/ranged damage. |
 | `mshield` | 0.5 / pt | yes | Absorbs 1 magic damage. |
-| `rally` | 0.5 / pt | yes | +1 melee/ranged to allied units this round. |
-| `demoralize` | 0.5 / pt | yes | -1 melee/ranged to enemy units this round. |
+| `rally` | 0.5 / pt | yes | +1 melee/ranged to allied units when their side attacks (until that side's next attack phase). |
+| `demoralize` | 0.5 / pt | yes | -1 melee/ranged to enemy units when its side attacks; Disease blocks activation while Diseased but does not clear an active one. |
 | `antimagic` | 0.5 / pt | yes | -1 magic to enemy units this round. |
 | `charge` | 0.5 / pt | yes | +value melee/ranged on the first attack only. |
 | `thrash` | 0.5 / pt | yes | Splash to the front-most back-row unit after melee. |
@@ -70,7 +71,7 @@ payment of `CV` when present, whatever the stored number says.
 | `drain_crystal` | 1.0 flat | no | +1 crystal per kill; snowballs if unanswered. |
 | `immunity` | 1.0 flat | no | Blanket protection from consume targeting and four statuses. |
 | `regenerate` | 1.0 flat | no | Survives one lethal hit at 1 HP per battle; once only and still removable. |
-| `disease` | 0.5 flat | no | Diseased units get -1 Melee, Ranged and Magic strength for 2 rounds. |
+| `disease` | 0.5 flat | no | Diseased units get -1 Melee, Ranged and Magic strength for 2 rounds; Demoralize does not activate while Diseased, and Heal/Heal All removes Disease first. |
 | `fear` | 1.0 flat | no | Once per battle, a surviving Melee hit swaps the enemy front with the lowest-current-HP back-row unit. |
 | `onslaught` | 1.5 flat | no | Once per round, a Melee kill grants one immediate extra Melee attack against the enemy front. |
 | `spoils` | 1.0 flat | no | When the owner sacrifices a card, each living Spoils unit deals 1 damage to the enemy front, ignoring Shield and armor. |

@@ -7,7 +7,7 @@ edit that file directly.
 Tools:
 
 - `godot/data/cards.json` — the single canonical card database (454 player
-  cards, 1,117 enemy cards), each card tagged with its `pool`.
+  cards, 862 enemy cards), each card tagged with its `pool`.
 - `python3 godot/tools/checks/effect_cost_audit.py` — reports effective crystal
   costs and over/under-budget cards from `godot/data/effect_costs.json`.
   Shared cost math lives in `godot/tools/checks/effect_cost.py` (also defines
@@ -48,8 +48,10 @@ faction identity and balance audit documents):
    `flying` are inactive; `heal`, `heal_all`, `chance`, `draft`, `silence`,
    `entangle`, `swap`, `damage*`, `destroy`, `unsummon` and `disease_all`
    only resolve on the **consume** path. Disease is live: Diseased units
-   get -1 Melee, Ranged and Magic strength for 2 rounds (`immunity` blocks
-   it). Player units/equipment never carry consume-only keywords
+   get -1 Melee, Ranged and Magic strength for 2 rounds and cannot activate
+   Demoralize while Diseased (active Demoralize stays). Heal and Heal All remove
+   Disease first, then heal HP (`immunity` blocks Disease; `unhealable` blocks
+   the heal and its Disease cleanse). Player units/equipment never carry consume-only keywords
    (`REAL_PASSIVES` whitelist), and the enemy pool was cleaned of phantom
    consume-only/inactive keywords too (see below).
 6. **Enemies and bosses may break the balance rules.** Enemy cards stay
@@ -69,12 +71,13 @@ faction identity and balance audit documents):
 
 | File | Contents |
 |---|---|
-| `godot/data/cards.json` | single canonical database: 454 `pool: "player"` cards (level 1; 112 monsters, 327 equipment, 15 consumes) and 1,117 `pool: "enemy"` cards (509 monsters, 307 equips, 301 armors: levels 2+, three scripted tokens, three `flags: 0` tutorial/boss cards, and 35 plain armors with durability but no powers) |
+| `godot/data/cards.json` | single canonical database: 454 `pool: "player"` cards (level 1; 112 monsters, 327 equipment, 15 consumes) and 862 `pool: "enemy"` cards (289 monsters, 280 equips, 293 armors: 285 monsters at levels 2–4, three scripted level-1 tokens, the level-1 `flags: 0` Triglodite Brute, 35 plain armors with durability but no powers, and the level-1 `flags: 0` Vibranium Armor) |
 
-- `flags=0` cards — Triglodite Brute `119001`, Gerbip king `149018`,
-  Vibranium Armor `21901` — are the designed rule-breakers from the original
-  balance audit: glass cannon, multi-attack boss, dur-99 armor. They stay
-  out of the player pool and out of random enemy pools.
+- `flags=0` cards — Triglodite Brute `119001` and Vibranium Armor `21901` —
+  are the designed rule-breakers from the original balance audit: glass cannon
+  and dur-99 armor. They stay out of the player pool and out of random enemy
+  pools. (Gerbip king `149018`, the old level-8 rule-breaker, was removed with
+  the other level 5–8 monsters on 2026-12-22.)
 - The loader (`content_loader.gd::load_game_content`) reads `cards.json`
   into one id → card dictionary. Every card carries its `pool`, and
   `BattleContent.validate_content` rejects any player deck that references
@@ -89,15 +92,74 @@ faction identity and balance audit documents):
   two-copy deck limit still applies, and the draft screen marks it
   `NEUTRAL GEAR AVAILABLE`. Neutral consume cards stay out of the draft.
 - **Enemy card availability:** enemy cards stay enemy-only. Every enemy card
-  is a scripted token, a `flags: 0` boss/rule-breaker, or a level 2–8
+  is a scripted token, a `flags: 0` boss/rule-breaker, or a level 2–4
   upgraded copy of an existing player card. None were added to the player
   pool in the 2026-12-19 pass: they would duplicate names and break the
   level-1 player balance rules. Player decks still reject enemy-pool cards.
+  Enemy copies of Red Dragon, Blue Dragon, Lazydragon and Archmage are
+  `bossOnly` boss cards (levels 2–4); their level-1 player copies stay in the
+  player pool. Three level-4 enemy monsters (`110074` Hexed Admiral, `110194`
+  Eagle Archer, `150154` Aeon) and six enemy equipment cards (Shield `220172`,
+  Rock Armor `220252`, Short Bow `320022`, Crossbow `320242`, Molten Crossbow
+  `320301`, Staff of Flight `350252`) are `elite`-reserved: random pools and
+  boss support/item draws skip them, while authored elite and final-boss content
+  uses them (`s4` final boss Vex includes Aeon L4 and the five reserved Fortune
+  items; `e4` elites field the L4 eagles; s3 Blue Dragon fields Staff of
+  Flight). The equipment
+  marks come from the equal-cost 5M+5I swap pass (section 10 of
+  `TO_UPDATE_LIST.md`). The L4 admiral is
+  now the Hexed Admiral commander, and two enemy-only unit keywords exist:
+  `hexed` (magic attacks deal double damage to the unit before Mshield and
+  Reflect reduce it) and `unhealable` (all healing is blocked, including Heal
+  and Heal All and their Disease cleanse; Regenerate still saves it from a lethal hit). Both are
+  presence-only keywords with value 1 on these two cards only. Shield
+  `220172` and Rock Armor `220252` now have no `hp` durability and carry the
+  new `decay` value keyword (`Decay 1`, passive): an equipped item counts down
+  at the start of its controller's preparation and is destroyed when it
+  reaches 0, so Decay 1 protects for one round. `decay` is active only on
+  armor/equip cards and equipped units; AI and True Power item scoring do not
+  count it as a positive effect. These
+  armors remain removable by Destroy/Disarm because those effects now check
+  for any attached item (`Slot.has_item()`), not positive durability. The
+  enemy-only keywords are not in the player pool or `effect_costs.json`, so
+  player cost rules are unchanged.
 - **Enemy cleanup:** enemy non-consume cards no longer carry consume-only or
   inactive keywords. This removed 185 phantom power entries from 177 cards.
   Seventeen equipment cards had no stats or usable powers left and were
   deleted; the armor cards affected by the cleanup keep their durability.
   The cleanup does not change any art key, boss card or encounter deck.
+
+### Level 5–8 cleanup and dragon/Archmage bosses (2026-12-22)
+
+The card database had 220 enemy monsters at levels 5–8. They were upgraded
+copies of existing names, used by no act (the campaign tops out at level 4;
+only `s4` — then Shadow Sovereign, now the `e5` boss — used the level-5
+Kingmushrhum `140155`), and 155 of them belonged
+to names absent from every campaign pool. Difficulty tiers use cumulative
+rule modifiers (`elite_hp`, `boss_hp`, `power_shift`, `start_crystal_delta`,
+`skirmish_hp`), not enemy level upgrades, so these cards were dead data and
+outliers rather than a usable difficulty tier. They were all deleted:
+`cards.json` drops from 1,536 to 1,316 cards (454 player, 862 enemy), and every
+card is now level 4 or lower. The Shadow Sovereign encounter (now on `e5`) uses
+the level-4 Kingmushrhum `140154`.
+Every `art_key` stays because all 220 removed cards shared art with lower-level
+copies; `Gerbip king` (`149018`) was the only name that existed only at level 8.
+
+The enemy copies (levels 2–4) of the four boss families Red Dragon, Blue
+Dragon, Lazydragon and Archmage are now `bossOnly` (12 cards). They appear as
+seeded random elites: Lazydragon joins `c4` with the `plunder` power, Red
+Dragon joins `e4` with `bloodlust`, and Blue Dragon and Archmage join `s3` with
+`warding`. Their authored boss decks keep fixed cores, supported creature caps
+and support budgets, and the player level-1 copies remain draftable. The level-1
+Lazydragon `120091`
+was removed from the `e1`/`e2`/`c4` enemy pool allowlists and replaced by
+Flying Carpet `120103`, because Lazydragon is now a boss encounter only.
+
+On `c4` Lazydragon now matches Ember Colossus's 7-creature + 4-item deck shape:
+`supportValueBudget` 800, `maxMonsters` 7 and four level-1 items — Light Tiara
+`22018`, Captains Shield `22021`, neutral Wooden Bracers `26029` and Crossbow
+`32024`. Its 400-campaign losses rise from 4/164 (2.4%) to 19/164 (11.6%)
+against Ember Colossus's 30/172 (17.4%).
 
 ### Enemy balance pass (2026-12-19)
 
@@ -107,7 +169,7 @@ but their factions were pulled closer together:
 - 28 enemy equipment cards costing 5 or 6 were removed; no campaign item cap
   allowed them. Raising `w3` to item level 3 / cost 4 and `c3` to item level
   3 makes all remaining 608 enemy equipment cards reachable in a random pool
-  or a fixed deck. Random pools also skip tokens and `flags: 0` cards.
+  or a fixed deck. Random pools also skip tokens, `elite` cards and `flags: 0` cards.
 - Non-fixed level-2/3 faction armors were capped at +1.5 CV (level 2) and
   +2.0 CV (level 3) by durability; under-budget Balance armors with margin
   ≤ +1.0 CV gained +1 durability; 14 Balance equips at ≤ -0.5 CV lost 1
@@ -378,7 +440,7 @@ make godot-test                            # GUT suite incl. design rules
 
 `BattleContent.validate_content` also checks every card's `power_list`: it must
 be an array of objects with only `name`, `value`, `target_type` and `type`.
-The name must be in `BattleContent.KNOWN_POWERS` (the same 40 names in
+The name must be in `BattleContent.KNOWN_POWERS` (the same 46 names in
 `KeywordSymbols.KEYWORDS`; a GUT test keeps the two lists in parity), `value`
 must be a nonnegative integer, `type` must be `active` or `passive`, and
 `target_type` must be empty, `own`, `enemy` or `all`. Unknown or malformed

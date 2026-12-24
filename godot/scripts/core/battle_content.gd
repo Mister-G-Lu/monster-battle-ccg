@@ -9,9 +9,10 @@ const KNOWN_POWERS := [
 	"fear", "onslaught", "spoils",
 	"aggro", "charge", "counter", "thorns", "reflect", "shield", "mshield",
 	"breaker", "drain_crystal", "disease", "disease_all", "demoralize", "antimagic",
-	"rally", "stealth", "regenerate", "immunity", "cautious", "boost", "heal",
+	"rally", "stealth", "regenerate", "immunity", "cautious", "boost", "decay", "heal",
 	"heal_all", "damage", "damage_all", "destroy", "disarm", "silence", "entangle",
 	"swap", "unsummon", "crystal", "draft", "chance",
+	"hexed", "unhealable",
 ]
 const POWER_FIELDS := ["name", "value", "target_type", "type"]
 const POWER_TYPES := ["active", "passive"]

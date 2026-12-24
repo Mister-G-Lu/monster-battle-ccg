@@ -121,7 +121,7 @@
             ],
             "lvMin": 1,
             "lvMax": 2,
-            "maxCost": 3,
+            "maxCost": 4,
             "size": 6,
             "itemCount": 4,
             "itemMaxLevel": 2,
@@ -158,24 +158,24 @@
           "type": "elite",
           "name": "Boarlord's Camp",
           "icon": "🛡️",
-          "enemyName": "Boarlord Gruff",
+          "enemyName": "Boarlord's Vanguard",
           "deckIds": [
-            140013,
-            140023,
-            140023,
-            140042,
-            140053,
-            140072,
-            140102,
-            150182
+            140014,
+            140024,
+            140024,
+            140044,
+            140054,
+            140074,
+            140104,
+            150184
           ],
           "hp": 30,
           "exp": 22,
-          "desc": "A bristling war-camp in the ferns. The Boarlord never hunts alone.",
+          "desc": "The Boarlord's chosen guard holds the war-camp. They fight to keep the path to the Heartroot closed.",
           "power": {
             "id": "muster",
             "name": "Muster",
-            "desc": "On enemy turns 3 and 4, the Boarlord calls a Beast Whelp (2/2, Reach) into an empty lane. If all lanes are full, all enemy creatures gain +1 attack."
+            "desc": "On enemy turns 3 and 4, the vanguard calls a Beast Whelp (2/2, Reach) into an empty lane. If all lanes are full, all enemy creatures gain +1 attack."
           }
         },
         {
@@ -183,26 +183,48 @@
           "type": "boss",
           "name": "The Heartroot",
           "icon": "🌳",
-          "enemyName": "Verdant Tyrant",
-          "bossTitle": "BOSS — Warden of the Woods",
-          "deckIds": [
-            140023,
-            150183,
-            140034,
-            140043,
-            140153,
-            140173,
-            140163,
-            140183
-          ],
+          "enemyName": "Hollow King",
+          "bossTitle": "BOSS — His Hunger Unending",
           "hp": 26,
           "exp": 40,
-          "desc": "The forest itself rises — a mountain of thorn and bloom that wants you gone.",
-          "power": {
-            "id": "overgrowth",
-            "name": "Overgrowth",
-            "desc": "While the Tyrant still holds cards it grows a Sapling (1/1) in an empty lane each enemy turn (two at once from round 5), up to two Saplings in total. Cut them down: it cannot replace them."
-          }
+          "desc": "A crown floating on black water. What wears it is always, always hungry.",
+          "deckIds": [
+            120134,
+            120074,
+            120064,
+            120104,
+            120054,
+            120044,
+            120014,
+            120024,
+            22011
+          ],
+          "bossChoices": [
+            {
+              "enemyName": "Hollow King"
+            },
+            {
+              "enemyName": "Boarlord Gruff",
+              "bossTitle": "BOSS — Lord of the War-Camp",
+              "desc": "A bristling war-camp in the ferns. The Boarlord never hunts alone.",
+              "power": {
+                "id": "muster",
+                "name": "Muster",
+                "desc": "On enemy turns 3 and 4, the Boarlord calls a Beast Whelp (2/2, Reach) into an empty lane. If all lanes are full, all enemy creatures gain +1 attack."
+              },
+              "deckIds": [
+                140014,
+                140024,
+                140024,
+                140044,
+                140054,
+                140074,
+                140104,
+                150184,
+                240011
+              ]
+            }
+          ]
         }
       ]
     },
@@ -223,14 +245,26 @@
             "kinds": [
               "chaos"
             ],
-            "lvMin": 2,
-            "lvMax": 3,
-            "maxCost": 3,
-            "size": 7,
-            "itemCount": 3,
-            "itemMaxLevel": 2,
-            "itemMaxCost": 3,
-            "maxScore": 320
+            "size": 8,
+            "itemCount": 5,
+            "itemMaxLevel": 3,
+            "itemMaxCost": 4,
+            "monsterIds": [
+              150073,
+              150083,
+              150123,
+              150133,
+              150153,
+              150093,
+              150113,
+              150043,
+              150053,
+              150063,
+              150103,
+              150173,
+              150183,
+              150193
+            ]
           },
           "hp": 20,
           "exp": 14,
@@ -246,14 +280,32 @@
             "kinds": [
               "chaos"
             ],
-            "lvMin": 3,
-            "lvMax": 3,
-            "maxCost": 4,
-            "size": 6,
-            "itemCount": 3,
-            "itemMaxLevel": 2,
-            "itemMaxCost": 3,
-            "maxScore": 320
+            "size": 8,
+            "itemCount": 5,
+            "itemMaxLevel": 3,
+            "itemMaxCost": 4,
+            "monsterIds": [
+              150074,
+              150084,
+              150124,
+              150134,
+              150044,
+              150054,
+              150064,
+              150104,
+              150174,
+              150184,
+              150194,
+              150113,
+              150093,
+              150114,
+              150073,
+              150083,
+              150123,
+              150133,
+              150153,
+              150164
+            ]
           },
           "hp": 22,
           "exp": 16,
@@ -269,15 +321,21 @@
           "exp": 18,
           "desc": "The Fang found a shortcut through the caves — and a toll with your name on it.",
           "deckIds": [
-            150013,
-            150063,
-            150053,
-            150053,
-            150103,
-            150033,
-            120043,
-            120023,
-            120103
+            150014,
+            150064,
+            150054,
+            150054,
+            150104,
+            150034,
+            150034,
+            120044,
+            120024,
+            120104,
+            250032,
+            220062,
+            350032,
+            320012,
+            250112
           ]
         },
         {
@@ -285,47 +343,116 @@
           "type": "elite",
           "name": "Fangmaster Vault",
           "icon": "🛡️",
-          "enemyName": "Fangmaster Vex",
-          "deckIds": [
-            120023,
-            120023,
-            120033,
-            120033,
-            120043,
-            120043,
-            120103,
-            120103,
-            120053,
-            120061
-          ],
+          "enemyName": "Ember Colossus",
+          "bossTitle": "ELITE — Furnace of War",
           "hp": 32,
           "exp": 28,
-          "desc": "Vex counts your crystals with a knife-smile. Every coin you drop is his.",
+          "desc": "A siege engine that climbed out of the lava, wearing the mountain as armor.",
           "power": {
-            "id": "plunder",
-            "name": "Plunder",
-            "desc": "From enemy turn 2 onward, Vex steals 1 crystal from you at the start of each of his turns — he ramps faster than you."
-          }
+            "id": "flamewave",
+            "name": "Molten Core",
+            "desc": "Every 3rd enemy turn, a Flame Wave burns ALL your creatures for 1 — armor takes the hit first. Keep something in hand to refill. When the Colossus has lost half its starting creatures it ENRAGES: all its creatures permanently gain +1 ATK."
+          },
+          "pool": {
+            "kinds": [
+              "war"
+            ],
+            "monsterIds": [
+              110014,
+              110024,
+              110184,
+              110054,
+              110044,
+              110064,
+              150044,
+              150184,
+              150084,
+              130092,
+              120103,
+              140044
+            ],
+            "size": 7,
+            "itemCount": 4,
+            "itemMaxLevel": 1,
+            "itemMaxCost": 3,
+            "itemMaxScore": 210
+          },
+          "bossChoices": [
+            {
+              "enemyName": "Ember Colossus"
+            },
+            {
+              "enemyName": "Lazydragon",
+              "bossTitle": "ELITE — The Sleeping Hoard",
+              "desc": "A fortune dragon that sleeps on stolen crystals. Each turn its hoard drains your purse while its scales turn away spells.",
+              "power": {
+                "id": "plunder",
+                "name": "Hoard Toll",
+                "desc": "From enemy turn 2 onward, Lazydragon steals 1 crystal from you at the start of each of its turns."
+              },
+              "bossDeck": {
+                "bossId": 120094,
+                "eliteCore": [
+                  120043,
+                  120033
+                ],
+                "supportMonsterIds": [
+                  120012,
+                  120013,
+                  120022,
+                  120023,
+                  120032,
+                  120042,
+                  120053,
+                  120063,
+                  120102,
+                  120103,
+                  120123,
+                  120163,
+                  120173,
+                  120183,
+                  120193
+                ],
+                "supportValueBudget": 800,
+                "maxMonsters": 7,
+                "items": [
+                  22018,
+                  22021,
+                  26029,
+                  32024
+                ]
+              }
+            }
+          ]
         },
         {
           "id": "c5",
           "type": "boss",
           "name": "The Drowned Throne",
           "icon": "💀",
-          "enemyName": "Hollow King",
-          "bossTitle": "BOSS — His Hunger Unending",
+          "enemyName": "Verdant Tyrant",
+          "bossTitle": "BOSS — Warden of the Woods",
           "hp": 26,
           "exp": 55,
-          "desc": "A crown floating on black water. What wears it is always, always hungry.",
-          "deckIds": [            120133,
-            120073,
-            120064,
-            120104,
-            120054,
-            120044,
-            120014,
-            120024
-          ]
+          "desc": "The forest itself rises — a mountain of thorn and bloom that wants you gone.",
+          "deckIds": [
+            140024,
+            150184,
+            140034,
+            140044,
+            140154,
+            140174,
+            140164,
+            140184,
+            240272,
+            340292,
+            340232
+          ],
+          "power": {
+            "id": "overgrowth",
+            "name": "Overgrowth",
+            "desc": "While the Tyrant still holds cards it grows a Sapling (1/1) in an empty lane each enemy turn (two at once from round 5), up to two Saplings in total. Cut them down: it cannot replace them."
+          }
         }
       ]
     },
@@ -347,21 +474,26 @@
               "war"
             ],
             "monsterIds": [
-              110183,
-              110013,
-              110053,
-              110063,
-              110043,
-              110103,
+              110184,
+              110014,
+              110054,
+              110064,
+              110044,
+              110104,
               150183,
               150193,
               140043,
-              120091,
+              120103,
               150044,
-              130013
+              130013,
+              110084,
+              110134,
+              110154,
+              150084,
+              150124
             ],
-            "size": 7,
-            "itemCount": 4,
+            "size": 8,
+            "itemCount": 5,
             "itemMaxLevel": 3,
             "itemMaxCost": 4
           },
@@ -387,12 +519,15 @@
               110044,
               110064,
               110104,
-              150182,
-              150082,
-              140043,
-              120091,
-              150043,
-              130091
+              110034,
+              110134,
+              110164,
+              150074,
+              150164,
+              130044,
+              120104,
+              150194,
+              150064
             ],
             "size": 8,
             "itemCount": 5,
@@ -432,7 +567,8 @@
             210072,
             210022,
             210032,
-            210052
+            210052,
+            210032
           ]
         },
         {
@@ -474,47 +610,129 @@
             "id": "bloodlust",
             "name": "Bloodlust",
             "desc": "From round 4, the Alpha howls — every enemy creature permanently gains +1 ATK."
-          }
+          },
+          "bossChoices": [
+            {
+              "enemyName": "Flamehide Alpha"
+            },
+            {
+              "enemyName": "Kamicron",
+              "bossTitle": "ELITE — The Crimson Choir",
+              "desc": "A crimson war-drummer who turns ridge guards into a choir. Break the front line before the song swells.",
+              "power": {
+                "id": "bloodlust",
+                "name": "War Chorus",
+                "desc": "From round 4, Kamicron's war chant gives every enemy creature permanently +1 ATK."
+              },
+              "bossDeck": {
+                "bossId": 110124,
+                "eliteCore": [
+                  110074,
+                  110194
+                ],
+                "supportMonsterIds": [
+                  110013,
+                  110014,
+                  110023,
+                  110024,
+                  110033,
+                  110034,
+                  110043,
+                  110044,
+                  110053,
+                  110054,
+                  110063,
+                  110064,
+                  110083,
+                  110084,
+                  110103,
+                  110104,
+                  110154,
+                  110183,
+                  110184
+                ],
+                "supportValueBudget": 300,
+                "maxMonsters": 6,
+                "items": [
+                  210072
+                ]
+              }
+            },
+            {
+              "enemyName": "Red Dragon",
+              "bossTitle": "ELITE — The Ashen Sky",
+              "desc": "A war dragon whose scales were forged in the ridge fires. Its roar sets every ally ablaze with fury.",
+              "power": {
+                "id": "bloodlust",
+                "name": "Inferno Roar",
+                "desc": "From round 4, Red Dragon roars — every enemy creature permanently gains +1 ATK."
+              },
+              "bossDeck": {
+                "bossId": 110094,
+                "eliteCore": [
+                  110074,
+                  110194
+                ],
+                "supportMonsterIds": [
+                  110013,
+                  110014,
+                  110023,
+                  110024,
+                  110033,
+                  110034,
+                  110043,
+                  110044,
+                  110053,
+                  110054,
+                  110063,
+                  110064,
+                  110073,
+                  110083,
+                  110084,
+                  110103,
+                  110104,
+                  110133,
+                  110134,
+                  110153,
+                  110154,
+                  110163,
+                  110164,
+                  110173,
+                  110174,
+                  110183,
+                  110184
+                ],
+                "supportValueBudget": 500,
+                "maxMonsters": 7,
+                "items": []
+              }
+            }
+          ]
         },
         {
           "id": "e5",
           "type": "boss",
           "name": "The Caldera Gate",
           "icon": "🌋",
-          "enemyName": "Ember Colossus",
-          "bossTitle": "BOSS — Furnace of War",
+          "enemyName": "Shadow Sovereign",
+          "bossTitle": "BOSS — The Road Ends",
           "hp": 27,
           "exp": 70,
-          "desc": "A siege engine that climbed out of the lava, wearing the mountain as armor.",
-          "power": {
-            "id": "flamewave",
-            "name": "Molten Core",
-            "desc": "Every 3rd enemy turn, a Flame Wave burns ALL your creatures for 1 — armor takes the hit first. Keep something in hand to refill. When the Colossus has lost half its starting creatures it ENRAGES: all its creatures permanently gain +1 ATK."
-          },
-          "pool": {
-            "kinds": [
-              "war"
-            ],
-            "monsterIds": [
-              110014,
-              110024,
-              110184,
-              110054,
-              110044,
-              110064,
-              150044,
-              150184,
-              150084,
-              130092,
-              120091,
-              140044
-            ],
-            "size": 7,
-            "itemCount": 4,
-            "itemMaxLevel": 1,
-            "itemMaxCost": 3,
-            "itemMaxScore": 210
-          }
+          "desc": "Every foe you cut down on this road casts a shadow here. They have been waiting to return the favor.",
+          "deckIds": [
+            130191,
+            130191,
+            130061,
+            130043,
+            110103,
+            140154,
+            130092,
+            150023,
+            150172,
+            230032,
+            210052,
+            230082
+          ]
         }
       ]
     },
@@ -538,7 +756,7 @@
             "lvMin": 4,
             "lvMax": 4,
             "maxCost": 4,
-            "size": 7,
+            "size": 8,
             "itemCount": 3,
             "itemMaxLevel": 3,
             "itemMaxCost": 4,
@@ -559,14 +777,27 @@
               "balance",
               "chaos"
             ],
-            "lvMin": 4,
-            "lvMax": 4,
-            "maxCost": 4,
             "size": 8,
-            "itemCount": 4,
+            "itemCount": 5,
             "itemMaxLevel": 3,
             "itemMaxCost": 4,
-            "maxScore": 400
+            "monsterIds": [
+              130074,
+              130084,
+              130124,
+              130134,
+              130044,
+              130054,
+              150074,
+              150084,
+              150124,
+              150134,
+              150184,
+              130144,
+              150114,
+              130094,
+              150094
+            ]
           },
           "hp": 32,
           "exp": 25,
@@ -599,7 +830,197 @@
             "id": "warding",
             "name": "Warding",
             "desc": "The Sentinel's wards blunt heavy blows: its creatures take 1 less damage from attacks of 3 or more. Glancing blows slip through."
-          }
+          },
+          "bossChoices": [
+            {
+              "enemyName": "Vault Sentinel"
+            },
+            {
+              "enemyName": "Frosty",
+              "bossTitle": "ELITE — The Winter Vault",
+              "desc": "A hoarfrost sentinel wrapped in mirror ice. Heavy blows glance off its ward; steady pressure cracks it.",
+              "power": {
+                "id": "warding",
+                "name": "Frozen Ward",
+                "desc": "Frosty's ice ward reduces incoming attacks of 3 or more by 1."
+              },
+              "bossDeck": {
+                "bossId": 130064,
+                "eliteCore": [
+                  130024,
+                  130014
+                ],
+                "supportMonsterIds": [
+                  130013,
+                  130023,
+                  130034,
+                  130043,
+                  130044,
+                  130054,
+                  130104,
+                  130164,
+                  130174,
+                  130184,
+                  130123,
+                  130133,
+                  130084
+                ],
+                "supportValueBudget": 900,
+                "maxMonsters": 9,
+                "items": []
+              }
+            },
+            {
+              "enemyName": "Murble",
+              "bossTitle": "ELITE — The Mirror Pool",
+              "desc": "A glassy oracle that copies every spell back at its caster. Its mirror ward blunts heavy blows unless you strike through it.",
+              "power": {
+                "id": "warding",
+                "name": "Mirror Ward",
+                "desc": "Murble's mirror ward reduces incoming attacks of 3 or more by 1."
+              },
+              "bossDeck": {
+                "bossId": 130114,
+                "eliteCore": [
+                  130044,
+                  130034
+                ],
+                "supportMonsterIds": [
+                  130013,
+                  130014,
+                  130023,
+                  130024,
+                  130033,
+                  130043,
+                  130054,
+                  130103,
+                  130104,
+                  130164,
+                  130174,
+                  130183,
+                  130184,
+                  130123,
+                  130133,
+                  130074
+                ],
+                "supportValueBudget": 900,
+                "maxMonsters": 9,
+                "items": []
+              }
+            },
+            {
+              "enemyName": "Fishmon",
+              "bossTitle": "ELITE — The Glass Tide",
+              "desc": "A deep-sea spell-eater that strips magic from the air and turns it aside. Its tide ward blunts heavy blows.",
+              "power": {
+                "id": "warding",
+                "name": "Tide Ward",
+                "desc": "Fishmon's tide ward reduces incoming attacks of 3 or more by 1."
+              },
+              "bossDeck": {
+                "bossId": 130194,
+                "eliteCore": [
+                  130043,
+                  130023
+                ],
+                "supportMonsterIds": [
+                  130013,
+                  130014,
+                  130024,
+                  130033,
+                  130034,
+                  130044,
+                  130054,
+                  130103,
+                  130104,
+                  130164,
+                  130174,
+                  130183,
+                  130184,
+                  130123,
+                  130133,
+                  130084
+                ],
+                "supportValueBudget": 900,
+                "maxMonsters": 9,
+                "items": []
+              }
+            },
+            {
+              "enemyName": "Blue Dragon",
+              "bossTitle": "ELITE — The Storm Hoard",
+              "desc": "A chaos dragon whose breath scatters weapons and courage alike. Its hoard-ward blunts heavy blows.",
+              "power": {
+                "id": "warding",
+                "name": "Storm Ward",
+                "desc": "Blue Dragon's storm ward reduces incoming attacks of 3 or more by 1."
+              },
+              "bossDeck": {
+                "bossId": 150144,
+                "eliteCore": [
+                  150184,
+                  150104
+                ],
+                "supportMonsterIds": [
+                  150162,
+                  150163,
+                  150164,
+                  150182,
+                  150183,
+                  150102,
+                  150103,
+                  150072,
+                  150073,
+                  150082,
+                  150083,
+                  150132,
+                  150133,
+                  150152,
+                  150153
+                ],
+                "supportValueBudget": 1500,
+                "maxMonsters": 8,
+                "items": [
+                  350252
+                ]
+              }
+            },
+            {
+              "enemyName": "Archmage",
+              "bossTitle": "ELITE — The Mirror Tower",
+              "desc": "A balance archmage whose wards answer every heavy strike. Strike fast and small to break the circle.",
+              "power": {
+                "id": "warding",
+                "name": "Arcane Ward",
+                "desc": "The Archmage's arcane ward reduces incoming attacks of 3 or more by 1."
+              },
+              "bossDeck": {
+                "bossId": 130154,
+                "eliteCore": [
+                  130044,
+                  130054
+                ],
+                "supportMonsterIds": [
+                  130013,
+                  130014,
+                  130023,
+                  130024,
+                  130033,
+                  130034,
+                  130043,
+                  130103,
+                  130104,
+                  130164,
+                  130174,
+                  130183,
+                  130184
+                ],
+                "supportValueBudget": 600,
+                "maxMonsters": 8,
+                "items": []
+              }
+            }
+          ]
         },
         {
           "id": "s4",
@@ -607,29 +1028,33 @@
           "final": true,
           "name": "The Shadow Throne",
           "icon": "🌑",
-          "enemyName": "Shadow Sovereign",
+          "enemyName": "Fangmaster Vex",
           "bossTitle": "FINAL BOSS — The Road Ends",
           "deckIds": [
-            130191,
-            130191,
-            130061,
-            130043,
-            110103,
-            140155,
-            130092,
-            150023,
-            150172,
-            230032,
-            210052,
-            230082
+            120023,
+            120023,
+            120033,
+            120033,
+            120043,
+            120043,
+            120103,
+            120103,
+            120053,
+            120061,
+            150154,
+            220172,
+            220252,
+            320022,
+            320242,
+            320301
           ],
           "hp": 34,
           "exp": 120,
-          "desc": "Every foe you cut down on this road casts a shadow here. They have been waiting to return the favor.",
+          "desc": "Vex counts your crystals with a knife-smile. Every coin you drop is his.",
           "power": {
-            "id": "toll",
-            "name": "Umbral Toll",
-            "desc": "From enemy turn 3, the Sovereign drains 1 HP from your front creature and heals its most wounded creature 1 HP. When it has lost half its starting creatures the sky goes dark: ECLIPSE — it summons up to two Wraithguard (2/2)."
+            "id": "plunder",
+            "name": "Plunder",
+            "desc": "From enemy turn 2 onward, Vex steals 1 crystal from you at the start of each of his turns — he ramps faster than you."
           }
         }
       ]

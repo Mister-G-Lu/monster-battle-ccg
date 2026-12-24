@@ -4,6 +4,9 @@
 # Export builds (godot/tools/release/export_builds.sh writes here)
 dist/
 
+# Balance lab run folders (devtools/balance_lab.py clean removes them)
+devtools/runs/
+
 # Python
 __pycache__/
 *.pyc

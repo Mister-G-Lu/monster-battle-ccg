@@ -3,7 +3,8 @@
 Status: **M0–M6 implemented (M4 uses option A, the wipeout-only final boss).
 Inter-act camps, camp boons, the persistent run log, optional difficulty tiers,
 per-run help options, the persistent clear/discovery/run-history profile, the `c5`
-fixed-deck fix, two-faction starter decks, the Card Explorer, the home Profile
+fixed-deck fix, the 2026-12-24 Boarlord regular / Hollow King–Verdant boss swap,
+the W4 Vanguard / W5 seeded boss pass, the regular skirmish difficulty ramp, two-faction starter decks, the Card Explorer, the home Profile
 screen and all ten two-faction bridge cards are live.**
 
 Goal: an exciting PVE campaign whose encounter goal is **wipe out the enemy
@@ -16,9 +17,9 @@ The hybrid structure below is live in `godot/` and covered by the GUT suite:
 - **Authored acts and nodes** in `godot/data/campaign.json`: four regions
   (Whispering Woods, Sunken Caverns, Emberpeak, Shadowspire), nineteen nodes.
   Skirmish nodes generate a seeded faction deck from a level/cost/score band
-  with capped items; elite and boss nodes use fixed `deckIds` (including any
-  authored item cards, with no random item fallback); tokens live in the same
-  file.
+  with capped items; elite and boss nodes use fixed `deckIds`, seeded pools, or
+  seeded `bossChoices` (which may supply hand-built `bossDeck` lists); tokens
+  live in the same file.
 - **Route map** (`scripts/ui/campaign/route_map.gd`): beat-by-beat act path with the
   active node, cleared nodes and an ENTER prompt.
 - **Duo-faction starter decks** (`data/factions.json`, `campaign_session.gd`):
@@ -106,7 +107,9 @@ The hybrid structure below is live in `godot/` and covered by the GUT suite:
   enemy powers 1 round earlier (warding is passive and unchanged; overgrowth
   reaches two Saplings one round sooner), Tier 4 starts each battle with 1
   less crystal and Tier 5 also adds +1 HP to skirmish deck monsters (so all
-  enemy deck creatures have +1 HP). Difficulty tiers never change Camp Rest.
+  enemy deck creatures have +1 HP). Tiers never field level 5–8 cards; every
+  enemy monster is level 1–4 (the 220 level 5–8 monsters were removed on
+  2026-12-22). Difficulty tiers never change Camp Rest.
   Help options are
   per-run toggles on the faction screen, not permanent stats: Crystal +1
   (start every battle with 1 more crystal) and Camp Rest +1 (remove 1 more
@@ -119,7 +122,13 @@ The hybrid structure below is live in `godot/` and covered by the GUT suite:
   (`any`, War/Fortune/Balance/Nature/Chaos, neutral, dual) and crystal cost
   (`core/card_explorer.gd`). The home **Profile** button opens a record screen
   with lifetime clears, defeats, rounds and discoveries, plus the recent run rows
-  newest first in a compact scroll (`campaign_profile_screen.gd`).
+  newest first in a compact scroll (`campaign_profile_screen.gd`). The home
+  **Boss Dossier** button and the route header **BOSS DOSSIER** button open the
+  region boss dossier (`core/campaign_boss_dossier.gd`,
+  `campaign_boss_dossier_screen.gd`): four region tabs group every Elite and Boss
+  variant, with its power, counter tip, deck summary and key
+  cards; opened from the route it starts on the current act and resolved variant
+  and returns there (`Back to route`).
 - **Run log** (`user://run_log.json`, schema version 1): every run writes
   battle (with rounds), recruit, remove and camp events; reward and camp
   events record the source battle node. The active log is
@@ -133,13 +142,35 @@ The hybrid structure below is live in `godot/` and covered by the GUT suite:
   clears/tier kept and empty discoveries and history).
 - **Scripted encounter powers** in `battle_encounter_system.gd` (called through the
   `battle_engine.gd` facade): `muster`, `plunder`, `bloodlust`, `overgrowth`,
-  `flamewave`, `warding` and `toll`. An optional `round_shift` (Tiers 3-5 set 1) moves
+  `flamewave` and `warding`. An optional `round_shift` (Tiers 3-5 set 1) moves
   their first trigger round earlier; `warding` is passive and unchanged.
-- **Content**: 454 player cards and 1,117 enemy cards in a single canonical
-  `godot/data/cards.json`. Random enemy pools skip tokens and `flags: 0`
-  rule-breakers; every non-Fortune enemy equipment card is reachable in a pool
-  or fixed deck. `c5` is now a fixed Fortune monster deck, so Fortune enemy
-  equipment has no campaign pool. Enemy non-consume cards carry only active keywords.
+- **Content**: 454 player cards and 862 enemy cards in a single canonical
+  `godot/data/cards.json`. Enemy monsters end at level 4: all 220 level 5–8
+  monsters were removed and Shadow Sovereign (now `e5`) uses level-4 Kingmushrhum
+  `140154`. Random enemy
+  pools skip tokens, `bossOnly` cards, `elite` cards and `flags: 0` rule-breakers; every
+  non-Fortune enemy equipment card is reachable in a pool or fixed deck. `w4` is
+  the fixed Boarlord's Vanguard elite, and elite nodes `c4`, `e4`, `s3` resolve
+  seeded `bossChoices`; `e4` and `s3` use
+  hand-built `bossDeck` lists (fixed boss, fixed elite core, fixed items,
+  value-budgeted support) and `c4`'s Ember Colossus uses a seeded pool, as
+  documented in `GAME_DESIGN.md` and the 2026-12-22 audits below. `bossOnly`
+  covers all enemy copies of Frosty, Murble, Fishmon, Kamicron, Red Dragon, Blue
+  Dragon, Lazydragon and Archmage; their level-1 player copies stay draftable.
+  `elite` marks three level-4 enemy monsters (`110074` Hexed Admiral, `110194`
+  Eagle Archer, `150154` Aeon) and six enemy equipment cards (Shield `220172`,
+  Rock Armor `220252`, Short Bow `320022`, Crossbow `320242`, Molten Crossbow
+  `320301`, Staff of Flight `350252`); the `s4` final boss Vex deck includes
+  Aeon L4 and the five reserved Fortune items, `e4` elites field the L4 eagles,
+  and s3 Blue Dragon fields Staff of Flight. Random pools skip all elite cards. Hexed
+  Admiral L4 has `hexed` (magic attacks deal double damage), Aeon L4 has
+  `unhealable` (no healing), and Shield `220172` / Rock Armor `220252` have
+  no durability and `Decay 1` (`Shield 2 · Mshield 1 · Decay 1`).
+  `w5` seeds two fixed-deck bosses: Hollow King (eight Fortune monsters plus
+  Fortune armor Monk Armor `22011`, no power) and Boarlord Gruff (all-level-4
+  8M deck plus Nature armor Plain Clothes `240011`, `muster`); `c5` is a fixed
+  Nature/Chaos deck with three Nature items, so Fortune enemy equipment still
+  has no campaign pool. Enemy non-consume cards carry only active keywords.
   Disease is live: Diseased units get -1 Melee, Ranged and Magic strength for
   2 rounds; consume `Disease` and `Disease All` apply it too. Five cost-5
   ten cost-5 two-faction bridge monsters (`190101`-`190110`) cover all ten faction
@@ -166,13 +197,16 @@ Design consequences:
 - **No face damage means boards matter.** Unblocked attacks whiff, so the
   fight is about breaking the front line with reach, thrash, trample, magic
   and consume spells.
-- **Stall protection.** `max_rounds` (50) resolves stalemates.
+- **Stall protection.** At round 50 the player wins if their remaining monster
+  total is greater than or equal to the enemy's (outnumber or tie/survival).
+  With fewer monsters the battle is lost and the player retries the encounter;
+  the result shows `Time limit reached`.
 
 ## 3. Run structure
 
 ```text
-ACT I   Whispering Woods  (nature pool, 3 skirmish -> elite -> boss) -> camp
-ACT II  Sunken Caverns    (chaos/fortune pools, 3 skirmish -> elite -> boss) -> camp
+ACT I   Whispering Woods  (nature + fixed decks, 3 skirmish -> elite -> seeded boss) -> camp
+ACT II  Sunken Caverns    (chaos + fixed decks, 3 skirmish -> elite -> boss) -> camp
 ACT III Emberpeak         (war pool, 3 skirmish -> elite -> boss) -> camp
 ACT IV  Shadowspire       (balance pool, 2 skirmish -> elite -> final boss)
 ```
@@ -192,26 +226,37 @@ Implemented node types:
   equip/armor must match a pool monster kind. Tokens and `flags: 0` cards never
   enter random pools; `w3` allows item level 3/cost 4, so Nature enemy gear is
   reachable. Acts II and III use fixed late-skirmish decks for `c3` and `e3`
-  (no scripted power); `e5` keeps a seeded pool with power `flamewave` (see the
-  2026-12-22 roster/equipment redesign below), and `c5` is a fixed
-  eight-monster Fortune deck with no items and no scripted power (the 2026-12-20
-  c5 fix kept the fixed deck; `hunger` was removed on 2026-12-22). The route
+  (no scripted power); `c4`'s Ember Colossus keeps a seeded pool with power
+  `flamewave` (see the 2026-12-22 roster/equipment redesign below), `w4` is the
+  Boarlord's Vanguard elite (fixed 8M deck, `muster`), `w5` is the seeded
+  two-boss node (Hollow King fixed 8M Fortune deck plus Monk Armor, no power;
+  Boarlord Gruff fixed 8M deck plus Plain Clothes and `muster`), and `c5`
+  is the fixed Verdant Tyrant Nature/Chaos deck with three items and `overgrowth`
+  (the 2026-12-20 c5 fix kept the fixed deck; `hunger` was removed on
+  2026-12-22, and Hollow King moved to `w5` on 2026-12-24). The route
   screen shows a visual
   `ENEMY SCOUT` of up to three actual cards from the exact seeded enemy deck
   (two creatures plus one item, or three creatures when the deck has no
   items) as clickable `CardView`s before the player enters the encounter.
   The recruit draft header names only the next encounter and act, with a
   `SCOUT ENEMY` button that opens the same visual scout in a popup.
-- **Elite** — fixed deck (monsters plus any authored items in `deckIds`,
-  each equip/armor matching a deck monster faction) and one scripted power;
-  no random items are added.
-- **Boss** — scripted power and boss card; the final node has `final: true`.
-  Act I (`w5`), Act II (`c5`: eight Fortune monsters, 59 HP, no items) and
-  Act IV (`s4`) bosses use fixed decks; Act III boss `e5` keeps a seeded pool
-  with power `flamewave`, a curated 12-card roster (6 War guards and 6
-  magma-fit monsters from the other four factions) that draws 7 guards, and
-  weaker items. The `c5` fix replaced its random Fortune pool with the fixed
-  monster deck to lower Act II arrival loss.
+- **Elite** — an authored enemy with one scripted power: either a fixed deck
+  (monsters plus any authored items in `deckIds`, each equip/armor matching a
+  deck monster faction; no random items), a seeded pool (as `c4`'s Ember
+  Colossus), or a seeded choice (as Lazydragon on `c4`).
+- **Boss** — boss card; most bosses also have a scripted power, and the final
+  node has `final: true`. Act I (`w5`: seeded choices Hollow King, fixed 8M+1I
+  Fortune deck with Monk Armor `22011`, no power, or Boarlord Gruff, fixed
+  8M+1I all-level-4 deck with Plain Clothes `240011`, `muster`), Act II (`c5`:
+  Verdant Tyrant, fixed 8M+3I deck, `overgrowth`), Act III (`e5`: Shadow
+  Sovereign, fixed 9M+3I deck, no scripted power) and Act IV (`s4`: Fangmaster
+  Vex, fixed 11M+5I deck, `plunder`, final) use fixed decks. The `c4` elite Ember Colossus keeps a seeded pool with power
+  `flamewave`, a curated 12-card roster (6 War guards and 6 magma-fit monsters
+  from the other four factions) that draws 7 guards, and weaker items. The
+  2026-12-20 c5 fix replaced its random Fortune pool with a fixed deck;
+  Hollow King moved from `c5` to `w5` on 2026-12-24 and Verdant Tyrant moved
+  from `w5` to `c5`; the later W4 Vanguard / W5 seeded boss pass made `w4` an
+  elite and `w5` a seeded two-boss node.
 - **Camp** — between acts after the boss victory recruit: Rest (remove up to
   `camp_rest_removals()` cards), Recruit (bonus draft) or Crystal (+1 starting
   crystal for the rest of the run).
@@ -220,7 +265,8 @@ Implemented node types:
 - **Retry** — a loss marks the run failed but does not advance the node;
   **Retry encounter** returns to the route map at the same node. Retry keeps
   the same battle seed, so the enemy roster and draw order repeat; a loss is
-  learnable, not a shuffle reroll.
+  learnable, not a shuffle reroll. A timeout loss offers **Retry encounter**
+  directly on the result overlay and restarts the same encounter in place.
 
 Not implemented yet:
 
@@ -251,30 +297,27 @@ loads a run; `test_campaign_session.gd`, `test_campaign_encounters.gd`,
 | **M0 — Engine parity** | Done | Full battle rules, deck-wipeout win condition, seeded determinism, scripted powers, GUT suite, CI. |
 | **M1 — Battle feel** | Done | Presenter animations, sound hooks, shake, log, fast mode, settings dialog, hand fan layout. |
 | **M2 — Run scaffold** | Done | `campaign.json`, route map, encounter launch, five-faction starter picker, optional pack-draft opening with deck build/editor, recruit draft, deck thinning, save/reload, retry. |
-| **M3 — Encounter variety** | Done | Seeded pools, fixed elite/boss decks, scripted powers (muster, plunder, bloodlust, overgrowth, flamewave, warding, toll), opening-deploy limits, inter-act camps (rest/recruit/crystal), camp boons and the persistent run log. |
-| **M4 — Boss climax** | Done (option A) | `s4` uses the wipeout-compatible `toll` power: Umbral Toll drain from enemy turn 3 and ECLIPSE Wraithguard below half starting monsters. Hero-health phase B remains deferred behind the gate below. |
+| **M3 — Encounter variety** | Done | Seeded pools, fixed elite/boss decks, scripted powers (muster, plunder, bloodlust, overgrowth, flamewave, warding), opening-deploy limits, inter-act camps (rest/recruit/crystal), camp boons and the persistent run log. |
+| **M4 — Boss climax** | Done (option A) | `s4` uses wipeout-only rules with Fangmaster Vex's fixed deck and `plunder`; Shadow Sovereign moved to `e5` with no scripted power, and the old Umbral Toll power was removed on 2026-12-23. Hero-health phase B remains deferred behind the gate below. |
 | **M5 — Faction variety and code health** | Done (v0.3.0, 2026-12-21) | Two-faction starter decks with explicit duo data; reward drafts stay open to all five factions; Card Explorer and card discovery; five two-faction bridge cards; difficulty tiers, help options and profile; ADR-0006–0008 helper splits. |
 | **M6 — Complete bridge set and run history** | Done (unreleased, 2026-12-21) | Five new bridge cards (`190106`–`190110`) complete all ten faction pairs; strict card power-key validation in runtime and sanity checks; profile schema v3 with lifetime defeats/rounds, 20-run history and the home Profile screen. |
 
 ## 6. Final boss decision: hero-health phase
 
 The current release uses **option A: wipeout-only final boss**. `s4` keeps
-the wipeout win condition and uses a wipeout-compatible `toll` power adapted
-from the old hero-duel draft:
-
-- **Umbral Toll:** from enemy turn 3, drains 1 HP from the player's front
-  creature and heals the enemy's most wounded creature 1 HP.
-- **ECLIPSE:** once the enemy holds fewer than half of its starting
-  monsters (deck + hand + board), it summons up to two Wraithguard (2/2).
+the wipeout win condition and fields Fangmaster Vex with its fixed deck and
+`plunder` power. Shadow Sovereign moved up to `e5` with no scripted power;
+its old adapted hero-duel power, `toll` (Umbral Toll drain from enemy turn 3
+and ECLIPSE Wraithguard below half), was removed on 2026-12-23.
 
 Because wipeout mode has no hero HP, "below half HP" means fewer than
-half of the starting monster count for both `toll` and `flamewave`. The
-hero-health phase remains deferred; revisit option B only if the gate
-below passes.
+half of the starting monster count for `flamewave` (the remaining
+below-half power). The hero-health phase remains deferred; revisit option
+B only if the gate below passes.
 
 | Option | What it means | Cost | Recommendation |
 |---|---|---|---|
-| **A. Wipeout-only final boss** | Keep the current `s4` encounter with the wipeout-compatible `toll` power (drain + ECLIPSE), with wipeout as the win condition | Done; reuses the deck, Wraithguard token and ECLIPSE trigger | **Current release** |
+| **A. Wipeout-only final boss** | Keep the current `s4` encounter (Fangmaster Vex, fixed deck, `plunder`) with wipeout as the win condition | Done; simpler final boss; old toll/ECLIPSE hooks removed | **Current release** |
 | **B. Boss-only hero-health phase** | Add a boss-only phase with hero HP, overkill carry-through and scripted boss triggers, switched on by a node flag | Medium: new win-condition state, presenter HUD, save/result handling, dedicated tests | **Prototype only after the gate below passes** |
 | **C. Full hero-duel campaign rules** | Replace wipeout with hero duels across the campaign | High; breaks the game's core identity | Not recommended |
 
@@ -286,13 +329,13 @@ Keep option A unless **both** product and technical conditions are met:
    smoke decks) and manual playtests show the final boss is the weak point —
    for example the final boss win rate is outside a 45–65% target band after
    players reach it, or final fights end too quickly (median under 5 rounds)
-   or feel decided before the boss's `toll`/ECLIPSE triggers matter.
+   or feel decided before the boss's deck and items matter.
 2. **Clear fantasy:** playtesters ask for a boss-health bar or a distinct
    final-boss climax, not just a harder deck. If the problem is only
-   difficulty, tune `s4` deck size, `toll` timing or ECLIPSE first.
+   difficulty, tune `s4` deck size, items, or power first.
 3. **Technical readiness:** define hero HP and its loss condition before
    coding, keep `check_game_over()` as the single win-condition source, and
-   add engine tests for hero damage, overkill carry-through, ECLIPSE and a
+   add engine tests for hero damage, overkill carry-through and a
    save/reload result before any presenter work.
 
 Option B stays deferred for this release. If the gate passes later, build
@@ -310,10 +353,11 @@ result screen reports the same fields for both variants.
 - **Level/cost/score bands** keep early nodes winnable with a faction starter
   deck; `maxScore` keeps 640–800-score outlier monsters out of regular
   skirmish pools.
-- **Scripted powers** are the difficulty dial: one per elite/boss, none on
-  skirmishes (except the tutorial training battle's muster). Overgrowth
-  grows at most two Saplings per battle; Flamewave and Toll trigger their
-  phase change when the enemy holds fewer than half its starting monsters.
+- **Scripted powers** are the difficulty dial: one per elite and most bosses
+  (Hollow King and Shadow Sovereign have none), none on skirmishes (except the
+  tutorial training battle's muster). Overgrowth
+  grows at most two Saplings per battle; Flamewave triggers its phase
+  change when the enemy holds fewer than half its starting monsters.
 - Measure before tuning: `make godot-campaign-sim ARGS="--mode full --runs 5"`
   and the `tests/simulations/campaign_sim.gd` report (battles, wins, losses, rounds).
 
@@ -423,8 +467,9 @@ current build; use the camp-policy table below for current balance.
 All rows use the same seeds and the first 10 runs per faction of the longer
 sample above. Card `score` is only a rough budget proxy, not measured combat
 power: a draft adds a card worth about 300 score, so player decks outscore
-the `s4` deck (3,040) well before the end, yet the baseline final boss is
-still held to 75% by its toll/ECLIPSE power. The win-rate table is the real
+the `s4` deck (3,040) well before the end, yet in this pre-removal baseline
+the final boss was still held to 75% by its toll/ECLIPSE power. The win-rate
+table is the real
 evidence. Adding an extra card at every elite/boss (+7 cards) or doubling
 picks raises clears from 18% to 50% or 58% and the final boss from 75% to
 89% or 97%.
@@ -604,7 +649,7 @@ before comparing numbers.
 - **Late boss powers punish slower decks.** Other factions lose heavily at `c5`/`e5`
   (tie-fair 250-run failures: Balance `e5` 19 and `c5` 13; Nature `c5` 11 and `e5` 6;
   Chaos `c5` 15 and `e5` 5; Fortune `e4` 11, `w5` 9 and `c5` 6). War's Reach and Rally
-  attacks end fights sooner, before Hunger, Flamewave and Toll/Eclipse take over.
+  attacks end fights sooner, before the old late-boss powers took over.
 - **No War-first ties now.** In the first 50 runs the old tie rule gave 5 clears
   (war 4, fortune 1) against 3 (war 3) with seeded ties; mono-faction drafts gave 2
   (war 2). War's lead does not depend on the simulator tie order, but the old 250-run
@@ -806,9 +851,11 @@ redesign (only the Flame Wave retune applied), the same audit gave clears of
 29 / 18 / 15 / 7 / 6 / 4 and battle wins of 92.7% / 92.1% / 91.6% / 91.1% /
 90.8% / 90.2%.
 
-**Fixed vs pooled encounters:** the campaign already handcrafts 9 of 19 nodes
-(all four elites, three bosses, and fixed skirmishes c3/e3); the other 10 use
-seeded pools. The Standard 400-run audit did not show pooled decks as the
+**Fixed vs pooled encounters (pre-rotation, 2026-12-22):** the campaign then
+handcrafted 9 of 19 nodes (all four elites, three bosses, and fixed skirmishes
+c3/e3); the other 10 used seeded pools. The 2026-12-23 boss rotation moved the
+seeded pool from `e5` to `c4` and the fixed final deck from `s4` to `e5`. The
+Standard 400-run audit did not show pooled decks as the
 source of the pacing problems: the free nodes include fixed c3 (0/336 losses)
 and e3 (3/216) as well as pooled w1/w2 (0/400 each), while pooled e2, s1, s2,
 e5 and fixed c5, s4 hold the losses. Keep the hybrid: fixed decks give set
@@ -872,8 +919,9 @@ of Darkness (`210262`) and Protector (`210272`).
   Knight, Wolf Rider, Lost Explorer, Headless) plus six non-War monsters that
   fit a magma chamber: Chaos Lava Ooze (`150044`), Naughty Imp (`150184`) and
   Demon Dwarf (`150084`); Balance Rock Monster (`130092`, level 2); Fortune
-  Lazydragon (`120091`, level 1); Nature Butterbat (`140044`). Naughty Imp,
-  Demon Dwarf and Lazydragon attack with Magic; Butterbat has Reach. Four of
+  Flying Carpet (`120103`, level 3); Nature Butterbat (`140044`). Naughty Imp
+  and Demon Dwarf attack with Magic; Butterbat has Reach; Flying Carpet has
+  Ranged 2 and Reach. Four of
   the twelve candidates can fight from the back row, so a seeded 7-card deck
   averages 2.3 of them and the back row has a real job. `kinds` stays `["war"]`
   for the item filter: War-only gear wears only on the six War guards, neutral
@@ -928,12 +976,12 @@ only the front slot attacked.
   back-row-capable monsters in every fixed deck and at least a quarter of the
   candidates in every seeded pool:
   - `e1` pool (`monsterIds`, 12 candidates, size 7): six War guards plus Naughty
-    Imp (`150183`), Mad Dwarf (`150193`), Butterbat (`140043`), Lazydragon
-    (`120091`), Lava Ooze (`150044`) and Sharp Flake (`130013`). Four can attack
+    Imp (`150183`), Mad Dwarf (`150193`), Butterbat (`140043`), Flying Carpet
+    (`120103`), Lava Ooze (`150044`) and Sharp Flake (`130013`). Four can attack
     from the back row.
   - `e2` pool (`monsterIds`, 13 candidates, size 8): seven War guards plus
     Naughty Imp (`150182`), Demon Dwarf (`150082`), Butterbat (`140043`),
-    Lazydragon (`120091`), Lava Ooze (`150043`) and Rock Monster (`130091`).
+    Flying Carpet (`120103`), Lava Ooze (`150043`) and Rock Monster (`130091`).
     Four can attack from the back row.
   - `e3` fixed deck (16 monsters): 13 War guards plus Butterbat (`140043`),
     Naughty Imp (`150182`) and Sharp Flake (`130012`); three back-row attackers.
@@ -944,7 +992,8 @@ only the front slot attacked.
     Naughty Imp (`150182`); `w5` swapped one Mushrhum for Naughty Imp (`150183`);
     `c3` swapped one Staglamite, one Skeleton and one Big Pliers for Fortune Tux
     Shooter (`120043`), Dust Maiden (`120023`) and Flying Carpet (`120103`).
-    `e5` keeps its earlier mixed guard pool.
+    `e5` keeps its earlier mixed guard pool (now on `c4` Ember Colossus after
+    the 2026-12-23 boss rotation).
 - An earlier mix with five back-row attackers (including level-4 Magic) in `e3`
   and six in `e4` overcorrected: the audit fell to 4/400 clears with `e3` at
   149/219 losses (68.0%) and `e4` at 56/70 (80.0%). Lower-level extras and
@@ -1049,6 +1098,668 @@ monster Rally, remains War's main campaign lever to watch. No retune was
 needed because every card stays inside the +1.5 CV tolerance and the effect
 budget. Reproduce the card probes with `campaign_sim.gd --probe no-fear`,
 `no-rally-all` or `no-rally-counter`.
+
+### Broken-gear removal and randomized sub-boss decks (2026-12-22)
+
+**Problem:** The audit found 35 enemy gear copies that broke encounter damage
+limits (27 attack-4 weapons, plus 8 Infectious Armor enemy copies), and the four
+named bosses (Frosty, Murble, Fishmon, Kamicron) could
+either appear in ordinary pools or had no authored boss encounter. Easy acts
+also lacked a real sub-boss test before their boss.
+
+**Change:**
+- Deleted all 35 cards from `godot/data/cards.json`: Battle Axe (`310222`,
+  `320222`, `330222`, `340222`, `350222`, `360222`), Long Sword (`310072`,
+  `320072`, `340072`, `350072`, `360072`), Obsidian Spear (`310312`,
+  `320312`, `330312`, `340312`, `350312`), Twilight (`310272`, `320272`,
+  `340272`, `350272`, `360272`), Molten Crossbow (`310302`, `320302`, `330302`,
+  `340302`, `350302`, `360302`) and Infectious Armor (`210281`, `210282`,
+  `230281`, `230282`, `240281`, `240282`, `260281`, `260282`). `cards.json` now
+  dropped from 1,571 to 1,536 cards at that audit (454 player, 1,082 enemy;
+  now 1,316 after the level 5–8 removal below). Shared SVG art stays because
+  every removed `art_key` is still used by other copies.
+- Marked all 22 enemy copies of Frosty, Murble, Fishmon and Kamicron with
+  `bossOnly: true`; `_is_pool_drawable` skips them, including inside
+  `monsterIds` allowlists. Their only campaign appearance is through `s3`/`e4`.
+- Added `bossChoices` on `e4` and `s3`. `CampaignEncounterBuilder.resolve_node()`
+  picks one choice with `battle_seed(run_seed, node_index)`, and
+  `CampaignSession.current_node()` returns the merged node without the choice
+  list, so route text, scout preview, battle and retry see the same variant.
+  `e4` keeps Flamehide Alpha or adds Kamicron; `s3` keeps Vault Sentinel or adds
+  Frosty, Murble or Fishmon (uniform per list). Every `s3` choice keeps the
+  passive `warding` power so tier and UI rules do not change.
+- Added `bossDeck`: fixed `bossId` + `lieutenants` + `items` first, then a seeded
+  shuffle of `supportMonsterIds` that adds unique monsters while support score
+  fits `supportValueBudget` and total monsters fit `maxMonsters`. Final cores:
+  - `e4` Kamicron (`110124`): `110073` Admiral Eagle and `110193` Eagle Archer,
+    budget 300, cap 6, item `210072`.
+  - `s3` Frosty (`130064`): `130024` Ghostshield and `130014` Sharp Flake, budget
+    900, cap 9, no items.
+  - `s3` Murble (`130114`): `130044` Snakecharmer and `130034` Bookworm, budget
+    900, cap 9, no items.
+  - `s3` Fishmon (`130194`): `130043` Snakecharmer and `130023` Ghostshield,
+    budget 900, cap 9, no items.
+- Kamicron tuning: the first build used level-4 eagle lieutenants, budget 1000
+  and two items, and lost 78/84 (92.9%) of its e4 fights (Rally 4 on every
+  creature plus Antimagic 2). A 120-campaign check with level-3 eagles and
+  budget 400 was 21/41 (51.2%), then budget 300 with one item reached the final
+  range.
+- Back-row floors: raw pools and fixed decks keep the earlier three-monster
+  floor; resolved sub-boss decks keep at least two fixed back-row core units
+  (Kamicron's Admiral Eagle and Eagle Archer; three magic back-row units for
+  each Balance boss) and at least a quarter of the fielded deck, even when
+  support draws only front-row cards.
+- **Sub-boss placement:** no new nodes were needed. Every act already puts its
+  elite immediately before the real boss (`w4→w5`, `c4→c5`, `e4→e5`, `s3→s4`);
+  `e4` and `s3` now use the randomized boss decks above. Acts I and II remain the
+easy part of the campaign (see table), but their elite-before-boss structure
+  is already present.
+
+**Result (same 400-campaign Standard setup as earlier audits: 4 seeds x 20 runs x
+5 primary factions, opening starter, `--camp cycle --draft pick`, same seeds):**
+
+| Metric | Before | After |
+|---|---|---|
+| Clears | 25/400 (6.25%) | 29/400 (7.25%) |
+| Battle wins | 4885/5260 (92.87%) | 4893/5264 (92.95%) |
+| Avg rounds per battle | 12.89 | 12.66 |
+| Per-seed clears (100 each) | 8 / 10 / 4 / 3 | 10 / 9 / 5 / 5 |
+| `e4` losses | 64/241 (26.6%) | 75/238 (31.5%) |
+| `e5` losses | 36/177 (20.3%) | 38/163 (23.3%) |
+| `s1` losses | 39/141 (27.7%) | 18/125 (14.4%) |
+| `s2` losses | 30/102 (29.4%) | 22/107 (20.6%) |
+| `s3` losses | 26/72 (36.1%) | 35/85 (41.2%) |
+| `s4` losses | 21/46 (45.7%) | 21/50 (42.0%) |
+
+| Sub-boss node | Variant | Battles | Losses |
+|---|---|---|---|
+| `e4` | Flamehide Alpha | 123 | 31 (25.2%) |
+| `e4` | Kamicron | 115 | 44 (38.3%) |
+| `s3` | Vault Sentinel | 26 | 11 (42.3%) |
+| `s3` | Frosty | 20 | 9 (45.0%) |
+| `s3` | Murble | 17 | 7 (41.2%) |
+| `s3` | Fishmon | 22 | 8 (36.4%) |
+
+**What changed in losses:**
+- `e4` rises from 26.6% to 31.5% because Kamicron (38.3%) is harder than
+  Flamehide Alpha (25.2%); both variants are in a useful boss range.
+- Removing Frosty, Murble and Fishmon from `s1`/`s2` random pools drops `s1`
+  from 27.7% to 14.4% and `s2` from 29.4% to 20.6%, while `s3` rises from 36.1%
+  to 41.2%. All four `s3` variants sit between 36.4% and 45.0%, so the sub-boss
+  draw is balanced.
+- Early nodes `w1` and `w2` remain 0%, and `w3`/`w4`/`w5` are 3.5%/3.9%/3.0%,
+  `c2`/`c3`/`c4`/`c5` are 2.7%/1.8%/2.5%/1.3%; Act I/II are still very easy.
+  The 35-card removal shifts seeded pool draws slightly, so early numbers move
+  by 1-3 losses without a systemic change.
+- Overall clears rise by 4/400 because Act IV entry losses fall more than `e4`
+  and `e5` losses rise. `s4` stays the largest single wall (42.0%).
+
+### Level 5–8 removal, dragon/Archmage bosses and boss dossier (2026-12-22)
+
+**Problem:** `cards.json` still held 220 enemy monsters at levels 5–8, even though
+the campaign runs at enemy levels 2–4 and difficulty tiers are rule modifiers, not
+higher-level monsters. Only `s4` used a level-5 card (`140155` Kingmushrhum); the
+rest were unreachable upgrades and outliers. The task also asked to add Red Dragon,
+Blue Dragon, Lazydragon and Archmage as random sub-bosses (boss-only copies) and
+to add a region boss dossier so players can study bosses, powers, tips and key
+cards.
+
+**Change:**
+- Deleted all 220 level 5–8 enemy monsters. `cards.json` is now 1,316 cards (454
+  player, 862 enemy): 289 enemy monsters (285 at levels 2–4, three level-1 tokens
+  and level-1 Triglodite Brute), 280 equips and 293 armors. Every card is level 1–4;
+  all 220 cards shared art keys with lower-level copies, and `Gerbip king` (`149018`)
+  was the only removed name with no remaining card. `s4` now uses level-4 Kingmushrhum
+  `140154`.
+- Marked the 12 enemy copies (levels 2–4) of Red Dragon, Blue Dragon, Lazydragon and
+  Archmage `bossOnly` (player level-1 copies remain draftable). Replaced level-1
+  Lazydragon `120091` with Flying Carpet `120103` in the `e1`/`e2`/`e5` `monsterIds`
+  allowlists.
+- Added random sub-boss choices with authored `bossDeck`s:
+  - `c4` Lazydragon (`120094`): lieutenants Tux Shooter `120043` and Notarat `120033`,
+    budget 700, cap 8, no items, `plunder` "Hoard Toll".
+  - `e4` Red Dragon (`110094`): lieutenants Admiral Eagle `110073` and Eagle Archer
+    `110193`, budget 300, cap 6, no items, `bloodlust` "Inferno Roar".
+  - `s3` Blue Dragon (`150144`): lieutenants Naughty Imp `150184` and Sky Drake
+    `150104`, budget 1500, cap 8, 15 Chaos magic-caster supports, item Staff of Flight
+    `350252`, `warding` "Storm Ward".
+  - `s3` Archmage (`130154`): lieutenants Snakecharmer `130044` and Fishcat `130054`,
+    budget 600, cap 8, no items, `warding` "Arcane Ward".
+- Tuning probe: the first budget 300 / 200 / 300 / 300 pass gave Lazydragon 0/157,
+  Red Dragon 14/103 (13.6%), Blue Dragon 0/25 and Archmage 4/13 (30.8%) losses. A
+  200-campaign mid-pass with budget 700/cap 8 for Lazydragon and 300/cap 6 for Red
+  Dragon gave 3/89 (3.4%) and 13/55 (23.6%); Archmage 600/cap 8 gave 4/7. Blue
+  Dragon still went 0/22 even after adding Sky Drake, Staff of Flight and cap 8
+  because its originally melee-heavy support pool often left back-row slots idle;
+  switching support to 15 Chaos magic casters with budget 1500 brought it to 2/22
+  (9.1%) in the final audit.
+- Added the Region Boss Dossier: `core/campaign_boss_dossier.gd` builds every region's
+  elite/sub-boss/boss options (including random choices) with title, power, counter
+  tip, deck summary and up to five key-card ids; `CampaignSession.boss_dossier()`
+  exposes it; `campaign_boss_dossier_screen.gd` renders four region tabs, roster and
+  detail panel with clickable `CardView`s. Opened from the home **Boss Dossier**
+  button or route header **BOSS DOSSIER**; the route entry starts on the current act
+  and resolved variant and returns via **Back to route**. Covered by unit and UI
+  scenario tests, including 130% UI scale width.
+
+**Result (400-campaign Standard setup: 4 seeds x 20 runs x 5 primary factions,
+opening starter, `--camp cycle --draft pick`):**
+
+| Metric | Previous audit | This audit |
+|---|---|---|
+| Clears | 29/400 (7.25%) | 38/400 (9.50%) |
+| Battle wins | 4893/5264 (92.95%) | 5039/5401 (93.30%) |
+| Avg rounds per battle | 12.66 | 12.50 |
+| Per-seed clears (100 each) | 10 / 9 / 5 / 5 | 12 / 9 / 5 / 12 |
+| `c4` losses | 2.5% (reported rate) | 13/323 (4.0%) |
+| `e4` losses | 75/238 (31.5%) | 75/257 (29.2%) |
+| `s3` losses | 35/85 (41.2%) | 25/104 (24.0%) |
+| `s4` losses | 21/50 (42.0%) | 41/79 (51.9%) |
+
+| Boss node | Variant | Battles | Losses |
+|---|---|---|---|
+| `c4` | Fangmaster Vex | 166 | 7 (4.2%) |
+| `c4` | Lazydragon | 157 | 6 (3.8%) |
+| `e4` | Flamehide Alpha | 71 | 16 (22.5%) |
+| `e4` | Kamicron | 86 | 29 (33.7%) |
+| `e4` | Red Dragon | 100 | 30 (30.0%) |
+| `s3` | Vault Sentinel | 21 | 6 (28.6%) |
+| `s3` | Frosty | 14 | 1 (7.1%) |
+| `s3` | Murble | 12 | 3 (25.0%) |
+| `s3` | Fishmon | 23 | 7 (30.4%) |
+| `s3` | Blue Dragon | 22 | 2 (9.1%) |
+| `s3` | Archmage | 12 | 6 (50.0%) |
+| `s4` | Shadow Sovereign | 79 | 41 (51.9%) |
+
+**What changed in losses:**
+- Lazydragon (3.8%) and Fangmaster Vex (4.2%) match as Act II sub-boss choices.
+- Red Dragon (30.0%) sits between Flamehide Alpha (22.5%) and Kamicron (33.7%).
+- `s3` overall falls to 24.0% from 41.2%: the Flying Carpet replacement changes the
+  seeded early/mid runs, the new options spread 104 battles across six variants
+  (small-sample rates range 7.1%–50.0%), and more runs reach Act IV. In this
+  pre-removal audit `s4` was still the main wall (51.9%), with 38/400 clears; see
+  the Umbral Toll removal below for the current balance.
+
+### Umbral Toll removal (2026-12-23)
+
+**Problem:** `s4` Shadow Sovereign's Umbral Toll power (`toll`) was the last wall
+in the campaign. It drained 1 HP through armor from round 3, healed a wounded
+enemy, and summoned two Wraithguard below half. In the previous 400-campaign
+Standard audit it caused 41/79 losses (51.9%) on `s4` and held clears to 38/400.
+
+**Change:**
+- Removed the final boss `power` block from `s4` in `campaign.json`. Shadow
+  Sovereign keeps its fixed nine-creature, three-item deck and has no scripted
+  power.
+- Removed `toll` from the game: `fire_toll` and `most_wounded_slot` in
+  `battle_encounter_system.gd`, `SUPPORTED_POWERS`, `ROUND_SHIFT_POWERS` and
+  `POWER_SHIFT_LABELS` in `campaign_encounter_builder.gd`, the route-screen
+  `POWER_NOTES` hint, the dossier `POWER_TIPS` hint (the dossier now shows the
+  standard no-power tip), and the toll tests. The `tok_wraith` token card stays
+  in `cards.json` and `campaign.json` as unused data.
+- Updated docs and changelog. `GAME_DESIGN.md` lists six powers without `toll`;
+  `ARCHITECTURE.md` matches the encounter system.
+
+**Result (400-campaign Standard setup: 4 seeds x 20 runs x 5 primary factions,
+opening starter, `--camp cycle --draft pick`, same seeds as the prior audit):**
+
+| Metric | Previous audit | This audit |
+|---|---:|---:|
+| Clears | 38/400 (9.50%) | 69/400 (17.25%) |
+| Battle wins | 5039/5401 (93.30%) | 5070/5401 (93.87%) |
+| Avg rounds per battle | 12.50 | 12.48 |
+| Per-seed clears (100 each) | 12 / 9 / 5 / 12 | 16 / 17 / 17 / 19 |
+| `s4` losses | 41/79 (51.9%) | 10/79 (12.7%) |
+| Act IV loss rate | 23.8% | 77/453 (17.0%) |
+
+- Every non-`s4` node keeps its previous battle and loss count. `s4` is no
+  longer the main wall: `e4` (75/257, 29.2%), `s3` (25/104, 24.0%) and `e5`
+  (36/182, 19.8%) now have higher arrival loss rates.
+- `s4` wins rose from 38 to 69, and 10 of 79 arrivals still lose to the
+  remaining fixed deck and three armors. This matches the earlier saved-fight
+  counterfactual (69/79 with the boss power disabled).
+- Clears by primary faction: war 18/80, fortune 15/80, balance 12/80, nature
+  12/80, chaos 12/80; all five factions still clear.
+
+### Elite tier unification and Elite-vs-Boss audit (2026-12-23)
+
+**Problem:** Pre-boss encounters used two labels: `ELITE` for the fixed Act I
+node and `SUB-BOSS` for random variants in Acts II-IV. Fixed boss-deck core
+cards were called lieutenants. The request was to group elite and lieutenant
+on one tier, call all of them Elite, and compare Elite to Bosses.
+
+**Change:**
+- The Boss Dossier now labels every pre-boss option `ELITE`; the `SUB-BOSS`
+  label and the random-variant override are removed. Dossier entries carry a
+  `tier` (`elite`/`boss`), and the roster groups entries under `ELITE` and
+  `BOSS` headings.
+- `campaign.json` renames `bossDeck.lieutenants` to `eliteCore` in all eight
+  authored elite decks, and changes all eight `SUB-BOSS — ...` titles to
+  `ELITE — ...`. The Dossier deck summary for those variants now reads
+  `Elite deck · fixed core ...`.
+- `campaign_encounter_builder.gd`, tests, `GAME_DESIGN.md`, `UI_DESIGN.md`,
+  `CARD_DESIGN.md`, `README.md` and this plan use the single tier name Elite
+  and the term elite core. Earlier audit sections below keep the historical
+  names "sub-boss" and "lieutenants" for the same Elite tier and elite core.
+- The full 16-row Elite-vs-Boss comparison table is in `GAME_DESIGN.md` §9.1.
+
+**Result (current 400-campaign Standard audit: 4 seeds x 20 runs x 5 primary
+factions, opening starter, `--camp cycle --draft pick`, seeds
+20261219-20261222; the bot stops at its first loss):**
+
+| Metric | Previous audit (Umbral Toll removal) | This audit |
+|---|---:|---:|
+| Clears | 69/400 (17.25%) | 59/400 (14.75%) |
+| Battle wins | 5070/5401 (93.87%) | 4581/4922 (93.07%) |
+| Avg rounds per battle | 12.48 | 11.95 |
+| Per-seed clears (100 each) | 16 / 17 / 17 / 19 | 16 / 14 / 11 / 18 |
+
+| Tier | Nodes / variants | Battles | Losses | Loss rate |
+|---|---:|---:|---:|---:|
+| **Elite** | 4 / 12 | 1008 | 206 | **20.4%** |
+| **Boss** | 4 / 4 | 802 | 42 | **5.2%** |
+| All elite and boss fights | 8 / 16 | 1810 | 248 | 13.7% |
+
+- Elite fights are harder than Boss fights overall: 206/1008 losses (20.4%)
+  against 42/802 (5.2%). `c4` Fangmaster Vex alone is 116/172 (67.4%), the
+  largest wall in the campaign and 116 of all 341 campaign losses. Without that
+  variant, Elite is 90/836 (10.8%), still about twice the Boss rate.
+- The other variants: Boarlord Gruff 15/386 (3.9%), Lazydragon 4/166 (2.4%),
+  Flamehide Alpha 14/47 (29.8%), Kamicron 23/65 (35.4%), Red Dragon 7/76
+  (9.2%), Vault Sentinel 4/19 (21.1%), Frosty 5/17 (29.4%), Murble 3/9
+  (33.3%), Fishmon 9/22 (40.9%), Blue Dragon 1/19 (5.3%), Archmage 5/10
+  (50.0%). Bosses: Verdant Tyrant 11/371 (3.0%), Hollow King 2/218 (0.9%),
+  Ember Colossus 19/144 (13.2%), Shadow Sovereign 10/69 (14.5%).
+- The full 16-row table (power, deck shape, fixed core, loss rate) is in
+  `GAME_DESIGN.md` §9.1. Reproduce the per-variant losses with the
+  `campaign_sim.gd` option `--stats 1` on seeds 20261219-20261222; `--verbose`
+  now also prints the resolved variant name on each battle line.
+- This pass changes labels and data keys only; gameplay is unchanged. The
+  comparison shows `c4` Fangmaster Vex as an open balance follow-up; it was not
+  changed here.
+
+### Shield/Rock Armor Decay nerf (2026-12-23)
+
+**Request:** nerf Shield and Rock Armor to have no durability and `Decay 3`
+(new keyword: a card with Decay X is destroyed after X turns).
+
+**Change:**
+- `godot/data/cards.json`: Shield `220172` and Rock Armor `220252` drop their
+  `hp` field and add passive `decay` 3 while keeping Shield 2 and Mshield 1.
+  Descriptions are `Shield 2 · Mshield 1 · Decay 3`.
+- New value keyword `decay` in `BattleContent.KNOWN_POWERS` and
+  `KeywordSymbols` (active on armor, equip, and equipped units only), with an
+  hourglass icon. `Slot.item_decay` is set from the item's Decay value,
+  resets on replacement/clean, and counts down at the start of its controller's
+  preparation through `BattleStatusSystem.tick_item_decay` and
+  `BattleEngine._begin_prep` for both sides. At 0, the item is removed and a
+  destroy event drives the `SHATTERED` animation.
+- Card views and detail popups hide durability when a definition has no `hp`;
+  battle card instances keep `hp` absent in that case. AI and True Power item
+  scoring do not add proposal value for `decay`.
+- Destroy/Disarm now check `Slot.has_item()` instead of `cur_ad > 0` in the
+  consume and on-hit paths, so zero-durability equipment remains strippable.
+  `BattleAI._ai_spell_value` values a strip target as `max(cur_ad, 1.0) * 1.2`.
+- The Fortune True Power benchmark replaces Rock Armor `220252` with Metal Cap
+  `220022`.
+
+**Result (400-campaign Standard audit, seeds 20261219-20261222):**
+
+| Metric | Before | After |
+|---|---:|---:|
+| Clears | 59/400 (14.75%) | 57/400 (14.25%) |
+| Battle wins | 4581/4922 (93.07%) | 4603/4946 (93.07%) |
+| Avg rounds per battle | 11.95 | 12.00 |
+| Elite losses | 206/1008 (20.4%) | 201/1010 (19.9%) |
+| Boss losses | 42/802 (5.2%) | 44/809 (5.4%) |
+| `c4` Fangmaster Vex | 116/172 (67.4%) | 109/172 (63.4%) |
+
+Vex drops 4.0 points but remains the main Act II wall: Shield 2 + Mshield 1 for
+three rounds still carries the early defense. Overall clears slip slightly
+from 59 to 57 because the shared strip rule also affects other zero-durability
+equipment and changes route paths; shortening or removing Vex's items is still
+the stronger follow-up.
+
+### Shield/Rock Armor Decay 1 follow-up (2026-12-23)
+
+**Request:** lower Shield and Rock Armor to `Decay 1` so the armor breaks on the
+next turn after equip and works as a one-turn boost.
+
+**Change:**
+- `godot/data/cards.json`: Shield `220172` and Rock Armor `220252` change
+  passive `decay` from 3 to 1; descriptions become
+  `Shield 2 · Mshield 1 · Decay 1`. Both keep no `hp` durability and stay
+  `elite` Fortune armor.
+- The Decay engine rule is unchanged: the item counts down at the start of
+  its controller's preparation and is destroyed at 0 with a `destroy` event.
+  Decay 1 protects through the opponent's next turn, then breaks at the start
+  of its controller's next preparation.
+- Tests: `test_content.gd` checks both definitions use Decay 1;
+  `test_battle_engine.gd` checks real Shield and Rock Armor on a Fortune monster
+  against a live enemy attack and on an enemy unit at enemy preparation;
+  `test_keyword_symbols.gd` card-face and popup fixtures use Decay 1.
+
+**Result (400-campaign Standard audit, seeds 20261219-20261222):** drops
+versus Decay 3: clears 57/400 (14.25%) -> 59/400 (14.75%); battle wins
+4603/4946 (93.07%) -> 4596/4937 (93.09%); losses 343 -> 341; average rounds
+12.00 -> 12.01; Elite 201/1010 (19.9%) -> 201/1008 (19.9%); Boss 44/809 (5.4%)
+-> 42/807 (5.2%); `c4` Fangmaster Vex 109/172 (63.4%) -> 110/172 (64.0%).
+
+Vex stays essentially flat: Shield 2 and Mshield 1 for one enemy turn still
+blunts the early attack. Overall clears rise by 2 because the shorter protection
+changes later route paths; Vex remains the main Act II wall.
+
+### Boss rotation (2026-12-23)
+
+**Request:** if Vex still wins too many times after Decay 1, have the next act's
+boss replace Vex on `c4`, move the final boss up one act, and make Vex the final
+boss.
+
+**Change:**
+
+- `godot/data/campaign.json`: `c4` now uses Ember Colossus with the seeded
+  12-candidate War/mixed guard pool (7 guards, 4 items capped at level 1/cost
+  3/score 210) and `flamewave` "Molten Core", `ELITE — Furnace of War`; Lazydragon
+  stays as the alternate choice. `e5` receives Shadow Sovereign's fixed 9M+3I
+  deck (no scripted power, `BOSS — The Road Ends`) without `final`. `s4` receives
+  Fangmaster Vex's fixed 11M+5I deck (Aeon L4 plus five reserved Fortune items),
+  `plunder` "Plunder", `FINAL BOSS — The Road Ends`, and keeps `final: true`.
+  Node names, types and `hp`/`exp` metadata stay unchanged.
+- Tests: `test_campaign_encounters.gd` covers the Vex final encounter, Shadow
+  Sovereign on `e5`, the Ember Colossus pool on `c4`, elite deck reservation on
+  `s4`, seeded choices and dossier entries; `test_campaign_factions.gd` checks the
+  `c4` Flame Wave route note and Act IV dossier names.
+- Docs: `GAME_DESIGN.md` §9.1, `CARD_DESIGN.md`, `godot/README.md`, `CHANGELOG.md`,
+  `TO_UPDATE_LIST.md` §15.
+
+**Result (400-campaign Standard audit, seeds 20261219-20261222):**
+
+| Metric | Before rotation (Decay 1) | After rotation |
+|---|---:|---:|
+| Clears | 59/400 (14.75%) | 32/400 (8.00%) |
+| Battle wins | 4596/4937 (93.09%) | 5079/5447 (93.24%) |
+| Losses | 341 | 368 |
+| Avg rounds per battle | 12.01 | 12.44 |
+| Elite losses | 201/1008 (19.9%) | 143/1092 (13.1%) |
+| Boss losses | 42/807 (5.2%) | 102/949 (10.7%) |
+| `c4` Fangmaster Vex | 110/172 (64.0%) | — |
+
+Post-rotation variant losses: `c4` Ember Colossus 30/172 (17.4%), `c4`
+Lazydragon 4/164 (2.4%), `e5` Shadow Sovereign 36/194 (18.6%), `s4` Fangmaster
+Vex 50/82 (61.0%); `w5` 13/371 (3.5%), `c5` 3/302 (1.0%), `w4` 15/386 (3.9%).
+See `GAME_DESIGN.md` §9.1 for all 16 rows.
+
+The rotation removes the Act II wall: `c4` losses fall from 64.0% to 17.4% for
+Ember Colossus and 2.4% for Lazydragon. Shadow Sovereign on `e5` is 36/194
+(18.6%). However Vex as the `s4` final boss is the hardest fight in the game at
+50/82 (61.0%) losses, so overall clears fall from 59/400 to 32/400 and battle
+wins rise only slightly in rate while more runs reach the late acts. The next
+balance follow-up, if desired, is to tune the final Vex deck or Plunder.
+
+### Lazydragon c4 buff (2026-12-23)
+
+**Request:** buff Lazydragon on `c4` to stats similar to Ember Colossus; also
+identify which cards make Fangmaster Vex difficult.
+
+**Change:**
+- `godot/data/campaign.json`: Lazydragon's `bossDeck` now uses
+  `supportValueBudget` 800, `maxMonsters` 7 and four fixed level-1 items: Light
+  Tiara `22018` (Rally 1 · Mshield 1), Captains Shield `22021` (Rally 1 ·
+  Mshield 1), neutral Wooden Bracers `26029` (Rally 2) and Crossbow `32024`
+  (Ranged 2 · Disease · Charge 1). Core, support list and `plunder` "Hoard
+  Toll" are unchanged. With cap 7 and budget 800 the builder always draws four
+  supports, so every Lazydragon deck fields 7 creatures + 4 items, the same
+  shape as Ember Colossus's seeded pool (7 guards + 4 items capped at level 1,
+  cost 3, score 210).
+- Tests: `test_campaign_encounters.gd` adds
+  `test_c4_lazydragon_matches_ember_deck_shape` (cap, budget, four item ids,
+  item level/cost/score caps, Fortune/neutral fit, top-four support budget
+  invariant and 24 seeded decks) and pins
+  the dossier summary as `Elite deck · fixed core 3 · max 7 creatures · support
+  budget 800 · 4 items`. The generic pool item-kind test skips `bossChoices`
+  nodes; their fixed items are checked against the resolved deck's monster kinds
+  by the boss-deck test.
+- Docs: `GAME_DESIGN.md` §9.1, `CARD_DESIGN.md`, `godot/README.md`,
+  `CHANGELOG.md`, `TO_UPDATE_LIST.md` §16.
+
+**Result (400-campaign Standard audit, seeds 20261219-20261222):**
+
+| Metric | After rotation | This audit |
+|---|---:|---:|
+| Clears | 32/400 (8.00%) | 30/400 (7.50%) |
+| Battle wins | 5079/5447 (93.24%) | 4983/5353 (93.09%) |
+| Losses | 368 | 370 |
+| Avg rounds per battle | 12.44 | 12.43 |
+| Elite losses | 143/1092 (13.1%) | 150/1076 (13.9%) |
+| Boss losses | 102/949 (10.7%) | 102/926 (11.0%) |
+| `c4` Ember Colossus | 30/172 (17.4%) | 30/172 (17.4%) |
+| `c4` Lazydragon | 4/164 (2.4%) | 19/164 (11.6%) |
+| `s4` Fangmaster Vex | 50/82 (61.0%) | 51/81 (63.0%) |
+
+- Combined `c4` losses rise from 34/336 (10.1%) to 49/336 (14.6%); Lazydragon
+  now sits nearer Ember Colossus (11.6% vs 17.4%, difference 5.8 points, inside
+  sampling noise for 164-172 battles). The first tuning pass (Light Tiara,
+  Pendant of Courage, Crossbow, Shield) gave 16/164 (9.8%); the final Rally-heavy
+  set raised it to 19/164 (11.6%).
+- Clears dip by 2 because more runs stop at `c4`; later nodes keep similar rates
+  (`s4` Vex 51/81, 63.0%; `e5` Shadow Sovereign 35/187, 18.7%).
+- **Vex card probe (no data change):** 100 AI-vs-AI battles per variant (20 seeds
+  against the five fixed 7M+7I benchmark decks, Vex always the enemy with
+  `plunder`) gave Vex 81% wins. Removing all five items drops it to 50% (-31
+  points), removing Aeon L4 `150154` to 53% (-28), removing both Dust Maiden
+  `120023` copies to 47% (-34), and removing one copy of each four 2-cost core
+  card (Dust Maiden, Notarat, Tux Shooter, Flying Carpet) to 49% (-32).
+  Individual item removals cost 4-9 points (Molten Crossbow 9, Crossbow 8,
+  Short Bow 7, Rock Armor 5, Shield 4); removing `plunder` costs 10 points.
+  The probe uses fixed benchmark decks, not late-campaign player decks, so the
+  deltas are guidance.
+
+### Boarlord regular and Hollow King/Verdant boss swap (2026-12-24)
+
+**Request:** move Boarlord Gruff back to regular play, move Hollow King from
+`c5` to Act I and buff it until about 95% pass, and buff Verdant Tyrant until
+only about 90% pass.
+
+**Change:**
+- `godot/data/campaign.json`: `w4` becomes a `skirmish` with Boarlord Gruff's
+  fixed 8M+0I deck and no scripted power (`muster` removed). Hollow King moves
+  from `c5` to `w5` as Act I boss with an all-level-4 fixed Fortune deck
+  (`120134, 120074, 120064, 120104, 120054, 120044, 120014, 120024`, 61 HP,
+  no items) and no power. Verdant Tyrant moves from `w5` to `c5` as Act II boss
+  with `overgrowth` and the fixed 8M+3I deck (`140024, 150184, 140034, 140044,
+  140154, 140174, 140164, 140184` plus Protector `240272`, Excalibur `340292`,
+  Heralds Bow `340232`). Node names/icons and hp/exp stay in place; Act I has
+  no elite.
+- Tests and docs updated; see `GAME_DESIGN.md` §9.1 and `TO_UPDATE_LIST.md` §18.
+
+**Result (400-campaign Standard audit, seeds 20261219-20261222):**
+
+| Metric | Value |
+|---|---:|
+| Clears | 42/400 (10.50%) |
+| Battle wins | 5014/5372 (93.34%) |
+| Losses | 358 |
+| Avg rounds per battle | 12.04 |
+| Elite losses (3 nodes / 11 variants) | 135/700 (19.3%) |
+| Boss losses (4 nodes) | 122/944 (12.9%) |
+| `w4` Boarlord Gruff (regular) | 7/386 (1.8% loss = 98.2% pass) |
+| `w5` Hollow King (target 95% pass) | 14/379 (3.7% loss = 96.3% pass) |
+| `c5` Verdant Tyrant (target 90% pass) | 34/303 (11.2% loss = 88.8% pass) |
+
+Hollow King's first item buffs overshot on seed 20261219 (7-8 losses out of
+95); two level-4 monster upgrades (Griffin `120133` -> `120134`, Ninjafox
+`120073` -> `120074`) landed near the measured targets. Verdant Tyrant's
+level-4 roster and three Nature items held near the 90% pass target.
+
+### Random same-faction draft probe (2026-12-24)
+
+**Question:** is "randomly picking cards in your same faction that you already
+have" a viable campaign strategy? If random picks win easily, either the draft
+design has an issue or the enemies are too weak.
+
+**Method:** `campaign_sim.gd --draft random` picks a seeded random legal card
+from the tabs of the starter factions (primary + partner for the default duo
+starter; add `--probe mono-draft` for primary only; `--duo solo` has one tab).
+It uses no card score or synergy and declines only when no legal card fits.
+The baseline is the best-score pick across all five tabs, with the same seeds
+and settings.
+
+**Result (400-campaign Standard audit, seeds 20261219-20261222: 4 seeds x 20
+runs x 5 primary factions, opening starter, `--camp cycle`, no help):**
+
+| Draft policy | Clears | Battle wins | Losses | Avg rounds | `w5` loss | `c5` loss | `e5` loss | `s4` loss |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Best-score pick, all 5 tabs | 42/400 (10.50%) | 5014/5372 (93.34%) | 358 | 12.04 | 14/379 (3.7%) | 34/303 (11.2%) | 33/179 (18.4%) | 41/83 (49.4%) |
+| Random, starter factions (primary + partner) | 9/400 (2.25%) | 3503/3894 (89.96%) | 391 | 10.95 | 71/349 (20.3%) | 35/182 (19.2%) | 24/76 (31.6%) | 12/21 (57.1%) |
+| Random, primary faction only (`--probe mono-draft`) | 12/400 (3.00%) | 3492/3880 (90.00%) | 388 | 10.84 | 72/354 (20.3%) | 38/174 (21.8%) | 30/81 (37.0%) | 7/19 (36.8%) |
+
+Random same-faction picks are not a viable clear strategy. They cut clears
+from 42/400 (10.50%) to 9/400 (2.25%) with both starter factions and 12/400
+(3.00%) with the primary faction only. Battle wins fall from 93.34% to 89.96%
+and 90.00%, and boss losses rise sharply: `w5` Hollow King goes from
+14/379 (3.7%) to 71/349 (20.3%) / 72/354 (20.3%), and `c5` Verdant Tyrant
+from 34/303 (11.2%) to 35/182 (19.2%) / 38/174 (21.8%). Random decks still
+win about 90% of individual battles, so regular fights stay forgiving; the
+campaign gate is the elite and boss wall. Best-score picks across all five
+tabs still perform far better than either random same-faction policy, so no
+card, enemy, or draft change was made.
+
+### W4 Vanguard elite and W5 seeded bosses (2026-12-24)
+
+**Request:** move Boarlord into the `w5` seed of possible bosses and buff until
+the average win rate is below 95%, and make sure `w4` is below 85% pass.
+
+**Change:**
+- `godot/data/campaign.json`: `w4` is an `elite` again (name "Boarlord's Camp",
+  icon 🛡️, hp 30, exp 22) led by Boarlord's Vanguard with the fixed all-level-4
+  8M deck (`140014, 140024, 140024, 140044, 140054, 140074, 140104, 150184`), no
+  items and `muster`. `w5` keeps The Heartroot and authors `bossChoices` with
+  two seeded bosses: Hollow King (fixed 8M Fortune deck `120134, 120074, 120064,
+  120104, 120054, 120044, 120014, 120024` plus Fortune armor Monk Armor `22011`;
+  no power) and Boarlord Gruff (`BOSS — Lord of the War-Camp`, the same
+  all-level-4 8M deck plus Nature armor Plain Clothes `240011`, power `muster`).
+  `w5` has no pool and no top-level power.
+- Tests and docs updated; see `GAME_DESIGN.md` §9.1 and `TO_UPDATE_LIST.md`
+  section 20.
+
+**Result (400-campaign Standard audit, seeds 20261219-20261222; same setup as
+the previous audit):**
+
+| Metric | Before | After |
+|---|---:|---:|
+| Clears | 42/400 (10.50%) | 33/400 (8.25%) |
+| Battle wins | 5014/5372 (93.34%) | 4284/4651 (92.11%) |
+| Losses | 358 | 367 |
+| Avg rounds per battle | 12.04 | 12.21 |
+| Elite tier | 135/700 (19.3%; 3 nodes / 11 variants) | 175/951 (18.4%; 4 nodes / 12 variants) |
+| Boss tier | 122/944 (12.9%; 4 nodes / 4 variants) | 115/776 (14.8%; 4 nodes / 5 variants) |
+| `w4` (Boarlord regular before / Vanguard after) | 7/386 (1.8% loss = 98.2% pass) | 73/386 (18.9% loss = 81.1% pass) |
+| `w5` Hollow King | 14/379 (3.7% loss = 96.3% pass) | 8/151 (5.3% loss = 94.7% pass) |
+| `w5` Boarlord Gruff | — | 19/162 (11.7% loss = 88.3% pass) |
+| `w5` seeded bosses average | 14/379 (3.7% loss = 96.3% pass) | 27/313 (8.6% loss = 91.4% pass) |
+
+Targets: `w4` pass is 81.1%, below 85%; `w5` average pass is 91.4%, below 95%
+win (and both seeded bosses are individually below 95% pass). Clears fall from
+42 to 33 because Act I now has a real elite before a harder boss pool.
+
+**Tuning trail (seed 20261219, 100 campaigns):**
+- `w4` with the all-level-4 8M deck, `muster` and three strong Nature items
+  (Protector `240272`, Excalibur `340292`, Heralds Bow `340232`) lost 60/96
+  (62.5%); removing the items gave 22/96 (22.9%) and held at 18.9% over 400.
+- `w5` Boarlord Gruff with the same deck and three strong items lost 9/22
+  (40.9%); without items it lost 2/38 (5.3%); Rock Armor `240252` gave 7/38
+  (18.4%); Plain Clothes `240011` gave 4/38 (10.5%) and landed at 11.7% over
+  400.
+- Hollow King with his fixed 8M Fortune deck lost 14/379 (3.7%) before; adding
+  Monk Armor `22011` gave 2/36 (5.6%) on seed 20261219 and 5.3% over 400.
+
+### Regular skirmish difficulty ramp (2026-12-24)
+
+**Request:** make regular battles rise at a smooth rate, from a low floor to
+elite/boss values, so each one feels slightly harder.
+
+**Target:** loss rate climbs in campaign order across the eleven skirmish nodes
+`w1, w2, w3, c1, c2, c3, e1, e2, e3, s1, s2`, starting at 0% and ending near
+15%, just below the elite tier (18.5% in the 400-campaign audit). Skirmish data
+only changed; elite/boss decks and powers stayed as they were (the existing
+Red Dragon worktree deck is included in the audit).
+
+**Changes (`godot/data/campaign.json`):**
+- `w2`: monster `maxCost` 3 to 4 (same cost band as `w3`, but keeps size 6,
+  4 items at item level 2/cost 3 vs `w3`'s size 7 and 5 level-3 items).
+- `c1`: chaos level-3 curated 14-card `monsterIds` allowlist (includes the two
+  640-score level-3 cards Musculard and Dungeonmaster), 8 monsters, 5 items at
+  item level 3/cost 4.
+- `c2`: chaos level-3 to 4 curated 20-card allowlist (strong L3/L4 chaos plus
+  level-4 Dungeonmaster 800), 8 monsters, 5 level-3/cost-4 items.
+- `c3`: fixed Gilded Fang deck becomes 10 level-4 monsters (three Fortune
+  bandits plus seven chaos monsters, Big Pliers replaced by a second Pileogoo)
+  with five chaos/Fortune items (Monk Armor `250112` is the 420-score upgrade).
+- `e1`: War/mixed 17-card allowlist (six level-4 War guards, three 400-score
+  War hitters, Demon Dwarf, Giantrat and six mixed extras), 8 monsters, 5 items.
+- `e2`: War/mixed 16-card allowlist (seven War guards, Triclops, Fisher Monger,
+  Fr. Silence, Acolyte, Arcane Garbage, Snakecharmer, Flying Carpet, Mad Dwarf
+  and Skeleton), 8 monsters, 5 items.
+- `e3`: fixed deck adds a fifth War armor (second Spiked Leggings `210032`), so
+  the 16-monster deck fields 5 items.
+- `s1`: pool size 7 to 8, still 3 level-3/cost-4 items.
+- `s2`: curated 15-card balance/chaos level-4 allowlist (includes 800-score
+  Rock Monster, Calamity, Musculard and Dungeonmaster) draws 8 monsters and
+  5 items.
+
+**Result (400-campaign Standard audit, seeds 20261219-20261222; same setup as
+the W4 Vanguard / W5 audit: 4 seeds x 20 runs x 5 primary factions, opening
+starter, `--camp cycle --draft pick`, bot stops at first loss):**
+
+| Node | Enemy | Before loss | Target | After loss |
+|---|---|---:|---:|---:|
+| `w1` | Thicket Prowlers | 0/400 (0.0%) | 0% | 0/400 (0.0%) |
+| `w2` | Gnarl Pack | 0/400 (0.0%) | ~1.5% | 8/400 (2.0%) |
+| `w3` | Grove Wardens | 14/400 (3.5%) | ~3.5% | 13/392 (3.3%) |
+| `c1` | Scuttling Brood | 1/286 (0.3%) | ~5% | 10/282 (3.5%) |
+| `c2` | Spore Hosts | 0/285 (0.0%) | ~6.5% | 14/272 (5.1%) |
+| `c3` | Gilded Fang Bandits | 0/285 (0.0%) | ~8% | 20/258 (7.8%) |
+| `e1` | Ash Scouts | 4/216 (1.9%) | ~9% | 14/188 (7.4%) |
+| `e2` | Ember Warband | 9/212 (4.2%) | ~10.5% | 19/174 (10.9%) |
+| `e3` | Flame Dancers | 24/203 (11.8%) | ~12% | 18/155 (11.6%) |
+| `s1` | Vault Wardens | 15/120 (12.5%) | ~13.5% | 11/91 (12.1%) |
+| `s2` | Shade Twins | 8/105 (7.6%) | ~15% | 12/80 (15.0%) |
+
+Baseline "Before" numbers are from the earlier 400-campaign audit (Red Dragon C
+state) before this pass. Regular losses rise from 0.0% at `w1` to 15.0% at `s2`
+in small steps; `c3` (7.8%) and `e1` (7.4%) are level within sampling noise,
+and late skirmishes cluster at 10.9-15.0% below the elite tier. The same audit
+gives overall 17/400 campaign clears (4.25%), 3801/4184 battle wins (90.85%),
+383 losses, 13.22 average rounds; Elite 152/822 (18.5%) and Boss 92/670
+(13.7%). The setup has fewer late-node arrivals (91-155 battles), so each late
+node carries about plus or minus 2-3% sampling noise; five full 400-campaign
+passes were used during tuning.
+
+**Tuning trail (400-campaign aggregate unless noted):**
+- `c1` with lv3-only size8/5 items: 3.5%; adding Acolyte `150074` pushed it to
+  7.1% in a 400 pass, so the final list keeps the 14-card version.
+- `c2` 18-card allowlist at 242 average score: 4.2-5.1%; adding Dungeonmaster
+  800 and the extra 640s held 5.1%.
+- `c3` 9 level-3 monsters with no items: 0/285; 10 level-4 monsters + five 210
+  items: 5.0%; with the 420 Monk Armor: 7.8%.
+- `e1` 15-card allowlist: ~5.7% across seed screens; 17-card version with
+  Demon Dwarf/Giantrat: 7.4%; adding Summitwitch `130084` overshot to 14.4% in
+  a 400 pass, so it was removed.
+- `e2` 16-card strong allowlist: 12.1-13.0%; swapping Snoozemon for Fr. Silence
+  and Demon Dwarf for Arcane Garbage settled at 10.9%.
+- `e3` adding the fifth Spiked Leggings kept it at 11.6-12.1%.
+- `s1` size 7 to 8 moved it from ~10.7% to 12.1%; itemCount 4 overshot to 17.2%
+  in a 400 pass, so size 8 with 3 items stayed.
+- `s2` curated strong list (18-22 cards) gave 12.9-14.3%; pruning to 15 top
+  cards gave 15.0%.
+- Overall clears moved from 30/400 (baseline C audit) to 17/400 as regular
+  fights became real losses; the elite/boss wall stays the main gate (`s4`
+  29/46 = 63.0%).
+
+**Checks:** focused `test_campaign_encounters.gd` + `test_campaign_session.gd`
+72/72 tests, 27,836 asserts passed. Full gate `run_checks.py --tests`: 448/448
+tests, 38,553 asserts, changed-line coverage 612/654 (93.6%), static checks
+passed.
 
 ## 8. Guardrails
 

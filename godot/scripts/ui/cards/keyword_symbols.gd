@@ -95,15 +95,15 @@ const KEYWORDS := {
 	},
 	"disease": {
 		"name": "Disease",
-		"desc": "Melee and ranged hits apply Diseased for 2 rounds. Diseased units get -1 Melee, Ranged and Magic strength.",
+		"desc": "Melee and ranged hits apply Diseased for 2 rounds. Diseased units get -1 Melee, Ranged and Magic strength and cannot activate Demoralize while Diseased; active Demoralize stays. Heal or Heal All removes Disease first.",
 	},
 	"disease_all": {
 		"name": "Disease All",
-		"desc": "Applies Diseased for 2 rounds to every enemy unit.",
+		"desc": "Applies Diseased for 2 rounds to every enemy unit. Diseased units get -1 Melee, Ranged and Magic strength and cannot activate Demoralize while Diseased; active Demoralize stays. Heal or Heal All removes Disease first.",
 	},
 	"demoralize": {
 		"name": "Demoralize",
-		"desc": "Enemy units get -value Melee and Ranged strength this round.",
+		"desc": "Activates when this unit's side attacks: enemy units get -value Melee and Ranged strength until that side's next attack. A Diseased unit cannot activate Demoralize while Diseased; Disease does not end an active Demoralize.",
 	},
 	"antimagic": {
 		"name": "Antimagic",
@@ -111,7 +111,7 @@ const KEYWORDS := {
 	},
 	"rally": {
 		"name": "Rally",
-		"desc": "Allied units get +value Melee and Ranged strength this round.",
+		"desc": "Activates when this unit's side attacks: allied units get +value Melee and Ranged strength until that side's next attack.",
 	},
 	"stealth": {
 		"name": "Stealth",
@@ -133,13 +133,17 @@ const KEYWORDS := {
 		"name": "Boost",
 		"desc": "Adds its value to the equipped unit's armor.",
 	},
+	"decay": {
+		"name": "Decay",
+		"desc": "Destroyed after X turns. Counts down at the start of its controller's turn while equipped.",
+	},
 	"heal": {
 		"name": "Heal",
-		"desc": "Heals the target unit by its value HP.",
+		"desc": "Heals the target unit by its value HP, but removes Disease from it first.",
 	},
 	"heal_all": {
 		"name": "Heal All",
-		"desc": "Heals every unit on the target's side by its value HP.",
+		"desc": "Heals every unit on the target's side by its value HP, but removes Disease from each unit first.",
 	},
 	"damage": {
 		"name": "Damage",
@@ -185,14 +189,22 @@ const KEYWORDS := {
 		"name": "Chance",
 		"desc": "Deals a random hit to a random enemy unit: 70% to 130% of its value as damage.",
 	},
+	"hexed": {
+		"name": "Hexed",
+		"desc": "Magic attacks deal double damage to this unit. Mshield and Reflect reduce the damage after it doubles.",
+	},
+	"unhealable": {
+		"name": "Unhealable",
+		"desc": "This unit cannot be healed by Heal, Heal All, or other healing effects. Healing cannot remove its Disease.",
+	},
 }
 
 const STATUS_INFO := {
 	"entangled": {"name": "Entangled", "desc": "Cannot attack."},
 	"silenced": {"name": "Silenced", "desc": "Cannot use magic attacks."},
-	"diseased": {"name": "Diseased", "desc": "Diseased for 2 rounds: -1 Melee, Ranged and Magic strength."},  # dup-ok: status metadata rows share one shape
-	"rallied": {"name": "Rallied", "desc": "+value Melee and Ranged strength this round."},
-	"demoralized": {"name": "Demoralized", "desc": "-value Melee and Ranged strength this round."},
+	"diseased": {"name": "Diseased", "desc": "Diseased for 2 rounds: -1 Melee, Ranged and Magic strength. Cannot activate Demoralize while Diseased; active Demoralize stays. Heal or Heal All removes Disease first."},  # dup-ok: status metadata rows share one shape
+	"rallied": {"name": "Rallied", "desc": "+value Melee and Ranged strength until that side's next attack phase."},
+	"demoralized": {"name": "Demoralized", "desc": "-value Melee and Ranged strength until the source side's next attack phase."},
 	"antimagicd": {"name": "Antimagic", "desc": "-value Magic strength this round."},
 	"charged": {"name": "Charged", "desc": "+value Melee and Ranged strength for this attack."},
 	"cautious": {"name": "Cautious", "desc": "This unit's Thorns and Counter do not trigger this round."},
@@ -212,7 +224,7 @@ const UNIT_ONLY := [
 	"melee", "ranged", "magic", "reach", "thrash", "trample", "aggro", "charge",
 	"counter", "thorns", "reflect", "shield", "mshield", "drain_crystal",
 	"demoralize", "antimagic", "rally", "stealth", "regenerate", "immunity", "cautious",
-	"fear", "spoils", "onslaught",
+	"fear", "spoils", "onslaught", "hexed", "unhealable",
 ]
 
 ## Keywords with no battle effect in the current engine.
@@ -223,7 +235,7 @@ const NON_SCALING := [
 	"counter", "breaker", "drain_crystal", "aggro", "reach", "stealth",
 	"regenerate", "immunity", "cautious", "disarm", "silence", "entangle", "swap",
 	"disease", "cleave", "flying", "disease_all", "destroy", "unsummon",
-	"fear", "spoils", "onslaught",
+	"fear", "spoils", "onslaught", "hexed", "unhealable",
 ]
 
 
@@ -247,6 +259,10 @@ static func is_active(keyword: String, card_type: String = "", has_item: bool = 
 		return false
 	if card_type.is_empty():
 		return true
+	if keyword == "decay":
+		if card_type == "unit":
+			return has_item
+		return card_type == "armor" or card_type == "equip"
 	if card_type == "unit":
 		if keyword == "crystal":
 			return false
@@ -312,7 +328,7 @@ static func explanation(
 	if keyword == "disarm" and card_type == "consume":
 		return "Destroys the target's armor and removes its equipment."
 	if keyword == "disease" and card_type == "consume":
-		return "Applies Diseased for 2 rounds: the target gets -1 Melee, Ranged and Magic strength."
+		return "Applies Diseased for 2 rounds: the target gets -1 Melee, Ranged and Magic strength and cannot activate Demoralize while Diseased. Heal or Heal All removes Disease first."
 	if not is_active(keyword, card_type, has_item):
 		return "Not active on this card type yet."
 	return str(KEYWORDS[keyword].get("desc", ""))

@@ -7,6 +7,7 @@ extends ColorRect
 signal primary_pressed
 signal menu_pressed
 
+const BattleLog = preload("res://scripts/ui/battle/battle_log.gd")
 const Layout = preload("res://scripts/ui/battle/battle_layout.gd")
 const UIFactory = preload("res://scripts/ui/common/ui_factory.gd")
 
@@ -30,6 +31,9 @@ func _init() -> void:
 func present(payload: Dictionary) -> void:
 	won = bool(payload.get("won", false))
 	is_campaign = bool(payload.get("is_campaign", false))
+	var timeout := bool(payload.get("timeout", false))
+	var player_left := int(payload.get("player_left", 0))
+	var enemy_left := int(payload.get("enemy_left", 0))
 	var accent := Layout.C_GOLD if won else Layout.C_RED
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -48,13 +52,18 @@ func present(payload: Dictionary) -> void:
 	)
 	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(kicker)
-	var heading := UIFactory.quiet_label("VICTORY" if won else "DEFEAT", 48, accent, true)
+	var heading_text := "VICTORY" if won else "DEFEAT"
+	var heading_size := 48
+	if timeout:
+		heading_text = "TIME LIMIT REACHED"
+		heading_size = 34
+	var heading := UIFactory.quiet_label(heading_text, heading_size, accent, true)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(heading)
-	var line := UIFactory.quiet_label(
-		"The enemy deck is wiped out." if won else "Your forces were wiped out.",
-		17, Layout.C_TEXT
-	)
+	var line_text := "The enemy deck is wiped out." if won else "Your forces were wiped out."
+	if timeout:
+		line_text = str(BattleLog.timeout_outcome(won, player_left, enemy_left).get("log", line_text))
+	var line := UIFactory.quiet_label(line_text, 17, Layout.C_TEXT)
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(line)
 	var stat_panel := PanelContainer.new()
@@ -66,13 +75,15 @@ func present(payload: Dictionary) -> void:
 	stats.add_theme_constant_override("separation", 6)
 	stat_panel.add_child(stats)
 	stats.add_child(_stat_row("Rounds survived", str(int(payload.get("rounds", 0)))))
-	stats.add_child(_stat_row("Your creatures left", "%d" % int(payload.get("player_left", 0))))
-	stats.add_child(_stat_row("Enemy creatures left", "%d" % int(payload.get("enemy_left", 0))))
+	stats.add_child(_stat_row("Your creatures left", "%d" % player_left))
+	stats.add_child(_stat_row("Enemy creatures left", "%d" % enemy_left))
 	var buttons := VBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 10)
 	stack.add_child(buttons)
 	var primary_text := "Rematch"
-	if is_campaign:
+	if timeout and not won:
+		primary_text = "Retry encounter"
+	elif is_campaign:
 		primary_text = "Continue campaign" if won else "Continue"
 	primary_button = UIFactory.action_button(primary_text, accent)
 	primary_button.custom_minimum_size = Vector2(260, 48)

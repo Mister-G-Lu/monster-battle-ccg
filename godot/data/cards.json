@@ -14589,38 +14589,6 @@
    "pool": "enemy"
   },
   {
-   "id": "110015",
-   "name": "Triglodite",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 120,
-   "art_key": "triglodite",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "trample",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Trample 3",
-   "pool": "enemy"
-  },
-  {
    "id": "110022",
    "name": "Gloat",
    "type": "monster",
@@ -14714,38 +14682,6 @@
     }
    ],
    "description": "Melee 2 · Demoralize 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "110025",
-   "name": "Gloat",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 120,
-   "art_key": "gloat",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "demoralize",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Demoralize 3",
    "pool": "enemy"
   },
   {
@@ -14845,70 +14781,6 @@
    "pool": "enemy"
   },
   {
-   "id": "110035",
-   "name": "Triclops",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 4,
-   "hp": 10,
-   "score": 240,
-   "art_key": "triclops",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thrash",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 3 · Thrash 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "110036",
-   "name": "Triclops",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 6,
-   "cost": 4,
-   "hp": 11,
-   "score": 280,
-   "art_key": "triclops",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thrash",
-     "value": 5,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 3 · Thrash 5",
-   "pool": "enemy"
-  },
-  {
    "id": "110042",
    "name": "Lost Explorer",
    "type": "monster",
@@ -15002,38 +14874,6 @@
     }
    ],
    "description": "Melee 2 · Charge 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "110045",
-   "name": "Lost Explorer",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 120,
-   "art_key": "lost_explorer",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Charge 3",
    "pool": "enemy"
   },
   {
@@ -15145,82 +14985,6 @@
    "pool": "enemy"
   },
   {
-   "id": "110055",
-   "name": "Wolf Rider",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 240,
-   "art_key": "wolf_rider",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "thrash",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 2 · Charge 3 · Thrash 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "110056",
-   "name": "Wolf Rider",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 280,
-   "art_key": "wolf_rider",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "thrash",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 2 · Charge 4 · Thrash 2",
-   "pool": "enemy"
-  },
-  {
    "id": "110062",
    "name": "Headless",
    "type": "monster",
@@ -15329,82 +15093,6 @@
    "pool": "enemy"
   },
   {
-   "id": "110065",
-   "name": "Headless",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 240,
-   "art_key": "headless",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "breaker",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Breaker 3 · Counter 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "110066",
-   "name": "Headless",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 280,
-   "art_key": "headless",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "breaker",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Breaker 4 · Counter 2",
-   "pool": "enemy"
-  },
-  {
    "id": "110072",
    "name": "Admiral Eagle",
    "type": "monster",
@@ -15428,12 +15116,12 @@
     },
     {
      "name": "rally",
-     "value": 3,
+     "value": 2,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Rally 3",
+   "description": "Ranged 2 · Rally 2",
    "pool": "enemy"
   },
   {
@@ -15460,7 +15148,7 @@
     },
     {
      "name": "rally",
-     "value": 3,
+     "value": 2,
      "target_type": "own",
      "type": "passive"
     },
@@ -15471,12 +15159,12 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Rally 3 · Charge 2",
+   "description": "Ranged 2 · Rally 2 · Charge 2",
    "pool": "enemy"
   },
   {
    "id": "110074",
-   "name": "Admiral Eagle",
+   "name": "Hexed Admiral",
    "type": "monster",
    "quality": "rarity",
    "kind": 2,
@@ -15498,133 +15186,26 @@
     },
     {
      "name": "rally",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "charge",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 2 · Rally 4 · Charge 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "110075",
-   "name": "Admiral Eagle",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 4,
-   "hp": 10,
-   "score": 480,
-   "art_key": "admiral_eagle",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "ranged",
      "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "rally",
-     "value": 4,
      "target_type": "own",
      "type": "passive"
     },
     {
      "name": "charge",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 2 · Rally 4 · Charge 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "110076",
-   "name": "Admiral Eagle",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 6,
-   "cost": 4,
-   "hp": 11,
-   "score": 560,
-   "art_key": "admiral_eagle",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "ranged",
      "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "rally",
-     "value": 5,
      "target_type": "own",
      "type": "passive"
     },
     {
-     "name": "charge",
-     "value": 4,
-     "target_type": "own",
+     "name": "hexed",
+     "value": 1,
+     "target_type": "",
      "type": "passive"
     }
    ],
-   "description": "Ranged 2 · Rally 5 · Charge 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "110077",
-   "name": "Admiral Eagle",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 7,
-   "cost": 4,
-   "hp": 11,
-   "score": 640,
-   "art_key": "admiral_eagle",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "rally",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "charge",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 2 · Rally 5 · Charge 4",
-   "pool": "enemy"
+   "description": "Ranged 2 · Rally 2 · Charge 2 · Hexed",
+   "pool": "enemy",
+   "elite": true
   },
   {
    "id": "110082",
@@ -15735,82 +15316,6 @@
    "pool": "enemy"
   },
   {
-   "id": "110085",
-   "name": "Captain Cacti",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 480,
-   "art_key": "captain_cacti",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "rally",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Thorns 3 · Rally 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "110086",
-   "name": "Captain Cacti",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 7,
-   "cost": 2,
-   "hp": 8,
-   "score": 640,
-   "art_key": "captain_cacti",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "rally",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Thorns 4 · Rally 3",
-   "pool": "enemy"
-  },
-  {
    "id": "110092",
    "name": "Red Dragon",
    "type": "monster",
@@ -15840,7 +15345,8 @@
     }
    ],
    "description": "Melee 1 · Thrash 3",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "110093",
@@ -15872,7 +15378,8 @@
     }
    ],
    "description": "Melee 1 · Thrash 3",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "110094",
@@ -15904,135 +15411,8 @@
     }
    ],
    "description": "Melee 1 · Thrash 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "110095",
-   "name": "Red Dragon",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 4,
-   "hp": 10,
-   "score": 960,
-   "art_key": "red_dragon",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thrash",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 1 · Thrash 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "110096",
-   "name": "Red Dragon",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 6,
-   "cost": 4,
-   "hp": 11,
-   "score": 1120,
-   "art_key": "red_dragon",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thrash",
-     "value": 5,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 1 · Thrash 5",
-   "pool": "enemy"
-  },
-  {
-   "id": "110097",
-   "name": "Red Dragon",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 7,
-   "cost": 4,
-   "hp": 11,
-   "score": 1280,
-   "art_key": "red_dragon",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thrash",
-     "value": 5,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 1 · Thrash 5",
-   "pool": "enemy"
-  },
-  {
-   "id": "110098",
-   "name": "Red Dragon",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 8,
-   "cost": 4,
-   "hp": 11,
-   "score": 1440,
-   "art_key": "red_dragon",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thrash",
-     "value": 6,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 1 · Thrash 6",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "110102",
@@ -16140,82 +15520,6 @@
     }
    ],
    "description": "Melee 2 · Thrash 3 · Breaker 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "110105",
-   "name": "Twinaxe",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 240,
-   "art_key": "twinaxe",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thrash",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "breaker",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Thrash 3 · Breaker 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "110106",
-   "name": "Twinaxe",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 280,
-   "art_key": "twinaxe",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thrash",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "breaker",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Thrash 4 · Breaker 2",
    "pool": "enemy"
   },
   {
@@ -16333,158 +15637,6 @@
    "pool": "enemy"
   },
   {
-   "id": "110115",
-   "name": "Whiterabbit",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 960,
-   "art_key": "whiterabbit",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Charge 3 · Counter 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "110116",
-   "name": "Whiterabbit",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 1120,
-   "art_key": "whiterabbit",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Charge 4 · Counter 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "110117",
-   "name": "Whiterabbit",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 7,
-   "cost": 2,
-   "hp": 8,
-   "score": 1280,
-   "art_key": "whiterabbit",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Charge 4 · Counter 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "110118",
-   "name": "Whiterabbit",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 8,
-   "cost": 2,
-   "hp": 8,
-   "score": 1440,
-   "art_key": "whiterabbit",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Charge 5 · Counter 4",
-   "pool": "enemy"
-  },
-  {
    "id": "110122",
    "name": "Kamicron",
    "type": "monster",
@@ -16514,7 +15666,8 @@
     }
    ],
    "description": "Melee 1 · Rally 2",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "110123",
@@ -16552,7 +15705,8 @@
     }
    ],
    "description": "Melee 1 · Rally 2 · Antimagic 1",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "110124",
@@ -16590,121 +15744,8 @@
     }
    ],
    "description": "Melee 1 · Rally 3 · Antimagic 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "110125",
-   "name": "Kamicron",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 480,
-   "art_key": "kamicron",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "rally",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "antimagic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Rally 3 · Antimagic 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "110126",
-   "name": "Kamicron",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 560,
-   "art_key": "kamicron",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "rally",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "antimagic",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Rally 4 · Antimagic 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "110127",
-   "name": "Kamicron",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 7,
-   "cost": 3,
-   "hp": 10,
-   "score": 640,
-   "art_key": "kamicron",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "rally",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "antimagic",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Rally 4 · Antimagic 3",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "110132",
@@ -16812,120 +15853,6 @@
     }
    ],
    "description": "Melee 1 · Breaker 3 · Thrash 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "110135",
-   "name": "Fisher Monger",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 480,
-   "art_key": "fisher_monger",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "breaker",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "thrash",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 1 · Breaker 3 · Thrash 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "110136",
-   "name": "Fisher Monger",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 560,
-   "art_key": "fisher_monger",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "breaker",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "thrash",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 1 · Breaker 4 · Thrash 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "110137",
-   "name": "Fisher Monger",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 7,
-   "cost": 3,
-   "hp": 10,
-   "score": 640,
-   "art_key": "fisher_monger",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "breaker",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "thrash",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 1 · Breaker 4 · Thrash 3",
    "pool": "enemy"
   },
   {
@@ -17043,158 +15970,6 @@
    "pool": "enemy"
   },
   {
-   "id": "110145",
-   "name": "Cat Knight",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 960,
-   "art_key": "cat_knight",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "thrash",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 1 · Charge 3 · Thrash 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "110146",
-   "name": "Cat Knight",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 1120,
-   "art_key": "cat_knight",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "thrash",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 1 · Charge 4 · Thrash 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "110147",
-   "name": "Cat Knight",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 7,
-   "cost": 3,
-   "hp": 10,
-   "score": 1280,
-   "art_key": "cat_knight",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "thrash",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 1 · Charge 4 · Thrash 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "110148",
-   "name": "Cat Knight",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 8,
-   "cost": 3,
-   "hp": 10,
-   "score": 1440,
-   "art_key": "cat_knight",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "thrash",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 1 · Charge 5 · Thrash 4",
-   "pool": "enemy"
-  },
-  {
    "id": "110152",
    "name": "Snoozemon",
    "type": "monster",
@@ -17303,120 +16078,6 @@
    "pool": "enemy"
   },
   {
-   "id": "110155",
-   "name": "Snoozemon",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 480,
-   "art_key": "snoozemon",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thrash",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Thrash 3 · Counter 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "110156",
-   "name": "Snoozemon",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 560,
-   "art_key": "snoozemon",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thrash",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Thrash 4 · Counter 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "110157",
-   "name": "Snoozemon",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 7,
-   "cost": 3,
-   "hp": 10,
-   "score": 640,
-   "art_key": "snoozemon",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thrash",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Thrash 4 · Counter 3",
-   "pool": "enemy"
-  },
-  {
    "id": "110162",
    "name": "Fr.Silence",
    "type": "monster",
@@ -17513,38 +16174,6 @@
    "pool": "enemy"
   },
   {
-   "id": "110165",
-   "name": "Fr.Silence",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 120,
-   "art_key": "fr_silence",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "antimagic",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Antimagic 3",
-   "pool": "enemy"
-  },
-  {
    "id": "110172",
    "name": "Triglodite Marauders",
    "type": "monster",
@@ -17638,38 +16267,6 @@
     }
    ],
    "description": "Melee 3 · Charge 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "110175",
-   "name": "Triglodite Marauders",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 4,
-   "hp": 10,
-   "score": 120,
-   "art_key": "triglodite_marauders",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 3 · Charge 4",
    "pool": "enemy"
   },
   {
@@ -17781,82 +16378,6 @@
    "pool": "enemy"
   },
   {
-   "id": "110185",
-   "name": "Barrier Knight",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 240,
-   "art_key": "barrier_knight",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "breaker",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Shield 3 · Breaker 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "110186",
-   "name": "Barrier Knight",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 280,
-   "art_key": "barrier_knight",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "breaker",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Shield 4 · Breaker 2",
-   "pool": "enemy"
-  },
-  {
    "id": "110192",
    "name": "Eagle Archer",
    "type": "monster",
@@ -17880,12 +16401,12 @@
     },
     {
      "name": "rally",
-     "value": 3,
+     "value": 2,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Ranged 3 · Rally 3",
+   "description": "Ranged 3 · Rally 2",
    "pool": "enemy"
   },
   {
@@ -17912,7 +16433,7 @@
     },
     {
      "name": "rally",
-     "value": 3,
+     "value": 2,
      "target_type": "own",
      "type": "passive"
     },
@@ -17923,7 +16444,7 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 3 · Rally 3 · Breaker 2",
+   "description": "Ranged 3 · Rally 2 · Breaker 2",
    "pool": "enemy"
   },
   {
@@ -17950,7 +16471,7 @@
     },
     {
      "name": "rally",
-     "value": 4,
+     "value": 2,
      "target_type": "own",
      "type": "passive"
     },
@@ -17961,84 +16482,9 @@
      "type": "passive"
     }
    ],
-   "description": "Ranged 3 · Rally 4 · Breaker 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "110195",
-   "name": "Eagle Archer",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 5,
-   "cost": 4,
-   "hp": 10,
-   "score": 240,
-   "art_key": "eagle_archer",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "rally",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "breaker",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 3 · Rally 4 · Breaker 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "110196",
-   "name": "Eagle Archer",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 6,
-   "cost": 4,
-   "hp": 11,
-   "score": 280,
-   "art_key": "eagle_archer",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "rally",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "breaker",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 3 · Rally 5 · Breaker 3",
-   "pool": "enemy"
+   "description": "Ranged 3 · Rally 2 · Breaker 2",
+   "pool": "enemy",
+   "elite": true
   },
   {
    "id": "120012",
@@ -18137,38 +16583,6 @@
    "pool": "enemy"
   },
   {
-   "id": "120015",
-   "name": "Lost Drums",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 120,
-   "art_key": "lost_drums",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "stealth",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 2 · Stealth 3",
-   "pool": "enemy"
-  },
-  {
    "id": "120022",
    "name": "Dust Maiden",
    "type": "monster",
@@ -18224,12 +16638,12 @@
     },
     {
      "name": "reflect",
-     "value": 2,
+     "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Reflect 2",
+   "description": "Magic 2 · Reflect 1",
    "pool": "enemy"
   },
   {
@@ -18256,44 +16670,12 @@
     },
     {
      "name": "reflect",
-     "value": 2,
+     "value": 1,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Reflect 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "120025",
-   "name": "Dust Maiden",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 120,
-   "art_key": "dust_maiden",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reflect",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Reflect 3",
+   "description": "Magic 2 · Reflect 1",
    "pool": "enemy"
   },
   {
@@ -18390,38 +16772,6 @@
     }
    ],
    "description": "Melee 2 · Counter 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "120035",
-   "name": "Notarat",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 120,
-   "art_key": "notarat",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Counter 3",
    "pool": "enemy"
   },
   {
@@ -18533,82 +16883,6 @@
    "pool": "enemy"
   },
   {
-   "id": "120045",
-   "name": "Tux Shooter",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 240,
-   "art_key": "tux_shooter",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "stealth",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 2 · Charge 3 · Stealth 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "120046",
-   "name": "Tux Shooter",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 280,
-   "art_key": "tux_shooter",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "stealth",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 2 · Charge 4 · Stealth 2",
-   "pool": "enemy"
-  },
-  {
    "id": "120052",
    "name": "Leezard",
    "type": "monster",
@@ -18714,82 +16988,6 @@
     }
    ],
    "description": "Melee 2 · Counter 3 · Reflect 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "120055",
-   "name": "Leezard",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 240,
-   "art_key": "leezard",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "reflect",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Counter 3 · Reflect 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "120056",
-   "name": "Leezard",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 280,
-   "art_key": "leezard",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "reflect",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Counter 4 · Reflect 2",
    "pool": "enemy"
   },
   {
@@ -18901,82 +17099,6 @@
    "pool": "enemy"
   },
   {
-   "id": "120065",
-   "name": "Abobinable",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 4,
-   "hp": 10,
-   "score": 240,
-   "art_key": "abobinable",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 3 · Charge 4 · Counter 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "120066",
-   "name": "Abobinable",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 6,
-   "cost": 4,
-   "hp": 11,
-   "score": 280,
-   "art_key": "abobinable",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 3 · Charge 5 · Counter 3",
-   "pool": "enemy"
-  },
-  {
    "id": "120072",
    "name": "Ninjafox",
    "type": "monster",
@@ -19082,120 +17204,6 @@
     }
    ],
    "description": "Melee 2 · Charge 3 · Stealth 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "120075",
-   "name": "Ninjafox",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 480,
-   "art_key": "ninjafox",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "stealth",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Charge 3 · Stealth 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "120076",
-   "name": "Ninjafox",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 560,
-   "art_key": "ninjafox",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "stealth",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Charge 4 · Stealth 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "120077",
-   "name": "Ninjafox",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 7,
-   "cost": 2,
-   "hp": 8,
-   "score": 640,
-   "art_key": "ninjafox",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "stealth",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Charge 4 · Stealth 3",
    "pool": "enemy"
   },
   {
@@ -19307,120 +17315,6 @@
    "pool": "enemy"
   },
   {
-   "id": "120085",
-   "name": "Ninjutsurtle",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 4,
-   "hp": 10,
-   "score": 800,
-   "art_key": "ninjutsurtle",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Shield 4 · Counter 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "120086",
-   "name": "Ninjutsurtle",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 6,
-   "cost": 4,
-   "hp": 11,
-   "score": 960,
-   "art_key": "ninjutsurtle",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Shield 5 · Counter 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "120087",
-   "name": "Ninjutsurtle",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 7,
-   "cost": 4,
-   "hp": 11,
-   "score": 160,
-   "art_key": "ninjutsurtle",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Shield 5 · Counter 4",
-   "pool": "enemy"
-  },
-  {
    "id": "120092",
    "name": "Lazydragon",
    "type": "monster",
@@ -19456,7 +17350,8 @@
     }
    ],
    "description": "Magic 2 · Reflect 3 · Mshield 2",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "120093",
@@ -19494,7 +17389,8 @@
     }
    ],
    "description": "Magic 2 · Reflect 3 · Mshield 3",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "120094",
@@ -19532,159 +17428,8 @@
     }
    ],
    "description": "Magic 2 · Reflect 4 · Mshield 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "120095",
-   "name": "Lazydragon",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 5,
-   "hp": 11,
-   "score": 960,
-   "art_key": "lazydragon",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reflect",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Reflect 4 · Mshield 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "120096",
-   "name": "Lazydragon",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 6,
-   "cost": 5,
-   "hp": 12,
-   "score": 1120,
-   "art_key": "lazydragon",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reflect",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Reflect 5 · Mshield 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "120097",
-   "name": "Lazydragon",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 7,
-   "cost": 5,
-   "hp": 13,
-   "score": 1280,
-   "art_key": "lazydragon",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reflect",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 5,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Reflect 5 · Mshield 5",
-   "pool": "enemy"
-  },
-  {
-   "id": "120098",
-   "name": "Lazydragon",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 8,
-   "cost": 5,
-   "hp": 13,
-   "score": 1440,
-   "art_key": "lazydragon",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reflect",
-     "value": 6,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 5,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Reflect 6 · Mshield 5",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "120102",
@@ -19792,82 +17537,6 @@
     }
    ],
    "description": "Ranged 2 · Stealth 3 · Reach 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "120105",
-   "name": "Flying Carpet",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 240,
-   "art_key": "flying_carpet",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "stealth",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "reach",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 2 · Stealth 3 · Reach 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "120106",
-   "name": "Flying Carpet",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 280,
-   "art_key": "flying_carpet",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "stealth",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "reach",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 2 · Stealth 4 · Reach 2",
    "pool": "enemy"
   },
   {
@@ -19979,120 +17648,6 @@
    "pool": "enemy"
   },
   {
-   "id": "120115",
-   "name": "Crocodime",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 480,
-   "art_key": "crocodime",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Drain Crystal 3 · Counter 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "120116",
-   "name": "Crocodime",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 560,
-   "art_key": "crocodime",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Drain Crystal 4 · Counter 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "120117",
-   "name": "Crocodime",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 7,
-   "cost": 2,
-   "hp": 8,
-   "score": 640,
-   "art_key": "crocodime",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Drain Crystal 4 · Counter 3",
-   "pool": "enemy"
-  },
-  {
    "id": "120122",
    "name": "Chimpbow",
    "type": "monster",
@@ -20201,120 +17756,6 @@
    "pool": "enemy"
   },
   {
-   "id": "120125",
-   "name": "Chimpbow",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 480,
-   "art_key": "chimpbow",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "breaker",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "stealth",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 2 · Breaker 3 · Stealth 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "120126",
-   "name": "Chimpbow",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 560,
-   "art_key": "chimpbow",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "breaker",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "stealth",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 2 · Breaker 4 · Stealth 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "120127",
-   "name": "Chimpbow",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 7,
-   "cost": 3,
-   "hp": 10,
-   "score": 640,
-   "art_key": "chimpbow",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "breaker",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "stealth",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 2 · Breaker 4 · Stealth 3",
-   "pool": "enemy"
-  },
-  {
    "id": "120132",
    "name": "Griffin",
    "type": "monster",
@@ -20420,120 +17861,6 @@
     }
    ],
    "description": "Melee 2 · Charge 3 · Counter 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "120135",
-   "name": "Griffin",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 480,
-   "art_key": "griffin",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Charge 3 · Counter 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "120136",
-   "name": "Griffin",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 560,
-   "art_key": "griffin",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Charge 4 · Counter 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "120137",
-   "name": "Griffin",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 7,
-   "cost": 3,
-   "hp": 10,
-   "score": 640,
-   "art_key": "griffin",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Charge 4 · Counter 3",
    "pool": "enemy"
   },
   {
@@ -20651,158 +17978,6 @@
    "pool": "enemy"
   },
   {
-   "id": "120145",
-   "name": "Pirate Lobster",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 4,
-   "hp": 10,
-   "score": 960,
-   "art_key": "pirate_lobster",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Drain Crystal 4 · Counter 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "120146",
-   "name": "Pirate Lobster",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 6,
-   "cost": 4,
-   "hp": 11,
-   "score": 1120,
-   "art_key": "pirate_lobster",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 5,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Drain Crystal 5 · Counter 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "120147",
-   "name": "Pirate Lobster",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 7,
-   "cost": 4,
-   "hp": 11,
-   "score": 1280,
-   "art_key": "pirate_lobster",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 5,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Drain Crystal 5 · Counter 5",
-   "pool": "enemy"
-  },
-  {
-   "id": "120148",
-   "name": "Pirate Lobster",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 8,
-   "cost": 4,
-   "hp": 11,
-   "score": 1440,
-   "art_key": "pirate_lobster",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 6,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Drain Crystal 6 · Counter 5",
-   "pool": "enemy"
-  },
-  {
    "id": "120152",
    "name": "Boocan",
    "type": "monster",
@@ -20917,158 +18092,6 @@
    "pool": "enemy"
   },
   {
-   "id": "120155",
-   "name": "Boocan",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 960,
-   "art_key": "boocan",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "stealth",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 2 · Drain Crystal 3 · Stealth 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "120156",
-   "name": "Boocan",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 1120,
-   "art_key": "boocan",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "stealth",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 2 · Drain Crystal 4 · Stealth 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "120157",
-   "name": "Boocan",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 7,
-   "cost": 2,
-   "hp": 8,
-   "score": 1280,
-   "art_key": "boocan",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "stealth",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 2 · Drain Crystal 4 · Stealth 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "120158",
-   "name": "Boocan",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 8,
-   "cost": 2,
-   "hp": 8,
-   "score": 1440,
-   "art_key": "boocan",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 5,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "stealth",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 2 · Drain Crystal 5 · Stealth 4",
-   "pool": "enemy"
-  },
-  {
    "id": "120162",
    "name": "Magic Carpet",
    "type": "monster",
@@ -21165,38 +18188,6 @@
    "pool": "enemy"
   },
   {
-   "id": "120165",
-   "name": "Magic Carpet",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 120,
-   "art_key": "magic_carpet",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "stealth",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 2 · Stealth 3",
-   "pool": "enemy"
-  },
-  {
    "id": "120172",
    "name": "Qigong Leezard",
    "type": "monster",
@@ -21290,38 +18281,6 @@
     }
    ],
    "description": "Magic 2 · Reflect 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "120175",
-   "name": "Qigong Leezard",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 120,
-   "art_key": "qigong_leezard",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reflect",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Reflect 3",
    "pool": "enemy"
   },
   {
@@ -21433,82 +18392,6 @@
    "pool": "enemy"
   },
   {
-   "id": "120185",
-   "name": "Mad Crocodime",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 240,
-   "art_key": "mad_crocodime",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Counter 3 · Drain Crystal 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "120186",
-   "name": "Mad Crocodime",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 280,
-   "art_key": "mad_crocodime",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Counter 4 · Drain Crystal 2",
-   "pool": "enemy"
-  },
-  {
    "id": "120192",
    "name": "Breaker",
    "type": "monster",
@@ -21617,82 +18500,6 @@
    "pool": "enemy"
   },
   {
-   "id": "120195",
-   "name": "Breaker",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 5,
-   "cost": 4,
-   "hp": 10,
-   "score": 240,
-   "art_key": "breaker",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "breaker",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "stealth",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 3 · Breaker 4 · Stealth 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "120196",
-   "name": "Breaker",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 6,
-   "cost": 4,
-   "hp": 11,
-   "score": 280,
-   "art_key": "breaker",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "breaker",
-     "value": 5,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "stealth",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 3 · Breaker 5 · Stealth 3",
-   "pool": "enemy"
-  },
-  {
    "id": "130012",
    "name": "Sharp Flake",
    "type": "monster",
@@ -21786,38 +18593,6 @@
     }
    ],
    "description": "Magic 2 · Shield 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "130015",
-   "name": "Sharp Flake",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 120,
-   "art_key": "sharp_flake",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Shield 3",
    "pool": "enemy"
   },
   {
@@ -21917,38 +18692,6 @@
    "pool": "enemy"
   },
   {
-   "id": "130025",
-   "name": "Ghostshield",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 120,
-   "art_key": "ghostshield",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "mshield",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Mshield 3",
-   "pool": "enemy"
-  },
-  {
    "id": "130032",
    "name": "Bookworm",
    "type": "monster",
@@ -22042,38 +18785,6 @@
     }
    ],
    "description": "Magic 2 · Antimagic 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "130035",
-   "name": "Bookworm",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 120,
-   "art_key": "bookworm",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "antimagic",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Antimagic 3",
    "pool": "enemy"
   },
   {
@@ -22185,82 +18896,6 @@
    "pool": "enemy"
   },
   {
-   "id": "130045",
-   "name": "Snakecharmer",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 240,
-   "art_key": "snakecharmer",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reflect",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Reflect 3 · Mshield 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "130046",
-   "name": "Snakecharmer",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 280,
-   "art_key": "snakecharmer",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reflect",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Reflect 4 · Mshield 2",
-   "pool": "enemy"
-  },
-  {
    "id": "130052",
    "name": "Fishcat",
    "type": "monster",
@@ -22369,82 +19004,6 @@
    "pool": "enemy"
   },
   {
-   "id": "130055",
-   "name": "Fishcat",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 240,
-   "art_key": "fishcat",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Shield 3 · Counter 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "130056",
-   "name": "Fishcat",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 280,
-   "art_key": "fishcat",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Shield 4 · Counter 2",
-   "pool": "enemy"
-  },
-  {
    "id": "130062",
    "name": "Frosty",
    "type": "monster",
@@ -22474,7 +19033,8 @@
     }
    ],
    "description": "Magic 3 · Mshield 3",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "130063",
@@ -22512,7 +19072,8 @@
     }
    ],
    "description": "Magic 3 · Mshield 3 · Counter 2",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "130064",
@@ -22550,83 +19111,8 @@
     }
    ],
    "description": "Magic 3 · Mshield 4 · Counter 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "130065",
-   "name": "Frosty",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 4,
-   "hp": 10,
-   "score": 240,
-   "art_key": "frosty",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "mshield",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 3 · Mshield 4 · Counter 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "130066",
-   "name": "Frosty",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 6,
-   "cost": 4,
-   "hp": 11,
-   "score": 280,
-   "art_key": "frosty",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "mshield",
-     "value": 5,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 3 · Mshield 5 · Counter 3",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "130072",
@@ -22737,120 +19223,6 @@
    "pool": "enemy"
   },
   {
-   "id": "130075",
-   "name": "Snailmail",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 480,
-   "art_key": "snailmail",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "shield",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Counter 3 · Shield 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "130076",
-   "name": "Snailmail",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 560,
-   "art_key": "snailmail",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "shield",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Counter 4 · Shield 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "130077",
-   "name": "Snailmail",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 7,
-   "cost": 3,
-   "hp": 10,
-   "score": 640,
-   "art_key": "snailmail",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "shield",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Counter 4 · Shield 3",
-   "pool": "enemy"
-  },
-  {
    "id": "130082",
    "name": "Summitwitch",
    "type": "monster",
@@ -22956,120 +19328,6 @@
     }
    ],
    "description": "Melee 1 · Shield 3 · Mshield 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "130085",
-   "name": "Summitwitch",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 480,
-   "art_key": "summitwitch",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Shield 3 · Mshield 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "130086",
-   "name": "Summitwitch",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 560,
-   "art_key": "summitwitch",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Shield 4 · Mshield 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "130087",
-   "name": "Summitwitch",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 7,
-   "cost": 3,
-   "hp": 10,
-   "score": 640,
-   "art_key": "summitwitch",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Shield 4 · Mshield 3",
    "pool": "enemy"
   },
   {
@@ -23187,158 +19445,6 @@
    "pool": "enemy"
   },
   {
-   "id": "130095",
-   "name": "Rock Monster",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 4,
-   "hp": 10,
-   "score": 960,
-   "art_key": "rock_monster",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Shield 4 · Thorns 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "130096",
-   "name": "Rock Monster",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 6,
-   "cost": 4,
-   "hp": 11,
-   "score": 1120,
-   "art_key": "rock_monster",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Shield 5 · Thorns 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "130097",
-   "name": "Rock Monster",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 7,
-   "cost": 4,
-   "hp": 11,
-   "score": 1280,
-   "art_key": "rock_monster",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Shield 5 · Thorns 5",
-   "pool": "enemy"
-  },
-  {
-   "id": "130098",
-   "name": "Rock Monster",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 8,
-   "cost": 4,
-   "hp": 11,
-   "score": 1440,
-   "art_key": "rock_monster",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 6,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Shield 6 · Thorns 5",
-   "pool": "enemy"
-  },
-  {
    "id": "130102",
    "name": "Plaster",
    "type": "monster",
@@ -23447,82 +19553,6 @@
    "pool": "enemy"
   },
   {
-   "id": "130105",
-   "name": "Plaster",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 240,
-   "art_key": "plaster",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Shield 3 · Mshield 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "130106",
-   "name": "Plaster",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 280,
-   "art_key": "plaster",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Shield 4 · Mshield 2",
-   "pool": "enemy"
-  },
-  {
    "id": "130112",
    "name": "Murble",
    "type": "monster",
@@ -23552,7 +19582,8 @@
     }
    ],
    "description": "Magic 2 · Reflect 3",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "130113",
@@ -23590,7 +19621,8 @@
     }
    ],
    "description": "Magic 2 · Reflect 3 · Mshield 2",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "130114",
@@ -23628,121 +19660,8 @@
     }
    ],
    "description": "Magic 2 · Reflect 2 · Mshield 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "130115",
-   "name": "Murble",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 4,
-   "hp": 10,
-   "score": 480,
-   "art_key": "murble",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reflect",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Reflect 4 · Mshield 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "130116",
-   "name": "Murble",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 6,
-   "cost": 4,
-   "hp": 11,
-   "score": 560,
-   "art_key": "murble",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reflect",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Reflect 5 · Mshield 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "130117",
-   "name": "Murble",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 7,
-   "cost": 4,
-   "hp": 11,
-   "score": 640,
-   "art_key": "murble",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reflect",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Reflect 5 · Mshield 4",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "130122",
@@ -23853,120 +19772,6 @@
    "pool": "enemy"
   },
   {
-   "id": "130125",
-   "name": "Moonkey",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 480,
-   "art_key": "moonkey",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "shield",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Counter 3 · Shield 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "130126",
-   "name": "Moonkey",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 560,
-   "art_key": "moonkey",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "shield",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Counter 4 · Shield 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "130127",
-   "name": "Moonkey",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 7,
-   "cost": 2,
-   "hp": 8,
-   "score": 640,
-   "art_key": "moonkey",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "shield",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Counter 4 · Shield 3",
-   "pool": "enemy"
-  },
-  {
    "id": "130132",
    "name": "Cloudy",
    "type": "monster",
@@ -24072,120 +19877,6 @@
     }
    ],
    "description": "Melee 1 · Cautious 3 · Shield 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "130135",
-   "name": "Cloudy",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 480,
-   "art_key": "cloudy",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "cautious",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "shield",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Cautious 3 · Shield 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "130136",
-   "name": "Cloudy",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 560,
-   "art_key": "cloudy",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "cautious",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "shield",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Cautious 4 · Shield 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "130137",
-   "name": "Cloudy",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 7,
-   "cost": 2,
-   "hp": 8,
-   "score": 720,
-   "art_key": "cloudy",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "cautious",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "shield",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Cautious 4 · Shield 3",
    "pool": "enemy"
   },
   {
@@ -24303,158 +19994,6 @@
    "pool": "enemy"
   },
   {
-   "id": "130145",
-   "name": "Calamity",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 960,
-   "art_key": "calamity",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reflect",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Reflect 3 · Mshield 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "130146",
-   "name": "Calamity",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 1120,
-   "art_key": "calamity",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reflect",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Reflect 4 · Mshield 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "130147",
-   "name": "Calamity",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 7,
-   "cost": 3,
-   "hp": 10,
-   "score": 1280,
-   "art_key": "calamity",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reflect",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Reflect 4 · Mshield 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "130148",
-   "name": "Calamity",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 8,
-   "cost": 3,
-   "hp": 10,
-   "score": 1440,
-   "art_key": "calamity",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reflect",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Reflect 5 · Mshield 4",
-   "pool": "enemy"
-  },
-  {
    "id": "130152",
    "name": "Archmage",
    "type": "monster",
@@ -24490,7 +20029,8 @@
     }
    ],
    "description": "Magic 1 · Shield 2 · Mshield 1",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "130153",
@@ -24528,7 +20068,8 @@
     }
    ],
    "description": "Magic 1 · Shield 2 · Mshield 2",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "130154",
@@ -24566,159 +20107,8 @@
     }
    ],
    "description": "Magic 1 · Shield 3 · Mshield 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "130155",
-   "name": "Archmage",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 960,
-   "art_key": "archmage",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 1 · Shield 3 · Mshield 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "130156",
-   "name": "Archmage",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 1120,
-   "art_key": "archmage",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 1 · Shield 4 · Mshield 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "130157",
-   "name": "Archmage",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 7,
-   "cost": 3,
-   "hp": 10,
-   "score": 1280,
-   "art_key": "archmage",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 1 · Shield 4 · Mshield 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "130158",
-   "name": "Archmage",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 8,
-   "cost": 3,
-   "hp": 10,
-   "score": 1440,
-   "art_key": "archmage",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 1 · Shield 5 · Mshield 4",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "130162",
@@ -24817,38 +20207,6 @@
    "pool": "enemy"
   },
   {
-   "id": "130165",
-   "name": "Spiked Flake",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 120,
-   "art_key": "spiked_flake",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Shield 3",
-   "pool": "enemy"
-  },
-  {
    "id": "130172",
    "name": "Magic Worm",
    "type": "monster",
@@ -24942,38 +20300,6 @@
     }
    ],
    "description": "Melee 2 · Counter 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "130175",
-   "name": "Magic Worm",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 120,
-   "art_key": "magic_worm",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Counter 3",
    "pool": "enemy"
   },
   {
@@ -25085,82 +20411,6 @@
    "pool": "enemy"
   },
   {
-   "id": "130185",
-   "name": "Snail Garder",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 240,
-   "art_key": "snail_garder",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "boost",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Shield 3 · Boost 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "130186",
-   "name": "Snail Garder",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 280,
-   "art_key": "snail_garder",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "boost",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Shield 4 · Boost 2",
-   "pool": "enemy"
-  },
-  {
    "id": "130192",
    "name": "Fishmon",
    "type": "monster",
@@ -25190,7 +20440,8 @@
     }
    ],
    "description": "Magic 3 · Antimagic 3",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "130193",
@@ -25228,7 +20479,8 @@
     }
    ],
    "description": "Magic 3 · Antimagic 3 · Reflect 2",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "130194",
@@ -25266,83 +20518,8 @@
     }
    ],
    "description": "Magic 3 · Antimagic 2 · Reflect 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "130195",
-   "name": "Fishmon",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 5,
-   "cost": 4,
-   "hp": 10,
-   "score": 240,
-   "art_key": "fishmon",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "antimagic",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "reflect",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 3 · Antimagic 4 · Reflect 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "130196",
-   "name": "Fishmon",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 6,
-   "cost": 4,
-   "hp": 11,
-   "score": 280,
-   "art_key": "fishmon",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "antimagic",
-     "value": 5,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "reflect",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 3 · Antimagic 5 · Reflect 3",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "140012",
@@ -25438,38 +20615,6 @@
     }
    ],
    "description": "Melee 1 · Aggro 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "140015",
-   "name": "Gerbip",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 1,
-   "hp": 6,
-   "score": 120,
-   "art_key": "gerbip",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "aggro",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Aggro 3",
    "pool": "enemy"
   },
   {
@@ -25569,38 +20714,6 @@
    "pool": "enemy"
   },
   {
-   "id": "140025",
-   "name": "Mushrhum",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 120,
-   "art_key": "mushrhum",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Thorns 3",
-   "pool": "enemy"
-  },
-  {
    "id": "140032",
    "name": "Turkey",
    "type": "monster",
@@ -25694,38 +20807,6 @@
     }
    ],
    "description": "Melee 2 · Aggro 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "140035",
-   "name": "Turkey",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 120,
-   "art_key": "kurtey",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "aggro",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Aggro 3",
    "pool": "enemy"
   },
   {
@@ -25837,82 +20918,6 @@
    "pool": "enemy"
   },
   {
-   "id": "140045",
-   "name": "Butterbat",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 240,
-   "art_key": "butterbat",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "reach",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Thorns 3 · Reach 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "140046",
-   "name": "Butterbat",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 280,
-   "art_key": "butterbat",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "reach",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Thorns 4 · Reach 2",
-   "pool": "enemy"
-  },
-  {
    "id": "140052",
    "name": "Lapia",
    "type": "monster",
@@ -26018,82 +21023,6 @@
     }
    ],
    "description": "Melee 2 · Regenerate 3 · Shield 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "140055",
-   "name": "Lapia",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 240,
-   "art_key": "lapia",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "regenerate",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "shield",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Regenerate 3 · Shield 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "140056",
-   "name": "Lapia",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 280,
-   "art_key": "lapia",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "regenerate",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "shield",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Regenerate 4 · Shield 2",
    "pool": "enemy"
   },
   {
@@ -26205,82 +21134,6 @@
    "pool": "enemy"
   },
   {
-   "id": "140065",
-   "name": "Furryspider",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 1,
-   "hp": 6,
-   "score": 240,
-   "art_key": "furryspider",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "reach",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 1 · Thorns 3 · Reach 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "140066",
-   "name": "Furryspider",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 6,
-   "cost": 1,
-   "hp": 6,
-   "score": 280,
-   "art_key": "furryspider",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "reach",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 1 · Thorns 4 · Reach 2",
-   "pool": "enemy"
-  },
-  {
    "id": "140072",
    "name": "Polar Lizard",
    "type": "monster",
@@ -26380,126 +21233,12 @@
     },
     {
      "name": "thorns",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Mshield 4 · Thorns 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "140075",
-   "name": "Polar Lizard",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 4,
-   "hp": 10,
-   "score": 480,
-   "art_key": "polar_lizard",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "magic",
      "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "mshield",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 3,
      "target_type": "own",
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Mshield 4 · Thorns 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "140076",
-   "name": "Polar Lizard",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 6,
-   "cost": 4,
-   "hp": 11,
-   "score": 560,
-   "art_key": "polar_lizard",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "mshield",
-     "value": 5,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Mshield 5 · Thorns 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "140077",
-   "name": "Polar Lizard",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 7,
-   "cost": 4,
-   "hp": 11,
-   "score": 640,
-   "art_key": "polar_lizard",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "mshield",
-     "value": 5,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Mshield 5 · Thorns 4",
+   "description": "Magic 2 · Mshield 4 · Thorns 2",
    "pool": "enemy"
   },
   {
@@ -26608,120 +21347,6 @@
     }
    ],
    "description": "Melee 1 · Mshield 3 · Boost 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "140085",
-   "name": "Frock",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 480,
-   "art_key": "frock",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "mshield",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "boost",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Mshield 3 · Boost 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "140086",
-   "name": "Frock",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 560,
-   "art_key": "frock",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "mshield",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "boost",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Mshield 4 · Boost 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "140087",
-   "name": "Frock",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 7,
-   "cost": 3,
-   "hp": 10,
-   "score": 640,
-   "art_key": "frock",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "mshield",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "boost",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Mshield 4 · Boost 3",
    "pool": "enemy"
   },
   {
@@ -26839,158 +21464,6 @@
    "pool": "enemy"
   },
   {
-   "id": "140095",
-   "name": "Flying Snake",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 960,
-   "art_key": "flying_snake",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "regenerate",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "aggro",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 1 · Regenerate 3 · Aggro 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "140096",
-   "name": "Flying Snake",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 1120,
-   "art_key": "flying_snake",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "regenerate",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "aggro",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 1 · Regenerate 4 · Aggro 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "140097",
-   "name": "Flying Snake",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 7,
-   "cost": 3,
-   "hp": 10,
-   "score": 1280,
-   "art_key": "flying_snake",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "regenerate",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "aggro",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 1 · Regenerate 4 · Aggro 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "140098",
-   "name": "Flying Snake",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 8,
-   "cost": 3,
-   "hp": 10,
-   "score": 1440,
-   "art_key": "flying_snake",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "regenerate",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "aggro",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 1 · Regenerate 5 · Aggro 4",
-   "pool": "enemy"
-  },
-  {
    "id": "140102",
    "name": "Eelectric",
    "type": "monster",
@@ -27096,82 +21569,6 @@
     }
    ],
    "description": "Magic 2 · Counter 3 · Thorns 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "140105",
-   "name": "Eelectric",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 240,
-   "art_key": "eelectric",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Counter 3 · Thorns 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "140106",
-   "name": "Eelectric",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 280,
-   "art_key": "eelectric",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "counter",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Counter 4 · Thorns 2",
    "pool": "enemy"
   },
   {
@@ -27283,120 +21680,6 @@
    "pool": "enemy"
   },
   {
-   "id": "140115",
-   "name": "Belican",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 480,
-   "art_key": "belican",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "regenerate",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "aggro",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Regenerate 3 · Aggro 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "140116",
-   "name": "Belican",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 560,
-   "art_key": "belican",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "regenerate",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "aggro",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Regenerate 4 · Aggro 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "140117",
-   "name": "Belican",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 7,
-   "cost": 2,
-   "hp": 8,
-   "score": 640,
-   "art_key": "belican",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "regenerate",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "aggro",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Regenerate 4 · Aggro 3",
-   "pool": "enemy"
-  },
-  {
    "id": "140122",
    "name": "Tiker",
    "type": "monster",
@@ -27505,120 +21788,6 @@
    "pool": "enemy"
   },
   {
-   "id": "140125",
-   "name": "Tiker",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 480,
-   "art_key": "tiker",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "aggro",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Thorns 3 · Aggro 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "140126",
-   "name": "Tiker",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 560,
-   "art_key": "tiker",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "aggro",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Thorns 4 · Aggro 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "140127",
-   "name": "Tiker",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 7,
-   "cost": 2,
-   "hp": 8,
-   "score": 640,
-   "art_key": "tiker",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "aggro",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Thorns 4 · Aggro 3",
-   "pool": "enemy"
-  },
-  {
    "id": "140132",
    "name": "Sabershark",
    "type": "monster",
@@ -27724,120 +21893,6 @@
     }
    ],
    "description": "Melee 5 · Thorns 5 · Counter 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "140135",
-   "name": "Sabershark",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 6,
-   "hp": 13,
-   "score": 480,
-   "art_key": "sabershark",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 5,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 5 · Thorns 5 · Counter 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "140136",
-   "name": "Sabershark",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 6,
-   "cost": 6,
-   "hp": 13,
-   "score": 560,
-   "art_key": "sabershark",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 5,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 6,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 5 · Thorns 6 · Counter 5",
-   "pool": "enemy"
-  },
-  {
-   "id": "140137",
-   "name": "Sabershark",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 7,
-   "cost": 6,
-   "hp": 13,
-   "score": 640,
-   "art_key": "sabershark",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 5,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 6,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 5 · Thorns 6 · Counter 5",
    "pool": "enemy"
   },
   {
@@ -27955,158 +22010,6 @@
    "pool": "enemy"
   },
   {
-   "id": "140145",
-   "name": "Squidiver",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 960,
-   "art_key": "squidiver",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reach",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Reach 3 · Thorns 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "140146",
-   "name": "Squidiver",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 1120,
-   "art_key": "squidiver",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reach",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Reach 4 · Thorns 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "140147",
-   "name": "Squidiver",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 7,
-   "cost": 2,
-   "hp": 8,
-   "score": 1280,
-   "art_key": "squidiver",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reach",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Reach 4 · Thorns 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "140148",
-   "name": "Squidiver",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 8,
-   "cost": 2,
-   "hp": 8,
-   "score": 1440,
-   "art_key": "squidiver",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reach",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Reach 5 · Thorns 4",
-   "pool": "enemy"
-  },
-  {
    "id": "140152",
    "name": "Kingmushrhum",
    "type": "monster",
@@ -28221,158 +22124,6 @@
    "pool": "enemy"
   },
   {
-   "id": "140155",
-   "name": "Kingmushrhum",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 960,
-   "art_key": "kingmushrhum",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "regenerate",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "aggro",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Regenerate 3 · Aggro 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "140156",
-   "name": "Kingmushrhum",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 1120,
-   "art_key": "kingmushrhum",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "regenerate",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "aggro",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Regenerate 4 · Aggro 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "140157",
-   "name": "Kingmushrhum",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 7,
-   "cost": 2,
-   "hp": 8,
-   "score": 1280,
-   "art_key": "kingmushrhum",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "regenerate",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "aggro",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Regenerate 4 · Aggro 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "140158",
-   "name": "Kingmushrhum",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 8,
-   "cost": 2,
-   "hp": 8,
-   "score": 1440,
-   "art_key": "kingmushrhum",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "regenerate",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "aggro",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Regenerate 5 · Aggro 4",
-   "pool": "enemy"
-  },
-  {
    "id": "140162",
    "name": "Armor Spider",
    "type": "monster",
@@ -28469,38 +22220,6 @@
    "pool": "enemy"
   },
   {
-   "id": "140165",
-   "name": "Armor Spider",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 4,
-   "hp": 10,
-   "score": 120,
-   "art_key": "armor_spider",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "shield",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 3 · Shield 4",
-   "pool": "enemy"
-  },
-  {
    "id": "140172",
    "name": "Healmushrhum",
    "type": "monster",
@@ -28594,38 +22313,6 @@
     }
    ],
    "description": "Magic 2 · Regenerate 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "140175",
-   "name": "Healmushrhum",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 120,
-   "art_key": "healmushrhum",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "regenerate",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Regenerate 3",
    "pool": "enemy"
   },
   {
@@ -28737,82 +22424,6 @@
    "pool": "enemy"
   },
   {
-   "id": "140185",
-   "name": "Vigilant Turkey",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 240,
-   "art_key": "vigilant_turkey",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "aggro",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Aggro 3 · Counter 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "140186",
-   "name": "Vigilant Turkey",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 280,
-   "art_key": "vigilant_turkey",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "aggro",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Aggro 4 · Counter 2",
-   "pool": "enemy"
-  },
-  {
    "id": "140192",
    "name": "Cryeel",
    "type": "monster",
@@ -28921,82 +22532,6 @@
    "pool": "enemy"
   },
   {
-   "id": "140195",
-   "name": "Cryeel",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 5,
-   "cost": 4,
-   "hp": 10,
-   "score": 240,
-   "art_key": "cryeel",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "aggro",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 3 · Thorns 4 · Aggro 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "140196",
-   "name": "Cryeel",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 6,
-   "cost": 4,
-   "hp": 11,
-   "score": 280,
-   "art_key": "cryeel",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 5,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "aggro",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 3 · Thorns 5 · Aggro 3",
-   "pool": "enemy"
-  },
-  {
    "id": "150012",
    "name": "Staglamite",
    "type": "monster",
@@ -29090,38 +22625,6 @@
     }
    ],
    "description": "Melee 2 · Thorns 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150015",
-   "name": "Staglamite",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 120,
-   "art_key": "staglamite",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Thorns 3",
    "pool": "enemy"
   },
   {
@@ -29221,38 +22724,6 @@
    "pool": "enemy"
   },
   {
-   "id": "150025",
-   "name": "Bloglodyte",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 120,
-   "art_key": "bloglodyte",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "disease",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Disease 3",
-   "pool": "enemy"
-  },
-  {
    "id": "150032",
    "name": "Pileogoo",
    "type": "monster",
@@ -29346,38 +22817,6 @@
     }
    ],
    "description": "Melee 2 · Drain Crystal 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150035",
-   "name": "Pileogoo",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 120,
-   "art_key": "pileogoo",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Drain Crystal 3",
    "pool": "enemy"
   },
   {
@@ -29489,82 +22928,6 @@
    "pool": "enemy"
   },
   {
-   "id": "150045",
-   "name": "Lava Ooze",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 240,
-   "art_key": "lava_ooze",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "disease",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Disease 3 · Thorns 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150046",
-   "name": "Lava Ooze",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 280,
-   "art_key": "lava_ooze",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "disease",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Disease 4 · Thorns 2",
-   "pool": "enemy"
-  },
-  {
    "id": "150052",
    "name": "Zombull",
    "type": "monster",
@@ -29670,82 +23033,6 @@
     }
    ],
    "description": "Melee 2 · Disease 3 · Drain Crystal 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "150055",
-   "name": "Zombull",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 240,
-   "art_key": "zombull",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "disease",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Disease 3 · Drain Crystal 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150056",
-   "name": "Zombull",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 280,
-   "art_key": "zombull",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "disease",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Disease 4 · Drain Crystal 2",
    "pool": "enemy"
   },
   {
@@ -29857,82 +23144,6 @@
    "pool": "enemy"
   },
   {
-   "id": "150065",
-   "name": "Skeleton",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 240,
-   "art_key": "skeleton",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "disarm",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "disease",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Disarm 3 · Disease 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150066",
-   "name": "Skeleton",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 280,
-   "art_key": "skeleton",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "disarm",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "disease",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Disarm 4 · Disease 2",
-   "pool": "enemy"
-  },
-  {
    "id": "150072",
    "name": "Acolyte",
    "type": "monster",
@@ -30026,7 +23237,7 @@
     },
     {
      "name": "demoralize",
-     "value": 3,
+     "value": 2,
      "target_type": "enemy",
      "type": "passive"
     },
@@ -30037,121 +23248,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Demoralize 3 · Disease 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150075",
-   "name": "Acolyte",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 480,
-   "art_key": "acolyte",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "demoralize",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "disease",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Demoralize 3 · Disease 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150076",
-   "name": "Acolyte",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 560,
-   "art_key": "acolyte",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "demoralize",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "disease",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Demoralize 4 · Disease 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "150077",
-   "name": "Acolyte",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 7,
-   "cost": 3,
-   "hp": 10,
-   "score": 640,
-   "art_key": "acolyte",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "demoralize",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "disease",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Demoralize 4 · Disease 3",
+   "description": "Magic 2 · Demoralize 2 · Disease 2",
    "pool": "enemy"
   },
   {
@@ -30248,7 +23345,7 @@
     },
     {
      "name": "demoralize",
-     "value": 3,
+     "value": 2,
      "target_type": "enemy",
      "type": "passive"
     },
@@ -30259,121 +23356,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Demoralize 3 · Disease 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150085",
-   "name": "Demon Dwarf",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 480,
-   "art_key": "demon_dwarf",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "demoralize",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "disease",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Demoralize 3 · Disease 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150086",
-   "name": "Demon Dwarf",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 560,
-   "art_key": "demon_dwarf",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "demoralize",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "disease",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Demoralize 4 · Disease 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "150087",
-   "name": "Demon Dwarf",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 7,
-   "cost": 3,
-   "hp": 10,
-   "score": 640,
-   "art_key": "demon_dwarf",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "demoralize",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "disease",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Demoralize 4 · Disease 3",
+   "description": "Magic 2 · Demoralize 2 · Disease 2",
    "pool": "enemy"
   },
   {
@@ -30491,158 +23474,6 @@
    "pool": "enemy"
   },
   {
-   "id": "150095",
-   "name": "Musculard",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 960,
-   "art_key": "musculard",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "demoralize",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Demoralize 3 · Thorns 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "150096",
-   "name": "Musculard",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 1120,
-   "art_key": "musculard",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "demoralize",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Demoralize 4 · Thorns 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "150097",
-   "name": "Musculard",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 7,
-   "cost": 3,
-   "hp": 10,
-   "score": 1280,
-   "art_key": "musculard",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "demoralize",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Demoralize 4 · Thorns 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "150098",
-   "name": "Musculard",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 8,
-   "cost": 3,
-   "hp": 10,
-   "score": 1440,
-   "art_key": "musculard",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "demoralize",
-     "value": 5,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Demoralize 5 · Thorns 4",
-   "pool": "enemy"
-  },
-  {
    "id": "150102",
    "name": "Sky Drake",
    "type": "monster",
@@ -30748,82 +23579,6 @@
     }
    ],
    "description": "Magic 2 · Stealth 3 · Demoralize 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "150105",
-   "name": "Sky Drake",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 240,
-   "art_key": "sky_drake",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "stealth",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "demoralize",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Stealth 3 · Demoralize 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150106",
-   "name": "Sky Drake",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 280,
-   "art_key": "sky_drake",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "stealth",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "demoralize",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Stealth 4 · Demoralize 2",
    "pool": "enemy"
   },
   {
@@ -30941,158 +23696,6 @@
    "pool": "enemy"
   },
   {
-   "id": "150115",
-   "name": "Dungeonmaster",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 960,
-   "art_key": "dungeonmaster",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "disarm",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Disarm 3 · Drain Crystal 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "150116",
-   "name": "Dungeonmaster",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 1120,
-   "art_key": "dungeonmaster",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "disarm",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Disarm 4 · Drain Crystal 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "150117",
-   "name": "Dungeonmaster",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 7,
-   "cost": 2,
-   "hp": 8,
-   "score": 1280,
-   "art_key": "dungeonmaster",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "disarm",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Disarm 4 · Drain Crystal 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "150118",
-   "name": "Dungeonmaster",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 8,
-   "cost": 2,
-   "hp": 8,
-   "score": 1440,
-   "art_key": "dungeonmaster",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "disarm",
-     "value": 5,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Disarm 5 · Drain Crystal 4",
-   "pool": "enemy"
-  },
-  {
    "id": "150122",
    "name": "Giantrat",
    "type": "monster",
@@ -31198,120 +23801,6 @@
     }
    ],
    "description": "Melee 1 · Disease 3 · Demoralize 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150125",
-   "name": "Giantrat",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 480,
-   "art_key": "giantrat",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "disease",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "demoralize",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Disease 3 · Demoralize 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150126",
-   "name": "Giantrat",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 560,
-   "art_key": "giantrat",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "disease",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "demoralize",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Disease 4 · Demoralize 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "150127",
-   "name": "Giantrat",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 7,
-   "cost": 3,
-   "hp": 10,
-   "score": 640,
-   "art_key": "giantrat",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 1,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "disease",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "demoralize",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 1 · Disease 4 · Demoralize 3",
    "pool": "enemy"
   },
   {
@@ -31423,120 +23912,6 @@
    "pool": "enemy"
   },
   {
-   "id": "150135",
-   "name": "Whisp",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 480,
-   "art_key": "whisp",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "stealth",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Stealth 3 · Drain Crystal 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150136",
-   "name": "Whisp",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 6,
-   "cost": 3,
-   "hp": 10,
-   "score": 560,
-   "art_key": "whisp",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "stealth",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Stealth 4 · Drain Crystal 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "150137",
-   "name": "Whisp",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 7,
-   "cost": 3,
-   "hp": 10,
-   "score": 640,
-   "art_key": "whisp",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "stealth",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "drain_crystal",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Stealth 4 · Drain Crystal 3",
-   "pool": "enemy"
-  },
-  {
    "id": "150142",
    "name": "Blue Dragon",
    "type": "monster",
@@ -31572,7 +23947,8 @@
     }
    ],
    "description": "Magic 2 · Demoralize 3 · Disarm 2",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "150143",
@@ -31610,7 +23986,8 @@
     }
    ],
    "description": "Magic 2 · Demoralize 3 · Disarm 3",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "150144",
@@ -31648,159 +24025,8 @@
     }
    ],
    "description": "Magic 2 · Demoralize 4 · Disarm 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "150145",
-   "name": "Blue Dragon",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 5,
-   "hp": 11,
-   "score": 960,
-   "art_key": "blue_dragon",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "demoralize",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "disarm",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Demoralize 4 · Disarm 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "150146",
-   "name": "Blue Dragon",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 6,
-   "cost": 5,
-   "hp": 12,
-   "score": 1120,
-   "art_key": "blue_dragon",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "demoralize",
-     "value": 5,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "disarm",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Demoralize 5 · Disarm 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "150147",
-   "name": "Blue Dragon",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 7,
-   "cost": 5,
-   "hp": 13,
-   "score": 1280,
-   "art_key": "blue_dragon",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "demoralize",
-     "value": 5,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "disarm",
-     "value": 5,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Demoralize 5 · Disarm 5",
-   "pool": "enemy"
-  },
-  {
-   "id": "150148",
-   "name": "Blue Dragon",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 8,
-   "cost": 5,
-   "hp": 13,
-   "score": 1440,
-   "art_key": "blue_dragon",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "demoralize",
-     "value": 6,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "disarm",
-     "value": 5,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Demoralize 6 · Disarm 5",
-   "pool": "enemy"
+   "pool": "enemy",
+   "bossOnly": true
   },
   {
    "id": "150152",
@@ -31826,12 +24052,18 @@
     },
     {
      "name": "mshield",
-     "value": 2,
+     "value": 1,
      "target_type": "",
+     "type": "passive"
+    },
+    {
+     "name": "demoralize",
+     "value": 1,
+     "target_type": "enemy",
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Mshield 2",
+   "description": "Magic 2 · Mshield 1 · Demoralize 1",
    "pool": "enemy"
   },
   {
@@ -31858,7 +24090,7 @@
     },
     {
      "name": "mshield",
-     "value": 2,
+     "value": 1,
      "target_type": "",
      "type": "passive"
     },
@@ -31869,7 +24101,7 @@
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Mshield 2 · Demoralize 1",
+   "description": "Magic 2 · Mshield 1 · Demoralize 1",
    "pool": "enemy"
   },
   {
@@ -31882,7 +24114,7 @@
     "chaos"
    ],
    "level": 4,
-   "cost": 2,
+   "cost": 3,
    "hp": 7,
    "score": 400,
    "art_key": "aeon",
@@ -31895,134 +24127,21 @@
      "type": "active"
     },
     {
-     "name": "mshield",
-     "value": 3,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
      "name": "demoralize",
      "value": 2,
      "target_type": "enemy",
      "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Mshield 3 · Demoralize 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150155",
-   "name": "Aeon",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 480,
-   "art_key": "aeon",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
     },
     {
-     "name": "mshield",
-     "value": 3,
+     "name": "unhealable",
+     "value": 1,
      "target_type": "",
      "type": "passive"
-    },
-    {
-     "name": "demoralize",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "passive"
     }
    ],
-   "description": "Magic 2 · Mshield 3 · Demoralize 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150156",
-   "name": "Aeon",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 560,
-   "art_key": "aeon",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "mshield",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "demoralize",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Mshield 4 · Demoralize 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "150157",
-   "name": "Aeon",
-   "type": "monster",
-   "quality": "rarity",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 7,
-   "cost": 2,
-   "hp": 8,
-   "score": 640,
-   "art_key": "aeon",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "mshield",
-     "value": 4,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "demoralize",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Mshield 4 · Demoralize 3",
-   "pool": "enemy"
+   "description": "Magic 2 · Demoralize 2 · Unhealable",
+   "pool": "enemy",
+   "elite": true
   },
   {
    "id": "150162",
@@ -32080,12 +24199,12 @@
     },
     {
      "name": "demoralize",
-     "value": 2,
+     "value": 1,
      "target_type": "enemy",
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Demoralize 2",
+   "description": "Magic 2 · Demoralize 1",
    "pool": "enemy"
   },
   {
@@ -32112,44 +24231,12 @@
     },
     {
      "name": "demoralize",
-     "value": 2,
+     "value": 1,
      "target_type": "enemy",
      "type": "passive"
     }
    ],
-   "description": "Magic 2 · Demoralize 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150165",
-   "name": "Arcane Garbage",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 120,
-   "art_key": "arcane_garbage",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "demoralize",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Demoralize 3",
+   "description": "Magic 2 · Demoralize 1",
    "pool": "enemy"
   },
   {
@@ -32246,38 +24333,6 @@
     }
    ],
    "description": "Melee 2 · Disarm 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150175",
-   "name": "Big Pliers",
-   "type": "monster",
-   "quality": "normal",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 3,
-   "hp": 9,
-   "score": 240,
-   "art_key": "big_pliers",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "disarm",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Disarm 3",
    "pool": "enemy"
   },
   {
@@ -32389,82 +24444,6 @@
    "pool": "enemy"
   },
   {
-   "id": "150185",
-   "name": "Naughty Imp",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 240,
-   "art_key": "naughty_imp",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "stealth",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "disarm",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Stealth 3 · Disarm 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150186",
-   "name": "Naughty Imp",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 280,
-   "art_key": "naughty_imp",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "magic",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "stealth",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "disarm",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "passive"
-    }
-   ],
-   "description": "Magic 2 · Stealth 4 · Disarm 2",
-   "pool": "enemy"
-  },
-  {
    "id": "150192",
    "name": "Mad Dwarf",
    "type": "monster",
@@ -32570,82 +24549,6 @@
     }
    ],
    "description": "Melee 2 · Demoralize 3 · Counter 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "150195",
-   "name": "Mad Dwarf",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 5,
-   "cost": 2,
-   "hp": 8,
-   "score": 240,
-   "art_key": "mad_dwarf",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "demoralize",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Demoralize 3 · Counter 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "150196",
-   "name": "Mad Dwarf",
-   "type": "monster",
-   "quality": "rare",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 6,
-   "cost": 2,
-   "hp": 8,
-   "score": 280,
-   "art_key": "mad_dwarf",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 2,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "demoralize",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "passive"
-    },
-    {
-     "name": "counter",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 2 · Demoralize 4 · Counter 2",
    "pool": "enemy"
   },
   {
@@ -37707,37 +29610,43 @@
    "pool": "enemy"
   },
   {
-   "id": "220172",
-   "name": "Shield",
-   "type": "armor",
-   "quality": "rare",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 3,
-   "cost": 2,
-   "hp": 5,
-   "score": 420,
-   "art_key": "shield",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "shield",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Shield 2 · Mshield 1",
-   "pool": "enemy"
-  },
+       "id": "220172",
+    "name": "Shield",
+    "type": "armor",
+    "quality": "rare",
+    "kind": 4,
+    "kind_list": [
+     "fortune"
+    ],
+    "level": 3,
+    "cost": 2,
+    "score": 420,
+    "art_key": "shield",
+    "tint": "#5aa7e8",
+    "power_list": [
+     {
+      "name": "shield",
+      "value": 2,
+      "target_type": "own",
+      "type": "passive"
+     },
+     {
+      "name": "mshield",
+      "value": 1,
+      "target_type": "",
+      "type": "passive"
+     },
+     {
+      "name": "decay",
+      "value": 1,
+      "target_type": "",
+      "type": "passive"
+     }
+    ],
+    "description": "Shield 2 · Mshield 1 · Decay 1",
+    "pool": "enemy",
+    "elite": true
+   },
   {
    "id": "230171",
    "name": "Shield",
@@ -39589,37 +31498,43 @@
    "pool": "enemy"
   },
   {
-   "id": "220252",
-   "name": "Rock Armor",
-   "type": "armor",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 7,
-   "score": 630,
-   "art_key": "rock_armor",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "shield",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "mshield",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Shield 2 · Mshield 1",
-   "pool": "enemy"
-  },
+       "id": "220252",
+    "name": "Rock Armor",
+    "type": "armor",
+    "quality": "rarity",
+    "kind": 4,
+    "kind_list": [
+     "fortune"
+    ],
+    "level": 3,
+    "cost": 3,
+    "score": 630,
+    "art_key": "rock_armor",
+    "tint": "#5aa7e8",
+    "power_list": [
+     {
+      "name": "shield",
+      "value": 2,
+      "target_type": "own",
+      "type": "passive"
+     },
+     {
+      "name": "mshield",
+      "value": 1,
+      "target_type": "",
+      "type": "passive"
+     },
+     {
+      "name": "decay",
+      "value": 1,
+      "target_type": "",
+      "type": "passive"
+     }
+    ],
+    "description": "Shield 2 · Mshield 1 · Decay 1",
+    "pool": "enemy",
+    "elite": true
+   },
   {
    "id": "230251",
    "name": "Rock Armor",
@@ -40390,250 +32305,6 @@
     }
    ],
    "description": "Shield 3 · Thorns 2",
-   "pool": "enemy"
-  },
-  {
-   "id": "210281",
-   "name": "Infectious Armor",
-   "type": "armor",
-   "quality": "epic",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 2,
-   "cost": 3,
-   "hp": 5,
-   "score": 560,
-   "art_key": "infectious_armor",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "thorns",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "rally",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Thorns 3 · Rally 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "210282",
-   "name": "Infectious Armor",
-   "type": "armor",
-   "quality": "epic",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 6,
-   "score": 840,
-   "art_key": "infectious_armor",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "thorns",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "rally",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Thorns 3 · Rally 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "230281",
-   "name": "Infectious Armor",
-   "type": "armor",
-   "quality": "epic",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 2,
-   "cost": 3,
-   "hp": 6,
-   "score": 560,
-   "art_key": "infectious_armor",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "thorns",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Thorns 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "230282",
-   "name": "Infectious Armor",
-   "type": "armor",
-   "quality": "epic",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 7,
-   "score": 840,
-   "art_key": "infectious_armor",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "thorns",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Thorns 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "240281",
-   "name": "Infectious Armor",
-   "type": "armor",
-   "quality": "epic",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 2,
-   "cost": 3,
-   "hp": 5,
-   "score": 560,
-   "art_key": "infectious_armor",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "thorns",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Thorns 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "240282",
-   "name": "Infectious Armor",
-   "type": "armor",
-   "quality": "epic",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 6,
-   "score": 840,
-   "art_key": "infectious_armor",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "thorns",
-     "value": 4,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Thorns 4",
-   "pool": "enemy"
-  },
-  {
-   "id": "260281",
-   "name": "Infectious Armor",
-   "type": "armor",
-   "quality": "epic",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 2,
-   "cost": 4,
-   "hp": 6,
-   "score": 560,
-   "art_key": "infectious_armor",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "thorns",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "disease",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "immunity",
-     "value": 0,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Thorns 3 · Disease 1 · Immunity",
-   "pool": "enemy"
-  },
-  {
-   "id": "260282",
-   "name": "Infectious Armor",
-   "type": "armor",
-   "quality": "epic",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 3,
-   "cost": 4,
-   "hp": 7,
-   "score": 840,
-   "art_key": "infectious_armor",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "thorns",
-     "value": 3,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "disease",
-     "value": 2,
-     "target_type": "",
-     "type": "passive"
-    },
-    {
-     "name": "immunity",
-     "value": 0,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Thorns 3 · Disease 2 · Immunity",
    "pool": "enemy"
   },
   {
@@ -41454,7 +33125,8 @@
     }
    ],
    "description": "Ranged 2 · Disease 1 · Charge 1",
-   "pool": "enemy"
+   "pool": "enemy",
+   "elite": true
   },
   {
    "id": "330021",
@@ -43049,38 +34721,6 @@
    "pool": "enemy"
   },
   {
-   "id": "310072",
-   "name": "Long Sword",
-   "type": "equip",
-   "quality": "rare",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 0,
-   "score": 420,
-   "art_key": "long_sword",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "rally",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Rally 1",
-   "pool": "enemy"
-  },
-  {
    "id": "320071",
    "name": "Long Sword",
    "type": "equip",
@@ -43110,38 +34750,6 @@
     }
    ],
    "description": "Melee 3 · Charge 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "320072",
-   "name": "Long Sword",
-   "type": "equip",
-   "quality": "rare",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 0,
-   "score": 420,
-   "art_key": "long_sword",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Charge 1",
    "pool": "enemy"
   },
   {
@@ -43177,38 +34785,6 @@
    "pool": "enemy"
   },
   {
-   "id": "340072",
-   "name": "Long Sword",
-   "type": "equip",
-   "quality": "rare",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 0,
-   "score": 420,
-   "art_key": "long_sword",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Thorns 1",
-   "pool": "enemy"
-  },
-  {
    "id": "350071",
    "name": "Long Sword",
    "type": "equip",
@@ -43241,38 +34817,6 @@
    "pool": "enemy"
   },
   {
-   "id": "350072",
-   "name": "Long Sword",
-   "type": "equip",
-   "quality": "rare",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 0,
-   "score": 420,
-   "art_key": "long_sword",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "disease",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Disease 1",
-   "pool": "enemy"
-  },
-  {
    "id": "360071",
    "name": "Long Sword",
    "type": "equip",
@@ -43296,32 +34840,6 @@
     }
    ],
    "description": "Melee 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "360072",
-   "name": "Long Sword",
-   "type": "equip",
-   "quality": "rare",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 3,
-   "cost": 4,
-   "hp": 0,
-   "score": 420,
-   "art_key": "long_sword",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 4",
    "pool": "enemy"
   },
   {
@@ -47771,38 +39289,6 @@
    "pool": "enemy"
   },
   {
-   "id": "310222",
-   "name": "Battle Axe",
-   "type": "equip",
-   "quality": "rarity",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 3,
-   "cost": 2,
-   "hp": 0,
-   "score": 630,
-   "art_key": "battle_axe",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "rally",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Rally 1",
-   "pool": "enemy"
-  },
-  {
    "id": "320221",
    "name": "Battle Axe",
    "type": "equip",
@@ -47835,38 +39321,6 @@
    "pool": "enemy"
   },
   {
-   "id": "320222",
-   "name": "Battle Axe",
-   "type": "equip",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 0,
-   "score": 630,
-   "art_key": "battle_axe",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Charge 1",
-   "pool": "enemy"
-  },
-  {
    "id": "330221",
    "name": "Battle Axe",
    "type": "equip",
@@ -47890,32 +39344,6 @@
     }
    ],
    "description": "Melee 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "330222",
-   "name": "Battle Axe",
-   "type": "equip",
-   "quality": "rarity",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 0,
-   "score": 630,
-   "art_key": "battle_axe",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 4",
    "pool": "enemy"
   },
   {
@@ -47951,38 +39379,6 @@
    "pool": "enemy"
   },
   {
-   "id": "340222",
-   "name": "Battle Axe",
-   "type": "equip",
-   "quality": "rarity",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 0,
-   "score": 630,
-   "art_key": "battle_axe",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Thorns 1",
-   "pool": "enemy"
-  },
-  {
    "id": "350221",
    "name": "Battle Axe",
    "type": "equip",
@@ -48015,38 +39411,6 @@
    "pool": "enemy"
   },
   {
-   "id": "350222",
-   "name": "Battle Axe",
-   "type": "equip",
-   "quality": "rarity",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 0,
-   "score": 630,
-   "art_key": "battle_axe",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "disease",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Disease 1",
-   "pool": "enemy"
-  },
-  {
    "id": "360221",
    "name": "Battle Axe",
    "type": "equip",
@@ -48070,32 +39434,6 @@
     }
    ],
    "description": "Melee 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "360222",
-   "name": "Battle Axe",
-   "type": "equip",
-   "quality": "rarity",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 3,
-   "cost": 4,
-   "hp": 0,
-   "score": 630,
-   "art_key": "battle_axe",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 4",
    "pool": "enemy"
   },
   {
@@ -48604,7 +39942,8 @@
     }
    ],
    "description": "Ranged 3 · Disease 2 · Charge 1",
-   "pool": "enemy"
+   "pool": "enemy",
+   "elite": true
   },
   {
    "id": "330241",
@@ -49000,7 +40339,8 @@
     }
    ],
    "description": "Magic 2 · Mshield 2 · Disease 1",
-   "pool": "enemy"
+   "pool": "enemy",
+   "elite": true
   },
   {
    "id": "360251",
@@ -49209,44 +40549,6 @@
    "pool": "enemy"
   },
   {
-   "id": "310272",
-   "name": "Twilight",
-   "type": "equip",
-   "quality": "rarity",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 0,
-   "score": 630,
-   "art_key": "twilight",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reach",
-     "value": 0,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "rally",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Reach · Rally 1",
-   "pool": "enemy"
-  },
-  {
    "id": "320271",
    "name": "Twilight",
    "type": "equip",
@@ -49282,44 +40584,6 @@
     }
    ],
    "description": "Melee 3 · Reach · Charge 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "320272",
-   "name": "Twilight",
-   "type": "equip",
-   "quality": "rarity",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 0,
-   "score": 630,
-   "art_key": "twilight",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reach",
-     "value": 0,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "charge",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Reach · Charge 1",
    "pool": "enemy"
   },
   {
@@ -49361,44 +40625,6 @@
    "pool": "enemy"
   },
   {
-   "id": "340272",
-   "name": "Twilight",
-   "type": "equip",
-   "quality": "rarity",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 0,
-   "score": 630,
-   "art_key": "twilight",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reach",
-     "value": 0,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Reach · Thorns 1",
-   "pool": "enemy"
-  },
-  {
    "id": "350271",
    "name": "Twilight",
    "type": "equip",
@@ -49437,44 +40663,6 @@
    "pool": "enemy"
   },
   {
-   "id": "350272",
-   "name": "Twilight",
-   "type": "equip",
-   "quality": "rarity",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 0,
-   "score": 630,
-   "art_key": "twilight",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reach",
-     "value": 0,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "disease",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Reach · Disease 1",
-   "pool": "enemy"
-  },
-  {
    "id": "360271",
    "name": "Twilight",
    "type": "equip",
@@ -49504,38 +40692,6 @@
     }
    ],
    "description": "Melee 3 · Reach",
-   "pool": "enemy"
-  },
-  {
-   "id": "360272",
-   "name": "Twilight",
-   "type": "equip",
-   "quality": "rarity",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 3,
-   "cost": 4,
-   "hp": 0,
-   "score": 630,
-   "art_key": "twilight",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reach",
-     "value": 0,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Reach",
    "pool": "enemy"
   },
   {
@@ -50299,38 +41455,6 @@
    "pool": "enemy"
   },
   {
-   "id": "310302",
-   "name": "Molten Crossbow",
-   "type": "equip",
-   "quality": "epic",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 0,
-   "score": 840,
-   "art_key": "molten_crossbow",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "rally",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 4 · Rally 1",
-   "pool": "enemy"
-  },
-  {
    "id": "320301",
    "name": "Molten Crossbow",
    "type": "equip",
@@ -50360,39 +41484,8 @@
     }
    ],
    "description": "Ranged 3 · Charge 1",
-   "pool": "enemy"
-  },
-  {
-   "id": "320302",
-   "name": "Molten Crossbow",
-   "type": "equip",
-   "quality": "epic",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 3,
-   "cost": 2,
-   "hp": 0,
-   "score": 840,
-   "art_key": "molten_crossbow",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "charge",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 4 · Charge 1",
-   "pool": "enemy"
+   "pool": "enemy",
+   "elite": true
   },
   {
    "id": "330301",
@@ -50418,32 +41511,6 @@
     }
    ],
    "description": "Ranged 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "330302",
-   "name": "Molten Crossbow",
-   "type": "equip",
-   "quality": "epic",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 0,
-   "score": 840,
-   "art_key": "molten_crossbow",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Ranged 4",
    "pool": "enemy"
   },
   {
@@ -50479,38 +41546,6 @@
    "pool": "enemy"
   },
   {
-   "id": "340302",
-   "name": "Molten Crossbow",
-   "type": "equip",
-   "quality": "epic",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 3,
-   "cost": 2,
-   "hp": 0,
-   "score": 840,
-   "art_key": "molten_crossbow",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "thorns",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 4 · Thorns 1",
-   "pool": "enemy"
-  },
-  {
    "id": "350301",
    "name": "Molten Crossbow",
    "type": "equip",
@@ -50543,38 +41578,6 @@
    "pool": "enemy"
   },
   {
-   "id": "350302",
-   "name": "Molten Crossbow",
-   "type": "equip",
-   "quality": "epic",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 0,
-   "score": 840,
-   "art_key": "molten_crossbow",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "disease",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Ranged 4 · Disease 1",
-   "pool": "enemy"
-  },
-  {
    "id": "360301",
    "name": "Molten Crossbow",
    "type": "equip",
@@ -50598,32 +41601,6 @@
     }
    ],
    "description": "Ranged 3",
-   "pool": "enemy"
-  },
-  {
-   "id": "360302",
-   "name": "Molten Crossbow",
-   "type": "equip",
-   "quality": "epic",
-   "kind": 64,
-   "kind_list": [
-    "all"
-   ],
-   "level": 3,
-   "cost": 4,
-   "hp": 0,
-   "score": 840,
-   "art_key": "molten_crossbow",
-   "tint": "#9aa7bd",
-   "power_list": [
-    {
-     "name": "ranged",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Ranged 4",
    "pool": "enemy"
   },
   {
@@ -50665,44 +41642,6 @@
    "pool": "enemy"
   },
   {
-   "id": "310312",
-   "name": "Obsidian Spear",
-   "type": "equip",
-   "quality": "epic",
-   "kind": 2,
-   "kind_list": [
-    "war"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 0,
-   "score": 840,
-   "art_key": "obsidian_spear",
-   "tint": "#e06c60",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reach",
-     "value": 0,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "rally",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Reach · Rally 1",
-   "pool": "enemy"
-  },
-  {
    "id": "320311",
    "name": "Obsidian Spear",
    "type": "equip",
@@ -50741,44 +41680,6 @@
    "pool": "enemy"
   },
   {
-   "id": "320312",
-   "name": "Obsidian Spear",
-   "type": "equip",
-   "quality": "epic",
-   "kind": 4,
-   "kind_list": [
-    "fortune"
-   ],
-   "level": 3,
-   "cost": 4,
-   "hp": 0,
-   "score": 840,
-   "art_key": "obsidian_spear",
-   "tint": "#5aa7e8",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reach",
-     "value": 0,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "charge",
-     "value": 2,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Reach · Charge 2",
-   "pool": "enemy"
-  },
-  {
    "id": "330311",
    "name": "Obsidian Spear",
    "type": "equip",
@@ -50808,38 +41709,6 @@
     }
    ],
    "description": "Melee 3 · Reach",
-   "pool": "enemy"
-  },
-  {
-   "id": "330312",
-   "name": "Obsidian Spear",
-   "type": "equip",
-   "quality": "epic",
-   "kind": 8,
-   "kind_list": [
-    "balance"
-   ],
-   "level": 3,
-   "cost": 4,
-   "hp": 0,
-   "score": 840,
-   "art_key": "obsidian_spear",
-   "tint": "#b48ae0",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reach",
-     "value": 0,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Reach",
    "pool": "enemy"
   },
   {
@@ -50881,44 +41750,6 @@
    "pool": "enemy"
   },
   {
-   "id": "340312",
-   "name": "Obsidian Spear",
-   "type": "equip",
-   "quality": "epic",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 0,
-   "score": 840,
-   "art_key": "obsidian_spear",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reach",
-     "value": 0,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "thorns",
-     "value": 1,
-     "target_type": "own",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Reach · Thorns 1",
-   "pool": "enemy"
-  },
-  {
    "id": "350311",
    "name": "Obsidian Spear",
    "type": "equip",
@@ -50957,44 +41788,6 @@
    "pool": "enemy"
   },
   {
-   "id": "350312",
-   "name": "Obsidian Spear",
-   "type": "equip",
-   "quality": "epic",
-   "kind": 32,
-   "kind_list": [
-    "chaos"
-   ],
-   "level": 3,
-   "cost": 3,
-   "hp": 0,
-   "score": 840,
-   "art_key": "obsidian_spear",
-   "tint": "#e0a458",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 4,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "reach",
-     "value": 0,
-     "target_type": "own",
-     "type": "passive"
-    },
-    {
-     "name": "disease",
-     "value": 1,
-     "target_type": "",
-     "type": "passive"
-    }
-   ],
-   "description": "Melee 4 · Reach · Disease 1",
-   "pool": "enemy"
-  },
-  {
    "id": "119001",
    "name": "Triglodite Brute",
    "type": "monster",
@@ -51018,39 +41811,6 @@
     }
    ],
    "description": "Melee 3",
-   "pool": "enemy",
-   "flags": 0
-  },
-  {
-   "id": "149018",
-   "name": "Gerbip king",
-   "type": "monster",
-   "quality": "epic",
-   "kind": 16,
-   "kind_list": [
-    "nature"
-   ],
-   "level": 8,
-   "cost": 5,
-   "hp": 9,
-   "score": 640,
-   "art_key": "gerbip",
-   "tint": "#58c78a",
-   "power_list": [
-    {
-     "name": "melee",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    },
-    {
-     "name": "ranged",
-     "value": 3,
-     "target_type": "enemy",
-     "type": "active"
-    }
-   ],
-   "description": "Melee 3 · Ranged 3",
    "pool": "enemy",
    "flags": 0
   },

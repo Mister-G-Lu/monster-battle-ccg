@@ -678,7 +678,7 @@ func test_neutral_items_appear_as_shared_third_offer_and_can_be_recruited() -> v
 	assert_eq(str(session.run.get("draft_faction", "")), "")
 
 
-func test_enemy_pool_skips_tokens_bosses_and_rulebreakers() -> void:
+func test_enemy_pool_skips_tokens_bosses_elites_and_rulebreakers() -> void:
 	session.new_run()
 	assert_eq(int(session.cards["21901"].get("flags", 1)), 0, "Vibranium Armor is marked flags=0")
 	var seen_pool_nodes := 0
@@ -687,17 +687,22 @@ func test_enemy_pool_skips_tokens_bosses_and_rulebreakers() -> void:
 		if pool.is_empty():
 			continue
 		seen_pool_nodes += 1
+		var pool_probe: Dictionary = node.duplicate(true)
+		pool_probe.erase("bossChoices")
 		var rng := RandomNumberGenerator.new()
 		for seed_value in range(24):
 			rng.seed = 9000 + seed_value * 131
-			var deck: Dictionary = session.enemy_deck_for(node, rng)
+			var deck: Dictionary = session.enemy_deck_for(pool_probe, rng)
 			for raw_id in deck.monsters:
 				var card: Dictionary = session.cards[str(raw_id)]
 				assert_false(bool(card.get("token", false)), "token %s in %s pool" % [str(raw_id), str(node.get("id", ""))])
-				assert_ne(int(card.get("flags", 1)), 0, "boss card %s in %s pool" % [str(raw_id), str(node.get("id", ""))])
+				assert_false(bool(card.get("bossOnly", false)), "bossOnly %s in %s pool" % [str(raw_id), str(node.get("id", ""))])
+				assert_false(bool(card.get("elite", false)), "elite %s in %s pool" % [str(raw_id), str(node.get("id", ""))])
+				assert_ne(int(card.get("flags", 1)), 0, "rule-breaker %s in %s pool" % [str(raw_id), str(node.get("id", ""))])
 			for raw_id in deck.items:
 				var card: Dictionary = session.cards[str(raw_id)]
 				assert_ne(int(card.get("flags", 1)), 0, "rule-breaker %s in %s pool" % [str(raw_id), str(node.get("id", ""))])
+				assert_false(bool(card.get("elite", false)), "elite item %s in %s pool" % [str(raw_id), str(node.get("id", ""))])
 				assert_true(str(raw_id) != "21901", "Vibranium Armor must stay out of pools")
 				assert_true(str(card.get("type", "")) in ["equip", "armor", "consume"])
 	assert_gt(seen_pool_nodes, 0)
@@ -711,6 +716,15 @@ func test_every_enemy_equipment_card_is_reachable() -> void:
 		for raw_id in node.get("deckIds", []):
 			var id := str(int(raw_id)) if raw_id is float or raw_id is int else str(raw_id)
 			fixed[id] = true
+		for choice in node.get("bossChoices", []):
+			var boss_deck: Dictionary = choice.get("bossDeck", {})
+			for raw_id in boss_deck.get("items", []):
+				fixed[Session.card_id(raw_id)] = true
+			for raw_id in choice.get("deckIds", []):
+				var choice_id := Session.card_id(raw_id)
+				var choice_card: Dictionary = session.cards.get(choice_id, {})
+				if str(choice_card.get("type", "")) in ["equip", "armor"]:
+					fixed[choice_id] = true
 		if not (node.get("pool", {}) as Dictionary).is_empty():
 			pool_nodes.append(node)
 	var pool_kinds := {}
@@ -724,8 +738,8 @@ func test_every_enemy_equipment_card_is_reachable() -> void:
 			continue
 		if fixed.has(str(raw_id)):
 			continue
-		# c5 is now a fixed Fortune boss deck, so no campaign pool offers
-		# Fortune enemy equipment any more.
+		# w5's Hollow King fixed deck holds the only Fortune enemy equipment;
+		# no campaign pool offers Fortune enemy equipment.
 		if card.get("kind_list", []) == ["fortune"] and not pool_kinds.has("fortune"):
 			continue
 		var reachable := false
