@@ -32,6 +32,8 @@ func present(payload: Dictionary) -> void:
 	won = bool(payload.get("won", false))
 	is_campaign = bool(payload.get("is_campaign", false))
 	var timeout := bool(payload.get("timeout", false))
+	var hydra_fight := bool(payload.get("hydra_fight", false))
+	var hydra_saved := bool(payload.get("hydra_saved", true))
 	var player_left := int(payload.get("player_left", 0))
 	var enemy_left := int(payload.get("enemy_left", 0))
 	var accent := Layout.C_GOLD if won else Layout.C_RED
@@ -47,21 +49,39 @@ func present(payload: Dictionary) -> void:
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", 12)
 	panel.add_child(stack)
+	var kicker_fallback := "POST-GAME BOSS · THE CHROMATIC HYDRA" if hydra_fight else "SHADOW ROAD"
 	var kicker := UIFactory.quiet_label(
-		str(payload.get("kicker", "SHADOW ROAD")), 16, Color("#d6cfb8"), true
+		str(payload.get("kicker", kicker_fallback)), 16, Color("#d6cfb8"), true
 	)
 	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(kicker)
 	var heading_text := "VICTORY" if won else "DEFEAT"
 	var heading_size := 48
-	if timeout:
+	if hydra_fight:
+		if won:
+			heading_text = "HYDRA SLAIN" if hydra_saved else "VICTORY"
+			heading_size = 40
+		elif timeout:
+			heading_text = "TIME LIMIT REACHED"
+			heading_size = 34
+	elif timeout:
 		heading_text = "TIME LIMIT REACHED"
 		heading_size = 34
 	var heading := UIFactory.quiet_label(heading_text, heading_size, accent, true)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(heading)
 	var line_text := "The enemy deck is wiped out." if won else "Your forces were wiped out."
-	if timeout:
+	if hydra_fight:
+		if won:
+			line_text = (
+				"The Chromatic Hydra falls. Its heads are silent." if hydra_saved
+				else "The Chromatic Hydra falls, but its damage could not be saved."
+			)
+		elif not hydra_saved:
+			line_text = "The Hydra endures. Its damage could not be saved."
+		else:
+			line_text = "The Hydra endures. Damage dealt is kept for your next run."
+	elif timeout:
 		line_text = str(BattleLog.timeout_outcome(won, player_left, enemy_left).get("log", line_text))
 	var line := UIFactory.quiet_label(line_text, 17, Layout.C_TEXT)
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -75,25 +95,36 @@ func present(payload: Dictionary) -> void:
 	stats.add_theme_constant_override("separation", 6)
 	stat_panel.add_child(stats)
 	stats.add_child(_stat_row("Rounds survived", str(int(payload.get("rounds", 0)))))
-	stats.add_child(_stat_row("Your creatures left", "%d" % player_left))
-	stats.add_child(_stat_row("Enemy creatures left", "%d" % enemy_left))
+	if hydra_fight:
+		stats.add_child(_stat_row("Hydra HP left", "%d / 100" % int(payload.get("hydra_hp", 0))))
+		stats.add_child(_stat_row("Damage dealt", str(int(payload.get("hydra_damage", 0)))))
+	else:
+		stats.add_child(_stat_row("Your creatures left", "%d" % player_left))
+		stats.add_child(_stat_row("Enemy creatures left", "%d" % enemy_left))
 	var buttons := VBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 10)
 	stack.add_child(buttons)
 	var primary_text := "Rematch"
-	if timeout and not won:
+	if hydra_fight:
+		primary_text = "Return to Shadow Road"
+	elif timeout and not won:
 		primary_text = "Retry encounter"
 	elif is_campaign:
 		primary_text = "Continue campaign" if won else "Continue"
 	primary_button = UIFactory.action_button(primary_text, accent)
+	primary_button.focus_mode = Control.FOCUS_ALL
 	primary_button.custom_minimum_size = Vector2(260, 48)
 	var primary_dark := not is_campaign or won
 	var primary_color := Color("#1a1d24") if primary_dark else Layout.C_TEXT
 	primary_button.add_theme_color_override("font_color", primary_color)
 	primary_button.add_theme_color_override("font_hover_color", primary_color)
+	primary_button.add_theme_color_override("font_focus_color", primary_color)
+	primary_button.add_theme_color_override("font_pressed_color", primary_color)
+	primary_button.add_theme_color_override("font_hover_pressed_color", primary_color)
 	primary_button.pressed.connect(func(): primary_pressed.emit())
 	buttons.add_child(primary_button)
 	menu_button = UIFactory.action_button("Main menu", Layout.C_PANEL_ALT)
+	menu_button.focus_mode = Control.FOCUS_ALL
 	menu_button.custom_minimum_size = Vector2(260, 42)
 	menu_button.pressed.connect(func(): menu_pressed.emit())
 	buttons.add_child(menu_button)
@@ -102,12 +133,61 @@ func present(payload: Dictionary) -> void:
 	await get_tree().process_frame
 	if not is_inside_tree() or not is_instance_valid(panel):
 		return
+	primary_button.grab_focus()
 	panel.pivot_offset = panel.size * 0.5
 	var tw := create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(self, "modulate:a", 1.0, 0.18)
 	tw.tween_property(panel, "modulate:a", 1.0, 0.18)
 	tw.tween_property(panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Enter activates the focused action, Tab and arrows cycle between the two
+## buttons, and Space is swallowed so ending a turn never confirms a result.
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not (event is InputEventKey):
+		return
+	var key := event as InputEventKey
+	if not key.pressed or key.echo:
+		return
+	if key.keycode == KEY_SPACE:
+		get_viewport().set_input_as_handled()
+		return
+	var command := UIFactory.nav_command(key)
+	if command == UIFactory.NavCommand.NONE:
+		return
+	var buttons := _nav_buttons()
+	if buttons.is_empty():
+		return
+	match command:
+		UIFactory.NavCommand.PREVIOUS:
+			_move_nav_focus(buttons, -1)
+		UIFactory.NavCommand.NEXT:
+			_move_nav_focus(buttons, 1)
+		UIFactory.NavCommand.ACCEPT:
+			_accept_nav(buttons)
+	get_viewport().set_input_as_handled()
+
+
+func _accept_nav(buttons: Array) -> void:
+	var current := get_viewport().gui_get_focus_owner() as BaseButton
+	var target: BaseButton = current if current != null and current in buttons else buttons[0] as BaseButton
+	if target != null:
+		target.grab_focus()
+		target.pressed.emit()
+
+
+func _nav_buttons() -> Array:
+	var buttons: Array = []
+	for raw in [primary_button, menu_button]:
+		var button := raw as BaseButton
+		if button != null and is_instance_valid(button) and not button.disabled and button.is_visible_in_tree():
+			buttons.append(button)
+	return buttons
+
+
+func _move_nav_focus(buttons: Array, delta: int) -> void:
+	UIFactory.cycle_focus(self, buttons, delta)
 
 
 func _stat_row(caption: String, value: String) -> Control:

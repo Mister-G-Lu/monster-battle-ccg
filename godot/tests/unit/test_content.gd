@@ -110,11 +110,58 @@ func test_campaign_token_mirror_matches_card_database() -> void:
 		var card: Dictionary = cards[card_id]
 		assert_eq(str(token.get("name", "")), str(card.get("name", "")), "%s name matches" % card_id)
 		assert_eq(int(token.get("hp", 0)), int(card.get("hp", 0)), "%s hp matches" % card_id)
-		var melee := 0
+		var attack := 0
 		for power in card.get("power_list", []):
-			if power is Dictionary and str(power.get("name", "")) == "melee":
-				melee = int(power.get("value", 0))
-		assert_eq(int(token.get("attack", 0)), melee, "%s attack matches cards.json melee" % card_id)
+			if power is Dictionary and str(power.get("name", "")) in ["melee", "ranged", "magic"]:
+				attack += int(power.get("value", 0))
+		assert_eq(int(token.get("attack", 0)), attack, "%s attack matches cards.json attack" % card_id)
+
+
+func test_chromatic_hydra_and_colored_heads_are_defined() -> void:
+	var hydra: Dictionary = cards.get("990001", {})
+	assert_false(hydra.is_empty(), "Chromatic Hydra card exists")
+	assert_eq(str(hydra.get("name", "")), "Chromatic Hydra")
+	assert_eq(int(hydra.get("hp", 0)), 100)
+	assert_eq(str(hydra.get("pool", "")), "enemy")
+	assert_true("white" in hydra.get("kind_list", []))
+	assert_true(bool(hydra.get("bossOnly", false)))
+	var powers := {}
+	for power in hydra.get("power_list", []):
+		if power is Dictionary:
+			powers[str(power.get("name", ""))] = int(power.get("value", 0))
+	assert_eq(int(powers.get("melee", 0)), 5, "Hydra has Melee 5")
+	assert_eq(int(powers.get("rally", 0)), 2, "Hydra has Rally 2")
+	assert_true(powers.has("immunity"), "Hydra has Immunity")
+	var expected_heads := {
+		"tok_hydra_war": ["melee", 2, {"reach": 1}],
+		"tok_hydra_nature": ["melee", 1, {"reach": 1, "thorns": 1}],
+		"tok_hydra_fortune": ["ranged", 2, {}],
+		"tok_hydra_balance": ["magic", 1, {"shield": 1}],
+		"tok_hydra_chaos": ["melee", 1, {"reach": 1, "disease": 1}],
+	}
+	var mirrored: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string("res://data/campaign.json")
+	).get("tokens", {})
+	for raw_id in expected_heads:
+		var id := str(raw_id)
+		var head: Dictionary = cards.get(id, {})
+		assert_false(head.is_empty(), id)
+		assert_true(bool(head.get("token", false)), id)
+		assert_eq(int(head.get("hp", 0)), 2, id)
+		assert_eq(str(head.get("pool", "")), "enemy", id)
+		var expected: Array = expected_heads[raw_id]
+		var head_powers := {}
+		for power in head.get("power_list", []):
+			if power is Dictionary:
+				head_powers[str(power.get("name", ""))] = int(power.get("value", 0))
+		assert_eq(int(head_powers.get(str(expected[0]), 0)), int(expected[1]), id)
+		for extra_name in expected[2]:
+			assert_eq(int(head_powers.get(str(extra_name), 0)), int(expected[2][extra_name]), id)
+		var found_mirror := false
+		for mirror_key in mirrored:
+			if str(mirrored[mirror_key].get("id", "")) == id:
+				found_mirror = true
+		assert_true(found_mirror, "%s has a campaign.json token mirror" % id)
 
 
 func test_effect_cost_table_and_binary_cost_text() -> void:
@@ -237,12 +284,11 @@ func test_effect_cost_table_and_binary_cost_text() -> void:
 
 
 ## Every non-consume card carries only keywords the engine can resolve for its
-## card type. Consume-only keywords belong on consume cards, and inactive
-## keywords (cleave, flying) stay out of card data.
+## card type. Consume-only keywords belong on consume cards.
 func test_all_non_consume_cards_use_active_keywords() -> void:
 	var violations: Array = []
 	var dead_labels: Array = []
-	for keyword in KeywordSymbols.CONSUME_ONLY + KeywordSymbols.INACTIVE:
+	for keyword in KeywordSymbols.CONSUME_ONLY:
 		dead_labels.append(KeywordSymbols.display_name(str(keyword)))
 	for id in cards:
 		var card: Dictionary = cards[id]
@@ -269,6 +315,28 @@ func test_all_non_consume_cards_use_active_keywords() -> void:
 		violations.is_empty(),
 		"non-consume cards carry unusable keywords: %s" % str(violations)
 	)
+
+
+## Every power the content validator accepts is used by at least one card.
+## Retired powers have no metadata and must not come back without new cards.
+func test_every_known_power_is_used_by_a_card() -> void:
+	var used: Array = []
+	for id in cards:
+		for power in cards[id].get("power_list", []):
+			if power is Dictionary:
+				var pname := str(power.get("name", ""))
+				if not pname.is_empty() and pname not in used:
+					used.append(pname)
+	used.sort()
+	var known: Array = []
+	for pname in BattleContent.KNOWN_POWERS:
+		known.append(str(pname))
+	known.sort()
+	assert_eq(known, used, "every known power must be used by a card; archive unused powers")
+	for retired in ["cleave", "flying", "draft", "chance", "entangle", "swap"]:
+		assert_false(retired in BattleContent.KNOWN_POWERS, "%s is retired" % retired)
+		assert_false(KeywordSymbols.KEYWORDS.has(retired), "%s metadata removed" % retired)
+		assert_false(KeywordSymbols.has_keyword(retired), "%s is not a keyword or status" % retired)
 
 
 ## The committed player pool must obey the design rules documented in
@@ -366,8 +434,8 @@ func test_player_pool_design_rules() -> void:
 	)
 
 	# every player non-consume card only carries keywords the engine reads
-	# for units/items (REAL_PASSIVES in docs/CARD_DESIGN.md); cleave,
-	# flying, heal, chance, draft, silence, ... are consume-path only.
+	# for units/items (REAL_PASSIVES in docs/CARD_DESIGN.md); heal, silence,
+	# destroy and the other consume-only keywords stay on consume cards.
 	var real_passives := [
 		"aggro", "antimagic", "boost", "breaker", "cautious", "charge",
 		"counter", "demoralize", "disarm", "disease", "drain_crystal",

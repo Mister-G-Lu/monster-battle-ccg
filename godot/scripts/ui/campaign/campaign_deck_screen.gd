@@ -49,7 +49,7 @@ func build(body: VBoxContainer) -> void:
 		tabs, "Reserve", tab == "reserve", "deck_tab", "reserve", menu._set_deck_tab.bind("reserve"), Vector2(170, 36))
 	var ids: Array = CampaignSession.deck_card_ids() if tab == "deck" else CampaignSession.reserve_card_ids()
 	var grid := CampaignWidgets.card_scroll_grid(
-		body, ids, CampaignSession.cards, "deck_%s" % tab, menu._move_deck_card, menu._show_card_detail)
+		body, ids, CampaignSession.cards, "deck_%s" % tab, menu._move_deck_card, menu._show_card_detail, [], CampaignSession.upgraded_card_ids())
 	if grid.get_child_count() == 0:
 		CampaignWidgets.hide_empty_card_grid(grid)
 		var empty_text := "Your deck is empty. Add cards from the reserve."

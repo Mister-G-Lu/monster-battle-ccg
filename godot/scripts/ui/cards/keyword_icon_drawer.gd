@@ -4,7 +4,6 @@ extends RefCounted
 ## descriptions; KeywordIconDrawer owns icon-key mapping and vector drawing.
 
 const STATUS_ICONS := {
-	"entangled": "entangle",
 	"silenced": "silence",
 	"diseased": "disease",
 	"rallied": "rally",
@@ -12,7 +11,6 @@ const STATUS_ICONS := {
 	"antimagicd": "antimagic",
 	"charged": "charge",
 	"cautious": "cautious",
-	"painted": "chance",
 }
 
 
@@ -52,13 +50,6 @@ static func draw_icon(canvas: CanvasItem, keyword: String, center: Vector2, radi
 			_icon_poly(canvas, center, radius, [Vector2(-0.36, 0.08), Vector2(0.36, 0.08), Vector2(0.0, 0.52)], color)
 			_icon_line(canvas, center, radius, [Vector2(-0.62, 0.66), Vector2(-0.28, 0.66)], color, 0.14)
 			_icon_line(canvas, center, radius, [Vector2(0.28, 0.66), Vector2(0.62, 0.66)], color, 0.14)
-		"cleave":
-			_icon_line(canvas, center, radius, [Vector2(-0.55, 0.55), Vector2(0.3, -0.3)], color, 0.14)
-			_icon_poly(canvas, center, radius, [Vector2(0.08, -0.62), Vector2(0.62, -0.62), Vector2(0.74, -0.12), Vector2(0.48, 0.14), Vector2(0.32, -0.14), Vector2(0.42, -0.36), Vector2(0.12, -0.36)], color)
-		"flying":
-			_icon_line(canvas, center, radius, [Vector2(-0.62, 0.32), Vector2(-0.3, -0.16), Vector2(0.1, -0.46), Vector2(0.58, -0.56)], color, 0.14)
-			_icon_line(canvas, center, radius, [Vector2(-0.46, 0.5), Vector2(-0.1, 0.04), Vector2(0.3, -0.2), Vector2(0.66, -0.26)], color, 0.14)
-			_icon_line(canvas, center, radius, [Vector2(-0.26, 0.66), Vector2(0.06, 0.26), Vector2(0.4, 0.06), Vector2(0.7, 0.04)], color, 0.14)
 		"aggro":
 			_ring(canvas, center, radius, 0.0, 0.0, 0.55, color, 0.14)
 			_icon_line(canvas, center, radius, [Vector2(-0.82, 0.0), Vector2(-0.34, 0.0)], color, 0.14)
@@ -141,28 +132,12 @@ static func draw_icon(canvas: CanvasItem, keyword: String, center: Vector2, radi
 			_icon_poly(canvas, center, radius, [Vector2(-0.62, -0.2), Vector2(-0.32, -0.2), Vector2(-0.06, -0.5), Vector2(-0.06, 0.5), Vector2(-0.32, 0.2), Vector2(-0.62, 0.2)], color)
 			canvas.draw_arc(_pt(center, radius, -0.04, 0.0), radius * 0.34, -0.85, 0.85, 16, color, maxf(1.4, radius * 0.14), true)
 			_icon_line(canvas, center, radius, [Vector2(-0.66, 0.66), Vector2(0.66, -0.66)], color, 0.18)
-		"entangle":
-			_ellipse(canvas, center, radius, -0.24, 0.2, 0.46, 0.24, -0.7, color, 0.14)
-			_ellipse(canvas, center, radius, 0.24, -0.2, 0.46, 0.24, -0.7, color, 0.14)
-		"swap":
-			_icon_line(canvas, center, radius, [Vector2(-0.56, -0.26), Vector2(0.56, -0.26)], color, 0.16)
-			_icon_line(canvas, center, radius, [Vector2(0.34, -0.48), Vector2(0.56, -0.26), Vector2(0.34, -0.04)], color, 0.16)
-			_icon_line(canvas, center, radius, [Vector2(0.56, 0.26), Vector2(-0.56, 0.26)], color, 0.16)
-			_icon_line(canvas, center, radius, [Vector2(-0.34, 0.04), Vector2(-0.56, 0.26), Vector2(-0.34, 0.48)], color, 0.16)
 		"unsummon":
 			_icon_line(canvas, center, radius, [Vector2(-0.52, 0.18), Vector2(-0.52, 0.62), Vector2(0.52, 0.62), Vector2(0.52, 0.18)], color, 0.14)
 			_icon_line(canvas, center, radius, [Vector2(0.0, 0.36), Vector2(0.0, -0.5)], color, 0.18)
 			_icon_poly(canvas, center, radius, [Vector2(-0.32, -0.28), Vector2(0.32, -0.28), Vector2(0.0, -0.68)], color)
 		"crystal":
 			_gem(canvas, center, radius, color)
-		"draft":
-			_icon_line(canvas, center, radius, [Vector2(-0.56, -0.44), Vector2(0.24, -0.44), Vector2(0.24, 0.56), Vector2(-0.56, 0.56), Vector2(-0.56, -0.44)], color, 0.14)
-			_icon_line(canvas, center, radius, [Vector2(-0.26, -0.62), Vector2(0.56, -0.62), Vector2(0.56, 0.38), Vector2(0.24, 0.38)], color, 0.14)
-		"chance":
-			_icon_line(canvas, center, radius, [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5), Vector2(-0.5, -0.5)], color, 0.14)
-			_dot(canvas, center, radius, -0.24, -0.24, 0.1, color)
-			_dot(canvas, center, radius, 0.24, 0.24, 0.1, color)
-			_dot(canvas, center, radius, 0.0, 0.0, 0.1, color)
 		"fear":
 			_eye(canvas, center, radius, color)
 			_icon_line(canvas, center, radius, [Vector2(-0.46, 0.52), Vector2(-0.26, 0.36), Vector2(-0.06, 0.52)], color, 0.12)
@@ -260,12 +235,3 @@ static func _virus(canvas: CanvasItem, center: Vector2, radius: float, x: float,
 		_icon_line(canvas, center, radius, [inner, outer], color, 0.12)
 	_dot(canvas, center, radius, x - size * 0.3, y - size * 0.2, size * 0.16, color)
 	_dot(canvas, center, radius, x + size * 0.3, y + size * 0.2, size * 0.16, color)
-
-
-static func _ellipse(canvas: CanvasItem, center: Vector2, radius: float, x: float, y: float, rx: float, ry: float, rotation: float, color: Color, width: float = 0.14) -> void:
-	var out := PackedVector2Array()
-	for index in range(25):
-		var angle := float(index) * TAU / 24.0
-		var local := Vector2(cos(angle) * rx, sin(angle) * ry).rotated(rotation)
-		out.append(_pt(center, radius, x + local.x, y + local.y))
-	canvas.draw_polyline(out, color, maxf(1.4, radius * width), true)

@@ -66,7 +66,7 @@ def draw_monster(g, pal, rng, key):
     G = lambda **kw: draw_golem(g, rng, pal, kw)
     S = lambda **kw: draw_spirit(g, rng, pal, kw)
 
-    if key in ("red_dragon", "blue_dragon", "sky_drake", "lazydragon", "midas_wyrm", "aeon", "beast_whelp", "tok_whelp"):
+    if key in ("red_dragon", "blue_dragon", "sky_drake", "lazydragon", "midas_wyrm", "aeon", "beast_whelp", "tok_whelp", "chromatic_hydra", "tok_hydra_war", "tok_hydra_nature", "tok_hydra_fortune", "tok_hydra_balance", "tok_hydra_chaos"):
         o = {
             "red_dragon": {"body": "#c7473b", "accent": "#f48755"},
             "blue_dragon": {"body": "#3b6fd0", "accent": "#7fd7f4"},
@@ -74,6 +74,12 @@ def draw_monster(g, pal, rng, key):
             "lazydragon": {"sleepy": True, "body": "#5d9a5f", "accent": "#d7e89c"},
             "midas_wyrm": {"crown": True, "body": "#d6a23f", "accent": "#ffe38c"},
             "aeon": {"body": "#7158cf", "accent": "#f2d37c"},
+            "chromatic_hydra": {"crown": True, "body": "#e8e1d0", "accent": "#f0c35a"},  # dup-ok: palette rows mirror the faction colour table
+            "tok_hydra_war": {"body": "#c7473b", "accent": "#f48755"},  # dup-ok: palette rows mirror the faction colour table
+            "tok_hydra_nature": {"body": "#5d9a5f", "accent": "#d7e89c"},  # dup-ok: palette rows mirror the faction colour table
+            "tok_hydra_fortune": {"body": "#3b6fd0", "accent": "#7fd7f4"},  # dup-ok: palette rows mirror the faction colour table
+            "tok_hydra_balance": {"body": "#7a5abf", "accent": "#d0b8f4"},  # dup-ok: palette rows mirror the faction colour table
+            "tok_hydra_chaos": {"body": "#c98a3a", "accent": "#ffe08a"},  # dup-ok: palette rows mirror the faction colour table
         }.get(key, {"body": "#7a9a5c", "accent": "#d9e89c"})
         D(o)
     elif key in ("admiral_eagle", "griffin", "kurtey", "vigilant_turkey", "belican", "tux_shooter", "boocan"):

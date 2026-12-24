@@ -72,6 +72,11 @@ var result_shown := false
 var show_action_errors := OS.is_debug_build()
 var _result_overlay: Control = null
 var _result_title := ""
+var _result_hydra := false
+var _result_hydra_before := 0
+var _result_hydra_after := 0
+var _result_hydra_damage := 0
+var _result_hydra_saved := false
 var _detail_popup: PopupPanel = null
 var _banner_host: Control = null
 
@@ -108,7 +113,10 @@ func _apply_loaded_content(loaded: Dictionary) -> bool:
 	setup = loaded.setup
 	campaign_battle = CampaignSession.battle_active
 	if campaign_battle:
-		setup = CampaignSession.encounter(setup)
+		if CampaignSession.hydra_battle_active:
+			setup = CampaignSession.hydra_encounter(setup)
+		else:
+			setup = CampaignSession.encounter(setup)
 	var content_errors: Array = BattleContent.validate_content(cards, setup)
 	if not content_errors.is_empty():
 		load_error = "Content validation failed:\n" + "\n".join(content_errors)
@@ -151,7 +159,12 @@ func _start_battle() -> void:
 func _trace_battle_start() -> void:
 	if not campaign_battle or not CampaignSession.has_run():
 		return
-	var node: Dictionary = CampaignSession.current_node()
+	var hydra_fight := CampaignSession.hydra_battle_active
+	var node: Dictionary = (
+		{"id": "hydra", "name": "The Chromatic Hydra", "type": "postgame"}
+		if hydra_fight else CampaignSession.current_node()
+	)
+	var act_id := "postgame" if hydra_fight else str(CampaignSession.current_act().get("id", ""))
 	var enemy_deck: Dictionary = setup.get("enemy_deck", {})
 	var monsters = enemy_deck.get("monsters", [])
 	var items = enemy_deck.get("items", [])
@@ -161,7 +174,7 @@ func _trace_battle_start() -> void:
 		"node_id": str(node.get("id", "")),
 		"title": str(node.get("name", "")),
 		"node_type": str(node.get("type", "")),
-		"act": str(CampaignSession.current_act().get("id", "")),
+		"act": act_id,
 		"enemy_monsters": monsters.size() if monsters is Array else 0,
 		"enemy_items": items.size() if items is Array else 0,
 		"player_crystals": int(engine.own.cur_crystal),
@@ -173,6 +186,11 @@ func _reset_battle_state() -> void:
 	interaction.reset()
 	result_shown = false
 	_result_title = ""
+	_result_hydra = false
+	_result_hydra_before = 0
+	_result_hydra_after = 0
+	_result_hydra_damage = 0
+	_result_hydra_saved = false
 	_dismiss_result_overlay()
 	CardDetailPopup.dismiss(_detail_popup)
 	_detail_popup = null
@@ -345,8 +363,18 @@ func _finish_battle_ui() -> void:
 	result_shown = true
 	# finish_battle advances the node, so snapshot the encounter name first.
 	_result_title = str(setup.get("title", ""))
-	if campaign_battle:
-		CampaignSession.finish_battle(engine.win_user_id == engine.own.user_id, engine.round)
+	var won := engine.win_user_id == engine.own.user_id
+	var hydra_fight := campaign_battle and CampaignSession.hydra_battle_active
+	if hydra_fight:
+		var before := CampaignSession.hydra_hp()
+		var remaining: int = engine.hydra_hp_remaining()
+		_result_hydra = true
+		_result_hydra_before = before
+		_result_hydra_damage = clampi(engine.hydra_damage_dealt(), 0, before)
+		_result_hydra_saved = CampaignSession.finish_hydra_battle(won, engine.round, remaining)
+		_result_hydra_after = CampaignSession.hydra_hp() if _result_hydra_saved else before
+	elif campaign_battle:
+		CampaignSession.finish_battle(won, engine.round)
 	_show_result_menu()
 
 
@@ -358,7 +386,7 @@ func _show_result_menu() -> void:
 	overlay.menu_pressed.connect(_leave_to_menu)
 	add_child(overlay)
 	var won := engine.win_user_id == engine.own.user_id
-	overlay.present({
+	var payload := {
 		"won": won,
 		"is_campaign": campaign_battle,
 		"timeout": engine.end_reason == BattleEngine.END_TIMEOUT,
@@ -369,11 +397,21 @@ func _show_result_menu() -> void:
 		"rounds": engine.round,
 		"player_left": int(presenter.totals.get("player", 0)),
 		"enemy_left": int(presenter.totals.get("enemy", 0)),
-	})
+	}
+	if _result_hydra:
+		payload["hydra_fight"] = true
+		payload["hydra_hp"] = _result_hydra_after
+		payload["hydra_damage"] = _result_hydra_damage
+		payload["hydra_saved"] = _result_hydra_saved
+		payload["kicker"] = "POST-GAME BOSS · THE CHROMATIC HYDRA"
+	overlay.present(payload)
 
 
 func _on_result_primary() -> void:
 	if campaign_battle:
+		if _result_hydra:
+			_leave_battle("res://scenes/menu.tscn")
+			return
 		if (
 			engine != null
 			and engine.end_reason == BattleEngine.END_TIMEOUT
@@ -399,6 +437,7 @@ func _leave_battle(scene_path: String) -> void:
 func _leave_to_menu() -> void:
 	if campaign_battle:
 		CampaignSession.return_to_route = false
+		CampaignSession.hydra_battle_active = false
 	_leave_battle("res://scenes/menu.tscn")
 
 

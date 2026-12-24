@@ -114,6 +114,8 @@ func _draw() -> void:
 			var pulse := 0.5 + 0.5 * sin(_clock * 3.2)
 			draw_circle(p, radius + 15.0 + pulse * 4.0, Color(0.94, 0.78, 0.45, 0.10 + pulse * 0.08))
 			draw_arc(p, radius + 8.0 + pulse * 3.0, 0.0, TAU, 48, Color(GOLD, 0.35 + pulse * 0.35), 2.0, true)
+			if enter_button != null and enter_button.has_focus():
+				draw_arc(p, radius + 11.0, 0.0, TAU, 48, Color(GOLD, 0.95), 3.0, true)
 		draw_circle(p + Vector2(0, 4), radius + 1.0, Color("#0d1a18"))
 		draw_circle(p, radius, rim)
 		draw_circle(p, radius - 4.0, Color("#3b5144") if active else (Color("#35483d") if cleared else Color("#25352f")))

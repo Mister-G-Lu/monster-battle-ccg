@@ -10,6 +10,7 @@ const UIFactory = preload("res://scripts/ui/common/ui_factory.gd")
 const CampaignWidgets = preload("res://scripts/ui/campaign/campaign_widgets.gd")
 const PlaybackSettings = preload("res://scripts/ui/common/playback_settings.gd")
 const TitleAction = preload("res://scripts/ui/campaign/title_action.gd")
+const RouteMap = preload("res://scripts/ui/campaign/route_map.gd")
 const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const BattleContent = preload("res://scripts/core/battle_content.gd")
 const Fixture = preload("res://tests/support/support.gd")
@@ -22,6 +23,13 @@ const STARTER_MONSTER_MAX_SHARE := 0.80
 const STARTER_ITEM_MAX_SHARE := 0.70
 
 var _saved_campaign: Dictionary = {}
+
+
+class HydraMenuStub extends CampaignMenu:
+	var scene_opens := 0
+
+	func _open_battle_scene() -> void:
+		scene_opens += 1
 
 
 func before_each() -> void:
@@ -722,7 +730,7 @@ func test_draft_hint_counts_dual_faction_card_as_mixed() -> void:
 	menu.free()
 
 
-func test_camp_screen_offers_three_boons_and_opens_reward_flows() -> void:
+func test_camp_screen_offers_four_rewards_and_opens_reward_flows() -> void:
 	CampaignSession.new_run()
 	CampaignSession.choose_faction("nature")
 	CampaignSession.run["node"] = 5
@@ -735,14 +743,15 @@ func test_camp_screen_offers_three_boons_and_opens_reward_flows() -> void:
 	assert_true(_has_label(menu.body, "STARTING CRYSTALS"))
 	var panels: Array = []
 	_find_meta(menu.body, "camp_option", panels)
-	assert_eq(panels.size(), 3)
+	assert_eq(panels.size(), 4)
 	assert_true(_has_caption(menu.body, "Rest & remove 2 cards"))
 	assert_true(_has_caption(menu.body, "Recruit a bonus card"))
 	assert_true(_has_caption(menu.body, "Take crystal boon"))
+	assert_true(_has_caption(menu.body, "Forge a card"))
 	var crystal := _find_caption(menu.body, "Take crystal boon")
 	crystal.pressed.emit()
 	assert_eq(str(CampaignSession.run.phase), "route")
-	assert_eq(int(CampaignSession.run.boons.start_crystals), 1)
+	assert_eq(int(CampaignSession.run.boons.start_crystals), CampaignSession.CAMP_CRYSTAL_GAIN)
 	assert_true(_has_label(menu.body, "Act II"))
 	# Recruit camp draft opens with a back action that returns to camp.
 	CampaignSession.run["phase"] = "camp"
@@ -928,6 +937,8 @@ func test_menu_guards_reject_invalid_actions_and_launch_states() -> void:
 	menu._show_route()
 	assert_true(_has_label(menu.body, "INTERLUDE  /  CAMP"))
 	menu._launch()
+	menu._challenge_hydra()
+	assert_false(CampaignSession.hydra_battle_active)
 	assert_false(CampaignSession.battle_active)
 	assert_eq(str(CampaignSession.run.phase), "camp")
 	menu._retry()
@@ -968,6 +979,77 @@ func test_menu_guards_reject_invalid_actions_and_launch_states() -> void:
 	menu._launch()
 	assert_false(CampaignSession.battle_active)
 	assert_eq(str(CampaignSession.run.phase), "route")
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: scenario test repeats standard campaign menu setup and assertions
+func test_run_end_hydra_challenge_status_and_profile() -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("war")
+	CampaignSession.run["phase"] = "complete"
+	CampaignSession.run["profile_recorded"] = true
+	CampaignSession.run["hydra_attempted"] = false
+	CampaignSession.profile["clears"] = 1
+	CampaignSession.profile["hydra_hp"] = 100
+	CampaignSession.profile["hydra_clears"] = 0
+	var menu = HydraMenuStub.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._show_run_end("complete")
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "POST-GAME BOSS  ·  CHROMATIC HYDRA  ·  100 / 100 HP  ·  5 HEADS REMAIN"))
+	assert_true(_has_label(menu.body, "Melee 5 · Rally 2 · Immunity"))
+	var challenge := _find_caption(menu.body, "Challenge Chromatic Hydra")
+	assert_not_null(challenge, "first completed run unlocks the Hydra challenge")
+	if challenge != null:
+		assert_true(bool(challenge.get_meta("nav_primary", false)), "Hydra challenge is the primary run-end action")
+		assert_eq(menu.get_viewport().gui_get_focus_owner(), challenge, "run-end focuses the Hydra challenge")
+		var body_min: Vector2 = menu.body.get_combined_minimum_size()
+		assert_lte(body_min.x, 1400.0, "Hydra run end fits the width")
+		assert_lte(body_min.y, 764.0, "Hydra run end fits 1600x900")
+		challenge.pressed.emit()
+	assert_eq(menu.scene_opens, 1, "the challenge button opens the battle scene")
+	assert_true(CampaignSession.battle_active)
+	assert_true(CampaignSession.hydra_battle_active)
+	assert_true(CampaignSession.finish_hydra_battle(false, 3, 58))
+	CampaignSession.return_to_route = false
+	assert_eq(CampaignSession.hydra_hp(), 58)
+	assert_true(bool(CampaignSession.run.get("hydra_attempted", false)))
+	# The Hydra keeps its damage and blocks a second attempt in the same run.
+	menu._show_run_end("complete")
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "POST-GAME BOSS  ·  CHROMATIC HYDRA  ·  58 / 100 HP  ·  3 HEADS REMAIN"))
+	assert_true(_has_label(menu.body, "The Hydra keeps its wounds. Clear another campaign to challenge it again."))
+	assert_null(_find_caption(menu.body, "Challenge Chromatic Hydra"), "one attempt per completed run")
+	var main_button := _find_caption(menu.body, "Main menu")
+	assert_not_null(main_button)
+	if main_button != null:
+		assert_true(bool(main_button.get_meta("nav_primary", false)), "Main menu becomes primary after the attempt")
+	# Slain state persists in the run-end and profile screens.
+	CampaignSession.profile["hydra_hp"] = 0
+	CampaignSession.profile["hydra_clears"] = 1
+	menu._show_run_end("complete")
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "POST-GAME BOSS  ·  CHROMATIC HYDRA SLAIN  ·  1 CLEAR"))
+	assert_null(_find_caption(menu.body, "Challenge Chromatic Hydra"))
+	menu._show_profile()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "POST-GAME  ·  CHROMATIC HYDRA SLAIN  ·  1 CLEAR"))
+	# Profile status before the kill shows HP and heads.
+	CampaignSession.profile["hydra_hp"] = 58
+	CampaignSession.profile["hydra_clears"] = 0
+	menu._show_profile()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "POST-GAME  ·  CHROMATIC HYDRA  ·  58 / 100 HP  ·  3 HEADS REMAIN"))
+	# Without a recorded clear, run end shows no Hydra block and no challenge.
+	CampaignSession.profile["clears"] = 0
+	CampaignSession.profile["hydra_hp"] = 100
+	CampaignSession.run["hydra_attempted"] = false
+	menu._show_run_end("complete")
+	await get_tree().process_frame
+	assert_false(_has_label(menu.body, "POST-GAME BOSS"))
+	assert_null(_find_caption(menu.body, "Challenge Chromatic Hydra"))
 	remove_child(menu)
 	menu.free()
 
@@ -1101,6 +1183,69 @@ func test_menu_home_buttons_settings_and_camp_main_menu() -> void:
 	menu.free()
 
 
+# dup-ok: layout tests repeat the standard screen build and width assertions
+func test_home_menu_splits_actions_into_two_even_columns() -> void:
+	CampaignSession.run = {}
+	var menu = CampaignMenu.new()
+	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(menu)
+	await _settle_frames(4)
+	var new_button := _find_caption(menu.body, "New campaign")
+	var training := _find_caption(menu.body, "Training battle")
+	var profile := _find_caption(menu.body, "Profile")
+	var explorer := _find_caption(menu.body, "Card Explorer")
+	var dossier := _find_caption(menu.body, "Boss Dossier")
+	var settings := _find_caption(menu.body, "Settings")
+	assert_not_null(new_button, "home has New campaign")
+	assert_not_null(training, "home has Training battle")
+	assert_not_null(profile, "home has Profile")
+	assert_not_null(explorer, "home has Card Explorer")
+	assert_not_null(dossier, "home has Boss Dossier")
+	assert_not_null(settings, "home has Settings")
+	if new_button != null and training != null and profile != null and explorer != null and dossier != null and settings != null:
+		var left := new_button.get_global_rect()
+		var right := explorer.get_global_rect()
+		assert_almost_eq(training.get_global_rect().position.x, left.position.x, 0.5, "Training battle stays in the left column")
+		assert_almost_eq(profile.get_global_rect().position.x, left.position.x, 0.5, "Profile stays in the left column")
+		assert_almost_eq(settings.get_global_rect().position.x, right.position.x, 0.5, "Settings stays in the right column")
+		assert_almost_eq(dossier.get_global_rect().position.x, right.position.x, 0.5, "Boss Dossier stays in the right column")
+		assert_almost_eq(left.size.x, right.size.x, 0.5, "both action columns have the same width")
+		assert_gt(right.position.x, left.end.x, "the right column starts after the left column")
+		assert_gt(training.get_global_rect().position.y, left.position.y, "Training battle sits below New campaign")
+		assert_gt(profile.get_global_rect().position.y, training.get_global_rect().position.y, "Profile sits below Training battle")
+		assert_gt(dossier.get_global_rect().position.y, right.position.y, "Boss Dossier sits below Card Explorer")
+		assert_gt(settings.get_global_rect().position.y, dossier.get_global_rect().position.y, "Settings sits below Boss Dossier")
+		var block_center := (left.position.x + right.end.x) * 0.5
+		var menu_rect := menu.get_global_rect()
+		assert_almost_eq(block_center, menu_rect.position.x + menu_rect.size.x * 0.5, 1.0, "two-column menu block is centered")
+	CampaignSession.new_run()
+	CampaignSession.choose_primary_faction("war")
+	CampaignSession.choose_secondary_faction("fortune")
+	menu._show_home()
+	await _settle_frames(4)
+	var continue_button := _find_caption(menu.body, "Continue campaign")
+	var new_again := _find_caption(menu.body, "New campaign")
+	assert_not_null(continue_button, "active run adds Continue campaign")
+	assert_not_null(new_again, "active run keeps New campaign")
+	if continue_button != null and new_again != null and explorer != null:
+		var active_left := continue_button.get_global_rect()
+		assert_almost_eq(active_left.position.x, new_again.get_global_rect().position.x, 0.5, "Continue campaign shares the left column")
+		assert_almost_eq(active_left.size.x, new_again.get_global_rect().size.x, 0.5, "Continue campaign matches the column width")
+		var new_y := new_again.get_global_rect().position.y
+		assert_lt(active_left.position.y, new_y, "Continue campaign sits above New campaign")
+		CampaignSession.save_error = "Could not save campaign."
+		menu._show_home()
+		await _settle_frames(3)
+		var error_label := _find_label(menu.body, "Could not save campaign.")
+		assert_not_null(error_label, "home shows the save error")
+		if error_label != null:
+			assert_almost_eq(error_label.get_global_rect().position.x, active_left.position.x, 0.5, "save error aligns with the left menu column")
+			assert_gt(error_label.get_global_rect().position.y, new_y, "save error sits under the menu actions")
+		CampaignSession.save_error = ""
+	remove_child(menu)
+	menu.free()
+
+
 func _meta_button(root: Node, key: String, value: String) -> Button:
 	var nodes: Array = []
 	_find_meta(root, key, nodes)
@@ -1111,7 +1256,7 @@ func _meta_button(root: Node, key: String, value: String) -> Button:
 
 
 # dup-ok: scenario test repeats standard campaign screen setup and assertions
-func test_starter_draft_disables_offers_at_pile_cap() -> void:
+func test_starter_draft_keeps_offers_enabled_at_deck_cap_and_stores_extra_in_reserve() -> void:
 	CampaignSession.new_run()
 	CampaignSession.choose_faction("war")
 	var monster_id := str(CampaignSession.run.deck.monsters[0])
@@ -1119,25 +1264,30 @@ func test_starter_draft_disables_offers_at_pile_cap() -> void:
 		CampaignSession.run.deck.monsters.append(monster_id)
 	CampaignSession.finish_battle(true, 1)
 	CampaignSession.choose_draft_faction("war")
+	var owned_before: int = CampaignSession.collection_card_count()
 	var menu = CampaignMenu.new()
 	add_child(menu)
 	await get_tree().process_frame
 	menu._show_draft()
-	assert_true(_has_label(menu.body, "Warband full: creatures 15/15"))
+	assert_false(_has_label(menu.body, "Warband full"), "a full battle deck no longer blocks offers")
+	assert_true(_has_label(menu.body, "DECK  15/15 creatures"))
+	assert_true(_has_label(menu.body, "RESERVE  0 creatures"))
+	assert_true(_has_label(menu.body, "Extra recruits go to your reserve"))
 	var views: Array = []
 	UiFixture.find_card_views(menu.body, views)
 	assert_gt(views.size(), 0)
-	var checked_monster := false
-	var checked_item := false
+	var monster_view: CardView = null
 	for view in views:
-		var card_type := str(view._data.get("type", ""))
-		if card_type == "monster":
-			assert_true(view.disabled, "full creature pile disables creature offers")
-			checked_monster = true
-		else:
-			assert_false(view.disabled, "open item pile keeps item offers clickable")
-			checked_item = true
-	assert_true(checked_monster and checked_item, "draft shows both creature and item offers")
+		assert_false(view.disabled, "every draft offer stays clickable")
+		if monster_view == null and str(view._data.get("type", "")) == "monster":
+			monster_view = view
+	assert_not_null(monster_view, "draft includes a creature offer")
+	if monster_view != null:
+		monster_view.pressed.emit()
+		assert_eq(CampaignSession.phase(), "route")
+		assert_eq(CampaignSession.collection_card_count(), owned_before + 1, "capped recruit still adds to the collection")
+		assert_eq(int(CampaignSession.deck_pile_sizes().monsters), 15, "battle deck cap holds")
+		assert_eq(int(CampaignSession.reserve_pile_sizes().monsters), 1, "extra creature goes to the reserve")
 	remove_child(menu)
 	menu.free()
 
@@ -1785,6 +1935,17 @@ func test_campaign_screens_have_no_horizontal_overflow_at_130_ui_scale() -> void
 	assert_almost_eq(get_window().content_scale_factor, 1.3, 0.001, "campaign menu applies the saved UI scale")
 	assert_almost_eq(get_window().get_visible_rect().size.x, 1600.0 / 1.3, 1.0, "130% shrinks the campaign viewport")
 	_assert_scale_width(menu, "home")
+	var home_height: float = menu.body.get_combined_minimum_size().y
+	var available_height: float = get_window().get_visible_rect().size.y - 2.0 * float(CampaignWidgets.page_top_margin(get_window().get_visible_rect().size.y))
+	assert_lte(home_height, available_height + 0.5, "home fits the logical height at 130%")
+	CampaignSession.new_run()
+	CampaignSession.choose_primary_faction("war")
+	CampaignSession.choose_secondary_faction("fortune")
+	menu._show_home()
+	await _settle_frames(3)
+	_assert_scale_width(menu, "active-run home")
+	var active_home_height: float = menu.body.get_combined_minimum_size().y
+	assert_lte(active_home_height, available_height + 0.5, "active-run home fits the logical height at 130%")
 	menu._open_boss_dossier()
 	await _settle_frames(3)
 	_assert_scale_width(menu, "boss dossier")
@@ -1805,6 +1966,14 @@ func test_campaign_screens_have_no_horizontal_overflow_at_130_ui_scale() -> void
 	menu._show_route()
 	await _settle_frames(3)
 	_assert_scale_width(menu, "route")
+	CampaignSession.run["node"] = 1
+	menu._show_route()
+	await _settle_frames(3)
+	print("FORK130 body=", menu.body.get_combined_minimum_size(), " avail=", get_window().get_visible_rect().size.x - 2.0 * float(CampaignWidgets.page_side_margin(get_window().get_visible_rect().size.x)), " hbar=", menu._screen_scroll.get_h_scroll_bar().visible, " scrollx=", menu._screen_scroll.scroll_horizontal, " header=", menu.body.get_child(0).get_combined_minimum_size(), " bodyactual=", menu.body.size)
+	_assert_scale_width(menu, "route with path fork")
+	CampaignSession.run["node"] = 0
+	menu._show_route()
+	await _settle_frames(2)
 	menu._open_deck_editor()
 	await _settle_frames(3)
 	_assert_scale_width(menu, "deck editor")
@@ -1846,6 +2015,11 @@ func test_profile_home_button_shows_totals_and_run_history() -> void:
 	profile_button.pressed.emit()
 	await get_tree().process_frame
 	assert_true(_has_label(menu.body, "PROFILE  /  RUN HISTORY"))
+	assert_true(_has_label(menu.body, "WARBAND TITLE  ·  WANDERER"))
+	assert_true(_has_label(menu.body, "First Light"))
+	assert_true(_has_label(menu.body, "Five Banners"))
+	assert_true(_has_label(menu.body, "Hydra Slayer"))
+	assert_true(_has_label(menu.body, "0 / 1"))
 	assert_true(_has_label(menu.body, "CLEARS  0   ·   DEFEATS  0   ·   ROUNDS  0   ·   CARDS DISCOVERED  0"))
 	assert_true(_has_label(menu.body, "No finished runs yet. Finish or lose a battle to record it here."))
 	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "empty profile screen fits 1600x900")
@@ -2048,5 +2222,178 @@ func test_route_boss_dossier_button_opens_current_region_variant_and_returns() -
 	back.pressed.emit()
 	await get_tree().process_frame
 	assert_true(_has_label(menu.body, "CAMPAIGN  /  ROUTE  /  STEP 14 OF 19"))
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: route tests repeat the standard campaign setup and screen assertions
+func test_route_fork_selector_switches_branch_and_updates_the_map() -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("war")
+	CampaignSession.run["node"] = 1
+	var menu = CampaignMenu.new()
+	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(menu)
+	await get_tree().process_frame
+	menu._show_route()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "CAMPAIGN  /  ROUTE  /  STEP 2 OF 19"))
+	assert_true(_has_label(menu.body, "PATH FORK"))
+	var forks: Array = []
+	_find_meta(menu.body, "route_option", forks)
+	assert_eq(forks.size(), 2, "fork step shows two route options")
+	var fork_ids: Array = []
+	for fork in forks:
+		fork_ids.append(str(fork.get_meta("route_option")))
+	assert_true("w2" in fork_ids and "w2b" in fork_ids)
+	var alt_button := _meta_button(menu.body, "route_option", "w2b")
+	assert_not_null(alt_button)
+	alt_button.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(str(CampaignSession.current_node().id), "w2b")
+	assert_eq(str(CampaignSession.chosen_route_node_id(1)), "w2b")
+	assert_eq(str(CampaignSession.encounter({}).get("battle_id", "")), "w2b")
+	assert_true(_has_label(menu.body, "Briar Hollow"), "route header and map show the branch name")
+	var route_map: Control = null
+	for node in menu.body.find_children("*", "Control", true, false):
+		if node.get_script() == RouteMap:
+			route_map = node
+			break
+	assert_not_null(route_map, "route screen keeps its map")
+	if route_map != null:
+		assert_eq(str(route_map.current_id), "w2b", "map highlights the chosen branch")
+		var map_names: Array = []
+		for raw_node in route_map.nodes:
+			map_names.append(str(raw_node.get("name", "")))
+		assert_true("Briar Hollow" in map_names, "map seal uses the branch name")
+		assert_true("Forest Trail" in map_names or "Wolfrun Trail" in map_names or map_names.size() == 4, "map keeps the act trail")
+	var rebuilt_forks: Array = []
+	_find_meta(menu.body, "route_option", rebuilt_forks)
+	assert_eq(rebuilt_forks.size(), 2)
+	var main_button := _meta_button(menu.body, "route_option", "w2")
+	assert_not_null(main_button)
+	main_button.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(str(CampaignSession.current_node().id), "w2")
+	var main_node: Dictionary = CampaignSession.current_node()
+	assert_true(str(main_node.get("name", "")) in ["Wolfrun Trail", "Forest Trail"] or not str(main_node.get("name", "")).is_empty())
+	await _settle_frames(3)
+	_assert_scale_width(menu, "route with path fork")
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: camp tests repeat the standard reward screen setup and pick assertions
+func test_camp_forge_screen_upgrades_a_card_and_fits() -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("war")
+	CampaignSession.run["node"] = 5
+	CampaignSession.run["phase"] = "camp"
+	var menu = CampaignMenu.new()
+	add_child(menu)
+	await get_tree().process_frame
+	menu._show_route()
+	await get_tree().process_frame
+	var forge_button := _find_caption(menu.body, "Forge a card")
+	assert_not_null(forge_button, "camp offers Forge")
+	forge_button.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(CampaignSession.phase(), "forge")
+	assert_true(_has_label(menu.body, "INTERLUDE  /  FORGE"))
+	assert_true(_has_label(menu.body, "Forge a card"))
+	var views: Array = []
+	UiFixture.find_card_views(menu.body, views)
+	assert_gt(views.size(), 0, "forge lists owned cards")
+	var target_view: CardView = views[0]
+	var target_id := str(target_view._data.get("id", ""))
+	var base_hp := int(CampaignSession.cards[target_id].get("hp", 0))
+	var base_cost := int(CampaignSession.cards[target_id].get("cost", 0))
+	assert_true(CampaignSession.can_upgrade_card(target_id))
+	target_view.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(CampaignSession.phase(), "route")
+	assert_eq(CampaignSession.card_upgrade(target_id), 1)
+	assert_eq(int(CampaignSession.card_for_display(target_id).get("hp", 0)), base_hp + CampaignSession.FORGED_HP_BONUS)
+	assert_eq(int(CampaignSession.card_for_display(target_id).get("cost", 0)), maxi(0, base_cost - CampaignSession.FORGED_COST_DISCOUNT))
+	assert_true(CampaignSession.encounter({}).get("player_upgrades", {}).has(target_id))
+	# Left-clicking the forged card in View deck opens boosted details.
+	var view_deck := _find_caption(menu.body, "View deck")
+	assert_not_null(view_deck, "route offers View deck after forge")
+	view_deck.pressed.emit()
+	await get_tree().process_frame
+	assert_not_null(menu._deck_popup, "View deck opens after forge")
+	var deck_views: Array = []
+	if menu._deck_popup != null:
+		UiFixture.find_card_views(menu._deck_popup, deck_views)
+	var target_deck_view: CardView = null
+	for view in deck_views:
+		if str(view._data.get("id", "")) == target_id:
+			target_deck_view = view
+			break
+	assert_not_null(target_deck_view, "forged card appears in View deck")
+	if target_deck_view != null:
+		target_deck_view.pressed.emit()
+		await get_tree().process_frame
+		assert_not_null(menu._detail_popup, "clicking a forged card in View deck opens details")
+		if menu._detail_popup != null:
+			assert_eq(int(menu._detail_popup._preview._data.get("hp", 0)), base_hp + CampaignSession.FORGED_HP_BONUS, "View deck details show forged HP")
+			assert_eq(int(menu._detail_popup._preview._data.get("cost", 0)), maxi(0, base_cost - CampaignSession.FORGED_COST_DISCOUNT), "View deck details show forged cost")
+	# The next camp shows the forged card on the list and keeps it unselectable.
+	CampaignSession.run["node"] = 10
+	CampaignSession.run["phase"] = "camp"
+	menu._show_route()
+	await get_tree().process_frame
+	_find_caption(menu.body, "Forge a card").pressed.emit()
+	await get_tree().process_frame
+	assert_true(_has_label(menu.body, "FORGED  ·  "), "forge screen lists forged cards")
+	var second_views: Array = []
+	UiFixture.find_card_views(menu.body, second_views)
+	for view in second_views:
+		assert_ne(str(view._data.get("id", "")), target_id, "forged card is not offered twice")
+	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "forge screen fits 1600x900")
+	assert_lte(menu.body.get_combined_minimum_size().x, 1400.0, "forge screen fits the margins")
+	var back := _find_caption(menu.body, "Back to camp")
+	assert_not_null(back)
+	back.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(CampaignSession.phase(), "camp")
+	menu._show_route()
+	await get_tree().process_frame
+	var panels: Array = []
+	_find_meta(menu.body, "camp_option", panels)
+	assert_eq(panels.size(), 4, "camp shows four rewards")
+	assert_lte(menu.body.get_combined_minimum_size().y, 764.0, "four camp rewards fit 1600x900")
+	assert_lte(menu.body.get_combined_minimum_size().x, 1400.0, "camp rewards fit the margins")
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: route tests repeat the standard campaign setup and screen assertions
+func test_route_map_keeps_earlier_branch_history() -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("war")
+	CampaignSession.run["node"] = 1
+	assert_true(CampaignSession.choose_route_node("w2b"))
+	CampaignSession.run["node"] = 2
+	CampaignSession.run["phase"] = "route"
+	var menu = CampaignMenu.new()
+	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(menu)
+	await get_tree().process_frame
+	menu._show_route()
+	await get_tree().process_frame
+	var route_map: Control = null
+	for node in menu.body.find_children("*", "Control", true, false):
+		if node.get_script() == RouteMap:
+			route_map = node
+			break
+	assert_not_null(route_map, "route screen keeps its map")
+	if route_map != null:
+		var map_names: Array = []
+		for raw_node in route_map.nodes:
+			map_names.append(str(raw_node.get("name", "")))
+		assert_true("Briar Hollow" in map_names, "earlier fork keeps its branch seal on the map")
+		assert_true("w2b" in route_map.cleared_ids, "cleared trail uses the chosen branch id")
+		assert_false("w2" in route_map.cleared_ids, "cleared trail does not mark the main node")
 	remove_child(menu)
 	menu.free()

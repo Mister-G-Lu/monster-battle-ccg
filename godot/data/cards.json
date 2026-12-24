@@ -42380,6 +42380,217 @@
    "description": "Magic 2 · Disarm · Disease · Mshield 1",
    "lore": "A Balance censor opened a Chaos rift to erase a forbidden spell and stepped through it changed. His magic tears armor and weapons from the target, leaves Disease in its wake and a Mshield of warped runes turns rival magic aside. The warband saves five crystals for a caster who strips enemy defenses and never stops casting.",
    "pool": "player"
+  },
+  {
+   "id": "990001",
+   "name": "Chromatic Hydra",
+   "type": "monster",
+   "quality": "epic",
+   "kind": 0,
+   "kind_list": [
+    "white"
+   ],
+   "level": 1,
+   "cost": 0,
+   "hp": 100,
+   "score": 0,
+   "art_key": "chromatic_hydra",
+   "tint": "#f2eee2",
+   "power_list": [
+    {
+     "name": "melee",
+     "value": 5,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "rally",
+     "value": 2,
+     "target_type": "own",
+     "type": "passive"
+    },
+    {
+     "name": "immunity",
+     "value": 1,
+     "target_type": "",
+     "type": "passive"
+    }
+   ],
+   "description": "Melee 5 · Rally 2 · Immunity. Starts on the front slot; summons up to two chromatic heads (round 2+); phases at 75, 50 and 25 HP.",
+   "lore": "A white hydra with five coloured heads. It begins on the front slot. Each enemy turn it calls a new head (up to two), and a full brood grows +1 attack and +1 HP every other turn. At 75 HP it gains Trample 2, at 50 HP it unleashes one Flame Wave 1, and at 25 HP it gains Melee 2. Damage carries over between post-game runs.",
+   "bossOnly": true,
+   "pool": "enemy"
+  },
+  {
+   "id": "tok_hydra_war",
+   "name": "Crimson Hydra Head",
+   "type": "monster",
+   "quality": "normal",
+   "kind": 2,
+   "kind_list": [
+    "war"
+   ],
+   "level": 1,
+   "cost": 1,
+   "hp": 2,
+   "score": 0,
+   "art_key": "tok_hydra_war",
+   "tint": "#e06c60",
+   "power_list": [
+    {
+     "name": "melee",
+     "value": 2,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "reach",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    }
+   ],
+   "description": "Melee 2 · Reach",
+   "token": true,
+   "pool": "enemy"
+  },
+  {
+   "id": "tok_hydra_nature",
+   "name": "Verdant Hydra Head",
+   "type": "monster",
+   "quality": "normal",
+   "kind": 16,
+   "kind_list": [
+    "nature"
+   ],
+   "level": 1,
+   "cost": 1,
+   "hp": 2,
+   "score": 0,
+   "art_key": "tok_hydra_nature",
+   "tint": "#58c78a",
+   "power_list": [
+    {
+     "name": "melee",
+     "value": 1,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "reach",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    },
+    {
+     "name": "thorns",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    }
+   ],
+   "description": "Melee 1 · Reach · Thorns 1",
+   "token": true,
+   "pool": "enemy"
+  },
+  {
+   "id": "tok_hydra_fortune",
+   "name": "Azure Hydra Head",
+   "type": "monster",
+   "quality": "normal",
+   "kind": 4,
+   "kind_list": [
+    "fortune"
+   ],
+   "level": 1,
+   "cost": 1,
+   "hp": 2,
+   "score": 0,
+   "art_key": "tok_hydra_fortune",
+   "tint": "#5aa7e8",
+   "power_list": [
+    {
+     "name": "ranged",
+     "value": 2,
+     "target_type": "enemy",
+     "type": "active"
+    }
+   ],
+   "description": "Ranged 2",
+   "token": true,
+   "pool": "enemy"
+  },
+  {
+   "id": "tok_hydra_balance",
+   "name": "Violet Hydra Head",
+   "type": "monster",
+   "quality": "normal",
+   "kind": 8,
+   "kind_list": [
+    "balance"
+   ],
+   "level": 1,
+   "cost": 1,
+   "hp": 2,
+   "score": 0,
+   "art_key": "tok_hydra_balance",
+   "tint": "#b48ae0",
+   "power_list": [
+    {
+     "name": "magic",
+     "value": 1,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "shield",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    }
+   ],
+   "description": "Magic 1 · Shield 1",
+   "token": true,
+   "pool": "enemy"
+  },
+  {
+   "id": "tok_hydra_chaos",
+   "name": "Gilded Hydra Head",
+   "type": "monster",
+   "quality": "normal",
+   "kind": 32,
+   "kind_list": [
+    "chaos"
+   ],
+   "level": 1,
+   "cost": 1,
+   "hp": 2,
+   "score": 0,
+   "art_key": "tok_hydra_chaos",
+   "tint": "#e0a458",
+   "power_list": [
+    {
+     "name": "melee",
+     "value": 1,
+     "target_type": "enemy",
+     "type": "active"
+    },
+    {
+     "name": "reach",
+     "value": 1,
+     "target_type": "own",
+     "type": "passive"
+    },
+    {
+     "name": "disease",
+     "value": 1,
+     "target_type": "",
+     "type": "passive"
+    }
+   ],
+   "description": "Melee 1 · Reach · Disease",
+   "token": true,
+   "pool": "enemy"
   }
  ]
 }

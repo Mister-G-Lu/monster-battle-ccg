@@ -15,16 +15,10 @@ func _init(engine_ref) -> void:
 
 ## Apply the status-producing consume powers. Returns true when the power name
 ## belongs to this system, so the combat resolver can skip its control table.
-func apply_status_power(name: String, value: int, target_slot: Model.Slot, caster_actor: Model.Actor, events: Array) -> bool:
+func apply_status_power(name: String, target_slot: Model.Slot, events: Array) -> bool:
 	var tid: String = target_slot.actor.user_id
 	var tpos: int = target_slot.pos
 	match name:
-		"entangle":
-			if eng.rng.randi_range(1, 100) <= 50 and not target_slot.is_status(Model.ST_ENTANGLED):
-				target_slot.set_status(Model.ST_ENTANGLED, 1, 1)
-				events.append(eng._anim_event(caster_actor, tid, tpos, name, value))
-				events.append({"type": "status", "tar_user_id": tid, "tar_pos": tpos, "power_name": Model.ST_ENTANGLED, "round": 1, "value": 1})
-			return true
 		"silence":
 			for ts in eng._all_slots(target_slot.actor):
 				if not ts.has_power("immunity"):

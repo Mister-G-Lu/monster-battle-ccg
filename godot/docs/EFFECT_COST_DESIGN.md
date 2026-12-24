@@ -68,7 +68,7 @@ payment of `CV` when present, whatever the stored number says.
 | `counter` | 1.0 flat | no | Returns half the incoming melee hit, rounded up. |
 | `reach` | 1.0 flat | no | Back-row melee can attack; unlocks a role rather than a number. |
 | `disarm` | 1.0 flat | no | On a hit removes armor/equipment; swing effect, dead vs no items. |
-| `drain_crystal` | 1.0 flat | no | +1 crystal per kill; snowballs if unanswered. |
+| `drain_crystal` | 1.0 flat | no | +1 crystal per kill only; stored values are ignored. Snowballs if unanswered, so never scale it or drain the enemy pool. |
 | `immunity` | 1.0 flat | no | Blanket protection from consume targeting and four statuses. |
 | `regenerate` | 1.0 flat | no | Survives one lethal hit at 1 HP per battle; once only and still removable. |
 | `disease` | 0.5 flat | no | Diseased units get -1 Melee, Ranged and Magic strength for 2 rounds; Demoralize does not activate while Diseased, and Heal/Heal All removes Disease first. |
@@ -90,6 +90,9 @@ Notes:
 - Consume cards are **outside this table**: one-shot spells are tuned as
   whole packages (damage/silence/destroy/etc.). The audit and upgrade
   formula skip `type: consume`.
+- Retired powers live in `DESIGN_ARCHIVE.md`. Crystal Drain and similar
+  enemy-crystal denial or value-scaled drain designs were too strong and must
+  not return; the live `drain_crystal` stays at +1 crystal on a kill.
 
 ## Chassis value
 

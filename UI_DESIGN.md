@@ -45,7 +45,8 @@ deck popup, and hides the title backdrop. `_begin_screen()` re-shows backdrop, s
 body spacing. Screen methods instantiate the owning builder (`CampaignHomeScreen`,
 `CampaignFactionScreen`, `CampaignDeckScreen`, `CampaignRouteScreen`,
 `CampaignDraftScreen`, `CampaignRemoveScreen`, `CampaignCampScreen`,
-`CampaignExplorerScreen`, `CampaignBossDossierScreen`, `CampaignProfileScreen`) with the menu host
+`CampaignForgeScreen`, `CampaignExplorerScreen`, `CampaignBossDossierScreen`,
+`CampaignProfileScreen`) with the menu host
 reference; builders lay out widgets and invoke menu action Callables without mutating run
 state. In pack mode the menu also owns `deck_tab` (`"reserve"` or `"deck"`) for the
 shared build/editor screen.
@@ -56,12 +57,13 @@ Phase routing (`_show_route`) uses `CampaignSession.phase()`:
 |---|---|---|
 | `faction` | Faction picker (`campaign_faction_screen.gd`) | **Starter deck** uses two steps. Step 1 (`CAMPAIGN / PICK YOUR FIRST FACTION`, `Pick your first faction`, subtitle: `Choose the faction that leads your deck.`); **Pack draft** shows a single-pick heading (`CAMPAIGN / CHOOSE YOUR PACK FACTION`, `Pick your pack faction`, subtitle: every faction pack is included, choose the faction that gets the bigger pack): **Starter deck / Pack draft** pill toggle (calls `CampaignSession.set_opening_mode`), compact **DIFFICULTY** pager (`tier_step` ◀/▶ buttons, tier title, disabled at locked/bound tiers; calls `CampaignSession.set_tier`), **HELP** toggles (`help_option` pills **Crystal +1** and **Camp Rest +1**; calls `CampaignSession.set_help_option`; optional per-run help, no permanent stats), a tier-description/unlock hint line, pack footnote (builds 10 + 10 and edits up to 12 + 12) or, in starter mode, the bottom line `Every faction starts with 10 creatures and 7 items.`, gold `TWO-FACTION STARTER` line (`Next, pick a partner and mix in 5 cards.`; pack mode shows the mixed deck bonus instead), and five compact faction cards/crests (name, tagline, `short_identity` line, Choose button; no keyword row or per-card count); choosing a faction stores the primary and opens Step 2. Step 2 (`CAMPAIGN / PICK YOUR SECOND FACTION`, `Pick your second faction`, `First faction: <name>.`): four partner faction cards (no primary) with `Adds 3 creatures · 2 items` and a card tooltip (`<Name> · <tagline>` + `Partner cards: <5 exact card names from duo.partner>`), footnote (starter swaps out 3 primary creatures + 2 primary faction items for the partner's 5 cards; 2 shared items stay), gold line (5 partner cards turn on the mixed bonus: +1 starting crystal each battle; every reward draft still offers all five factions), **Change first faction** (clears the primary pick) and **Main menu**; choosing a partner starts the run on the route. In pack mode a single faction pick starts the build screen. Copy counts (10/7/5/3/2) come from the `CampaignSession` constants. |
 | `build` | Deck build (`campaign_deck_screen.gd`) | `PACK DRAFT / BUILD YOUR DECK`, hint, deck/reserve counts, **Deck / Reserve** pill tabs, scrollable `CardView` grid (click moves a card between deck and reserve; right-click inspects), **Auto-build**, **Start run** (disabled unless the deck has 10 creatures + 10 items), and **Main menu**. |
-| `deck` | Deck editor (`campaign_deck_screen.gd`) | `WARBAND / DECK EDITOR`, hint and counts for the mode cap (12 creatures + 12 items in pack mode, 15 + 15 for starter decks; build stays 10 + 10), the same tabs/grid, **Auto-build** (fills to the cap and opens the deck tab), and **Done**; opened from the route **Edit deck** button in both opening modes. |
-| `route` | Route map (`_show_route_map` → `campaign_route_screen.gd`) | Act heading and step count beside a compact **BOSS DOSSIER** button (opens the current region and resolved variant), left column with custom-drawn `RouteMap` (act nodes/ENTER button), current node type/encounter name/description and power note (`POWER_NOTES` in `campaign_route_screen.gd`; when a tier has `power_shift` and the power is timed, the note names its earlier start; overgrowth says its two-Sapling round moves earlier and passive warding shows no note), right column `ENEMY SCOUT` row of up to three scaled `CardView`s from the exact seeded enemy deck (two creatures + one item, or three creatures when the deck has no items; click to inspect), warband roster line starting with `CampaignSession.warband_name()` (`War + Fortune warband` for a duo, `War warband` for pack/legacy solo), roster sizes (with `· N in reserve` when any cards are in reserve and `· <tier> · Help: .../No help` plus `· Mixed deck +1` while active from `CampaignSession.setup_summary()`), **View deck** (read-only current-deck popup), **Edit deck** (both opening modes), **Enter encounter** and **Main menu**. Enemy deck names and full text rosters are no longer shown. |
-| `draft` | Recruit draft | Header (`VICTORY / RECRUIT` or `CAMP / BONUS RECRUIT`) and next encounter name/act (`NEXT ENCOUNTER`) with a compact `SCOUT ENEMY` button that opens a popup showing the same three-card visual enemy scout (`CardView`s, click to inspect), without an enemy card-name list; five faction tabs (never restricted to the two starter factions); a gold second-faction hint line under the tabs (`Duo <Primary> + <Partner>: N card(s) with another faction. All five tabs stay open for rewards; check them for gaps: ...` for a duo run, `No second faction yet...` for a pure legacy deck, or `Mixed deck: N card(s) with another faction beside <starter>...`, then what each other faction adds: Reach/Rally, crystals, Reflect, Regeneration, disruption; counts come from `collection_card_ids()` so pack reserve cards count too, and a two-faction card counts once) and a second gold line for the mixed deck bonus (`MIXED DECK BONUS · Deck: N/4 cards from another faction for +1 starting crystal each battle` or `MIXED DECK BONUS · +1 starting crystal each battle`; deck count, not reserve); body separation 6 keeps the screen inside 1600x900; selected faction identity/tagline; three `CardView` offers; neutral badge when neutral gear is present; in starter mode offers for a full 15 + 15 owned collection are disabled and a `Warband full` note names the full pile; **View deck** (read-only current-deck popup), then **Skip recruit** or **Back to camp**. |
-| `remove` | Remove card | Heading and blurb for camp Rest (and legacy skipped-recruit saves; the camp blurb shows the current `camp_rest_left` card count), scrollable 5-column grid of `CardView`s from `deck_card_ids()` (or `collection_card_ids()` in pack mode, covering deck and reserve), **Keep warband / Back to camp / Finish rest**. |
-| `camp` | Camp | Interlude heading, `STARTING CRYSTALS  ·  N each battle` from `starting_crystals()` (camp boon + help + mixed deck bonus − tier penalty), three option panels (Rest with dynamic caption/description from `camp_rest_removals()`, Recruit, Crystal), **View deck** (read-only current-deck popup) and **Main menu**. |
-| `failed` / `complete` | Run end | `RUN ENDED` + **Retry encounter** / **Main menu**, or `RUN COMPLETE` + **Main menu** plus the profile progress line (`profile_progress_text()`: best clear tier and next unlocked tier, or all tiers cleared). |
+| `deck` | Deck editor (`campaign_deck_screen.gd`) | `WARBAND / DECK EDITOR`, hint and counts for the mode cap (12 creatures + 12 items in pack mode, 15 + 15 for starter decks; build stays 10 + 10), the same tabs/grid, **Auto-build** (fills to the cap and opens the deck tab), and **Done**; opened from the route **Edit deck** button in both opening modes. Clicking a card swaps it between deck and reserve; reserve cards never count toward the deck limit. |
+| `route` | Route map (`_show_route_map` → `campaign_route_screen.gd`) | Act heading and step count beside a compact **BOSS DOSSIER** button (opens the current region and resolved variant); on the seven fork steps a `PATH FORK` row of compact pills (`route_option` meta) switches the active node between the main and alternate encounter, swaps the active map seal and resets focus to **Enter encounter**; earlier forks keep their chosen branch seal and name on the cleared trail. Left column with custom-drawn `RouteMap` (act nodes/ENTER button), current node type/encounter name/description and power note (`POWER_NOTES` in `campaign_route_screen.gd`; when a tier has `power_shift` and the power is timed, the note names its earlier start; overgrowth says its two-Sapling round moves earlier and passive warding shows no note), right column `ENEMY SCOUT` row of up to three scaled `CardView`s from the exact seeded enemy deck (two creatures + one item, or three creatures when the deck has no items; click to inspect), warband roster line starting with `CampaignSession.warband_name()` (`War + Fortune warband` for a duo, `War warband` for pack/legacy solo), roster sizes (with `· N in reserve` when any cards are in reserve and `· <tier> · Help: .../No help` plus `· Mixed deck +1` while active from `CampaignSession.setup_summary()`), **View deck** (read-only current-deck popup), **Edit deck** (both opening modes), **Enter encounter** and **Main menu**. Enemy deck names and full text rosters are no longer shown. |
+| `draft` | Recruit draft | Header (`VICTORY / RECRUIT` or `CAMP / BONUS RECRUIT`) and next encounter name/act (`NEXT ENCOUNTER`) with a compact `SCOUT ENEMY` button that opens a popup showing the same three-card visual enemy scout (`CardView`s, click to inspect), without an enemy card-name list; five faction tabs (never restricted to the two starter factions); a gold second-faction hint line under the tabs (`Duo <Primary> + <Partner>: N card(s) with another faction. All five tabs stay open for rewards; check them for gaps: ...` for a duo run, `No second faction yet...` for a pure legacy deck, or `Mixed deck: N card(s) with another faction beside <starter>...`, then what each other faction adds: Reach/Rally, crystals, Reflect, Regeneration, disruption; counts come from `collection_card_ids()` so pack reserve cards count too, and a two-faction card counts once) and a second gold line for the mixed deck bonus (`MIXED DECK BONUS · Deck: N/4 cards from another faction for +1 starting crystal each battle` or `MIXED DECK BONUS · +1 starting crystal each battle`; deck count, not reserve); body separation 3 keeps the screen inside 1600x900; a compact gold line shows `DECK n/max creatures · n/max items | RESERVE n creatures · n items · Extra recruits go to your reserve; swap them in from the deck editor.`; selected faction identity/tagline; three `CardView` offers; neutral badge when neutral gear is present; offers always stay enabled and extras overflow to the reserve at the deck cap; **View deck** (read-only current-deck popup), then **Skip recruit** or **Back to camp**. |
+| `remove` | Remove card | Heading and blurb for camp Rest (and legacy skipped-recruit saves; the camp blurb shows the current `camp_rest_left` card count), scrollable 5-column grid of `CardView`s from `collection_card_ids()` (deck plus reserve in both modes), **Keep warband / Back to camp / Finish rest**. |
+| `camp` | Camp | Interlude heading, `STARTING CRYSTALS  ·  N each battle` from `starting_crystals()` (camp boon + help + mixed deck bonus − tier penalty), four option panels in a 2x2 grid (Rest with dynamic caption/description from `camp_rest_removals()`, Recruit, Crystal (+2 starting crystals), Forge), **View deck** (read-only current-deck popup) and **Main menu**. |
+| `forge` | Forge camp (`campaign_forge_screen.gd`) | `INTERLUDE  /  FORGE`, title `Forge a card`, hint `Choose one owned card. All copies gain +2 HP and cost 1 less for the rest of this run.`, optional `FORGED · ...` list, scrollable card grid of eligible owned creatures, equips and armor (boosted card faces show the forge bonus), `No cards left to forge...` when empty, and **Back to camp**. Clicking a card forges it and returns to the route. |
+| `failed` / `complete` | Run end | `RUN ENDED` + **Retry encounter** / **Main menu**, or `RUN COMPLETE` with the profile progress line (`profile_progress_text()`: best clear tier and next unlocked tier, or all tiers cleared). Once the profile has a clear, `complete` also shows `POST-GAME BOSS · <hydra_status_text upper>`: `Chromatic Hydra · 100 / 100 HP · 5 heads remain` (or `Hydra slain · 1 clear`), the stat line `Melee 5 · Rally 2 · Immunity · Summons a head each enemy turn from round 2 (max 2) · Damage persists across runs`, and, while `hydra_available()`, a primary **Challenge Chromatic Hydra** button beside **Main menu**. After the run's attempt it instead shows `The Hydra keeps its wounds. Clear another campaign to challenge it again.` with **Main menu** primary; a slain Hydra has no challenge button. |
 
 **Card Explorer** (`_open_card_explorer` → `campaign_explorer_screen.gd`, opened from
 home, not a run phase): heading `COLLECTION / CARD EXPLORER`, count line
@@ -102,18 +104,49 @@ resolved variant; the back button reads `Back to route` and returns to the route
 
 **Profile** (`_open_profile` → `campaign_profile_screen.gd`, opened from home, not a
 run phase): heading `PROFILE / RUN HISTORY`, lifetime totals line
-`CLEARS n · DEFEATS n · ROUNDS n · CARDS DISCOVERED n`, hint line, and
-`RECENT RUNS · NEWEST FIRST · LAST 20 KEPT`. With no finished runs it shows an empty
-hint; otherwise a scrollable list (held under 420px so the screen fits 1600x900) shows
-newest-first rows with columns `RESULT` (`WON`/`FAILED`), `WARBAND`, `OPENING`, `TIER`,
-`LAST NODE`, `NODES` (`cleared / total`) and `ROUNDS`, plus **Main menu**.
+`CLEARS n · DEFEATS n · ROUNDS n · CARDS DISCOVERED n`, hint line, and when
+`profile_clears() > 0` a gold `POST-GAME · <hydra_status_text upper>` status line, a
+gold `WARBAND TITLE · <profile_title upper>` title line, and a 3x2 goal grid (six
+panel buttons: completed goals show `DONE · <title>`, others show `progress / target`),
+then `RECENT RUNS · NEWEST FIRST · LAST 20 KEPT`. With no finished runs it shows an
+empty hint; otherwise a scrollable list (capped at 230px so the screen fits 1600x900)
+shows newest-first rows with columns `RESULT` (`WON`/`FAILED`), `WARBAND`, `OPENING`,
+`TIER`, `LAST NODE`, `NODES` (`cleared / total`) and `ROUNDS`, plus **Main menu**.
 
-Home (`_show_home`) shows the title block, **Continue campaign** (only if
-`CampaignSession.has_run()` and phase is an active run phase), **New campaign**
-(confirmation dialog if an active run exists), **Training battle**, a side-by-side
-**Card Explorer** and **Boss Dossier** row, **Profile**, and **Settings**. The first
-available action receives focus.
-`CampaignSession.save_error` is shown in red under the home content when set.
+Home (`_show_home`) shows the title block above two equal-width action columns in a
+centered menu block (`campaign_home_screen.gd`, menu width clamped to 820–1040 logical
+px so it fits at large UI scales). The left column holds campaign actions: **Continue
+campaign** (only if `CampaignSession.has_run()` and phase is an active run phase),
+**New campaign** (confirmation dialog if an active run exists), **Training battle**,
+and **Profile**. The right column holds **Card Explorer**, **Boss Dossier**, and
+**Settings**. Each column takes half the menu width so **Boss Dossier** no longer sits
+in a row beside **Card Explorer**. The first available action receives focus.
+`CampaignSession.save_error` is shown in red at the bottom of the centered home
+block, aligned with the left column.
+
+**Keyboard navigation (campaign menu):** every screen rebuild focuses a default
+action: the primary action when present (`Continue campaign` or `New campaign` on
+home, `Enter encounter` on the route, `Retry encounter` on the failed run-end screen),
+then a screen default such as the first recruit offer or card grid tile, the first
+faction `Choose` button on the faction pickers, otherwise the first enabled action.
+`Tab` / `Shift+Tab` and the arrow keys cycle a visible gold focus ring through the
+enabled actions in layout order (`TitleAction` buttons glow, pills, faction tabs,
+faction choose buttons, card tiles, result buttons and popups use
+`UIFactory.focus_style`). The ring sits just outside the face so it stays visible on
+already-selected pills. `Enter` activates the focused action; when no action is focused
+it fires the screen's primary action at once and only shows the focus ring on other
+screens. Rebuilding a screen for a filter, sort, tab or page keeps focus on the same
+control when it still exists, and the screen scroll follows focus so the ring stays
+on screen at large UI scales. Campaign card tiles (draft offers, deck/reserve cards,
+remove grid, explorer cards, dossier and scout cards) accept focus and open or pick
+with `Enter`; battle hand cards stay mouse-only so `Space` keeps its end-turn meaning.
+The deck and scout popups focus `Close`, so `Enter` closes them and focus returns to
+the screen default. Card detail and equipment popups also focus `Close`, so `Enter`
+closes them. Closing a popup hides and frees it and releases focus before the next
+screen interaction, so the next mouse click is live; a played hand card clears its
+slot before the deploy animation ends. Dialogs and popups keep their own keyboard
+handling. Because the route screen always focuses or fires `Enter encounter`, `Enter`
+starts the encounter after a defeat retry with the keyboard or mouse.
 
 ### Battle screen (`main.tscn`)
 
@@ -253,7 +286,7 @@ rotation, hover scale `1.08`, hover lift `18px`, and hover z-index 40.
   mode is not armed.
 - **Repositioning on the board:** there is no free dragging of deployed units. Placement
   is deterministic by engine rules: deploying a monster into an occupied own slot shifts
-  residents right; deaths, sacrifices and unsummons compact slots left; a consume `swap`
+  residents right; deaths, sacrifices and unsummons compact slots left; a Fear hit
   swaps front/back; equipment attaches to an existing own monster and replaces any
   previous item. `BattleInteractionController._try_move` checks engine legal targets,
   and if a player equip/armor would overwrite an existing item (`_item_being_replaced`),
@@ -277,7 +310,7 @@ rotation, hover scale `1.08`, hover lift `18px`, and hover z-index 40.
 - On card faces, keyword symbols replace full names; values are shown only when
   meaningful (`KeywordSymbols.uses_value`). The detail popup shows merged powers,
   statuses, descriptions, any `lore` paragraph on two-faction cards, and
-  active/inactive notes (for example `cleave`/`flying` are marked inactive).
+  card-type notes (for example, consume-only powers are marked not active on armor).
 
 ### Sacrifice mode
 
@@ -412,7 +445,7 @@ Command handlers in `_play_command`:
 `BattleEventAnimator` handles engine event types (`play_attack` / `_play_event`):
 - `anim`: action cue/log; `melee` waits briefly (real lunge handled in `_apply_attack`),
   `ranged` plays a projectile, `magic` pulses/flashes caster/target, `heal`/`heal_all`
-  pulses green, other powers flash target/caster (thorns/counter/reflect/chance/etc.).
+  pulses green, other powers flash target/caster (thorns/counter/reflect/silence/etc.).
 - `damage`: subtracts from displayed HP, red flash/nudge, floating `-N`, SFX and screen
   shake for `value >= 4`; schedules lunge returns.
 - `heal`: adds displayed HP (no cap applied in playback; engine event value is already
@@ -454,6 +487,16 @@ clears pending commands and resets transient effects (used by tests/UI cleanup).
   only split an outnumber win (`you outnumbered the enemy and win`) from a tie win
   (`tied forces; you survived and win`). A timeout loss says the enemy outnumbered you
   and tells the player to retry.
+- Hydra battles call `CampaignSession.finish_hydra_battle(won, round, remaining_hp)`
+  instead of `finish_battle()`; the payload adds `hydra_fight`, `hydra_hp`, `hydra_damage`
+  and `hydra_saved`, and uses kicker `POST-GAME BOSS · THE CHROMATIC HYDRA`. Overlay
+  heading is **HYDRA SLAIN** on a win, **TIME LIMIT REACHED** on a timeout loss, else
+  **DEFEAT**; the line is `The Chromatic Hydra falls. Its heads are silent.` on a win or
+  `The Hydra endures. Damage dealt is kept for your next run.` on a saved loss (unsaved:
+  `The Hydra endures. Its damage could not be saved.`). Stats rows are `Hydra HP left`
+  (`x / 100`) and `Damage dealt` instead of creature totals. The primary button is always
+  **Return to Shadow Road** and `_on_result_primary` routes straight to `menu.tscn`, so a
+  Hydra timeout never retries in place; `_leave_to_menu()` clears `hydra_battle_active`.
 - Training overlay primary button is **Rematch** (`_rematch()` restarts the battle in
   place with a new random seed), switching to **Retry encounter** on a timeout loss for
   the same action; campaign overlay primary is **Continue campaign** on win, **Retry
@@ -464,6 +507,10 @@ clears pending commands and resets transient effects (used by tests/UI cleanup).
   `CampaignSession.return_to_route` so the menu opens home instead of the route screen.
   Campaign `finish_battle` set `return_to_route = true`, so **Continue** opens the route
   dispatcher (draft/camp/complete after a win, failed screen after a loss).
+- The overlay takes keyboard focus on its primary button: **Enter** activates the
+  focused button, **Tab**, **Shift+Tab** and the arrow keys cycle between the primary
+  and **Main menu** buttons, and **Space** is swallowed so ending a turn never confirms
+  a result. If focus is lost, **Enter** activates the primary button.
 
 ## 6. Visual state synchronization
 

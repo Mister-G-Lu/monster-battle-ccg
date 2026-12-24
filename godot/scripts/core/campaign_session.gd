@@ -60,12 +60,23 @@ const BOON_START_CRYSTALS := "start_crystals"
 const CAMP_OPTION_REST := "rest"
 const CAMP_OPTION_RECRUIT := "recruit"
 const CAMP_OPTION_CRYSTAL := "crystal"
-const CAMP_OPTIONS := [CAMP_OPTION_REST, CAMP_OPTION_RECRUIT, CAMP_OPTION_CRYSTAL]
+const CAMP_OPTION_FORGE := "forge"
+const CAMP_OPTIONS := [CAMP_OPTION_REST, CAMP_OPTION_RECRUIT, CAMP_OPTION_CRYSTAL, CAMP_OPTION_FORGE]
 const CAMP_REST_REMOVALS := 2
+const CAMP_CRYSTAL_GAIN := 2
 const BASE_STARTING_CRYSTALS := 3
-const PROFILE_VERSION := 3
+const FORGED_HP_BONUS := 2
+const FORGED_COST_DISCOUNT := 1
+const GOAL_COLLECT_COUNT := 100
+const PROFILE_VERSION := 5
+const HISTORY_PROFILE_VERSION := 3
 const PRE_HISTORY_PROFILE_VERSION := 2
 const LEGACY_PROFILE_VERSION := 1
+const HYDRA_CARD_ID := "990001"
+const HYDRA_POWER_ID := "hydra"
+const HYDRA_MAX_HP := 100
+const HYDRA_HEAD_HP := 20
+const HYDRA_HEAD_COUNT := 5
 const MAX_RUN_HISTORY := 20
 const RUN_RESULT_WON := "won"
 const RUN_RESULT_FAILED := "failed"
@@ -82,6 +93,7 @@ var faction_by_id: Dictionary = {}
 var cards: Dictionary = {}
 var run: Dictionary = {}
 var battle_active := false
+var hydra_battle_active := false
 var return_to_route := false
 var save_error := ""
 var _legacy_profile_loaded := false
@@ -163,6 +175,8 @@ func _upgrade_saved_run(saved: Dictionary) -> Dictionary:
 			saved_help[option] = bool(saved_help.get(option, false))
 	if not saved.has("profile_recorded"):
 		saved["profile_recorded"] = false
+	if not saved.has("hydra_attempted"):
+		saved["hydra_attempted"] = false
 	if not saved.has("draft_source"):
 		saved["draft_source"] = ""
 	if not saved.has("remove_source"):
@@ -179,6 +193,13 @@ func _upgrade_saved_run(saved: Dictionary) -> Dictionary:
 	_normalize_pile_store(reserve_store)
 	if not (saved.get("opening_packs") is Array):
 		saved["opening_packs"] = []
+	if not (saved.get("route_path") is Dictionary):
+		saved["route_path"] = {}
+	else:
+		saved["route_path"] = saved.route_path.duplicate(true)
+	saved["card_upgrades"] = _clean_card_upgrades(saved.get("card_upgrades", {}))
+	if not saved.has("camp_forged"):
+		saved["camp_forged"] = ""
 	saved["rounds"] = maxi(0, int(saved.get("rounds", 0)))
 	saved["rounds_recorded"] = clampi(int(saved.get("rounds_recorded", 0)), 0, int(saved["rounds"]))
 	return saved
@@ -279,6 +300,7 @@ func _default_profile() -> Dictionary:
 		"version": PROFILE_VERSION, "clears": 0,
 		"best_tier_cleared": -1, "highest_tier_unlocked": DEFAULT_TIER,
 		"discovered_cards": [], "defeats": 0, "total_rounds": 0, "run_history": [],
+		"hydra_hp": HYDRA_MAX_HP, "hydra_clears": 0, "faction_clears": {},
 	}
 
 
@@ -298,19 +320,71 @@ func _load_profile() -> void:
 		return
 	var loaded: Dictionary = json.data
 	var version := int(loaded.get("version", 0))
-	if version != PROFILE_VERSION and version != PRE_HISTORY_PROFILE_VERSION and version != LEGACY_PROFILE_VERSION:
+	if version < LEGACY_PROFILE_VERSION or version > PROFILE_VERSION:
 		return
 	profile["clears"] = maxi(0, int(loaded.get("clears", 0)))
 	profile["best_tier_cleared"] = clampi(int(loaded.get("best_tier_cleared", -1)), -1, tier_count())
 	profile["highest_tier_unlocked"] = clampi(int(loaded.get("highest_tier_unlocked", DEFAULT_TIER)), DEFAULT_TIER, tier_count())
 	profile["defeats"] = maxi(0, int(loaded.get("defeats", 0)))
 	profile["total_rounds"] = maxi(0, int(loaded.get("total_rounds", 0)))
+	profile["hydra_hp"] = _clean_hydra_hp(loaded.get("hydra_hp", HYDRA_MAX_HP))
+	profile["hydra_clears"] = _clean_hydra_clears(loaded.get("hydra_clears", 0))
+	profile["faction_clears"] = _clean_faction_clears(loaded.get("faction_clears", {}))
 	if version >= PRE_HISTORY_PROFILE_VERSION:
 		profile["discovered_cards"] = _clean_discovered_cards(loaded.get("discovered_cards", []))
-		if version == PROFILE_VERSION:
+		if version >= HISTORY_PROFILE_VERSION:
 			profile["run_history"] = _clean_run_history(loaded.get("run_history", []))
 	else:
 		_legacy_profile_loaded = true
+
+
+func _clean_hydra_hp(raw: Variant) -> int:
+	if raw is int or raw is float:
+		return clampi(int(raw), 0, HYDRA_MAX_HP)
+	if raw is String and raw.is_valid_int():
+		return clampi(raw.to_int(), 0, HYDRA_MAX_HP)
+	return HYDRA_MAX_HP
+
+
+func _clean_hydra_clears(raw: Variant) -> int:
+	if raw is int or raw is float:
+		return maxi(0, int(raw))
+	if raw is String and raw.is_valid_int():
+		return maxi(0, raw.to_int())
+	return 0
+
+
+func _clean_faction_clears(raw: Variant) -> Dictionary:
+	var cleaned := {}
+	if not (raw is Dictionary):
+		return cleaned
+	for key in raw:
+		var fid := str(key)
+		if not faction_by_id.has(fid):
+			continue
+		var value = raw[key]
+		var count := 0
+		if value is int or value is float:
+			count = maxi(0, int(value))
+		elif value is String and value.is_valid_int():
+			count = maxi(0, value.to_int())
+		if count > 0:
+			cleaned[fid] = count
+	return cleaned
+
+
+func _clean_card_upgrades(raw: Variant) -> Dictionary:
+	var cleaned := {}
+	if not (raw is Dictionary):
+		return cleaned
+	for key in raw:
+		var id := card_id(key)
+		if not _is_player_card(id):
+			continue
+		var value = raw[key]
+		if (value is int or value is float) and int(value) > 0:
+			cleaned[id] = 1
+	return cleaned
 
 
 func _is_player_card(id: String) -> bool:
@@ -450,6 +524,7 @@ func discover_training_cards() -> int:
 ## Enter the standalone Training battle; its fixed player deck becomes discovered.
 func start_training() -> void:
 	battle_active = false
+	hydra_battle_active = false
 	discover_training_cards()
 
 
@@ -555,6 +630,59 @@ func profile_defeats() -> int:
 	return maxi(0, int(profile.get("defeats", 0)))
 
 
+func hydra_hp() -> int:
+	if not (profile is Dictionary):
+		return HYDRA_MAX_HP
+	return _clean_hydra_hp(profile.get("hydra_hp", HYDRA_MAX_HP))
+
+
+func hydra_clears() -> int:
+	if not (profile is Dictionary):
+		return 0
+	return _clean_hydra_clears(profile.get("hydra_clears", 0))
+
+
+## Five coloured heads, 20 HP each. Total HP maps to remaining heads.
+func hydra_heads() -> int:
+	var hp := hydra_hp()
+	if hp <= 0:
+		return 0
+	return clampi(ceili(float(hp) / float(HYDRA_HEAD_HP)), 0, HYDRA_HEAD_COUNT)
+
+
+## Unlocked after the first recorded Fangmaster Vex clear.
+func hydra_unlocked() -> bool:
+	return (
+		phase() == "complete" and bool(run.get("profile_recorded", false))
+		and profile_clears() > 0
+	)
+
+
+## One post-game attempt per completed run, until the Hydra is slain.
+func hydra_available() -> bool:
+	return hydra_unlocked() and not bool(run.get("hydra_attempted", false)) and hydra_hp() > 0
+
+
+func hydra_status_text() -> String:
+	if hydra_hp() <= 0:
+		var clears := hydra_clears()
+		return "Chromatic Hydra slain  ·  %d clear%s" % [clears, "" if clears == 1 else "s"]
+	var heads := hydra_heads()
+	return "Chromatic Hydra  ·  %d / %d HP  ·  %d head%s %s" % [
+		hydra_hp(), HYDRA_MAX_HP, heads, "" if heads == 1 else "s",
+		"remains" if heads == 1 else "remain"
+	]
+
+
+## Enter the post-game Hydra battle with the completed run's warband.
+func begin_hydra_battle() -> bool:
+	if not hydra_available():
+		return false
+	battle_active = true
+	hydra_battle_active = true
+	return true
+
+
 func total_run_rounds() -> int:
 	if not (profile is Dictionary):
 		return 0
@@ -575,6 +703,67 @@ func profile_progress_text() -> String:
 		return "Best clear: %s  ·  All difficulty tiers cleared." % tier_title(best)
 	var next := mini(tier_count(), maxi(unlocked_tier(), best + 1))
 	return "Best clear: %s  ·  Next tier unlocked: %s" % [tier_title(best), tier_title(next)]
+
+
+func faction_clear_count(faction_id: String) -> int:
+	var raw = profile.get("faction_clears", {}) if profile is Dictionary else {}
+	if not (raw is Dictionary):
+		return 0
+	return maxi(0, int(raw.get(faction_id, 0)))
+
+
+func _factions_cleared_count() -> int:
+	var count := 0
+	for fid in faction_by_id:
+		if faction_clear_count(str(fid)) > 0:
+			count += 1
+	return count
+
+
+## Lifetime goals shown on the Profile screen. Each completed goal also earns
+## its title; profile_title() shows the highest one earned so far.
+func permanent_goals() -> Array:
+	var clears := profile_clears()
+	var best := best_tier_cleared()
+	var banners := _factions_cleared_count()
+	var faction_target := maxi(1, faction_by_id.size())
+	var discovered := discovered_card_count()
+	var hydra_done := hydra_hp() <= 0 or hydra_clears() > 0
+	return [
+		{"id": "first_clear", "name": "First Light", "desc": "Clear a campaign.", "title": "Road Walker",
+			"progress": mini(clears, 1), "target": 1, "done": clears >= 1},
+		{"id": "road_regular", "name": "Road Regular", "desc": "Clear 3 campaigns.", "title": "Road Regular",
+			"progress": mini(clears, 3), "target": 3, "done": clears >= 3},
+		{"id": "tier_climber", "name": "Tier Climber", "desc": "Clear Tier 1 or higher.", "title": "Tier Climber",
+			"progress": 1 if best >= 1 else 0, "target": 1, "done": best >= 1},
+		{"id": "five_banners", "name": "Five Banners", "desc": "Clear a campaign with every faction.", "title": "Five-Banner Champion",
+			"progress": banners, "target": faction_target, "done": banners >= faction_target},
+		{"id": "collector", "name": "Collector", "desc": "Discover %d cards." % GOAL_COLLECT_COUNT, "title": "Collector",
+			"progress": mini(discovered, GOAL_COLLECT_COUNT), "target": GOAL_COLLECT_COUNT, "done": discovered >= GOAL_COLLECT_COUNT},
+		{"id": "hydra_slayer", "name": "Hydra Slayer", "desc": "Defeat the Chromatic Hydra.", "title": "Hydra Slayer",
+			"progress": 1 if hydra_done else 0, "target": 1, "done": hydra_done},
+	]
+
+
+func completed_goal_count() -> int:
+	var count := 0
+	for goal in permanent_goals():
+		if bool(goal.get("done", false)):
+			count += 1
+	return count
+
+
+func profile_title() -> String:
+	if completed_goal_count() >= permanent_goals().size():
+		return "Legend of the Shadow Road"
+	var earned := {}
+	for goal in permanent_goals():
+		if bool(goal.get("done", false)):
+			earned[str(goal.get("title", ""))] = true
+	for title in ["Hydra Slayer", "Five-Banner Champion", "Tier Climber", "Road Regular", "Collector", "Road Walker"]:
+		if earned.has(title):
+			return title
+	return "Wanderer"
 
 
 func _default_help() -> Dictionary:
@@ -706,11 +895,13 @@ func new_run(opening_mode: String = OPENING_STARTER) -> void:
 		"deck": {"monsters": [], "items": []}, "reserve": {"monsters": [], "items": []},
 		"opening_packs": [], "draft": [], "draft_faction": "",
 		"draft_source": "", "remove_source": "", "camp_rest_left": 0, "camp_removed": 0,
+		"camp_forged": "", "route_path": {}, "card_upgrades": {},
 		"reward_node": 0, "boons": _default_boons(),
 		"tier": DEFAULT_TIER, "help": _default_help(), "profile_recorded": false,
-		"rounds": 0, "rounds_recorded": 0,
+		"rounds": 0, "rounds_recorded": 0, "hydra_attempted": false,
 	}
 	battle_active = false
+	hydra_battle_active = false
 	return_to_route = false
 	_reset_run_log()
 	_save()
@@ -1182,19 +1373,95 @@ func starter_deck_limit(pile: String) -> int:
 	return STARTER_MAX_MONSTERS if pile == "monsters" else STARTER_MAX_ITEMS
 
 
-## True when a recruit pick can be added or stored (pack always stores in reserve).
-## Starter counts deck + reserve so moving cards to the reserve does not raise the
-## 15 + 15 owned collection cap.
+## True when a recruit pick can be taken. Stored cards never count toward the
+## battle deck limit: packs always store in reserve, and starter recruits join
+## the deck while it has room, then overflow into the reserve for later swaps.
 func can_add_recruit(card_id: String) -> bool:
+	return cards.has(card_id)
+
+
+## Forge state: run.card_upgrades maps a forged card id to 1. All copies of the
+## card gain +2 HP and cost 1 less in every later battle this run.
+func card_upgrade(card_id: String) -> int:
+	var raw = run.get("card_upgrades", {}) if run is Dictionary else {}
+	if not (raw is Dictionary):
+		return 0
+	return 1 if int(raw.get(card_id, 0)) > 0 else 0
+
+
+func upgraded_card_ids() -> Array:
+	var ids: Array = []
+	var raw = run.get("card_upgrades", {}) if run is Dictionary else {}
+	if not (raw is Dictionary):
+		return ids
+	for raw_id in raw:
+		if int(raw[raw_id]) > 0 and cards.has(str(raw_id)):
+			ids.append(str(raw_id))
+	return ids
+
+
+func card_upgrades_for_battle() -> Dictionary:
+	var upgrades := {}
+	for id in upgraded_card_ids():
+		upgrades[id] = 1
+	return upgrades
+
+
+func card_for_display(card_id: String) -> Dictionary:
 	if not cards.has(card_id):
+		return {}
+	var data: Dictionary = cards[card_id].duplicate(true)
+	if card_upgrade(card_id) > 0:
+		if data.has("hp"):
+			data["hp"] = int(data.get("hp", 0)) + FORGED_HP_BONUS
+		if data.has("cost"):
+			data["cost"] = maxi(0, int(data.get("cost", 0)) - FORGED_COST_DISCOUNT)
+	return data
+
+
+## Unique owned cards that can be forged: creatures, equips and armor with HP.
+func forge_card_ids() -> Array:
+	var eligible: Array = []
+	var seen := {}
+	if phase() != "forge":
+		return eligible
+	for raw_id in collection_card_ids():
+		var id := str(raw_id)
+		if seen.has(id) or card_upgrade(id) > 0 or not cards.has(id):
+			continue
+		var card: Dictionary = cards[id]
+		if str(card.get("pool", "")) != "player":
+			continue
+		if str(card.get("type", "")) not in [Model.TYPE_MONSTER, Model.TYPE_EQUIP, Model.TYPE_ARMOR]:
+			continue
+		if not card.has("hp") or int(card.get("hp", 0)) <= 0 or not card.has("cost"):
+			continue
+		seen[id] = true
+		eligible.append(id)
+	return eligible
+
+
+func can_upgrade_card(card_id: String) -> bool:
+	return phase() == "forge" and card_id in forge_card_ids()
+
+
+func upgrade_card(card_id: String) -> bool:
+	if not can_upgrade_card(card_id):
 		return false
-	if opening_mode() == OPENING_PACK:
-		return true
-	var card: Dictionary = cards[card_id]
-	var pile := "monsters" if str(card.get("type", "")) == Model.TYPE_MONSTER else "items"
-	var deck: Dictionary = run.get("deck", {})
-	var reserve: Dictionary = run.get("reserve", {}) if run.get("reserve") is Dictionary else {}
-	return _store_pile(deck, pile).size() + _store_pile(reserve, pile).size() < starter_deck_limit(pile)
+	if not (run.get("card_upgrades") is Dictionary):
+		run["card_upgrades"] = {}
+	run["card_upgrades"][card_id] = 1
+	run["camp_forged"] = card_id
+	_finish_camp(CAMP_OPTION_FORGE)
+	return true
+
+
+func cancel_forge() -> void:
+	if phase() != "forge":
+		return
+	run["camp_forged"] = ""
+	run["phase"] = "camp"
+	_save()
 
 
 func auto_build_deck() -> bool:
@@ -1266,12 +1533,77 @@ func nodes() -> Array:
 	return result
 
 
+## Every authored node, including optional branch alternatives. Main steps keep
+## their 19-node order; branch nodes are appended after the main nodes.
+func all_nodes() -> Array:
+	var result := nodes()
+	for node in nodes():
+		for alt in node.get("branch", []):
+			if alt is Dictionary:
+				result.append(alt)
+	return result
+
+
+## Selectable nodes for the current step: the default node first, then branches.
+func node_options() -> Array:
+	var all := nodes()
+	var index := int(run.get("node", 0))
+	if index < 0 or index >= all.size():
+		return []
+	var main: Dictionary = all[index]
+	var options: Array = [main]
+	for raw_alt in main.get("branch", []):
+		if raw_alt is Dictionary:
+			options.append(raw_alt)
+	return options
+
+
+## Choose one of the current step's node options. The choice is saved in
+## run.route_path by step index and never changes the total step count.
+func choose_route_node(node_id: String) -> bool:
+	if phase() != "route" or run.is_empty():
+		return false
+	var options := node_options()
+	var matched: Dictionary = {}
+	for raw_node in options:
+		if raw_node is Dictionary and str(raw_node.get("id", "")) == node_id:
+			matched = raw_node
+			break
+	if matched.is_empty():
+		return false
+	if not (run.get("route_path") is Dictionary):
+		run["route_path"] = {}
+	run["route_path"][str(int(run.get("node", 0)))] = node_id
+	_save()
+	log_run_event({
+		"event": "route",
+		"node": node_index(),
+		"node_id": node_id,
+		"title": str(matched.get("name", "")),
+	})
+	return true
+
+
+func chosen_route_node_id(step_index: int) -> String:
+	var raw = run.get("route_path", {}) if run is Dictionary else {}
+	if not (raw is Dictionary):
+		return ""
+	return str(raw.get(str(step_index), ""))
+
+
 func current_node() -> Dictionary:
 	var all := nodes()
 	var index := int(run.get("node", 0))
 	if index < 0 or index >= all.size():
 		return {}
-	return _encounters().resolve_node(all[index])
+	var selected: Dictionary = all[index]
+	var chosen := chosen_route_node_id(index)
+	if not chosen.is_empty():
+		for raw_alt in selected.get("branch", []):
+			if raw_alt is Dictionary and str(raw_alt.get("id", "")) == chosen:
+				selected = raw_alt
+				break
+	return _encounters().resolve_node(selected)
 
 
 func current_act() -> Dictionary:
@@ -1305,6 +1637,10 @@ func _encounters() -> CampaignEncounterBuilder:
 
 func encounter(base: Dictionary) -> Dictionary:
 	return _encounters().build_encounter(base)
+
+
+func hydra_encounter(base: Dictionary) -> Dictionary:
+	return _encounters().build_hydra_encounter(base)
 
 
 ## Visual scout for the route screen: up to three distinct cards from the exact
@@ -1389,10 +1725,13 @@ func _apply_boon(boon_id: String, amount: int) -> void:
 func _finish_camp(option: String) -> void:
 	var detail := ""
 	if option == CAMP_OPTION_CRYSTAL:
-		detail = "+1 starting crystal"
+		detail = "+%d starting crystals" % CAMP_CRYSTAL_GAIN
 	elif option == CAMP_OPTION_REST:
 		var removed := maxi(0, int(run.get("camp_removed", 0)))
 		detail = "removed %d card%s" % [removed, "" if removed == 1 else "s"]
+	elif option == CAMP_OPTION_FORGE:
+		var forged := str(run.get("camp_forged", ""))
+		detail = "forged %s (+%d HP, -%d cost)" % [str(cards.get(forged, {}).get("name", forged)), FORGED_HP_BONUS, FORGED_COST_DISCOUNT]
 	log_run_event({
 		"event": "camp",
 		"node": _reward_node(),
@@ -1406,12 +1745,15 @@ func _finish_camp(option: String) -> void:
 	run["remove_source"] = ""
 	run["camp_rest_left"] = 0
 	run["camp_removed"] = 0
+	run["camp_forged"] = ""
 	run["phase"] = "route"
 	_save()
 
 
 ## Camp choices: rest removes camp_rest_removals() cards, recruit opens a
-## bonus draft, and crystal adds one starting crystal to every later battle.
+## bonus draft, crystal adds two starting crystals to every later battle, and
+## forge adds +2 HP and -1 cost to all copies of one owned card. If no card
+## can be forged, forge falls back to the Crystal camp reward.
 func choose_camp_option(option: String) -> void:
 	if phase() != "camp" or option not in CAMP_OPTIONS:
 		return
@@ -1429,8 +1771,16 @@ func choose_camp_option(option: String) -> void:
 			run["phase"] = "draft"
 			_save()
 		CAMP_OPTION_CRYSTAL:
-			_apply_boon(BOON_START_CRYSTALS, 1)
+			_apply_boon(BOON_START_CRYSTALS, CAMP_CRYSTAL_GAIN)
 			_finish_camp(CAMP_OPTION_CRYSTAL)
+		CAMP_OPTION_FORGE:
+			run["camp_forged"] = ""
+			run["phase"] = "forge"
+			if forge_card_ids().is_empty():
+				run["phase"] = "camp"
+				choose_camp_option(CAMP_OPTION_CRYSTAL)
+				return
+			_save()
 
 
 func finish_battle(won: bool, rounds: int = 0) -> void:
@@ -1478,6 +1828,56 @@ func finish_battle(won: bool, rounds: int = 0) -> void:
 		_save()
 
 
+## Commit damage to the persistent Hydra profile. One attempt per completed
+## run: the run is marked even on a loss or timeout, and the battle never
+## advances the campaign node. Killing the Hydra sets its HP to 0 and adds a
+## clear; it stays slain in later runs.
+func finish_hydra_battle(won: bool, rounds: int = 0, remaining_hp: int = -1) -> bool:
+	if (
+		run.is_empty() or phase() != "complete"
+		or bool(run.get("hydra_attempted", false)) or hydra_hp() <= 0
+	):
+		hydra_battle_active = false
+		battle_active = false
+		return false
+	battle_active = false
+	hydra_battle_active = false
+	return_to_route = true
+	var updated := _updated_profile()
+	var before := _clean_hydra_hp(updated.get("hydra_hp", HYDRA_MAX_HP))
+	var remaining := before if remaining_hp < 0 else clampi(remaining_hp, 0, before)
+	if won:
+		remaining = 0
+	var dealt := before - remaining
+	updated["hydra_hp"] = remaining
+	if remaining <= 0:
+		updated["hydra_clears"] = maxi(0, int(updated.get("hydra_clears", 0))) + 1
+	updated["total_rounds"] = maxi(0, int(updated.get("total_rounds", 0))) + maxi(0, rounds)
+	# Persist the attempt before the profile damage so a failed run write
+	# cannot leave saved damage paired with an unspent attempt.
+	run["hydra_attempted"] = true
+	save_error = ""
+	_save()
+	if save_error != "":
+		run["hydra_attempted"] = false
+		return false
+	if not _commit_profile(updated):
+		var profile_error := save_error
+		run["hydra_attempted"] = false
+		_save()
+		save_error = profile_error
+		return false
+	log_run_event({
+		"event": "hydra",
+		"won": won,
+		"rounds": maxi(0, rounds),
+		"damage": dealt,
+		"hp_before": before,
+		"hp_after": remaining,
+	})
+	return true
+
+
 func _pending_rounds() -> int:
 	var total := maxi(0, int(run.get("rounds", 0)))
 	var recorded := clampi(int(run.get("rounds_recorded", 0)), 0, total)
@@ -1522,6 +1922,13 @@ func _record_profile_clear() -> bool:
 	var updated := _updated_profile()
 	var tier := selected_tier()
 	updated["clears"] = maxi(0, int(updated.get("clears", 0))) + 1
+	var faction := faction_id()
+	if faction_by_id.has(faction):
+		var faction_clears = updated.get("faction_clears", {})
+		if not (faction_clears is Dictionary):
+			faction_clears = {}
+		faction_clears[faction] = maxi(0, int(faction_clears.get(faction, 0))) + 1
+		updated["faction_clears"] = faction_clears
 	updated["best_tier_cleared"] = maxi(int(updated.get("best_tier_cleared", -1)), tier)
 	updated["highest_tier_unlocked"] = maxi(
 		int(updated.get("highest_tier_unlocked", DEFAULT_TIER)),
@@ -1594,6 +2001,7 @@ func retry_current() -> void:
 		return
 	run["phase"] = "route"
 	battle_active = false
+	hydra_battle_active = false
 	return_to_route = false
 	_save()
 	var node := current_node()
@@ -1616,10 +2024,14 @@ func choose_recruit(id: String) -> void:
 		return
 	var pile := "monsters" if cards[id].get("type") == "monster" else "items"
 	var added: bool = can_add_recruit(id)
+	if not added:
+		return
 	if opening_mode() == OPENING_PACK:
 		run.reserve[pile].append(id)
-	elif added:
+	elif int(deck_pile_sizes().get(pile, 0)) < deck_editor_limit(pile):
 		run.deck[pile].append(id)
+	else:
+		run.reserve[pile].append(id)
 	var source := _reward_source()
 	if added:
 		log_run_event({
@@ -1662,7 +2074,7 @@ func remove_card(card_id: String) -> void:
 	var removed := false
 	if not keeps_last_monster:
 		removed = _remove_from_store(deck, card_id)
-	if not removed and opening_mode() == OPENING_PACK:
+	if not removed:
 		removed = _remove_from_store(run.get("reserve", {}), card_id)
 	if not removed:
 		return

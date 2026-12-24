@@ -46,6 +46,25 @@ func _free_main(main: Node) -> void:
 	main.free()
 
 
+func _prepare_hydra_run(hp: int) -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("war")
+	CampaignSession.run["phase"] = "complete"
+	CampaignSession.run["profile_recorded"] = true
+	CampaignSession.run["hydra_attempted"] = false
+	CampaignSession.profile["clears"] = 1
+	CampaignSession.profile["hydra_hp"] = hp
+	CampaignSession.profile["hydra_clears"] = 0
+
+
+func _overlay_texts(overlay: Node) -> Array:
+	var texts: Array = []
+	for raw_label in overlay.find_children("*", "Label", true, false):
+		if raw_label is Label:
+			texts.append((raw_label as Label).text)
+	return texts
+
+
 func test_apply_loaded_content_shows_error_screen_for_errors_and_validation() -> void:
 	CampaignSession.battle_active = false
 	var load_failed := Main.new()
@@ -507,6 +526,149 @@ func test_leave_to_menu_clears_return_to_route_for_campaign_battles() -> void:
 	assert_false(CampaignSession.return_to_route)
 	assert_eq(stub.left_to, ["res://scenes/menu.tscn"])
 	_free_main(stub)
+
+
+# dup-ok: Hydra result assertions repeat standard overlay checks
+func test_hydra_battle_loads_persisted_hp_and_timeout_loss_keeps_damage() -> void:
+	_prepare_hydra_run(73)
+	assert_true(CampaignSession.begin_hydra_battle())
+	var main := LeaveStub.new()
+	seed(12345)
+	add_child(main)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	UiFixture.pause_battle_playback(main)
+	assert_true(main.campaign_battle)
+	assert_eq(str(main.setup.get("battle_id", "")), "hydra")
+	assert_eq(str(main.setup.get("title", "")), "The Chromatic Hydra")
+	assert_eq(main.setup.get("enemy_deck", {}).get("monsters", []), ["990001"])
+	var boss = main.engine.enemy.get_battle_card(0)
+	assert_not_null(boss)
+	assert_eq(str(boss.monster.id), "990001")
+	assert_eq(boss.cur_hp, 73, "battle starts at the profile HP")
+	assert_eq(int(boss.monster.hp), 100)
+	var start_entry: Dictionary = {}
+	for raw in CampaignSession.run_log.get("entries", []):
+		if raw is Dictionary and str(raw.get("event", "")) == "battle_start":
+			start_entry = raw
+	assert_eq(str(start_entry.get("node_id", "")), "hydra")
+	assert_eq(str(start_entry.get("title", "")), "The Chromatic Hydra")
+	assert_eq(str(start_entry.get("act", "")), "postgame")
+	boss.cur_hp = 30
+	main.engine.round = 50
+	main.engine.is_over = true
+	main.engine.win_user_id = "enemy"
+	main.engine.end_reason = BattleEngine.END_TIMEOUT
+	main._playback_finished()
+	await get_tree().process_frame
+	assert_true(main.result_shown)
+	assert_eq(CampaignSession.phase(), "complete", "Hydra battle never advances the campaign node")
+	assert_true(bool(CampaignSession.run.get("hydra_attempted", false)))
+	assert_eq(CampaignSession.hydra_hp(), 30, "timeout loss keeps dealt damage")
+	assert_false(CampaignSession.battle_active)
+	assert_false(CampaignSession.hydra_battle_active)
+	assert_true(CampaignSession.return_to_route)
+	var overlay := main._result_overlay as BattleResultOverlay
+	assert_not_null(overlay)
+	if overlay != null:
+		assert_eq(overlay.primary_button.text, "Return to Shadow Road")
+		var texts := _overlay_texts(overlay)
+		assert_true("TIME LIMIT REACHED" in texts)
+		assert_true("The Hydra endures. Damage dealt is kept for your next run." in texts)
+		assert_true("Hydra HP left" in texts)
+		assert_true("30 / 100" in texts)
+		assert_true("Damage dealt" in texts)
+		assert_true("43" in texts)
+		overlay.primary_button.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(main.left_to, ["res://scenes/menu.tscn"], "Hydra timeout returns to the run end, never retries in place")
+	assert_false(CampaignSession.battle_active)
+	remove_child(main)
+	_free_main(main)
+
+
+# dup-ok: Hydra result assertions repeat standard overlay checks
+func test_hydra_kill_result_slays_boss_and_records_clear() -> void:
+	_prepare_hydra_run(40)
+	assert_true(CampaignSession.begin_hydra_battle())
+	var main := LeaveStub.new()
+	seed(12345)
+	add_child(main)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	UiFixture.pause_battle_playback(main)
+	var boss = main.engine.enemy.get_battle_card(0)
+	assert_not_null(boss)
+	assert_eq(boss.cur_hp, 40)
+	if boss != null:
+		var events: Array = []
+		main.engine._damage_slot(boss, 40, events, null, "others")
+		main.engine.check_game_over()
+	assert_true(main.engine.is_over)
+	assert_eq(main.engine.end_reason, BattleEngine.END_HYDRA_SLAIN)
+	assert_eq(main.engine.win_user_id, main.engine.own.user_id)
+	main._playback_finished()
+	await get_tree().process_frame
+	assert_true(main.result_shown)
+	assert_eq(CampaignSession.hydra_hp(), 0)
+	assert_eq(CampaignSession.hydra_clears(), 1)
+	assert_true(bool(CampaignSession.run.get("hydra_attempted", false)))
+	assert_eq(CampaignSession.phase(), "complete")
+	var overlay := main._result_overlay as BattleResultOverlay
+	assert_not_null(overlay)
+	if overlay != null:
+		assert_eq(overlay.primary_button.text, "Return to Shadow Road")
+		var texts := _overlay_texts(overlay)
+		assert_true("HYDRA SLAIN" in texts)
+		assert_true("The Chromatic Hydra falls. Its heads are silent." in texts)
+		assert_true("POST-GAME BOSS · THE CHROMATIC HYDRA" in texts)
+		assert_true("0 / 100" in texts)
+		assert_true("40" in texts)
+		overlay.primary_button.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(main.left_to, ["res://scenes/menu.tscn"])
+	assert_false(CampaignSession.hydra_battle_active)
+	remove_child(main)
+	_free_main(main)
+
+
+# dup-ok: Hydra result assertions repeat standard overlay checks
+func test_hydra_unsaved_result_shows_dealt_damage_and_keeps_profile_hp() -> void:
+	_prepare_hydra_run(70)
+	assert_true(CampaignSession.begin_hydra_battle())
+	var main := LeaveStub.new()
+	seed(12345)
+	add_child(main)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	UiFixture.pause_battle_playback(main)
+	var boss = main.engine.enemy.get_battle_card(0)
+	assert_not_null(boss)
+	if boss != null:
+		boss.cur_hp = 25
+	main.engine.round = 7
+	main.engine.is_over = true
+	main.engine.win_user_id = "enemy"
+	main.engine.end_reason = "wipeout"
+	CampaignSession.profile_path = "user://missing_shadow_road_dir/profile.json"
+	CampaignSession.save_error = ""
+	main._playback_finished()
+	await get_tree().process_frame
+	assert_true(main.result_shown)
+	assert_eq(CampaignSession.hydra_hp(), 70, "unsaved damage leaves the profile HP")
+	assert_false(bool(CampaignSession.run.get("hydra_attempted", false)))
+	assert_true(CampaignSession.hydra_available(), "the failed attempt is not consumed")
+	assert_ne(CampaignSession.save_error, "")
+	var overlay := main._result_overlay as BattleResultOverlay
+	assert_not_null(overlay)
+	if overlay != null:
+		var texts := _overlay_texts(overlay)
+		assert_true("The Hydra endures. Its damage could not be saved." in texts)
+		assert_true("70 / 100" in texts)
+		assert_true("45" in texts)
+		assert_true("Damage dealt" in texts)
+	remove_child(main)
+	_free_main(main)
 
 
 func test_interaction_controller_owns_selection_state() -> void:

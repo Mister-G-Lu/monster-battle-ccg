@@ -84,10 +84,10 @@ The hybrid structure below is live in `godot/` and covered by the GUT suite:
   after the victory draft that opens Acts II, III and IV (node indices 5,
   10 and 15) the run enters a camp. Each camp offers one choice: Rest
   (remove up to `camp_rest_removals()` cards: base 2, +1 with the Camp Rest
-  help option), Recruit (bonus recruit draft; backing out
-  returns to the camp) or Crystal (+1 starting crystal for the rest of the
-  run, applied only to the player's side). A camp does not consume a route
-  node.
+  help option), Recruit (bonus recruit draft; backing out returns to the camp),
+  Crystal (+2 starting crystals for the rest of the run, applied only to the
+  player's side) or Forge (+2 HP and -1 cost on every copy of one owned card).
+  A camp does not consume a route node.
 - **Optional difficulty tiers, help options and profile**
   (`campaign_session.gd`, `campaign_faction_screen.gd`, `campaign.json`
   `difficultyTiers`): five cumulative tiers unlock one at a time on campaign
@@ -257,9 +257,15 @@ Implemented node types:
   Hollow King moved from `c5` to `w5` on 2026-12-24 and Verdant Tyrant moved
   from `w5` to `c5`; the later W4 Vanguard / W5 seeded boss pass made `w4` an
   elite and `w5` a seeded two-boss node.
+- **Branching skirmishes** — seven skirmish steps (`w2`, `w3`, `c2`, `c3`, `e2`,
+  `e3`, `s2`) author one alternate node in `branch` (`w2b` ... `s2b`; 26 node
+  definitions total). Alternates reuse tuned skirmish pools and HP/exp budgets; the
+  choice saves in `run.route_path` and resolves consistently for route preview,
+  scout, battle and retry.
 - **Camp** — between acts after the boss victory recruit: Rest (remove up to
-  `camp_rest_removals()` cards), Recruit (bonus draft) or Crystal (+1 starting
-  crystal for the rest of the run).
+  `camp_rest_removals()` cards), Recruit (bonus draft), Crystal (+2 starting
+  crystals for the rest of the run) or Forge (+2 HP and -1 cost on all copies
+  of one owned creature, equip or armor card for the rest of the run).
 - **Recruit draft** — after every victory, with deterministic offers and the
   skip-to-thin alternative.
 - **Retry** — a loss marks the run failed but does not advance the node;
@@ -270,9 +276,10 @@ Implemented node types:
 
 Not implemented yet:
 
-- No additional meta-progression beyond the profile's clear count, difficulty
-  tier unlocks and card discovery. Help options are per-run toggles and never change
-  permanent stats; `run.boons` still stores only `start_crystals`.
+- No other meta-progression beyond the six permanent goals/titles,
+  `faction_clears`, difficulty tier unlocks and card discovery. Help options are
+  per-run toggles and never change permanent stats; `run.boons` stores only
+  `start_crystals`.
 
 ## 4. Content pipeline
 
@@ -1760,6 +1767,188 @@ passes were used during tuning.
 72/72 tests, 27,836 asserts passed. Full gate `run_checks.py --tests`: 448/448
 tests, 38,553 asserts, changed-line coverage 612/654 (93.6%), static checks
 passed.
+
+### Regular skirmish 5% floor and 6-15% ladder (2026-12-24)
+
+**Request:** use the Balance Lab Python script for parallel tuning instead of
+serial campaign runs; buff `w1`+ to at least a 5% loss rate and then follow the
+6, 7, 8, 9, 10, 11, 12 and 15% ladder, with up to 2 percentage points of
+tolerance.
+
+**Target:** all three Act I skirmishes (`w1`, `w2`, `w3`) at 5%+ loss; then
+`c1` 6%, `c2` 7%, `c3` 8%, `e1` 9%, `e2` 10%, `e3` 11%, `s1` 12% and `s2` 15%,
+each within plus or minus 2 percentage points. Data changed for skirmish nodes
+only; elite and boss decks and powers stayed as they were.
+
+**Changes (`godot/data/campaign.json`):**
+- `w1`: pool becomes an 8-card Nature L1-L2 allowlist (`140092, 140152,
+  140142, 140112, 140082, 140072, 140122, 140091`), maxCost 4, 8 monsters and
+  5 items at item level 2/cost 4; keeps `openingDeployLimit` 1.
+- `w2`: 7 monsters (from 6) and 5 items (from 4); `w3`: 8 monsters (from 7)
+  and 6 items (from 5).
+- `c1`: 18-card chaos L4 allowlist adds Musculard `150094`, Dungeonmaster
+  `150114`, Acolyte `150074` and Demon Dwarf `150084` to the prior 14-card
+  list; 8 monsters, 5 level-3/cost-4 items.
+- `c2`: 9 monsters (from 8) from the unchanged 20-card allowlist; 5 items.
+- `e1`: 18-card War/mixed allowlist adds Cat Knight `110144`; 8 monsters, 5
+  items.
+- `e3`: removes Unused Gloves `210072` from the fixed deck, so the 16-monster
+  deck fields 4 War items instead of 5.
+- `s1`: 7 monsters (from 8) and 2 items (from 3) from the balance L4 pool
+  (maxScore 400).
+- `c3`, `e2` and `s2` are unchanged.
+
+**Result (400-campaign Standard audit, seeds 20261219-20261222; Balance Lab
+4-seed parallel run, same setup as the prior audit: 4 seeds x 20 runs x 5
+primary factions, opening starter, `--camp cycle --draft pick`, bot stops at
+first loss):**
+
+| Node | Enemy | Target | Previous ramp | After | Gap to target |
+|---|---|---:|---:|---:|---:|
+| `w1` | Thicket Prowlers | >=5% | 0/400 (0.0%) | 27/400 (6.8%) | +1.8 |
+| `w2` | Gnarl Pack | >=5% | 8/400 (2.0%) | 24/373 (6.4%) | +1.4 |
+| `w3` | Grove Wardens | >=5% | 13/392 (3.3%) | 21/349 (6.0%) | +1.0 |
+| `c1` | Scuttling Brood | 6% | 10/282 (3.5%) | 15/254 (5.9%) | -0.1 |
+| `c2` | Spore Hosts | 7% | 14/272 (5.1%) | 17/239 (7.1%) | +0.1 |
+| `c3` | Gilded Fang Bandits | 8% | 20/258 (7.8%) | 14/222 (6.3%) | -1.7 |
+| `e1` | Ash Scouts | 9% | 14/188 (7.4%) | 14/166 (8.4%) | -0.6 |
+| `e2` | Ember Warband | 10% | 19/174 (10.9%) | 18/152 (11.8%) | +1.8 |
+| `e3` | Flame Dancers | 11% | 18/155 (11.6%) | 17/134 (12.7%) | +1.7 |
+| `s1` | Vault Wardens | 12% | 11/91 (12.1%) | 11/84 (13.1%) | +1.1 |
+| `s2` | Shade Twins | 15% | 12/80 (15.0%) | 12/73 (16.4%) | +1.4 |
+
+Every target is within the 2-point tolerance. Overall the audit clears 17/400
+campaigns (4.25%) with 3373/3756 battle wins (89.80%), 383 losses and 14.09
+average rounds; Elite is 118/714 (16.5%) and Boss 75/596 (12.6%). Late
+skirmishes still end near the elite tier; `s2` is slightly above its 15%
+target but inside tolerance.
+
+**Tuning trail (Balance Lab 4-seed parallel screens, 400 campaigns per job):**
+- `w1` keeping `openingDeployLimit` 1 and widening to an 8-card Nature L1-L2
+  allowlist with 8 monsters and 5 level-2 items gave 6.8%; `w2` size 7 / 5
+  items gave 6.4%; `w3` size 8 / 6 items gave 6.0%.
+- `c1` with the four extra L4 chaos cards gave 5.9%; `c2` size 9 gave 7.1%;
+  `e1` with Cat Knight gave 8.4%.
+- `e3` unchanged gave 14.2% (outside the 11% target plus 2). Removing Metal
+  Cap `210022` gave 11.9% but pushed `s1`/`s2` to 15.7%/18.6%; removing
+  Unused Gloves `210072` gave 12.7% and was kept; removing Fur `210052`
+  collapsed `e3` to 4.5%.
+- With the `e3` fix, `s1` at the old size 8 / 3 items was 15.5%; size 7 gave
+  14.3% and size 7 / 2 items gave 13.1%. `s2` stayed unchanged (old 15-card
+  allowlist, size 8 / 5 items) at 16.4%; size 7 collapsed it to 0% and adding
+  a weak card dropped it to about 5%, so no `s2` change was kept.
+
+**Checks:** focused `test_campaign_encounters.gd` + `test_campaign_session.gd`
+72/72 tests, 28,728 asserts passed. Full gate `run_checks.py --tests`: 448/448
+tests, 39,445 asserts, changed-line coverage 611/653 (93.6%), static checks
+passed.
+
+### Chromatic Hydra post-game boss (2026-12-24)
+
+**Request:** add the Chromatic Hydra post-game boss with **Melee 5, Rally 2**
+and **Immunity**, starting on the board and summoning minions. Note that the
+earlier **Melee 3 / Rally 1** version made it too squishy: test runs killed the
+Hydra in 2 runs.
+
+**Design:**
+- Unlock: after the first Fangmaster Vex (`s4`) clear, the RUN COMPLETE screen
+offers **Challenge Chromatic Hydra** (primary action). Each completed run grants
+one attempt (`run.hydra_attempted`). The Hydra is optional and never changes the
+normal node path.
+- Body: `990001` Chromatic Hydra, 100 HP (5 colored heads x 20 HP), cost 0,
+white/neutral `#f2eee2` tint, enemy pool, `bossOnly`. In the engine its self
+Rally 2 makes Melee 5 attack at 7. Damage persists on the profile across runs;
+the next challenge starts at the persisted HP.
+- Heads: `tok_hydra_war` (2 HP, Melee 2, Reach), `tok_hydra_nature` (2 HP, Melee 1,
+Reach, Thorns 1), `tok_hydra_fortune` (2 HP, Ranged 2), `tok_hydra_balance`
+(2 HP, Magic 1, Shield 1), `tok_hydra_chaos` (2 HP, Melee 1, Reach, Disease).
+One head is summoned every enemy turn starting round 2 in the cycle War, Nature,
+Fortune, Balance, Chaos until 2 heads are alive; board slots hold the boss at
+front (slot 0) and heads in slots 1-2. A full brood gives every living head
++1 attack/+1 HP every 2 turns (even setup turns). Re-summoned heads arrive
+with the same ramp: `clamp((setup_turn - 1) / 2, 0, 3)` attack and HP.
+- Phases: <=75 HP grants Trample 2; <=50 HP fires one Flame Wave 1 (armor first);
+<=25 HP adds +2 Melee. Each phase fires once; skipping thresholds fires every
+skipped phase once.
+- Win/loss: killing the boss wins immediately (`hydra_slain`) even while heads
+live. Timeout (round 50) is always a loss, even with more player monsters.
+- Persistence: finish on any result (win, loss, timeout, surrender) commits the
+damage taken and marks the run attempt used. A kill sets `hydra_hp` 0, increments
+`hydra_clears`, and leaves the Hydra slain (no further challenge buttons). A
+failed profile write leaves HP and `hydra_attempted` unchanged. Profile version
+is now 4; versions 1-3 migrate (`hydra_hp` 100, `hydra_clears` 0), and version 3
+run history still loads. The run log gets a `hydra` event.
+
+**Balance note (why Melee 5 / Rally 2):** Melee 3 / Rally 1 made the Hydra too
+squishy; test runs killed it in 2 runs. Using 13 post-Vex winning decks (156
+battles per variant):
+
+| Hydra line | Avg damage / fight | Median | Range | One-run kills | Fights to kill 100 HP |
+|---|---:|---:|---:|---:|---|
+| Melee 5 / Rally 2 | 38.8 | 34 | 15-95 | 0% | avg 3.16 (median 3, range 2-5) |
+| Melee 3 / Rally 1 (too squishy) | 91.2 | 95 | - | 41% | avg 1.60 (max 2) |
+
+Melee 3 / Rally 1 died in 2 runs; Melee 5 / Rally 2 keeps the fight alive for
+about three post-game runs while still rewarding focused decks.
+
+**Changes:** `godot/data/cards.json` (boss + 5 heads), `godot/data/campaign.json`
+(token mirrors), Hydra art/layout keys (`tools/art/artgen/`, 197 art keys),
+`battle_engine.gd`, `battle_combat_resolver.gd`, `battle_encounter_system.gd`,
+`campaign_session.gd`, `campaign_encounter_builder.gd`, `campaign_run_log.gd`,
+`campaign_home_screen.gd`, `campaign_menu.gd`, `campaign_profile_screen.gd`,
+`battle_result_overlay.gd`, `main.gd`, `ui_factory.gd` (white), plus tests and
+docs.
+
+**Checks:** full gate `python3 godot/tools/checks/run_checks.py --tests`:
+467/467 tests, 40,008 asserts, changed-line coverage 1148/1227 (93.6%),
+static checks passed.
+
+
+### Branching routes, Forge camp, reserve rules and permanent goals (2026-12-24)
+
+Request: fix three manual-play UI defects, add branching routes, add a useful
+camp reward, keep stored cards out of deck limits with reserve swaps, add
+permanent goals and fix balance on fixed seeds.
+
+- **Routes:** seven skirmish steps (`w2`, `w3`, `c2`, `c3`, `e2`, `e3`, `s2`)
+  each fork to one tuned alternate (`w2b` ... `s2b`). All 19 main steps and
+  `all_nodes()` = 26 are exercised by encounter/scout/save tests; the route map
+  marks the chosen seal and fork pills switch the active encounter.
+- **Forge camp:** one owned creature, equip or armor card (deck or reserve)
+  gains +2 HP and costs 1 less on every copy for the rest of the run. It was
+  first tested at +1 HP; +2 HP and cost -1 with a highest-cost bot pick made it
+  a real option (seed 20261224, `--route seeded --camp forge --runs 10`: 2/50
+  clears, 4.0%, 418/466 wins 89.7%, 48 losses, 6,724 rounds). `cycle` uses
+  Forge, Crystal, then Recruit across the three camps; Rest stays selectable via
+  `--camp rest` and the camp screen. The Crystal camp boon rises from +1 to +2
+  (`CAMP_CRYSTAL_GAIN = 2`) so it stays a strong pick beside Forge. An empty
+  forge pool (no eligible owned card) falls back to the Crystal reward in the
+  session itself; the route map also keeps earlier chosen branch seals.
+- **Reserve rules:** recruits never disable draft offers; a pick that overflows
+  the deck cap (15 + 15 starter, 12 + 12 pack) moves to `run.reserve`, which
+  never counts toward deck limits. Remove lists deck plus reserve in both modes,
+  and the deck editor swaps reserve cards in and out.
+- **Permanent goals:** profile version 5 adds `faction_clears` and derives six
+  goals and titles (First Light/Road Walker, Road Regular, Tier Climber, Five
+  Banners/Five-Banner Champion, Collector, Hydra Slayer; all six gives Legend of
+  the Shadow Road). Migration covers versions 1-4.
+- **UI defects:** embedded subwindows keep popup focus from leaking to the game
+  window; closing a popup hides and frees it before focus moves; `_apply_move`
+  clears the hand slot immediately before the deploy animation; Retry releases
+  focus and resets pending keys before focusing Enter encounter. Regression tests
+  cover the first click after a popup closes, the hand slot during the deploy
+  animation, and Enter right after a mouse Retry.
+
+**Fixed-seed balance gate:** `--mode full --opening starter --faction all --runs 10
+--seed 20261219 --route seeded --camp cycle --min-clear 5` clears 4/50 campaigns
+(8.0%), 499/545 battles won (91.6%), 46 losses, 7,445 rounds; CI fails below 5%.
+Before this camp pass the same seed with the old +1 Crystal camp cleared 0/100 in
+a 100-run main-route sample (771/871 wins, 88.5%), matching the pre-pass 400-campaign
+audit (17/400, 4.25%). The +2 Crystal camp, Forge camp and Forge/Crystal/Recruit
+cycle fix that baseline without changing cards or encounters. The seed-20261219
+route-first sample is 2/25 (8.0%) with the new camp balance. CI also smoke-tests
+`--route alternate --camp forge` and full-gate Forge (`--camp forge`, seed
+20261224 runs 10: 2/50 clears, 4.0%).
 
 ## 8. Guardrails
 

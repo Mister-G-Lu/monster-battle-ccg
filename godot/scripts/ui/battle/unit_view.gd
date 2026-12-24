@@ -360,6 +360,7 @@ func _show_equipment() -> void:
 	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	contents.add_child(close)
 	_equipment_popup.popup_centered()
+	close.grab_focus.call_deferred()
 
 
 func _merged_powers() -> Array:

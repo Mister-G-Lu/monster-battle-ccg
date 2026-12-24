@@ -18,7 +18,8 @@ const POWER_NOTES := {
 
 # dup-ok: campaign screen build interface shared by sibling screens
 func build(body: VBoxContainer) -> void:
-	menu._begin_screen(Color("#101c1c", 0.70), 12)
+	var options: Array = CampaignSession.node_options()
+	menu._begin_screen(Color("#101c1c", 0.70), 6 if options.size() > 1 else 12)
 	var act: Dictionary = CampaignSession.current_act()
 	var current: Dictionary = CampaignSession.current_node()
 	var all_nodes := CampaignSession.nodes()
@@ -33,6 +34,19 @@ func build(body: VBoxContainer) -> void:
 	var header_gap := Control.new()
 	header_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header_row.add_child(header_gap)
+	if options.size() > 1:
+		header_row.add_child(CampaignWidgets.label("PATH FORK", 13, CampaignWidgets.MUTED, true))
+		var chosen_id := str(current.get("id", ""))
+		for raw_option in options:
+			if not (raw_option is Dictionary):
+				continue
+			var option: Dictionary = raw_option
+			var option_id := str(option.get("id", ""))
+			var fork_button := CampaignWidgets.pill_tab(
+				header_row, str(option.get("name", option_id)), option_id == chosen_id,
+				"route_option", option_id, menu._choose_route.bind(option_id), Vector2(168, 28))
+			fork_button.add_theme_font_size_override("font_size", 14)
+			fork_button.tooltip_text = "Fight %s: %s" % [str(option.get("enemyName", "")), str(option.get("desc", ""))]
 	CampaignWidgets.pill_tab(
 		header_row, "BOSS DOSSIER", false, "boss_dossier", "open",
 		menu._open_boss_dossier_from_route, Vector2(190, 28))
@@ -47,12 +61,37 @@ func build(body: VBoxContainer) -> void:
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_theme_constant_override("separation", 8)
 	columns.add_child(info)
+	var map_nodes: Array = []
 	var cleared: Array = []
-	for i in range(mini(node_index, all_nodes.size())):
-		cleared.append(str(all_nodes[i].get("id", "")))
+	for raw_node in act.get("nodes", []):
+		if not (raw_node is Dictionary):
+			continue
+		var act_node: Dictionary = raw_node
+		var step_index := -1
+		for i in range(all_nodes.size()):
+			if str((all_nodes[i] as Dictionary).get("id", "")) == str(act_node.get("id", "")):
+				step_index = i
+				break
+		var display_node: Dictionary = act_node
+		if step_index >= 0 and step_index < node_index:
+			var chosen := CampaignSession.chosen_route_node_id(step_index)
+			if not chosen.is_empty():
+				for raw_alt in act_node.get("branch", []):
+					if raw_alt is Dictionary and str((raw_alt as Dictionary).get("id", "")) == chosen:
+						display_node = raw_alt
+						break
+			cleared.append(str(display_node.get("id", "")))
+		map_nodes.append(display_node)
+	var main_node: Dictionary = all_nodes[node_index] if node_index >= 0 and node_index < all_nodes.size() else {}
+	var main_id := str(main_node.get("id", ""))
+	if str(current.get("id", "")) != main_id:
+		for i in range(map_nodes.size()):
+			if str((map_nodes[i] as Dictionary).get("id", "")) == main_id:
+				map_nodes[i] = current.duplicate(true)
+				break
 	var map := RouteMap.new()
 	map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	map.configure(act.get("nodes", []), str(current.get("id", "")), cleared)
+	map.configure(map_nodes, str(current.get("id", "")), cleared)
 	map.enter_requested.connect(menu._launch)
 	info.add_child(map)
 	info.add_child(CampaignWidgets.label("%s  ·  %s" % [str(current.get("type", "skirmish")).to_upper(), str(current.get("name", ""))], 18, CampaignWidgets.GOLD))

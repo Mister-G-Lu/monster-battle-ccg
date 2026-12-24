@@ -174,11 +174,14 @@ func _apply_move(data: Dictionary) -> void:
 
 	if played is Dictionary and not played.is_empty():
 		battle_log.card_played(src_side, played)
+	# Clear the hand slot before the fly/attach animation starts so the played
+	# card never lingers as a ghost behind the moving copy.
+	hud.set_hand(src_side, src_pos, new_card)
+	if played is Dictionary and not played.is_empty():
 		if str(played.get("type", "")) == "monster":
 			await animator.animate_deploy(src_side, desc_side, src_pos, target_pos, played)
 		else:
 			await animator.animate_attach(src_side, desc_side, src_pos, target_pos, played)
-	hud.set_hand(src_side, src_pos, new_card)
 
 
 ## Turn skipped with no creature on the board: the engine sacrificed one of

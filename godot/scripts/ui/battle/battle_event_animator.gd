@@ -153,7 +153,7 @@ func _play_anim(event: Dictionary) -> void:
 			else:
 				await wait(0.04)
 		_:
-			# thorns / counter / reflect / chance / entangle / crystal taps
+			# thorns / counter / reflect / silence / crystal taps
 			if target != null:
 				effects.flash(target, C_RED, 0.08)
 			if attacker != null and power in ["thorns", "counter", "reflect"]:

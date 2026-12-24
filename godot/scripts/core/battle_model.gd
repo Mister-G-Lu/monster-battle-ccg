@@ -16,10 +16,8 @@ const TYPE_EQUIP := "equip"
 const TYPE_CONSUME := "consume"
 
 # Status names (constants.STATUS_TYPE)
-const ST_ENTANGLED := "entangled"
 const ST_DISEASED := "diseased"
 const ST_SILENCED := "silenced"
-const ST_PAINTED := "painted"
 const ST_DEMORALIZED := "demoralized"
 const ST_ANTIMAGICD := "antimagicd"
 const ST_RALLIED := "rallied"
@@ -226,9 +224,6 @@ class Slot:
 		if is_diseased():
 			value -= 1
 		return maxi(0, value)
-
-	func can_attack() -> bool:
-		return not is_status("entangled")
 
 	## Merge monster + item power lists into power_map and recompute the
 	## primary attack type (magic > melee > ranged, matching RebuildPowers).

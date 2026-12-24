@@ -10,6 +10,11 @@ const OVERGROWTH_DOUBLE_ROUND := 5
 const OVERGROWTH_MAX_SAPLINGS := 2
 const TOKEN_UID_MIN := 1000
 const TOKEN_UID_MAX := 9999
+## Chromatic Hydra post-game boss tuning (see PVE_ROGUELITE_PLAN.md).
+const HYDRA_SUMMON_CAP := 2
+const HYDRA_UPGRADE_EVERY := 2
+const HYDRA_TOKEN_BONUS_CAP := 3
+const HYDRA_COLOR_CYCLE := ["war", "nature", "fortune", "balance", "chaos"]
 
 var eng = null
 
@@ -43,8 +48,105 @@ func fire_enemy_power() -> void:
 			board_changed = fire_overgrowth()
 		"flamewave":
 			board_changed = fire_flamewave()
+		"hydra":
+			board_changed = fire_hydra()
 	if board_changed:
 		eng._push_board_sync()
+
+
+## Chromatic Hydra: starts on the board (engine setup), gains phase powers at
+## 75/50/25 HP, summons one coloured head each turn up to two, and grows a
+## full brood +1 attack/+1 HP every other turn. Newer heads arrive with the
+## same ramp bonus so a wipe does not reset their value.
+func fire_hydra() -> bool:
+	var boss = eng._hydra_boss_slot()
+	if boss == null or boss.monster == null:
+		return false
+	var changed := false
+	var hp: int = boss.cur_hp
+	if hp <= 75 and not bool(eng.enemy_power.get("hydra_phase_75", false)):
+		eng.enemy_power["hydra_phase_75"] = true
+		add_slot_power(boss, "trample", 2)
+		changed = true
+	if hp <= 50 and not bool(eng.enemy_power.get("hydra_phase_50", false)):
+		eng.enemy_power["hydra_phase_50"] = true
+		damage_own_board(1, true)
+		changed = true
+	if hp <= 25 and not bool(eng.enemy_power.get("hydra_phase_25", false)):
+		eng.enemy_power["hydra_phase_25"] = true
+		boss.add_attack(2)
+		changed = true
+	# The engine fires before the enemy attack of eng.round; every effect here
+	# is what the previous enemy turn set up, matching the balance sim.
+	var state_turn: int = int(eng.round) - 1
+	if state_turn < 1:
+		return changed
+	var minions := hydra_minion_slots()
+	if minions.size() < HYDRA_SUMMON_CAP:
+		var next_index := int(eng.enemy_power.get("hydra_next_color", 0))
+		var color := str(HYDRA_COLOR_CYCLE[next_index % HYDRA_COLOR_CYCLE.size()])
+		if summon_token(eng.enemy, "hydra_" + color):
+			var summoned = _hydra_token_slot("tok_hydra_" + color)
+			if summoned != null:
+				var bonus := clampi(
+					int((state_turn - 1) / HYDRA_UPGRADE_EVERY), 0, HYDRA_TOKEN_BONUS_CAP
+				)
+				if bonus > 0:
+					upgrade_hydra_token(summoned, bonus, bonus)
+			eng.enemy_power["hydra_next_color"] = next_index + 1
+			changed = true
+	elif state_turn % HYDRA_UPGRADE_EVERY == 0:
+		for slot in minions:
+			upgrade_hydra_token(slot, 1, 1)
+		changed = true
+	return changed
+
+
+func hydra_minion_slots() -> Array:
+	var out: Array = []
+	for slot in eng.enemy.battle_slot:
+		if slot != null and slot.monster != null and str(slot.monster.get("id", "")).begins_with("tok_hydra_"):
+			out.append(slot)
+	return out
+
+
+func _hydra_token_slot(card_id: String) -> Model.Slot:
+	for slot in hydra_minion_slots():
+		if str(slot.monster.get("id", "")) == card_id:
+			return slot
+	return null
+
+
+## Add or merge a passive power on a board unit (phase buffs).
+func add_slot_power(slot: Model.Slot, power_name: String, value: int) -> void:
+	if slot == null or slot.monster == null:
+		return
+	var list: Array = slot.monster.get("power_list", [])
+	var found := false
+	for power in list:
+		if power is Dictionary and str(power.get("name", "")) == power_name:
+			power["value"] = int(power.get("value", 0)) + value
+			found = true
+			break
+	if not found:
+		list.append({
+			"name": power_name, "value": value,
+			"target_type": "enemy" if power_name == "trample" else "own",
+			"type": "passive",
+		})
+	slot.monster["power_list"] = list
+	slot.rebuild_powers()
+
+
+## Raise a head's attack and both its current and maximum HP.
+func upgrade_hydra_token(slot: Model.Slot, attack_bonus: int, hp_bonus: int) -> void:
+	if slot == null or slot.monster == null:
+		return
+	if attack_bonus > 0:
+		slot.add_attack(attack_bonus)
+	if hp_bonus != 0:
+		slot.monster["hp"] = maxi(1, int(slot.monster.get("hp", 1)) + hp_bonus)
+		slot.cur_hp = maxi(1, slot.cur_hp + hp_bonus)
 
 
 ## Warding reduces strong enemy damage taken from melee, ranged and magic hits.

@@ -105,12 +105,6 @@ func _mini_cards() -> Dictionary:
 			"potion", "Potion", "consume", 1, 0, [{"name": "heal", "value": 2, "target_type": "own"}]
 		),
 		"tear": Fixture.card_def("tear", "Tear", "consume", 1, 0, [{"name": "crystal", "value": 2}]),
-		"hex": Fixture.card_def(
-			"hex", "Hex", "consume", 1, 0, [{"name": "entangle", "value": 1, "target_type": "enemy"}]
-		),
-		"swap_rod": Fixture.card_def(
-			"swap_rod", "Swap Rod", "consume", 1, 0, [{"name": "swap", "value": 1, "target_type": "enemy"}]
-		),
 		"recall": Fixture.card_def(
 			"recall", "Recall", "consume", 1, 0, [{"name": "unsummon", "value": 1, "target_type": "all"}]
 		),
@@ -129,16 +123,9 @@ func _mini_cards() -> Dictionary:
 			"herb_garden", "Herb Garden", "consume", 1, 0,
 			[{"name": "heal_all", "value": 2, "target_type": "own"}]
 		),
-		"wildfire": Fixture.card_def(
-			"wildfire", "Wildfire", "consume", 1, 0,
-			[{"name": "chance", "value": 2, "target_type": "enemy"}]
-		),
 		"aegis": Fixture.card_def(
 			"aegis", "Aegis", "consume", 1, 0,
-			[
-				{"name": "boost", "value": 2, "target_type": "own"},
-				{"name": "armor", "value": 1, "target_type": "own"},
-			]
+			[{"name": "boost", "value": 2, "target_type": "own"}]
 		),
 		"siphon": Fixture.card_def(
 			"siphon", "Siphon", "consume", 1, 0,
@@ -333,6 +320,15 @@ func test_validation_rejects_wrong_pile_types() -> void:
 	bad["enemy_deck"]["items"] = ["brute2"]
 	var errors: Array = BattleContent.validate_content(_mini_cards(), bad)
 	assert_true(errors.size() >= 2)
+
+
+func test_validation_rejects_retired_power_names() -> void:
+	var bad_cards := _mini_cards()
+	for retired in ["cleave", "flying", "draft", "chance", "entangle", "swap"]:
+		var mutated := bad_cards.duplicate(true)
+		mutated["brute"]["power_list"].append({"name": retired, "value": 1, "target_type": "enemy", "type": "passive"})
+		var errors: Array = BattleContent.validate_content(mutated, _mini_setup())
+		assert_true(errors.has("Card brute has unknown power %s" % retired), "retired power %s is rejected" % retired)
 
 
 # -------------------------------------------------------------------- start
@@ -929,17 +925,6 @@ func test_all_target_consume_hits_the_whole_enemy_board() -> void:
 	assert_eq(engine.enemy.get_battle_card(1).cur_hp, 4)
 
 
-func test_swap_consume_rearranges_enemy_slots() -> void:
-	var engine := _engine()
-	engine.own.cur_crystal = 9
-	_give(engine, "player", "swap_rod", 0)
-	_place(engine, "enemy", "brute2", 0)
-	_place(engine, "enemy", "tank2", 2)
-	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}), "")
-	assert_eq(str(engine.enemy.get_battle_card(0).monster.id), "tank2")
-	assert_eq(str(engine.enemy.get_battle_card(2).monster.id), "brute2")
-
-
 func test_unsummon_returns_enemy_monster_to_deck() -> void:
 	var engine := _engine()
 	engine.own.cur_crystal = 9
@@ -1049,29 +1034,15 @@ func test_heal_all_consume_heals_every_own_unit() -> void:
 	assert_eq(tank.cur_hp, 5)
 
 
-func test_chance_consume_damages_one_enemy_within_range() -> void:
-	var engine := _engine()
-	engine.own.cur_crystal = 9
-	_give(engine, "player", "wildfire", 0)
-	_place(engine, "enemy", "brute2", 0)
-	_place(engine, "enemy", "tank2", 1)
-	var brute = engine.enemy.get_battle_card(0)
-	var tank = engine.enemy.get_battle_card(1)
-	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}), "")
-	var lost: int = (4 - int(brute.cur_hp)) + (5 - int(tank.cur_hp))
-	assert_true(lost >= 1 and lost <= 2, "chance with value 2 deals 1-2 damage")
-	assert_true((brute.cur_hp == 4) != (tank.cur_hp == 5), "chance damages exactly one target")
-
-
-func test_boost_and_armor_consume_powers_add_armor() -> void:
+func test_boost_consume_power_adds_armor() -> void:
 	var engine := _engine()
 	engine.own.cur_crystal = 9
 	_give(engine, "player", "aegis", 0)
 	_place(engine, "player", "brute", 0)
 	var slot = engine.own.get_battle_card(0)
 	assert_eq(engine.handle_move({"src_pos": 0, "is_enemy": false, "target_pos": 0}), "")
-	assert_eq(slot.cur_ad, 3, "boost 2 and armor 1 both add to cur_ad")
-	assert_eq(_attack_events(_drain(engine), "armor").size(), 2)
+	assert_eq(slot.cur_ad, 2, "boost 2 adds to cur_ad")
+	assert_eq(_attack_events(_drain(engine), "armor").size(), 1)
 
 
 func test_consume_crystal_power_with_second_effect_adds_crystal_and_damages() -> void:
@@ -1111,20 +1082,6 @@ func test_attack_phases_alternate_with_preparation() -> void:
 		["cmd_battle_phase", engine.own.user_id], ["cmd_battle_prepa", "enemy"],
 		["cmd_battle_phase", "enemy"], ["cmd_battle_prepa", engine.own.user_id]
 	])
-
-
-func test_entangle_lasts_until_the_affected_units_attack_phase() -> void:
-	var engine := _engine()
-	_neutralize_enemy_turn(engine)
-	_place(engine, "player", "brute", 0)
-	_place(engine, "enemy", "tank2", 0)
-	_strip_attack(engine, "enemy", 0)
-	engine.own.get_battle_card(0).set_status(Model.ST_ENTANGLED, 1, 1)
-	assert_eq(engine.handle_attack(), "")
-	assert_true(engine.own.get_battle_card(0).can_attack() == false)
-	assert_eq(engine.handle_attack(), "")
-	assert_eq(engine.enemy.get_battle_card(0).cur_hp, 5)
-	assert_true(engine.own.get_battle_card(0).can_attack())
 
 
 func test_final_combat_is_presented_before_the_result() -> void:
@@ -2047,6 +2004,193 @@ func test_ai_prep_for_player_sacrifices_unaffordable_card() -> void:
 
 # ------------------------------------------------------- scripted encounter
 
+## Chromatic Hydra engine with the shipped 5/2/Immunity stat line and heads.
+func _hydra_engine(start_hp: int = 100) -> BattleEngine:
+	var hydra_cards: Dictionary = _mini_cards()
+	hydra_cards["990001"] = {
+		"id": "990001", "name": "Chromatic Hydra", "type": "monster", "quality": "epic",
+		"kind": 0, "kind_list": ["white"], "level": 1, "cost": 0, "hp": 100, "score": 0,
+		"art_key": "chromatic_hydra", "tint": "#f2eee2", "description": "",
+		"power_list": [
+			{"name": "melee", "value": 5, "target_type": "enemy", "type": "active"},
+			{"name": "rally", "value": 2, "target_type": "own", "type": "passive"},
+			{"name": "immunity", "value": 1, "target_type": "", "type": "passive"},
+		],
+	}
+	var token_defs := {
+		"tok_hydra_war": [2, [["melee", 2], ["reach", 1]]],
+		"tok_hydra_nature": [2, [["melee", 1], ["reach", 1], ["thorns", 1]]],
+		"tok_hydra_fortune": [2, [["ranged", 2]]],
+		"tok_hydra_balance": [2, [["magic", 1], ["shield", 1]]],
+		"tok_hydra_chaos": [2, [["melee", 1], ["reach", 1], ["disease", 1]]],
+	}
+	for token_id in token_defs:
+		var power_list: Array = []
+		for raw in token_defs[token_id][1]:
+			power_list.append({
+				"name": str(raw[0]), "value": int(raw[1]),
+				"target_type": "enemy" if str(raw[0]) in ["melee", "ranged", "magic"] else "own",
+				"type": "active" if str(raw[0]) in ["melee", "ranged", "magic"] else "passive",
+			})
+		hydra_cards[token_id] = {
+			"id": token_id, "name": token_id, "type": "monster", "quality": "normal",
+			"kind": 0, "kind_list": [], "level": 1, "cost": 1,
+			"hp": int(token_defs[token_id][0]), "score": 0, "art_key": token_id,
+			"tint": "#f2eee2", "description": "", "power_list": power_list,
+			"token": true, "pool": "enemy",
+		}
+	var hydra_setup := _mini_setup({"id": "hydra", "name": "Chromatic Hydra", "start_hp": start_hp})
+	hydra_setup["enemy_deck"] = {"monsters": ["990001"], "items": []}
+	var engine := BattleEngine.new(hydra_cards, hydra_setup, 7)
+	engine.start()
+	engine.take_commands()
+	return engine
+
+
+func test_hydra_starts_on_front_with_persisted_hp_and_stats() -> void:
+	var engine := _hydra_engine(73)
+	var boss = engine.enemy.get_battle_card(0)
+	assert_not_null(boss, "Hydra starts on the front slot")
+	assert_eq(str(boss.monster.id), "990001")
+	assert_null(engine.enemy.get_battle_card(1))
+	assert_null(engine.enemy.get_battle_card(2))
+	assert_eq(boss.cur_hp, 73, "persisted HP becomes current HP")
+	assert_eq(int(boss.monster.hp), 100, "maximum HP stays 100")
+	assert_true(engine.enemy.monster_card.is_empty())
+	assert_true(engine.enemy.item_card.is_empty())
+	for card in engine.enemy.hand_card:
+		assert_null(card, "boss starts on board, not in hand")
+	assert_eq(boss.get_melee_strength(), 5)
+	assert_eq(boss.get_power_value("rally"), 2)
+	assert_true(boss.has_power("immunity"))
+	engine._prepare_attack_auras(engine.enemy)
+	assert_eq(boss.get_melee_strength(), 7, "Rally 2 raises its melee to 7")
+	assert_eq(engine.hydra_hp_remaining(), 73)
+	assert_eq(engine.hydra_damage_dealt(), 0, "no damage dealt before the fight starts")
+	boss.cur_hp = 50
+	assert_eq(engine.hydra_damage_dealt(), 23, "damage tracks the HP lost this battle")
+	boss.cur_hp = 73
+	assert_true(engine._is_hydra_boss(boss))
+	_give(engine, "player", "bolt", 0)
+	assert_eq(
+		engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}),
+		"battle_immunity_consume_card", "Immunity blocks consume cards"
+	)
+
+
+# dup-ok: summon tests share the enemy-power fire and board sync assertion block
+func test_hydra_summons_colored_heads_caps_and_ramps() -> void:
+	var engine := _hydra_engine(100)
+	engine.round = 1
+	engine._fire_enemy_power()
+	assert_eq(engine._count_tokens(engine.enemy, "tok_hydra_war"), 0, "round 1 only fields the boss")
+	engine.take_commands()
+	engine.round = 2
+	engine._fire_enemy_power()
+	assert_eq(engine._count_tokens(engine.enemy, "tok_hydra_war"), 1, "round 2 calls the first head")
+	assert_eq(engine._count_tokens(engine.enemy, "tok_hydra_nature"), 0)
+	var saw_sync := false
+	for command in engine.take_commands():
+		if str(command.cmd) == "cmd_battle_sync":
+			saw_sync = true
+	assert_true(saw_sync, "summoning pushes a board sync")
+	var war = engine.enemy.get_battle_card(1)
+	assert_eq(war.get_melee_strength(), 2)
+	assert_eq(war.cur_hp, 2)
+	assert_true(war.has_power("reach"))
+	engine.round = 3
+	engine._fire_enemy_power()
+	assert_eq(engine._count_tokens(engine.enemy, "tok_hydra_nature"), 1, "round 3 calls the second head")
+	var nature = engine.enemy.get_battle_card(2)
+	assert_eq(nature.get_melee_strength(), 1)
+	assert_true(nature.has_power("reach"))
+	assert_true(nature.has_power("thorns"))
+	engine.round = 4
+	engine._fire_enemy_power()
+	assert_eq(war.get_melee_strength(), 2, "odd setup turn does not upgrade")
+	assert_eq(war.cur_hp, 2)
+	engine.take_commands()
+	engine.round = 5
+	engine._fire_enemy_power()
+	assert_eq(war.get_melee_strength(), 3, "full brood grows +1 attack every 2 turns")
+	assert_eq(war.cur_hp, 3)
+	assert_eq(int(war.monster.hp), 3)
+	assert_eq(nature.get_melee_strength(), 2)
+	assert_eq(nature.cur_hp, 3)
+	assert_eq(engine._count_tokens(engine.enemy, "tok_hydra_fortune"), 0, "summon cap is two heads")
+	# A head lost later is replaced with the next colour and the ramped bonus.
+	engine.enemy.battle_slot[2] = null
+	engine.enemy.compact_slots()
+	engine.round = 6
+	engine._fire_enemy_power()
+	assert_eq(engine._count_tokens(engine.enemy, "tok_hydra_fortune"), 1)
+	var fortune = engine.enemy.get_battle_card(2)
+	assert_eq(fortune.get_ranged_strength(), 4, "newer summons arrive with the ramp bonus")
+	assert_eq(fortune.cur_hp, 4)
+	assert_eq(int(fortune.monster.hp), 4)
+
+
+func test_hydra_phase_events_trigger_once() -> void:
+	var engine := _hydra_engine(76)
+	var boss = engine.enemy.get_battle_card(0)
+	engine._fire_enemy_power()
+	assert_eq(boss.get_power_value("trample"), 0, "76 HP is above the first phase")
+	boss.cur_hp = 75
+	engine._fire_enemy_power()
+	assert_eq(boss.get_power_value("trample"), 2, "75 HP grants Trample 2")
+	engine._fire_enemy_power()
+	assert_eq(boss.get_power_value("trample"), 2, "Trample phase fires once")
+	_place(engine, "player", "tank", 0)
+	boss.cur_hp = 50
+	engine._fire_enemy_power()
+	assert_eq(engine.own.get_battle_card(0).cur_hp, 5, "50 HP Flame Wave hits every player unit for 1")
+	engine._fire_enemy_power()
+	assert_eq(engine.own.get_battle_card(0).cur_hp, 5, "Flame Wave phase fires once")
+	boss.cur_hp = 25
+	engine._fire_enemy_power()
+	assert_eq(boss.get_power_value("melee"), 7, "25 HP adds +2 Melee")
+	engine._fire_enemy_power()
+	assert_eq(boss.get_power_value("melee"), 7, "Melee phase fires once")
+	var jump := _hydra_engine(80)
+	var jump_boss = jump.enemy.get_battle_card(0)
+	_place(jump, "player", "tank", 0)
+	jump_boss.cur_hp = 10
+	jump._fire_enemy_power()
+	assert_eq(jump_boss.get_power_value("trample"), 2, "skipping phases still grants Trample 2")
+	assert_eq(jump.own.get_battle_card(0).cur_hp, 5, "skipping phases still fires Flame Wave once")
+	assert_eq(jump_boss.get_power_value("melee"), 7, "skipping phases still adds Melee 2")
+
+
+func test_hydra_boss_death_wins_despite_heads_and_timeout_is_loss() -> void:
+	var engine := _hydra_engine(100)
+	engine.round = 2
+	engine._fire_enemy_power()
+	engine.round = 3
+	engine._fire_enemy_power()
+	assert_eq(engine._count_tokens(engine.enemy, "tok_hydra_war"), 1)
+	assert_eq(engine._count_tokens(engine.enemy, "tok_hydra_nature"), 1)
+	var boss = engine.enemy.get_battle_card(0)
+	var events: Array = []
+	engine._damage_slot(boss, 100, events, null, "others")
+	engine.take_commands()
+	assert_eq(engine.hydra_hp_remaining(), 0)
+	assert_eq(engine.hydra_damage_dealt(), 100)
+	assert_true(engine.check_game_over())
+	assert_true(engine.is_over)
+	assert_eq(engine.win_user_id, engine.own.user_id, "killing the boss wins even with heads alive")
+	assert_eq(engine.end_reason, BattleEngine.END_HYDRA_SLAIN)
+	assert_eq(str(_battle_over_data(engine).get("reason", "")), BattleEngine.END_HYDRA_SLAIN)
+	assert_gt(engine.enemy.get_monster_total(), 0, "heads still live, but the boss is dead")
+	var timed := _hydra_engine(60)
+	timed.round = BattleEngine.MAX_ROUNDS
+	assert_gte(timed.own.get_monster_total(), timed.enemy.get_monster_total())
+	assert_eq(timed.handle_attack(), "")
+	assert_true(timed.is_over)
+	assert_eq(timed.win_user_id, "enemy", "Hydra timeout is a loss even when the player has more monsters")
+	assert_eq(timed.end_reason, BattleEngine.END_TIMEOUT)
+	assert_eq(timed.hydra_hp_remaining(), 60)
+
+
 func test_muster_power_summons_a_whelp_on_round_three() -> void:
 	var engine := _engine({"id": "muster", "name": "Muster"})
 	_place(engine, "player", "tank", 0)
@@ -2373,8 +2517,6 @@ func test_slot_power_merging_and_attack_type_priority() -> void:
 	assert_eq(slot.get_magic_strength(), 1)
 	slot.set_status("demoralized", 1, 1)
 	assert_eq(slot.get_melee_strength(), 1)
-	slot.set_status("entangled", 1, 1)
-	assert_false(slot.can_attack())
 	slot.add_attack(2)
 	assert_eq(slot.get_magic_strength(), 3, "add_attack should buff the primary type")
 
@@ -2689,40 +2831,6 @@ func test_consume_targeting_empty_slot_fails() -> void:
 
 
 # dup-ok: scenario test repeats standard battle setup and scripted play
-func test_hex_entangles_and_does_not_refresh_an_entangled_unit() -> void:
-	var engine := _engine()
-	engine.own.cur_crystal = 9
-	_give(engine, "player", "hex", 0)
-	_place(engine, "enemy", "tank2", 0)
-	var target = engine.enemy.get_battle_card(0)
-	# Find a seed whose first roll lands the 50% Entangle check.
-	var entangle_seed := 1
-	for candidate in range(1, 100):
-		var probe := RandomNumberGenerator.new()
-		probe.seed = candidate
-		if probe.randi_range(1, 100) <= 50:
-			entangle_seed = candidate
-			break
-	engine.rng.seed = entangle_seed
-	assert_eq(
-		engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}),
-		""
-	)
-	var statuses := _attack_events(_drain(engine), "status")
-	assert_eq(statuses.size(), 1, "a successful Entangle emits one status event")
-	assert_eq(str(statuses[0].power_name), Model.ST_ENTANGLED)
-	assert_true(target.is_status(Model.ST_ENTANGLED))
-	assert_false(target.can_attack())
-	_give(engine, "player", "hex", 0)
-	engine.rng.seed = entangle_seed
-	assert_eq(
-		engine.handle_move({"src_pos": 0, "is_enemy": true, "target_pos": 0}),
-		""
-	)
-	assert_true(_attack_events(_drain(engine), "status").is_empty(), "an Entangled target is not hit again")
-
-
-# dup-ok: scenario test repeats standard battle setup and scripted play
 func test_trample_hits_occupied_back_slots_and_skips_empty_ones() -> void:
 	var engine := _engine()
 	engine.round = 2
@@ -2976,14 +3084,8 @@ func test_ai_values_control_and_support_spells() -> void:
 	assert_almost_eq(ai._ai_spell_value(_spell_card("destroy", 1), tank), 1.2, 0.001, "zero-durability items still have strip value")
 	assert_almost_eq(ai._ai_spell_value(_spell_card("disarm", 1), tank), 1.2, 0.001)
 	tank.clean_item()
-	assert_almost_eq(ai._ai_spell_value(_spell_card("entangle", 1), tank), 2.5, 0.001)
-	wizard.set_status(Model.ST_ENTANGLED, 1)
-	assert_almost_eq(ai._ai_spell_value(_spell_card("entangle", 1), wizard), 0.0, 0.001)
 	assert_almost_eq(ai._ai_spell_value(_spell_card("silence", 1), wizard), 4.0, 0.001)
-	assert_almost_eq(ai._ai_spell_value(_spell_card("armor", 2), tank), 1.8, 0.001)
 	assert_almost_eq(ai._ai_spell_value(_spell_card("boost", 2), tank), 1.8, 0.001)
-	assert_almost_eq(ai._ai_spell_value(_spell_card("swap", 1), wizard), 0.5, 0.001)
-	assert_almost_eq(ai._ai_spell_value(_spell_card("swap", 1), tank), 0.0, 0.001)
 	var mixed := {"power_list": [null, {"name": "heal", "value": 2}]}
 	assert_true(ai._ai_spell_target_allowed(mixed, "own"))
 	assert_false(ai._ai_spell_target_allowed(mixed, "enemy"))

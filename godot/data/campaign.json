@@ -44,6 +44,56 @@
       "attack": 2,
       "hp": 2,
       "powers": []
+    },
+    "hydra_war": {
+      "token": true,
+      "id": "tok_hydra_war",
+      "name": "Crimson Hydra Head",
+      "kind": "war",
+      "cost": 1,
+      "attack": 2,
+      "hp": 2,
+      "powers": []
+    },
+    "hydra_nature": {
+      "token": true,
+      "id": "tok_hydra_nature",
+      "name": "Verdant Hydra Head",
+      "kind": "nature",
+      "cost": 1,
+      "attack": 1,
+      "hp": 2,
+      "powers": []
+    },
+    "hydra_fortune": {
+      "token": true,
+      "id": "tok_hydra_fortune",
+      "name": "Azure Hydra Head",
+      "kind": "fortune",
+      "cost": 1,
+      "attack": 2,
+      "hp": 2,
+      "powers": []
+    },
+    "hydra_balance": {
+      "token": true,
+      "id": "tok_hydra_balance",
+      "name": "Violet Hydra Head",
+      "kind": "balance",
+      "cost": 1,
+      "attack": 1,
+      "hp": 2,
+      "powers": []
+    },
+    "hydra_chaos": {
+      "token": true,
+      "id": "tok_hydra_chaos",
+      "name": "Gilded Hydra Head",
+      "kind": "chaos",
+      "cost": 1,
+      "attack": 1,
+      "hp": 2,
+      "powers": []
     }
   },
   "difficultyTiers": [
@@ -51,31 +101,51 @@
       "id": "hardened_elite",
       "name": "Hardened Elite",
       "desc": "Elite creatures gain +1 HP.",
-      "modifiers": {"elite_hp": 1}
+      "modifiers": {
+        "elite_hp": 1
+      }
     },
     {
       "id": "iron_bosses",
       "name": "Iron Bosses",
       "desc": "Elite and boss creatures gain +1 HP.",
-      "modifiers": {"elite_hp": 1, "boss_hp": 1}
+      "modifiers": {
+        "elite_hp": 1,
+        "boss_hp": 1
+      }
     },
     {
       "id": "early_powers",
       "name": "Early Powers",
       "desc": "Elite and boss creatures gain +1 HP. Timed enemy powers start 1 round earlier (Warding unchanged; Overgrowth reaches two Saplings sooner).",
-      "modifiers": {"elite_hp": 1, "boss_hp": 1, "power_shift": 1}
+      "modifiers": {
+        "elite_hp": 1,
+        "boss_hp": 1,
+        "power_shift": 1
+      }
     },
     {
       "id": "scarce_start",
       "name": "Scarce Start",
       "desc": "Elite and boss creatures gain +1 HP. Timed enemy powers start 1 round earlier. Start each battle with 1 less crystal.",
-      "modifiers": {"elite_hp": 1, "boss_hp": 1, "power_shift": 1, "start_crystal_delta": -1}
+      "modifiers": {
+        "elite_hp": 1,
+        "boss_hp": 1,
+        "power_shift": 1,
+        "start_crystal_delta": -1
+      }
     },
     {
       "id": "total_assault",
       "name": "Total Assault",
       "desc": "All enemy deck creatures gain +1 HP. Timed enemy powers start 1 round earlier. Start each battle with 1 less crystal.",
-      "modifiers": {"elite_hp": 1, "boss_hp": 1, "skirmish_hp": 1, "power_shift": 1, "start_crystal_delta": -1}
+      "modifiers": {
+        "elite_hp": 1,
+        "boss_hp": 1,
+        "skirmish_hp": 1,
+        "power_shift": 1,
+        "start_crystal_delta": -1
+      }
     }
   ],
   "regions": [
@@ -98,12 +168,22 @@
               "nature"
             ],
             "lvMin": 1,
-            "lvMax": 1,
-            "maxCost": 2,
-            "size": 5,
-            "itemCount": 3,
-            "itemMaxLevel": 1,
-            "itemMaxCost": 2
+            "lvMax": 2,
+            "maxCost": 4,
+            "size": 8,
+            "itemCount": 5,
+            "itemMaxLevel": 2,
+            "itemMaxCost": 4,
+            "monsterIds": [
+              140092,
+              140152,
+              140142,
+              140112,
+              140082,
+              140072,
+              140122,
+              140091
+            ]
           },
           "hp": 14,
           "exp": 10,
@@ -122,14 +202,48 @@
             "lvMin": 1,
             "lvMax": 2,
             "maxCost": 4,
-            "size": 6,
-            "itemCount": 4,
+            "size": 7,
+            "itemCount": 5,
             "itemMaxLevel": 2,
             "itemMaxCost": 3
           },
           "hp": 16,
           "exp": 12,
-          "desc": "Wolves with bark for hide circle the hollow oak."
+          "desc": "Wolves with bark for hide circle the hollow oak.",
+          "branch": [
+            {
+              "id": "w2b",
+              "type": "skirmish",
+              "name": "Briar Hollow",
+              "icon": "⚔️",
+              "enemyName": "Briar Stalkers",
+              "pool": {
+                "kinds": [
+                  "nature"
+                ],
+                "lvMin": 1,
+                "lvMax": 2,
+                "maxCost": 4,
+                "size": 8,
+                "itemCount": 5,
+                "itemMaxLevel": 2,
+                "itemMaxCost": 4,
+                "monsterIds": [
+                  140092,
+                  140152,
+                  140142,
+                  140112,
+                  140082,
+                  140072,
+                  140122,
+                  140091
+                ]
+              },
+              "hp": 16,
+              "exp": 12,
+              "desc": "The trail forks into a bramble-choked hollow where scouts wait in ambush."
+            }
+          ]
         },
         {
           "id": "w3",
@@ -144,14 +258,38 @@
             "lvMin": 1,
             "lvMax": 2,
             "maxCost": 4,
-            "size": 7,
-            "itemCount": 5,
+            "size": 8,
+            "itemCount": 6,
             "itemMaxLevel": 3,
             "itemMaxCost": 4
           },
           "hp": 18,
           "exp": 14,
-          "desc": "The wardens no longer distinguish friend from intruder."
+          "desc": "The wardens no longer distinguish friend from intruder.",
+          "branch": [
+            {
+              "id": "w3b",
+              "type": "skirmish",
+              "name": "Emberfoot Ridge",
+              "icon": "⚔️",
+              "enemyName": "Ash Prowlers",
+              "pool": {
+                "kinds": [
+                  "nature"
+                ],
+                "lvMin": 1,
+                "lvMax": 2,
+                "maxCost": 4,
+                "size": 7,
+                "itemCount": 5,
+                "itemMaxLevel": 2,
+                "itemMaxCost": 3
+              },
+              "hp": 18,
+              "exp": 14,
+              "desc": "A ridge of warm stone where the pack circles above the canopy."
+            }
+          ]
         },
         {
           "id": "w4",
@@ -263,7 +401,11 @@
               150103,
               150173,
               150183,
-              150193
+              150193,
+              150094,
+              150114,
+              150074,
+              150084
             ]
           },
           "hp": 20,
@@ -280,7 +422,7 @@
             "kinds": [
               "chaos"
             ],
-            "size": 8,
+            "size": 9,
             "itemCount": 5,
             "itemMaxLevel": 3,
             "itemMaxCost": 4,
@@ -309,7 +451,48 @@
           },
           "hp": 22,
           "exp": 16,
-          "desc": "Every breath tastes of rot. The mushrooms are wearing the miners."
+          "desc": "Every breath tastes of rot. The mushrooms are wearing the miners.",
+          "branch": [
+            {
+              "id": "c2b",
+              "type": "skirmish",
+              "name": "Mosslight Grotto",
+              "icon": "⚔️",
+              "enemyName": "Pale Weavers",
+              "pool": {
+                "kinds": [
+                  "chaos"
+                ],
+                "size": 8,
+                "itemCount": 5,
+                "itemMaxLevel": 3,
+                "itemMaxCost": 4,
+                "monsterIds": [
+                  150073,
+                  150083,
+                  150123,
+                  150133,
+                  150153,
+                  150093,
+                  150113,
+                  150043,
+                  150053,
+                  150063,
+                  150103,
+                  150173,
+                  150183,
+                  150193,
+                  150094,
+                  150114,
+                  150074,
+                  150084
+                ]
+              },
+              "hp": 22,
+              "exp": 16,
+              "desc": "Glowmoss hides a side passage humming with many small legs."
+            }
+          ]
         },
         {
           "id": "c3",
@@ -336,6 +519,49 @@
             350032,
             320012,
             250112
+          ],
+          "branch": [
+            {
+              "id": "c3b",
+              "type": "skirmish",
+              "name": "Undertow Passage",
+              "icon": "⚔️",
+              "enemyName": "Deep Crawlers",
+              "pool": {
+                "kinds": [
+                  "chaos"
+                ],
+                "size": 9,
+                "itemCount": 5,
+                "itemMaxLevel": 3,
+                "itemMaxCost": 4,
+                "monsterIds": [
+                  150074,
+                  150084,
+                  150124,
+                  150134,
+                  150044,
+                  150054,
+                  150064,
+                  150104,
+                  150174,
+                  150184,
+                  150194,
+                  150113,
+                  150093,
+                  150114,
+                  150073,
+                  150083,
+                  150123,
+                  150133,
+                  150153,
+                  150164
+                ]
+              },
+              "hp": 24,
+              "exp": 18,
+              "desc": "The smuggler's path dips into flooded dark. Something follows the sound of your steps."
+            }
           ]
         },
         {
@@ -490,7 +716,8 @@
               110134,
               110154,
               150084,
-              150124
+              150124,
+              110144
             ],
             "size": 8,
             "itemCount": 5,
@@ -536,7 +763,48 @@
           },
           "hp": 28,
           "exp": 20,
-          "desc": "Drums, whetstones, and a hundred veterans who have never lost a pass."
+          "desc": "Drums, whetstones, and a hundred veterans who have never lost a pass.",
+          "branch": [
+            {
+              "id": "e2b",
+              "type": "skirmish",
+              "name": "Cinder Ridge",
+              "icon": "⚔️",
+              "enemyName": "Soot Sentinels",
+              "pool": {
+                "kinds": [
+                  "war"
+                ],
+                "monsterIds": [
+                  110184,
+                  110014,
+                  110054,
+                  110064,
+                  110044,
+                  110104,
+                  150183,
+                  150193,
+                  140043,
+                  120103,
+                  150044,
+                  130013,
+                  110084,
+                  110134,
+                  110154,
+                  150084,
+                  150124,
+                  110144
+                ],
+                "size": 8,
+                "itemCount": 5,
+                "itemMaxLevel": 3,
+                "itemMaxCost": 4
+              },
+              "hp": 28,
+              "exp": 20,
+              "desc": "A forward watch on the ridge blows a horn. Soot-grey scouts answer."
+            }
+          ]
         },
         {
           "id": "e3",
@@ -564,11 +832,49 @@
             140043,
             150182,
             130012,
-            210072,
             210022,
             210032,
             210052,
             210032
+          ],
+          "branch": [
+            {
+              "id": "e3b",
+              "type": "skirmish",
+              "name": "Ashen Bridge",
+              "icon": "⚔️",
+              "enemyName": "Cinder Warband",
+              "pool": {
+                "kinds": [
+                  "war"
+                ],
+                "monsterIds": [
+                  110014,
+                  110024,
+                  110054,
+                  110184,
+                  110044,
+                  110064,
+                  110104,
+                  110034,
+                  110134,
+                  110164,
+                  150074,
+                  150164,
+                  130044,
+                  120104,
+                  150194,
+                  150064
+                ],
+                "size": 8,
+                "itemCount": 5,
+                "itemMaxLevel": 3,
+                "itemMaxCost": 4
+              },
+              "hp": 30,
+              "exp": 22,
+              "desc": "The main bridge is broken. A lower span is held by veterans who never left."
+            }
           ]
         },
         {
@@ -756,8 +1062,8 @@
             "lvMin": 4,
             "lvMax": 4,
             "maxCost": 4,
-            "size": 8,
-            "itemCount": 3,
+            "size": 7,
+            "itemCount": 2,
             "itemMaxLevel": 3,
             "itemMaxCost": 4,
             "maxScore": 400
@@ -801,7 +1107,32 @@
           },
           "hp": 32,
           "exp": 25,
-          "desc": "Every reflection moves a half-second before you do."
+          "desc": "Every reflection moves a half-second before you do.",
+          "branch": [
+            {
+              "id": "s2b",
+              "type": "skirmish",
+              "name": "Gallery of Statues",
+              "icon": "⚔️",
+              "enemyName": "Marble Sentinels",
+              "pool": {
+                "kinds": [
+                  "balance"
+                ],
+                "lvMin": 4,
+                "lvMax": 4,
+                "maxCost": 4,
+                "size": 7,
+                "itemCount": 2,
+                "itemMaxLevel": 3,
+                "itemMaxCost": 4,
+                "maxScore": 400
+              },
+              "hp": 32,
+              "exp": 25,
+              "desc": "A quiet gallery of old wardens. Their stone eyes track you as you pass."
+            }
+          ]
         },
         {
           "id": "s3",

@@ -54,6 +54,58 @@ static func flat_style(
 	return style
 
 
+## Gold focus ring drawn just outside a button's face while keyboard-focused,
+## so it stays visible even when the normal border is already gold.
+static func focus_style(radius: int = 8, border_width: int = 2, accent: Color = THEME_GOLD) -> StyleBoxFlat:
+	var style := flat_style(Color(0, 0, 0, 0), accent.lightened(0.12), radius, border_width, 0, 0)
+	style.draw_center = false
+	style.expand_margin_left = 2
+	style.expand_margin_right = 2
+	style.expand_margin_top = 2
+	style.expand_margin_bottom = 2
+	style.set_corner_radius_all(radius + 2)
+	return style
+
+
+## Keyboard actions shared by menu screens and the battle result overlay.
+enum NavCommand { NONE, PREVIOUS, NEXT, ACCEPT }
+
+
+## Translate Tab, arrow and Enter keys into a navigation command.
+static func nav_command(event: InputEvent) -> int:
+	if not (event is InputEventKey):
+		return NavCommand.NONE
+	var key := event as InputEventKey
+	if not key.pressed or key.echo:
+		return NavCommand.NONE
+	match key.keycode:
+		KEY_TAB:
+			return NavCommand.PREVIOUS if key.shift_pressed else NavCommand.NEXT
+		KEY_DOWN, KEY_RIGHT:
+			return NavCommand.NEXT
+		KEY_UP, KEY_LEFT:
+			return NavCommand.PREVIOUS
+		KEY_ENTER, KEY_KP_ENTER:
+			return NavCommand.ACCEPT
+	return NavCommand.NONE
+
+
+## Move keyboard focus to the next enabled button in a screen's action list.
+static func cycle_focus(host: Control, buttons: Array, delta: int) -> bool:
+	if host == null or buttons.is_empty():
+		return false
+	var current := host.get_viewport().gui_get_focus_owner()
+	var index := buttons.find(current)
+	var next := 0 if delta >= 0 else buttons.size() - 1
+	if index >= 0:
+		next = posmod(index + delta, buttons.size())
+	var target := buttons[next] as BaseButton
+	if target == null:
+		return false
+	target.grab_focus()
+	return true
+
+
 ## Show a popup centered at a fixed size. Godot 4.7 shrinks popups to their
 ## content when popup_centered(size) runs, so apply the size after showing.
 static func popup_centered_sized(popup: Window, popup_size: Vector2i) -> void:
@@ -80,7 +132,8 @@ static func popup_centered_sized(popup: Window, popup_size: Vector2i) -> void:
 static func popup_close_button(on_pressed: Callable) -> Button:
 	var close := Button.new()
 	close.text = "Close"
-	close.focus_mode = Control.FOCUS_NONE
+	close.focus_mode = Control.FOCUS_ALL
+	close.add_theme_stylebox_override("focus", focus_style(8, 2))
 	close.custom_minimum_size = Vector2(140, 42)
 	close.add_theme_font_size_override("font_size", 16)
 	close.pressed.connect(on_pressed)
@@ -99,7 +152,7 @@ static func dark_theme() -> Theme:
 	theme.set_stylebox("hover", "Button", flat_style(Color("#395047"), THEME_GOLD, 8, 2, 14, 6))
 	theme.set_stylebox("pressed", "Button", flat_style(Color("#1b2c27"), THEME_GOLD, 8, 2, 14, 6))
 	theme.set_stylebox("disabled", "Button", flat_style(Color("#24332e"), Color("#617367"), 8, 2, 14, 6))
-	theme.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	theme.set_stylebox("focus", "Button", focus_style(8, 2))
 	theme.set_color("font_color", "Button", THEME_TEXT)
 	theme.set_color("font_hover_color", "Button", Color("#fff3d6"))
 	theme.set_color("font_pressed_color", "Button", THEME_TEXT)
@@ -150,13 +203,18 @@ static func action_button(
 ) -> Button:
 	var button := Button.new()
 	button.text = text_value
+	button.focus_mode = Control.FOCUS_ALL
 	button.add_theme_font_size_override("font_size", 16)
 	button.add_theme_color_override("font_color", text_color)
 	button.add_theme_color_override("font_hover_color", text_color)
+	button.add_theme_color_override("font_focus_color", text_color)
+	button.add_theme_color_override("font_pressed_color", text_color)
+	button.add_theme_color_override("font_hover_pressed_color", text_color)
 	button.add_theme_color_override("font_disabled_color", Color("#d5dccd"))
 	button.add_theme_stylebox_override("normal", flat_style(background, border, 10, 1))
 	button.add_theme_stylebox_override("hover", flat_style(background.lightened(0.12), accent, 10, 1))
 	button.add_theme_stylebox_override("pressed", flat_style(background.darkened(0.1), accent, 10, 1))
+	button.add_theme_stylebox_override("focus", focus_style(10, 2, accent))
 	button.add_theme_stylebox_override(
 		"disabled", flat_style(Color("#263431"), Color("#607267"), 10, 1)
 	)
@@ -172,6 +230,7 @@ const FACTION_COLORS := {
 	"balance": Color("#b48ae0"),
 	"chaos": Color("#e0a458"),
 	"fortune": Color("#5aa7e8"),
+	"white": Color("#f2eee2"),
 	"all": Color("#9aa7bd"),
 }
 const FACTION_NAMES := {
@@ -180,6 +239,7 @@ const FACTION_NAMES := {
 	"balance": "Balance",
 	"chaos": "Chaos",
 	"fortune": "Fortune",
+	"white": "White",
 	"all": "Neutral",
 }
 

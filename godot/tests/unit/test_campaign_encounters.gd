@@ -49,8 +49,8 @@ func test_enemy_scout_preview_returns_exact_seeded_cards() -> void:
 	var preview: Dictionary = session.enemy_preview()
 	var scout: Array = preview.get("cards", [])
 	assert_eq(scout.size(), 3)
-	assert_eq(int(preview.get("creature_total", 0)), 5)
-	assert_eq(int(preview.get("item_total", 0)), 3)
+	assert_eq(int(preview.get("creature_total", 0)), 8)
+	assert_eq(int(preview.get("item_total", 0)), 5)
 	var deck: Dictionary = session.encounter({}).enemy_deck
 	assert_true(str(scout[0].id) in deck.monsters, "first scout card is a seeded monster")
 	assert_true(str(scout[1].id) in deck.monsters, "second scout card is a seeded monster")
@@ -741,7 +741,7 @@ func test_removed_broken_gear_cards_stay_deleted() -> void:
 	assert_eq(removed.size(), 35, "the removal list covers all 35 broken cards")
 	for card_id in removed:
 		assert_false(session.cards.has(str(card_id)), "removed card %s stays out of data" % str(card_id))
-	assert_eq(session.cards.size(), 1316, "cards.json holds 1,316 cards after removal")
+	assert_eq(session.cards.size(), 1322, "cards.json holds 1,322 cards after removal")
 	session.free()
 
 

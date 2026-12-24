@@ -37,14 +37,6 @@ const KEYWORDS := {
 		"name": "Trample",
 		"desc": "After a front-row melee hit, deals its value as damage to every enemy back-row unit.",
 	},
-	"cleave": {
-		"name": "Cleave",
-		"desc": "No extra effect in battles yet: armor overflow damage already carries through to HP.",
-	},
-	"flying": {
-		"name": "Flying",
-		"desc": "Not active in battles yet.",
-	},
 	"aggro": {
 		"name": "Aggro",
 		"desc": "Enemy ranged attacks must target this unit instead of their normal target. If several units have Aggro, the first one in slot order draws the shot.",
@@ -165,14 +157,6 @@ const KEYWORDS := {
 		"name": "Silence",
 		"desc": "Applies Silenced to every enemy unit for 1 round. Silenced units cannot use magic attacks.",
 	},
-	"entangle": {
-		"name": "Entangle",
-		"desc": "50% chance to apply Entangled to the target for 1 round. Entangled units cannot attack.",
-	},
-	"swap": {
-		"name": "Swap",
-		"desc": "Swaps the target side's front unit with a random back-row unit.",
-	},
 	"unsummon": {
 		"name": "Unsummon",
 		"desc": "Returns the target unit to its owner's monster deck.",
@@ -180,14 +164,6 @@ const KEYWORDS := {
 	"crystal": {
 		"name": "Crystal",
 		"desc": "Gain its value crystals.",
-	},
-	"draft": {
-		"name": "Draft",
-		"desc": "Gain its value crystals (same as Crystal in battle).",
-	},
-	"chance": {
-		"name": "Chance",
-		"desc": "Deals a random hit to a random enemy unit: 70% to 130% of its value as damage.",
 	},
 	"hexed": {
 		"name": "Hexed",
@@ -200,7 +176,6 @@ const KEYWORDS := {
 }
 
 const STATUS_INFO := {
-	"entangled": {"name": "Entangled", "desc": "Cannot attack."},
 	"silenced": {"name": "Silenced", "desc": "Cannot use magic attacks."},
 	"diseased": {"name": "Diseased", "desc": "Diseased for 2 rounds: -1 Melee, Ranged and Magic strength. Cannot activate Demoralize while Diseased; active Demoralize stays. Heal or Heal All removes Disease first."},  # dup-ok: status metadata rows share one shape
 	"rallied": {"name": "Rallied", "desc": "+value Melee and Ranged strength until that side's next attack phase."},
@@ -208,15 +183,13 @@ const STATUS_INFO := {
 	"antimagicd": {"name": "Antimagic", "desc": "-value Magic strength this round."},
 	"charged": {"name": "Charged", "desc": "+value Melee and Ranged strength for this attack."},
 	"cautious": {"name": "Cautious", "desc": "This unit's Thorns and Counter do not trigger this round."},
-	"painted": {"name": "Painted", "desc": "Not active in battles yet."},
 }
 
 const VALUE_STATUSES := ["rallied", "demoralized", "antimagicd", "charged"]
 
 ## Keywords the engine only reads from consume-card powers.
 const CONSUME_ONLY := [
-	"heal", "heal_all", "silence", "entangle", "swap", "chance", "draft",
-	"destroy", "unsummon", "damage", "damage_all", "disease_all",
+	"heal", "heal_all", "silence", "destroy", "unsummon", "damage", "damage_all", "disease_all",
 ]
 
 ## Keywords the engine only reads from a deployed unit's merged powers.
@@ -227,14 +200,11 @@ const UNIT_ONLY := [
 	"fear", "spoils", "onslaught", "hexed", "unhealable",
 ]
 
-## Keywords with no battle effect in the current engine.
-const INACTIVE := ["cleave", "flying"]
-
 ## Keywords whose value is ignored by the engine (presence is enough).
 const NON_SCALING := [
 	"counter", "breaker", "drain_crystal", "aggro", "reach", "stealth",
-	"regenerate", "immunity", "cautious", "disarm", "silence", "entangle", "swap",
-	"disease", "cleave", "flying", "disease_all", "destroy", "unsummon",
+	"regenerate", "immunity", "cautious", "disarm", "silence",
+	"disease", "disease_all", "destroy", "unsummon",
 	"fear", "spoils", "onslaught", "hexed", "unhealable",
 ]
 
@@ -255,8 +225,6 @@ static func display_name(keyword: String) -> String:
 ## deployed monster with its attached item merged in; "" is the generic
 ## default used by tests and fallback callers.
 static func is_active(keyword: String, card_type: String = "", has_item: bool = false) -> bool:
-	if keyword in INACTIVE:
-		return false
 	if card_type.is_empty():
 		return true
 	if keyword == "decay":
@@ -307,10 +275,6 @@ static func explanation(
 		return str(STATUS_INFO[keyword].get("desc", ""))
 	if not KEYWORDS.has(keyword):
 		return "No description available."
-	if keyword in INACTIVE:
-		if keyword == "cleave":
-			return str(KEYWORDS[keyword].get("desc", ""))
-		return "Not active in battles yet."
 	if keyword == "crystal":
 		if card_type == "unit":
 			return "No effect while equipped or on the board; adds its value crystals if the card is sacrificed from hand."

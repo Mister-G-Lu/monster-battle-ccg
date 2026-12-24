@@ -166,20 +166,40 @@ func _click_control(control: Control, button_index: int = MOUSE_BUTTON_LEFT) -> 
 	await _push_click(_root_point(control), button_index)
 
 
-func _press_key(keycode: int) -> void:
+func _press_key(keycode: int, shift: bool = false, target: Viewport = null) -> void:
+	var viewport: Viewport = target if target != null else get_viewport()
 	var down := InputEventKey.new()
 	down.keycode = keycode
 	down.physical_keycode = keycode
+	down.shift_pressed = shift
 	down.pressed = true
-	get_viewport().push_input(down, true)
+	viewport.push_input(down, true)
 	await get_tree().process_frame
 	var up := InputEventKey.new()
 	up.keycode = keycode
 	up.physical_keycode = keycode
+	up.shift_pressed = shift
 	up.pressed = false
-	get_viewport().push_input(up, true)
+	viewport.push_input(up, true)
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+
+func _focus_label(menu) -> String:
+	var owner: Control = menu.get_viewport().gui_get_focus_owner()
+	if owner is Button:
+		var caption = owner.get("caption")
+		if caption is String and not str(caption).is_empty():
+			return str(caption)
+		return (owner as Button).text
+	return ""
+
+
+func _focus_meta(menu, key: String) -> String:
+	var owner: Control = menu.get_viewport().gui_get_focus_owner()
+	if owner != null and owner.has_meta(key):
+		return str(owner.get_meta(key))
+	return ""
 
 
 func _find_button_text(node: Node, caption: String) -> Button:
@@ -1491,4 +1511,332 @@ func test_battle_result_overlay_real_clicks() -> void:
 	main.presenter.pause_playback()
 	await _settle()
 	remove_child(main)
+	main.free()
+
+
+# dup-ok: keyboard smoke tests share the standard menu setup and key press block
+func test_campaign_menu_keyboard_navigation_and_defeat_retry_enter() -> void:
+	var menu = await _open_menu()
+	assert_eq(_focus_label(menu), "New campaign", "home focuses its primary action")
+	await _press_key(KEY_ENTER)
+	assert_eq(CampaignSession.phase(), "faction", "Enter starts a new campaign from home")
+	assert_true(_has_label(menu.body, "Pick your first faction"), "Enter opens the faction picker")
+	var faction_buttons := _meta_buttons(menu.body, "choose_faction")
+	assert_gte(faction_buttons.size(), 2, "faction picker offers multiple factions")
+	if faction_buttons.size() < 2:
+		remove_child(menu)
+		menu.free()
+		return
+	var first_id := str(faction_buttons[0].get_meta("choose_faction"))
+	var second_id := str(faction_buttons[1].get_meta("choose_faction"))
+	assert_eq(_focus_meta(menu, "choose_faction"), first_id, "first faction action takes focus")
+	menu.get_viewport().gui_release_focus()
+	await _press_key(KEY_ENTER)
+	assert_false(CampaignSession.awaiting_second_faction(), "Enter without focus does not pick a faction for you")
+	assert_eq(_focus_meta(menu, "choose_faction"), first_id, "Enter without focus shows the focus ring on non-primary screens")
+	await _press_key(KEY_RIGHT)
+	assert_eq(_focus_meta(menu, "choose_faction"), second_id, "Right moves focus to the next faction")
+	await _press_key(KEY_LEFT)
+	assert_eq(_focus_meta(menu, "choose_faction"), first_id, "Left moves focus back")
+	await _press_key(KEY_TAB)
+	assert_eq(_focus_meta(menu, "choose_faction"), second_id, "Tab moves focus forward")
+	await _press_key(KEY_TAB, true)
+	assert_eq(_focus_meta(menu, "choose_faction"), first_id, "Shift+Tab moves focus back")
+	await _press_key(KEY_DOWN)
+	assert_eq(_focus_meta(menu, "choose_faction"), second_id, "Down moves focus forward")
+	await _press_key(KEY_UP)
+	assert_eq(_focus_meta(menu, "choose_faction"), first_id, "Up moves focus back")
+	await _press_key(KEY_ENTER)
+	assert_true(CampaignSession.awaiting_second_faction(), "Enter picks the focused faction")
+	assert_true(_has_label(menu.body, "Pick your second faction"), "second faction picker opens")
+	var partner := _focus_meta(menu, "choose_faction")
+	assert_false(partner.is_empty(), "partner picker focuses a faction action")
+	assert_ne(partner, first_id, "partner picker skips the first faction")
+	await _press_key(KEY_TAB)
+	var next_partner := _focus_meta(menu, "choose_faction")
+	assert_ne(next_partner, partner, "Tab moves to another partner faction")
+	await _press_key(KEY_ENTER)
+	assert_eq(CampaignSession.phase(), "route", "Enter picks the partner and opens the route")
+	assert_true(_has_label(menu.body, "CAMPAIGN  /  ROUTE"), "route screen shows after partner pick")
+	assert_eq(_focus_label(menu), "Enter encounter", "route screen focuses Enter encounter")
+	await _press_key(KEY_RIGHT)
+	assert_eq(_focus_label(menu), "Main menu", "Right moves from Enter encounter to Main menu")
+	await _press_key(KEY_LEFT)
+	assert_eq(_focus_label(menu), "Enter encounter", "Left returns focus to Enter encounter")
+	await _press_key(KEY_LEFT)
+	await _press_key(KEY_LEFT)
+	assert_eq(_focus_label(menu), "View deck", "Left reaches View deck through Edit deck")
+	await _press_key(KEY_ENTER)
+	await _settle(3)
+	var deck_popup = menu._deck_popup
+	assert_true(is_instance_valid(deck_popup) and deck_popup.visible, "Enter opens the View deck popup")
+	if deck_popup != null and is_instance_valid(deck_popup):
+		var deck_close := _find_button_text(deck_popup, "Close")
+		assert_not_null(deck_close, "deck popup has a Close button")
+		assert_eq(deck_popup.gui_get_focus_owner(), deck_close, "deck popup focuses Close")
+		await _press_key(KEY_DOWN)
+		assert_true(is_instance_valid(deck_popup) and deck_popup.visible, "menu keys stay out of an open popup")
+		assert_eq(deck_popup.gui_get_focus_owner(), deck_close, "popup keeps focus while open")
+		await _press_key(KEY_ENTER, false, deck_popup)
+		await _settle(2)
+		assert_false(is_instance_valid(deck_popup), "Enter closes the deck popup")
+		assert_null(menu._deck_popup, "deck popup handle clears after keyboard close")
+	assert_eq(_focus_label(menu), "Enter encounter", "closing the popup restores route focus")
+	menu.get_viewport().gui_release_focus()
+	await _press_key(KEY_ENTER)
+	assert_eq(menu.launches, 1, "Enter with no focus still starts the route encounter")
+	CampaignSession.finish_battle(false, 3)
+	assert_eq(CampaignSession.phase(), "failed", "a lost battle marks the run failed")
+	remove_child(menu)
+	menu.free()
+	var failed_menu = await _open_menu()
+	assert_true(_has_label(failed_menu.body, "RUN ENDED"), "returning after a defeat shows the run-end screen")
+	assert_eq(_focus_label(failed_menu), "Retry encounter", "run-end screen focuses Retry encounter")
+	await _press_key(KEY_ENTER)
+	assert_eq(CampaignSession.phase(), "route", "Enter retries the failed encounter")
+	assert_true(_has_label(failed_menu.body, "CAMPAIGN  /  ROUTE"), "retry returns to the route screen")
+	assert_eq(_focus_label(failed_menu), "Enter encounter", "route focuses Enter encounter after retry")
+	await _press_key(KEY_ENTER)
+	assert_eq(failed_menu.launches, 1, "Enter starts the encounter after a defeat retry")
+	CampaignSession.finish_battle(false, 2)
+	failed_menu._show_route()
+	await _settle()
+	var retry_button := _find_button_text(failed_menu.body, "Retry encounter")
+	assert_not_null(retry_button, "run-end screen shows Retry encounter")
+	if retry_button != null:
+		await _click_control(retry_button)
+		await _settle()
+		assert_eq(CampaignSession.phase(), "route", "clicking Retry encounter returns to the route")
+		var enter_button := _find_button_text(failed_menu.body, "Enter encounter")
+		assert_not_null(enter_button, "route shows Enter encounter after a click retry")
+
+		if enter_button != null:
+			await _click_control(enter_button)
+			assert_eq(failed_menu.launches, 2, "clicking Enter encounter starts the encounter after a retry")
+	# Regression: pressing Enter after a mouse Retry must work on the first try.
+	CampaignSession.finish_battle(false, 2)
+	failed_menu._show_route()
+	await _settle()
+	retry_button = _find_button_text(failed_menu.body, "Retry encounter")
+	assert_not_null(retry_button, "run-end screen shows Retry encounter again")
+	if retry_button != null:
+		await _click_control(retry_button)
+		await _settle(2)
+		assert_eq(CampaignSession.phase(), "route", "clicking Retry returns to the route")
+		assert_eq(_focus_label(failed_menu), "Enter encounter", "click retry restores route focus")
+		await _press_key(KEY_ENTER)
+		assert_eq(failed_menu.launches, 3, "Enter starts the encounter right after a click retry")
+	remove_child(failed_menu)
+	failed_menu.free()
+
+
+
+func test_card_detail_popup_keyboard_focus_and_enter_closes() -> void:
+	var host := Control.new()
+	host.position = Vector2.ZERO
+	host.size = Vector2(1600, 900)
+	add_child(host)
+	await _settle()
+	var card := {
+		"id": "kb_detail_test", "name": "Keyboard Test", "type": "monster",
+		"cost": 1, "hp": 2, "quality": "normal", "kind_list": ["war"],
+		"description": "A test card.", "power_list": [],
+	}
+	var popup = CardDetailPopup.open(host, card)
+	await _settle(3)
+	assert_true(is_instance_valid(popup) and popup.visible, "card detail popup opens")
+	if popup != null and is_instance_valid(popup):
+		var close := _find_button_text(popup, "Close")
+		assert_not_null(close, "card detail popup has a Close button")
+		assert_eq(popup.gui_get_focus_owner(), close, "card detail popup focuses Close")
+		await _press_key(KEY_ENTER, false, popup)
+		await _settle(2)
+		assert_false(is_instance_valid(popup), "Enter closes the card detail popup")
+	remove_child(host)
+	host.free()
+
+
+func test_campaign_draft_keyboard_card_focus_and_recruit() -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("nature")
+	CampaignSession.finish_battle(true)
+	assert_eq(CampaignSession.phase(), "draft", "first victory opens the recruit draft")
+	CampaignSession.choose_draft_faction("chaos")
+	assert_eq(CampaignSession.phase(), "draft", "choosing a draft faction shows its offers")
+	var menu = await _open_menu()
+	menu._show_draft()
+	await _settle(2)
+	var owner: Control = menu.get_viewport().gui_get_focus_owner()
+	assert_true(owner is CardView, "draft screen focuses a recruit card")
+	assert_false(owner is CardView and bool(owner.get_meta("nav_primary", false)), "draft card focus does not auto-recruit")
+	if owner is CardView:
+		assert_true(bool(owner.get_meta("nav_default", false)), "first offer is the draft screen default")
+		assert_eq(owner.focus_mode, Control.FOCUS_ALL, "draft offer accepts keyboard focus")
+		assert_true(owner._focus_ring != null and owner._focus_ring.visible, "focused draft offer shows its focus ring")
+		var offer_id := str(owner._data.get("id", ""))
+		assert_true(CampaignSession.run.draft.has(offer_id), "focused draft offer is one of the offered cards")
+		var before_size: int = CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size()
+		await _press_key(KEY_ENTER)
+		await _settle(2)
+		assert_eq(CampaignSession.phase(), "route", "Enter recruits the focused card")
+		assert_eq(CampaignSession.run.deck.monsters.size() + CampaignSession.run.deck.items.size(), before_size + 1, "Enter adds the offer to the deck")
+		assert_eq(_focus_label(menu), "Enter encounter", "route focuses Enter encounter after recruiting")
+	remove_child(menu)
+	menu.free()
+
+
+func test_campaign_explorer_focus_kept_after_keyboard_rebuild() -> void:
+	var menu = await _open_menu()
+	menu._open_card_explorer()
+	await _settle(2)
+	var owner: Control = menu.get_viewport().gui_get_focus_owner()
+	assert_true(owner is CardView, "explorer starts on its first card tile")
+	var filters := _meta_buttons(menu.body, "explorer_filter")
+	assert_gte(filters.size(), 2, "explorer shows filter pills")
+	if filters.size() >= 2:
+		var target := filters[1] as Button
+		var filter_key := str(target.get_meta("explorer_filter"))
+		target.grab_focus()
+		await _settle()
+		assert_eq(menu.get_viewport().gui_get_focus_owner(), target, "filter pill takes focus")
+		await _press_key(KEY_ENTER)
+		await _settle(2)
+		assert_eq(menu.explorer_filter, filter_key, "Enter applies the focused filter")
+		assert_eq(_focus_meta(menu, "focus_key"), "explorer_filter:" + filter_key, "filter keeps focus after the screen rebuild")
+		await _press_key(KEY_RIGHT)
+		var moved_key := _focus_meta(menu, "focus_key")
+		assert_ne(moved_key, "explorer_filter:" + filter_key, "Right moves focus to another filter or sort pill")
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: keyboard smoke tests share the standard overlay setup and key press block
+func test_battle_result_overlay_keyboard_navigation_and_enter() -> void:
+	seed(12345)
+	CampaignSession.battle_active = false
+	var main := BattleStub.new()
+	add_child(main)
+	await _settle()
+	main.position = Vector2.ZERO
+	main.size = Vector2(1600, 900)
+	UiFixture.pause_battle_playback(main)
+	await _settle()
+	main.engine.is_over = true
+	main.engine.win_user_id = main.engine.own.user_id
+	main._playback_finished()
+	await _settle(4)
+	var overlay = main._result_overlay
+	assert_not_null(overlay, "victory opens the result overlay")
+	if overlay != null and is_instance_valid(overlay):
+		assert_eq(main.get_viewport().gui_get_focus_owner(), overlay.primary_button, "result overlay focuses its primary action")
+		await _press_key(KEY_DOWN)
+		assert_eq(main.get_viewport().gui_get_focus_owner(), overlay.menu_button, "Down moves focus to Main menu")
+		await _press_key(KEY_UP)
+		assert_eq(main.get_viewport().gui_get_focus_owner(), overlay.primary_button, "Up moves focus back to the primary action")
+		await _press_key(KEY_TAB)
+		assert_eq(main.get_viewport().gui_get_focus_owner(), overlay.menu_button, "Tab cycles focus")
+		await _press_key(KEY_TAB, true)
+		assert_eq(main.get_viewport().gui_get_focus_owner(), overlay.primary_button, "Shift+Tab cycles focus back")
+		await _press_key(KEY_RIGHT)
+		assert_eq(main.get_viewport().gui_get_focus_owner(), overlay.menu_button, "Right moves focus")
+		await _press_key(KEY_LEFT)
+		assert_eq(main.get_viewport().gui_get_focus_owner(), overlay.primary_button, "Left moves focus back")
+		await _press_key(KEY_SPACE)
+		assert_true(main.result_shown, "Space does not confirm the result overlay")
+		assert_true(is_instance_valid(overlay) and overlay.visible, "result overlay stays open after Space")
+		await _press_key(KEY_ENTER)
+		await _settle(3)
+		assert_false(main.result_shown, "Enter on the primary action starts a rematch")
+		assert_null(main._result_overlay, "rematch removes the result overlay")
+	main.presenter.pause_playback()
+	main.engine.is_over = true
+	main.engine.win_user_id = main.engine.own.user_id
+	main._playback_finished()
+	await _settle(4)
+	var overlay2 = main._result_overlay
+	assert_not_null(overlay2, "second result overlay opens")
+	if overlay2 != null and is_instance_valid(overlay2):
+		await _press_key(KEY_DOWN)
+		assert_eq(main.get_viewport().gui_get_focus_owner(), overlay2.menu_button, "Down focuses Main menu on the reopened overlay")
+		await _press_key(KEY_ENTER)
+		assert_eq(main.left_to, ["res://scenes/menu.tscn"], "Enter on Main menu leaves to the menu scene")
+	main.presenter.pause_playback()
+	await _settle()
+	remove_child(main)
+	main.free()
+
+
+# dup-ok: smoke tests share the standard navigation and click assertion block
+func test_popup_close_does_not_swallow_next_real_click() -> void:
+	CampaignSession.new_run()
+	CampaignSession.choose_faction("war")
+	var menu = await _open_menu()
+	menu._show_route()
+	await _settle(3)
+	var view_deck := _find_button_text(menu.body, "View deck")
+	assert_not_null(view_deck)
+	await _click_control(view_deck)
+	await _settle(3)
+	var deck_popup = menu._deck_popup
+	assert_true(is_instance_valid(deck_popup) and deck_popup.visible, "View deck opens the popup")
+	if deck_popup != null and is_instance_valid(deck_popup):
+		var close := _find_button_text(deck_popup, "Close")
+		assert_not_null(close)
+		await _click_control(close)
+		await _settle(2)
+		assert_false(is_instance_valid(deck_popup), "Close frees the deck popup")
+	var enter_button := _find_button_text(menu.body, "Enter encounter")
+	assert_not_null(enter_button)
+	await _click_control(enter_button)
+	assert_eq(menu.launches, 1, "first click after closing the deck popup reaches Enter encounter")
+	var scout_views: Array = []
+	UiFixture.find_card_views(menu.body, scout_views)
+	assert_gt(scout_views.size(), 0, "route shows scout cards")
+	if not scout_views.is_empty():
+		await _click_control(scout_views[0])
+		await _settle(3)
+		await _assert_open_detail_and_close(menu, "scout card opens detail")
+	await _click_control(_find_button_text(menu.body, "View deck"))
+	await _settle(3)
+	assert_true(is_instance_valid(menu._deck_popup) and menu._deck_popup.visible, "first click after detail close opens View deck")
+	menu._dismiss_deck_popup()
+	await _settle(2)
+	await _click_control(_find_button_text(menu.body, "Edit deck"))
+	await _settle(2)
+	assert_eq(CampaignSession.phase(), "deck", "first click after dismissing a popup opens Edit deck")
+	remove_child(menu)
+	menu.free()
+
+
+# dup-ok: battle smoke tests share the standard deploy setup and click block
+func test_hand_slot_clears_before_deploy_animation_ends() -> void:
+	var main = await _open_battle_ready(self)
+	var pick: Array = _playable_hand_monster(main)
+	var hand_index := int(pick[0])
+	var target_pos := int(pick[1])
+	assert_gte(hand_index, 0, "training hand offers a playable monster")
+	if hand_index < 0:
+		remove_child(main)
+		main.free()
+		return
+	var hand_button: CardView = main.hand_buttons[hand_index]
+	var played = main.presenter.hand_cards["player"][hand_index]
+	assert_true(played is Dictionary and not played.is_empty())
+	await _click_control(hand_button)
+	assert_eq(main.selected, hand_index)
+	main.presenter.speed = 6.0
+	await _click_control(main.frames["player"][target_pos])
+	assert_eq(main.selected, -1, "accepted play clears selection")
+	assert_not_null(main.engine.own.get_battle_card(target_pos), "clicked slot holds the deployed monster")
+	assert_true(main.presenter.busy, "deploy animation is still playing")
+	var slot_card = main.presenter.hand_cards["player"][hand_index]
+	var played_uid := str(played.get("uid", ""))
+	if slot_card is Dictionary and not slot_card.is_empty():
+		assert_ne(str(slot_card.get("uid", "")), played_uid, "played card leaves the hand slot before the animation ends")
+	else:
+		assert_true(slot_card == null or slot_card.is_empty(), "hand slot is cleared during the deploy animation")
+	main.presenter.pause_playback()
+	remove_child(main)
+	if main.presenter != null and is_instance_valid(main.presenter):
+		main.presenter.free()
 	main.free()

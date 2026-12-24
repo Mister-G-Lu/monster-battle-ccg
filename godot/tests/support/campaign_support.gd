@@ -11,6 +11,7 @@ static func snapshot() -> Dictionary:
 	return {
 		"run": CampaignSession.run.duplicate(true),
 		"battle_active": CampaignSession.battle_active,
+		"hydra_battle_active": CampaignSession.hydra_battle_active,
 		"return_to_route": CampaignSession.return_to_route,
 		"save_error": CampaignSession.save_error,
 		"save_path": CampaignSession.save_path,
@@ -24,6 +25,7 @@ static func snapshot() -> Dictionary:
 static func restore(saved: Dictionary) -> void:
 	CampaignSession.run = saved.get("run", {})
 	CampaignSession.battle_active = bool(saved.get("battle_active", false))
+	CampaignSession.hydra_battle_active = bool(saved.get("hydra_battle_active", false))
 	CampaignSession.return_to_route = bool(saved.get("return_to_route", false))
 	CampaignSession.save_error = str(saved.get("save_error", ""))
 	CampaignSession.save_path = str(saved.get("save_path", "user://shadow_road.json"))
@@ -40,6 +42,7 @@ static func begin_case(save_path: String, log_path: String) -> Dictionary:
 	CampaignSession.profile_path = PROFILE_PATH
 	CampaignSession.profile = CampaignSession._default_profile()
 	CampaignSession.battle_active = false
+	CampaignSession.hydra_battle_active = false
 	CampaignSession.return_to_route = false
 	Fixture.delete_user_file(save_path)
 	_delete_log_files(log_path)

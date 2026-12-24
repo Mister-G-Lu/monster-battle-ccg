@@ -15,9 +15,12 @@ Tools:
 - `godot/tests/unit/test_content.gd::test_player_pool_design_rules` and
   `::test_effect_cost_table_and_binary_cost_text` — enforce the rules and
   cost checks on the committed JSON in CI. `::test_all_non_consume_cards_use_active_keywords`
-  keeps consume-only and inactive keywords out of every non-consume card.
+  keeps consume-only keywords out of every non-consume card, and
+  `::test_every_known_power_is_used_by_a_card` rejects unused or retired powers.
 - `godot/docs/EFFECT_COST_DESIGN.md` — the effect price table, chassis
   values, dynamic-upgrade formula, and audit decisions.
+- `godot/docs/DESIGN_ARCHIVE.md` — retired powers, rejected too-broken designs
+  (including Crystal Drain) and parked potential designs.
 - `godot/docs/FINISHER_DESIGN.md` — crystal-economy probe, why the player
   finisher tier is cost 6 (not 7), and the implemented per-faction 6-cost
   finishers with their distinct stat spreads.
@@ -44,16 +47,16 @@ faction identity and balance audit documents):
    comparisons are identity comparisons, not pick-abilities — enforced
    rules stop at same-faction plus neutral.
 5. **Text must be real.** Every non-consume card (player and enemy) only
-   carries keywords the engine can resolve for its card type. `cleave` and
-   `flying` are inactive; `heal`, `heal_all`, `chance`, `draft`, `silence`,
-   `entangle`, `swap`, `damage*`, `destroy`, `unsummon` and `disease_all`
+   carries keywords the engine can resolve for its card type. `heal`,
+   `heal_all`, `silence`, `damage*`, `destroy`, `unsummon` and `disease_all`
    only resolve on the **consume** path. Disease is live: Diseased units
    get -1 Melee, Ranged and Magic strength for 2 rounds and cannot activate
    Demoralize while Diseased (active Demoralize stays). Heal and Heal All remove
    Disease first, then heal HP (`immunity` blocks Disease; `unhealable` blocks
    the heal and its Disease cleanse). Player units/equipment never carry consume-only keywords
-   (`REAL_PASSIVES` whitelist), and the enemy pool was cleaned of phantom
-   consume-only/inactive keywords too (see below).
+   (`REAL_PASSIVES` whitelist). The old inactive keywords (`cleave`, `flying`),
+   unused powers (`draft`, `chance`, `entangle`, `swap`) and the hidden `armor`
+   alias were removed on 2026-12-24; see `DESIGN_ARCHIVE.md`.
 6. **Enemies and bosses may break the balance rules.** Enemy cards stay
    outside the player dominance, clone, rarity-floor, kit and cost checks,
    so encounters can be unfair. Their keywords must still be active on the
@@ -64,8 +67,9 @@ faction identity and balance audit documents):
    cards are upgraded copies of player cards, so both sides use the same
    deterministic rules. Armor no longer has a chance to block ranged hits;
    armor always absorbs ranged damage normally. The old `chance` consume
-   keyword has no cards. Battle randomness outside card effects is limited
-   to seeded deck draws and enemy pool draws (see Randomness decisions).
+   keyword was removed and archived in `DESIGN_ARCHIVE.md`. Battle randomness
+   outside card effects is limited to seeded deck draws and enemy pool draws
+   (see Randomness decisions).
 
 ## The two pools
 
@@ -203,9 +207,11 @@ RNG is kept only where it creates variety the player can see or plan around:
   instead of a 25% chance roll. Faction offers are still seeded and
   previewable across all five tabs with a two-copy deck limit; the seed only
   picks which cards are offered.
-- **Unused consume RNG stays isolated.** `chance`, `entangle` and `swap`
-  are consume-only legacy effects with no cards in `cards.json`; their
-  seeded branches remain for replay determinism if content ever uses them.
+- **Retired consume powers are gone.** `chance`, `entangle`, `swap` and the
+  duplicate `draft` alias had no cards in `cards.json`; their engine branches,
+  AI scoring, metadata, icons and tests were removed on 2026-12-24. See
+  `DESIGN_ARCHIVE.md`. Seeded RNG now serves only deck draws, pool draws and
+  enemy pool choices.
 - **Cosmetic randomness has no gameplay effect.** Card art, battle effect
   particles, sound pitch and title backdrop use local random values; token
   ids only get a seeded unique suffix. Neither changes stats, targets or
@@ -276,8 +282,10 @@ make godot-test
 
 `test_player_pool_design_rules`, `test_effect_cost_table_and_binary_cost_text`
 and `test_all_non_consume_cards_use_active_keywords` reject any edit that
-breaks the rules above. The enemy cleanup was one-time data maintenance:
-do not re-add consume-only or inactive keywords to non-consume cards.
+breaks the rules above. `test_every_known_power_is_used_by_a_card` rejects
+unused or retired power names; put removed designs in `DESIGN_ARCHIVE.md`.
+The enemy cleanup was one-time data maintenance: do not re-add consume-only
+keywords to non-consume cards.
 
 ### War back-row pass (2026-12-20; partly rolled back 2026-12-21)
 
@@ -353,7 +361,7 @@ combined role is worth five crystals.
 | `190101` | Briar Oathkeeper | War / Nature | 7 HP | Melee 2, Reach, Thorns 1, Regenerate | Back-row line-holder that sustains itself |
 | `190102` | Thornwrit Oracle | Nature / Balance | 7 HP | Magic 2, Antimagic 1, Thorns 1, Regenerate | Durable anti-magic caster |
 | `190103` | Ledger Sphinx | Balance / Fortune | 7 HP | Magic 2, Reflect 2, Mshield 1, Antimagic 1 | Self-protecting back-rank support |
-| `190104` | Mirage Corsair | Fortune / Chaos | 7 HP | Ranged 2, Stealth, Drain Crystal, Demoralize 1 | Evasive raider that starves enemy crystals |
+| `190104` | Mirage Corsair | Fortune / Chaos | 7 HP | Ranged 2, Stealth, Drain Crystal, Demoralize 1 | Evasive raider that gains crystals on kills |
 | `190105` | Cinderbrand Reaver | Chaos / War | 7 HP | Melee 2, Demoralize 2, Charge 1, Rally 1 | Shock bruiser that breaks and rallies lines |
 | `190106` | Spoils Bombardier | War / Fortune | 7 HP | Ranged 2, Breaker, Charge 1, Drain Crystal | Armor-cracking gunner that pays crystals |
 | `190107` | Bastion Justicar | War / Balance | 7 HP | Melee 2, Shield 1, Counter, Antimagic 1 | Durable anti-magic front liner |

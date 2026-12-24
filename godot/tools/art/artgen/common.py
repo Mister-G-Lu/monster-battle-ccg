@@ -220,7 +220,10 @@ ENV_OVERRIDES = {
     "red_dragon": "volcano", "lava_ooze": "volcano", "molten_crossbow": "volcano",
     "bomb": "volcano", "wolf_bombs": "volcano", "blue_dragon": "sky",
     "sky_drake": "sky", "lazydragon": "forest", "midas_wyrm": "astral",
-    "aeon": "astral", "abyss_sovereign": "cave", "ironbound_warlord": "ruins",
+    "aeon": "astral", "chromatic_hydra": "astral", "tok_hydra_war": "astral",  # dup-ok: flat override table rows share one mapping shape
+    "tok_hydra_nature": "astral", "tok_hydra_fortune": "astral",
+    "tok_hydra_balance": "astral", "tok_hydra_chaos": "astral",  # dup-ok: flat override table rows share one mapping shape
+    "abyss_sovereign": "cave", "ironbound_warlord": "ruins",
     "dread_vanguard": "ruins",
     "shieldwall_veteran": "ruins",
     "bloodied_champion": "volcano",

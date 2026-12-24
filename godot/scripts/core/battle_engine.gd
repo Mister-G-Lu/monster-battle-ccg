@@ -27,6 +27,9 @@ const MAX_ROUNDS := 50
 const END_WIPEOUT := "wipeout"
 const END_TIMEOUT := "timeout"
 const END_SURRENDER := "surrender"
+const END_HYDRA_SLAIN := "hydra_slain"
+const HYDRA_CARD_ID := "990001"
+const HYDRA_MAX_HP := 100
 const STARTING_CRYSTALS := 3
 const ROUND_CRYSTAL_GAIN := 3
 const HAND_SIZE := Model.HAND_SIZE
@@ -72,6 +75,8 @@ func _init(card_defs: Dictionary, battle_opts: Dictionary, seed_value: int) -> v
 	enemy.is_ai = true
 	_load_actor(own, opts.get("player_deck", {}), "player")
 	_load_actor(enemy, opts.get("enemy_deck", {}), "enemy")
+	if _is_hydra_fight():
+		_prepare_hydra_board()
 	own.strength = _calc_strength(own)
 	enemy.strength = _calc_strength(enemy)
 	enemy.arena_level = int(opts.get("enemy_arena_level", 1))
@@ -111,6 +116,88 @@ func _encounter() -> BattleEncounterSystem:
 
 func _status() -> BattleStatusSystem:
 	return BattleStatusSystem.new(self)
+
+
+## ------------------------------------------------------------------- hydra
+
+func _is_hydra_fight() -> bool:
+	return str(enemy_power.get("id", "")) == "hydra" or bool(opts.get("hydra_fight", false))
+
+
+## The Chromatic Hydra opens on the front slot with its persisted HP total.
+## Its encounter deck holds only the boss card; tokens come from its power.
+func _prepare_hydra_board() -> void:
+	var hydra_card: Dictionary = {}
+	for i in range(HAND_SIZE):
+		var held = enemy.get_hand_card(i)
+		if held is Dictionary and str(held.get("id", "")) == HYDRA_CARD_ID:
+			hydra_card = held
+			enemy.set_hand_card(i, null)
+			break
+	if hydra_card.is_empty():
+		for pile in [enemy.monster_card, enemy.item_card]:
+			for i in range(pile.size()):
+				if str(pile[i].get("id", "")) == HYDRA_CARD_ID:
+					hydra_card = pile.pop_at(i)
+					break
+			if not hydra_card.is_empty():
+				break
+	if hydra_card.is_empty() and cards.has(HYDRA_CARD_ID):
+		hydra_card = _make_card_instance(cards[HYDRA_CARD_ID], "enemy_hydra", enemy.user_id)
+	enemy.monster_card = []
+	enemy.item_card = []
+	enemy.hand_card = [null, null, null, null]
+	if hydra_card.is_empty():
+		return
+	hydra_card["hand_pos"] = -1
+	_deploy_monster(enemy, hydra_card, 0)
+	var boss := _hydra_boss_slot()
+	if boss == null:
+		return
+	var max_hp := maxi(1, int(hydra_card.get("hp", HYDRA_MAX_HP)))
+	var start_hp := int(opts.get("hydra_start_hp", enemy_power.get("start_hp", max_hp)))
+	boss.cur_hp = clampi(start_hp, 1, max_hp)
+	enemy_power["max_hp"] = max_hp
+	enemy_power["initial_hp"] = boss.cur_hp
+	enemy_power["boss_dead"] = false
+
+
+func _hydra_boss_slot() -> Model.Slot:
+	for slot in enemy.battle_slot:
+		if slot != null and slot.monster != null and str(slot.monster.get("id", "")) == HYDRA_CARD_ID:
+			return slot
+	return null
+
+
+func _is_hydra_boss(slot: Model.Slot) -> bool:
+	return (
+		_is_hydra_fight() and slot != null and slot.actor == enemy
+		and slot.monster != null and str(slot.monster.get("id", "")) == HYDRA_CARD_ID
+	)
+
+
+func _hydra_boss_slain() -> bool:
+	if not _is_hydra_fight():
+		return false
+	return bool(enemy_power.get("boss_dead", false)) or _hydra_boss_slot() == null
+
+
+## Persisted HP still on the boss this battle (0 once slain).
+func hydra_hp_remaining() -> int:
+	if not _is_hydra_fight() or bool(enemy_power.get("boss_dead", false)):
+		return 0
+	var boss := _hydra_boss_slot()
+	if boss == null:
+		return 0
+	return clampi(boss.cur_hp, 0, maxi(1, int(enemy_power.get("max_hp", HYDRA_MAX_HP))))
+
+
+## Damage this battle took off the Hydra's opening HP.
+func hydra_damage_dealt() -> int:
+	if not _is_hydra_fight():
+		return 0
+	var initial_hp := int(enemy_power.get("initial_hp", enemy_power.get("start_hp", HYDRA_MAX_HP)))
+	return maxi(0, initial_hp - hydra_hp_remaining())
 
 
 ## ------------------------------------------------------------------- flow
@@ -163,6 +250,9 @@ func check_game_over() -> bool:
 		return true
 	if own.get_monster_total() <= 0:
 		_finish("enemy", END_WIPEOUT)
+		return true
+	if _hydra_boss_slain():
+		_finish(own.user_id, END_HYDRA_SLAIN)
 		return true
 	if enemy.get_monster_total() <= 0:
 		_finish(own.user_id, END_WIPEOUT)
@@ -245,6 +335,10 @@ func handle_attack() -> String:
 	if check_game_over():
 		return ""
 	if round >= MAX_ROUNDS:
+		# The Hydra fight is to the death: surviving the clock is never a win.
+		if _is_hydra_fight():
+			_finish("enemy", END_TIMEOUT)
+			return ""
 		# Time limit: the player wins when they outnumber the enemy or tie
 		# (survived). With fewer monsters they lose and must retry the encounter.
 		if own.get_monster_total() >= enemy.get_monster_total():
@@ -464,6 +558,7 @@ func _ai_helper() -> BattleAI:
 
 # ============================================================ deck loading ===
 
+# dup-ok: monster and item loading loops mirror the same deck schema with different slot fields
 func _load_actor(actor: Model.Actor, deck: Variant, side: String) -> void:
 	if deck is not Dictionary:
 		deck = {}
@@ -476,6 +571,8 @@ func _load_actor(actor: Model.Actor, deck: Variant, side: String) -> void:
 	for card_id in monster_ids:
 		serial += 1
 		var def: Dictionary = cards.get(str(card_id), {})
+		if side == "player":
+			def = _forged_card_def(def, str(card_id))
 		if not def.is_empty():
 			var card: Dictionary = _make_card_instance(def, "%s_%03d" % [side, serial], actor.user_id)
 			card["hp"] = int(card.get("hp", 0)) + hp_bonus
@@ -484,6 +581,8 @@ func _load_actor(actor: Model.Actor, deck: Variant, side: String) -> void:
 	for card_id in item_ids:
 		serial += 1
 		var def: Dictionary = cards.get(str(card_id), {})
+		if side == "player":
+			def = _forged_card_def(def, str(card_id))
 		if not def.is_empty():
 			actor.item_card.append(_make_card_instance(def, "%s_i%03d" % [side, serial], actor.user_id))
 	Model.shuffle_in_place(actor.monster_card, rng)
@@ -495,6 +594,22 @@ func _load_actor(actor: Model.Actor, deck: Variant, side: String) -> void:
 	for i in range(2):
 		actor.set_hand_card(i, _draw_opening(actor.monster_card, opening_monsters, i))
 		actor.set_hand_card(i + 2, _draw_opening(actor.item_card, opening_items, i))
+
+
+## Campaign Forge camp reward: a forged player card enters every later battle
+## with +2 HP (extra durability for equips and +2 armor for armor cards) and
+## costs 1 less (never below 0).
+func _forged_card_def(def: Dictionary, card_id: String) -> Dictionary:
+	var upgrades = opts.get("player_upgrades", {})
+	if def.is_empty() or not (upgrades is Dictionary) or int(upgrades.get(card_id, 0)) <= 0:
+		return def
+	if not def.has("hp"):
+		return def
+	var forged: Dictionary = def.duplicate(true)
+	forged["hp"] = int(forged.get("hp", 0)) + 2
+	if forged.has("cost"):
+		forged["cost"] = maxi(0, int(forged.get("cost", 0)) - 1)
+	return forged
 
 
 func _draw_opening(pile: Array, picks: Array, index: int) -> Variant:

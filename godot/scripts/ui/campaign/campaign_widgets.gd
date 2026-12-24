@@ -49,15 +49,24 @@ static func page_top_margin(logical_height: float) -> int:
 	return clampi(int(logical_height - 832.0), 24, 68)
 
 
+## Inner content width inside the page side margins, with a small gutter.
+static func page_span_width(host: Node) -> float:
+	var logical_width := viewport_logical_width(host)
+	return logical_width - 2.0 * float(page_side_margin(logical_width)) - 16.0
+
+
 static func title_action(host: Control, caption: String, action: Callable, primary: bool) -> Button:
 	var button := TitleAction.new()
 	button.caption = caption
 	button.primary = primary
 	button.custom_minimum_size = Vector2(380, 64)
 	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	button.set_meta("focus_key", "action:" + caption)
 	button.pressed.connect(func():
 		Sfx.play(host, "select", -4.0)
 		action.call())
+	if primary:
+		button.set_meta("nav_primary", true)
 	return button
 
 
@@ -67,13 +76,15 @@ static func faction_tab(row: HBoxContainer, info: Dictionary, selected: String, 
 	var is_selected := fid == selected
 	var button := Button.new()
 	button.custom_minimum_size = Vector2(178, 74)
-	button.focus_mode = Control.FOCUS_NONE
+	button.focus_mode = Control.FOCUS_ALL
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.tooltip_text = "%s · %s" % [str(info.get("name", "")), str(info.get("tagline", ""))]
 	button.set_meta("faction_tab", fid)
+	button.set_meta("focus_key", "faction_tab:" + fid)
 	button.add_theme_stylebox_override("normal", UIFactory.flat_style(color.darkened(0.62 if is_selected else 0.82), color if is_selected else color.darkened(0.35), 12, 3 if is_selected else 1, 8, 4))
 	button.add_theme_stylebox_override("hover", UIFactory.flat_style(color.darkened(0.52), color.lightened(0.15), 12, 2, 8, 4))
 	button.add_theme_stylebox_override("pressed", UIFactory.flat_style(color.darkened(0.68), color, 12, 3, 8, 4))
+	button.add_theme_stylebox_override("focus", UIFactory.focus_style(12, 3, color.lightened(0.3)))
 	button.pressed.connect(on_choose.bind(fid))
 	row.add_child(button)
 	var box := VBoxContainer.new()
@@ -140,12 +151,15 @@ static func faction_card(
 	var button := Button.new()
 	button.text = "Choose %s" % str(info.get("name", ""))
 	button.custom_minimum_size = Vector2(0, 44)
+	button.focus_mode = Control.FOCUS_ALL
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.set_meta("choose_faction", fid)
 	button.add_theme_stylebox_override("normal", UIFactory.flat_style(color.darkened(0.52), color.darkened(0.05), 10, 2, 10, 6))
 	button.add_theme_stylebox_override("hover", UIFactory.flat_style(color.darkened(0.36), color.lightened(0.2), 10, 2, 10, 6))
 	button.add_theme_stylebox_override("pressed", UIFactory.flat_style(color.darkened(0.62), color, 10, 2, 10, 6))
+	button.add_theme_stylebox_override("focus", UIFactory.focus_style(10, 2, color.lightened(0.45)))
 	button.add_theme_color_override("font_color", Color("#fff6e2"))
+	button.add_theme_color_override("font_focus_color", Color("#fff6e2"))
 	button.pressed.connect(on_choose.bind(fid))
 	box.add_child(button)
 
@@ -154,26 +168,27 @@ static func faction_picker_card(row: HBoxContainer, info: Dictionary, on_choose:
 	faction_card(row, info, on_choose, "", "", true)
 
 
+# dup-ok: camp reward choice card reuses the faction card vertical label/action layout
 static func camp_choice(
 	host: Control, title: String, description: String, caption: String, option: String, on_choose: Callable
 ) -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(360, 238)
+	panel.custom_minimum_size = Vector2(460, 178)
 	panel.add_theme_stylebox_override(
 		"panel",
-		UIFactory.flat_style(Color("#162522"), Color("#b99b62"), 16, 2, 18, 16))
+		UIFactory.flat_style(Color("#162522"), Color("#b99b62"), 16, 2, 16, 12))
 	panel.set_meta("camp_option", option)
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 10)
+	box.add_theme_constant_override("separation", 8)
 	panel.add_child(box)
-	box.add_child(center_label(title.to_upper(), 24, GOLD, true))
-	var text := center_label(description, 17, TEXT)
+	box.add_child(center_label(title.to_upper(), 22, GOLD, true))
+	var text := center_label(description, 16, TEXT)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.custom_minimum_size = Vector2(0, 52)
+	text.custom_minimum_size = Vector2(0, 42)
 	box.add_child(text)
 	var button := title_action(host, caption, on_choose.bind(option), false)
-	button.custom_minimum_size = Vector2(300, 56)
+	button.custom_minimum_size = Vector2(300, 48)
 	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(button)
 	return panel
@@ -195,10 +210,10 @@ static func deck_view_panel(on_inspect: Callable) -> VBoxContainer:
 		return panel
 	panel.add_child(center_label("Click a card for keyword details and lore.", 16, MUTED))
 	var on_card_press := func(card_id: String) -> void:
-		var card: Dictionary = CampaignSession.cards.get(card_id, {})
+		var card: Dictionary = CampaignSession.card_for_display(card_id)
 		if not card.is_empty():
 			on_inspect.call(card)
-	card_scroll_grid(panel, ids, CampaignSession.cards, "deck_view", on_card_press, on_inspect)
+	card_scroll_grid(panel, ids, CampaignSession.cards, "deck_view", on_card_press, on_inspect, [], CampaignSession.upgraded_card_ids())
 	return panel
 
 
@@ -247,6 +262,7 @@ static func _add_scout_card(row: HBoxContainer, card: Dictionary, on_inspect: Ca
 	var data := card.duplicate(true)
 	data["uid"] = "scout_" + str(card.get("id", "card"))
 	view.configure(data, -1, false, true)
+	view.enable_keyboard_focus()
 	view.pressed.connect(func(): on_inspect.call(data))
 	view.inspect_requested.connect(on_inspect)
 
@@ -254,7 +270,8 @@ static func _add_scout_card(row: HBoxContainer, card: Dictionary, on_inspect: Ca
 static func scout_header_button(on_pressed: Callable) -> Button:
 	var button := Button.new()
 	button.text = "SCOUT ENEMY"
-	button.focus_mode = Control.FOCUS_NONE
+	button.focus_mode = Control.FOCUS_ALL
+	button.add_theme_stylebox_override("focus", UIFactory.focus_style(8, 2))
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.custom_minimum_size = Vector2(0, 28)
 	button.add_theme_font_size_override("font_size", 16)
@@ -274,16 +291,18 @@ static func pill_tab(
 ) -> Button:
 	var button := Button.new()
 	button.text = caption
-	button.focus_mode = Control.FOCUS_NONE
+	button.focus_mode = Control.FOCUS_ALL
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.custom_minimum_size = min_size
 	button.set_meta(meta_key, meta_value)
+	button.set_meta("focus_key", "%s:%s" % [meta_key, meta_value])
 	var fill := Color("#31463b") if selected else Color("#182621")
 	var edge := GOLD if selected else Color("#5b6d60")
 	button.add_theme_stylebox_override("normal", UIFactory.flat_style(fill, edge, 10, 2 if selected else 1, 12, 4))
 	button.add_theme_stylebox_override("hover", UIFactory.flat_style(Color("#3e5648"), GOLD, 10, 2, 12, 4))
 	button.add_theme_stylebox_override("pressed", UIFactory.flat_style(Color("#13201b"), GOLD, 10, 2, 12, 4))
 	button.add_theme_stylebox_override("disabled", UIFactory.flat_style(Color("#24322f"), Color("#5f7064"), 10, 1, 12, 4))
+	button.add_theme_stylebox_override("focus", UIFactory.focus_style(10, 2))
 	button.add_theme_color_override("font_color", Color("#fff3d6") if selected else Color("#d4d9c7"))
 	button.add_theme_color_override("font_disabled_color", Color("#d5dccd"))
 	button.add_theme_font_size_override("font_size", 16)
@@ -321,6 +340,7 @@ static func card_tile(
 	data["uid"] = uid
 	view.configure(data, -1, false, true)
 	view.set_dimmed(dimmed)
+	view.enable_keyboard_focus()
 	view.pressed.connect(on_press)
 	view.inspect_requested.connect(on_inspect)
 	return view
@@ -328,10 +348,9 @@ static func card_tile(
 
 static func card_scroll_grid(
 	parent: Control, ids: Array, cards: Dictionary, uid_prefix: String,
-	on_press: Callable, on_inspect: Callable, dimmed_ids: Array = []
+	on_press: Callable, on_inspect: Callable, dimmed_ids: Array = [], upgraded_ids: Array = []
 ) -> GridContainer:
-	var logical_width := viewport_logical_width(parent)
-	var span := logical_width - 2.0 * float(page_side_margin(logical_width)) - 16.0
+	var span := page_span_width(parent)
 	var grid_width := clampf(span, GRID_MIN_WIDTH, GRID_MAX_WIDTH)
 	var tile_width := floorf((grid_width - float(GRID_COLUMNS - 1) * GRID_GAP) / float(GRID_COLUMNS))
 	var tile_size := Vector2(tile_width, floorf(tile_width * GRID_CARD_ASPECT))
@@ -348,14 +367,20 @@ static func card_scroll_grid(
 	grid.add_theme_constant_override("h_separation", int(GRID_GAP))
 	grid.add_theme_constant_override("v_separation", int(GRID_GAP))
 	scroll.add_child(grid)
+	var first_card: CardView = null
 	for index in range(ids.size()):
 		var id := str(ids[index])
 		var card: Dictionary = cards.get(id, {})
 		if card.is_empty():
 			continue
-		card_tile(
+		if upgraded_ids.has(id) and CampaignSession.cards.has(id):
+			card = CampaignSession.card_for_display(id)
+		var tile := card_tile(
 			grid, card, "%s_%d" % [uid_prefix, index], on_press.bind(id), on_inspect,
 			dimmed_ids.has(id), tile_size)
+		if first_card == null:
+			first_card = tile
+			first_card.set_meta("nav_default", true)
 	return grid
 
 

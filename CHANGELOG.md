@@ -14,8 +14,62 @@ Notable development snapshots. Release archives are built by the `v*` tag workfl
   (Unhealable blocks both). Removing, unsummoning, disarming, decaying or killing
   a source still clears its active Demoralize contribution immediately. New units
   are not demoralized until the enemy attacks again. See `GAME_DESIGN.md` §7.
+- Removed the inactive keywords `cleave` and `flying`, the inactive `painted`
+  status, the unused powers `draft`, `chance`, `entangle` and `swap`, and the
+  hidden consume `armor` alias from metadata, icons, AI, engine branches and
+  tests. Every remaining power is used by at least one card. Removed powers,
+  parked ideas and rejected designs (including why Crystal Drain and similar
+  designs are too strong) are recorded in `godot/docs/DESIGN_ARCHIVE.md`.
 
 ### Campaign and content
+- Shadow Road pass: seven skirmish steps (`w2`, `w3`, `c2`, `c3`, `e2`, `e3`,
+  `s2`) fork to tuned alternate encounters (`all_nodes()` 26), with route fork
+  pills and saved `run.route_path`. New **Forge** camp option: all copies of one
+  owned creature, equip or armor gain +2 HP and cost 1 less for the run; the
+  Crystal camp now grants +2 starting crystals, and the simulator `cycle` is
+  Forge, Crystal, Recruit (Rest stays selectable). Recruits overflow to `run.reserve` at the deck
+  cap, reserve cards never count toward deck limits, and the remove screen and
+  deck editor handle reserve swaps. Profile version 5 adds `faction_clears`, six
+  permanent goals and titles (all six gives Legend of the Shadow Road) shown on
+  the Profile screen. Fixed three UI defects (popup close swallowing the next
+  click, a ghost hand card during the deploy animation, Enter swallowed right
+  after a mouse Retry) with regression tests. Simulator gains `--route
+  first|seeded|alternate`, `--camp forge` and `--min-clear N`; fixed-seed gate
+  `--seed 20261219 --route seeded --camp cycle --runs 10 --min-clear 5` clears
+  4/50 (8.0%), up from the pre-pass 0/100 seed-20261219 sample. View-deck
+  forged details and earlier route-fork map history are fixed too. See
+  `godot/docs/TO_UPDATE_LIST.md` section 24.
+- Added the **Chromatic Hydra** post-game boss with **Melee 5, Rally 2** and
+  **Immunity**. After the first Fangmaster Vex (`s4`) clear, the RUN COMPLETE
+  screen offers **Challenge Chromatic Hydra** once per completed run. The Hydra
+  (`990001`, 100 HP = 5 heads x 20 HP, white `#f2eee2`, cost 0) starts on the
+  enemy front slot; its HP persists on the profile across runs. Each enemy turn
+  from round 2 it summons one colored head (War, Nature, Fortune, Balance,
+  Chaos) up to two living heads; a full brood gains +1 attack/+1 HP every two
+  turns and newer heads arrive with the ramp. At <=75/50/25 HP it gains Trample
+  2, fires one Flame Wave 1, and gains +2 Melee. Killing the boss wins at once
+  (`hydra_slain`) even with heads alive; round-50 timeout is always a loss.
+  Damage commits on any result and marks `hydra_attempted`; a kill sets
+  `hydra_hp` 0, increments `hydra_clears`, and keeps it slain. Result primary is
+  **Return to Shadow Road** (no in-place retry). Profile version 4 migrates
+  versions 1-3; run log adds a `hydra` event; art keys 191 -> 197. **Balance
+  note:** Melee 3 / Rally 1 made the Hydra too squishy and test runs killed it
+  in 2 runs; in the 13-deck post-Vex simulation (156 battles each) 5/2 averages
+  38.8 damage per fight and 3.16 fights to kill (0% one-run kills) vs 91.2 and
+  1.60 fights (41% one-run kills) for 3/1. See `godot/docs/TO_UPDATE_LIST.md`
+  section 23.
+- Retuned all eleven regular skirmishes for a 5%+ floor and the
+  6/7/8/9/10/11/12/15% ladder (up to 2 points tolerance): `w1` draws 8 monsters
+  and 5 items from an 8-card Nature L1-L2 allowlist, `w2` 7/5, `w3` 8/6, `c1`
+  adds four L4 chaos cards to an 18-card allowlist, `c2` draws 9 monsters, `e1`
+  adds Cat Knight `110144`, `e3` drops Unused Gloves `210072` (16M+4I), and
+  `s1` draws 7 monsters and 2 items; `c3`, `e2` and `s2` stay unchanged. In
+  the 400-campaign Standard audit (seeds 20261219-20261222) regular losses are
+  `w1` 6.8%, `w2` 6.4%, `w3` 6.0%, `c1` 5.9%, `c2` 7.1%, `c3` 6.3%, `e1`
+  8.4%, `e2` 11.8%, `e3` 12.7%, `s1` 13.1%, `s2` 16.4%; every target from
+  `c1` to `s2` is within 2 percentage points. Overall 17/400 clears, 3373/3756
+  battle wins (89.80%), 383 losses, 14.09 average rounds; Elite 16.5%, Boss
+  12.6%. See `godot/docs/TO_UPDATE_LIST.md` section 22.
 - Retuned all eleven regular skirmishes for a smooth loss ramp from 0.0% at
   `w1` to 15.0% at `s2` (previous spread had 0.0-0.3% in Act II, 1.9-11.8% in
   Act III and a `s1` to `s2` dip from 12.5% to 7.6%): `w2` uses cost-4 monsters, `c1`/`c2` draw

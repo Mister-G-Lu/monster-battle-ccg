@@ -170,7 +170,7 @@ dead units are skipped.
   check for any attached item (`Slot.has_item()`), so zero-durability equipment is
   still removed by those effects as well as by Decay or replacement.
 - Monster-side `boost` contributes only once an item is attached (per keyword metadata;
-  `cur_ad` is only set by `set_item` or consume `armor`/`boost` effects).
+  `cur_ad` is only set by `set_item` or consume `boost` effects).
 
 ### 4.4 Consume cards and powers
 
@@ -194,15 +194,11 @@ dead units are skipped.
 - **Damage/heal powers** (`BattleCombatResolver.apply_damage_heal_power`): `damage` (single target), `heal`
   (single target, removes Disease first, then heals HP up to max HP), `damage_all`
   (every unit on the anchored target side), `heal_all` (every healable unit on that side,
-  removes Disease first, then heals HP), `chance` (random victim on that side,
-  70%–130% of value, minimum 1).
+  removes Disease first, then heals HP).
 - **Control/utility powers** (`BattleCombatResolver.apply_control_power`):
-  - `entangle`: 50% roll; applies Entangled for 1 round if not already entangled.
   - `silence`: applies Silenced for 1 round to every non-immune unit on the anchored
     side.
-  - `crystal` / `draft`: grant the caster `value` crystals.
-  - `swap`: swap the anchored side's front unit (slot 0) with a random occupied back-row
-    unit (slots 1–2); no-op without both.
+  - `crystal`: grants the caster `value` crystals.
   - `destroy`: when the target has an attached item (`Slot.has_item()`), removes it
     (`clean_item` clears armor and Decay) and emits a `destroy` event.
   - `disarm`: when the target has an attached item, removes it and emits `destroy`.
@@ -214,8 +210,8 @@ dead units are skipped.
   - `disease`: applies Diseased for 2 rounds unless target has `immunity`.
   - `disease_all`: applies Diseased for 2 rounds to every non-immune unit on the anchored
     side.
-  - `boost` / `armor`: add `value` to the target's `cur_ad` (engine support; current card
-    data uses `boost` on equipment/monsters, not as a consume power — see §11).
+  - `boost`: adds `value` to the target's `cur_ad`. Current card data uses `boost`
+    on equipment/monsters, not as a consume power — see §11.
 - Consume damage is dealt with `damage_type = "others"` and no source slot; see §6 for
   the consequences (shields/armor/reflect/warding do not reduce it).
 
@@ -304,8 +300,6 @@ mode, chosen in this order:
      redirected to the front-most enemy slot.
    - Whiffs if no target exists. (Ranged has no "ranged" fallback if the unit is in slot 0.)
 
-**Entangled** units skip their entire attack (`Slot.can_attack()` returns false).
-
 **On-hit resolution (`BattleCombatResolver.after_hit`):** `strike_target` emits the attack
 animation event, applies damage via `_damage_slot` (facade to `damage_slot`), then calls
 `after_hit`. `after_hit` first checks
@@ -354,7 +348,7 @@ damage in this order:
      source slot, subtracts that amount from incoming damage; then **Mshield** subtracts
      its value (floored at 0). Shield/armor do not affect magic.
    - `melee` or `ranged`: **Shield** subtracts its value (floored at 0).
-   - Any other damage type (`"others"`, used by consume direct damage, `chance`,
+   - Any other damage type (`"others"`, used by consume direct damage,
      `flamewave`, etc.): **no shield, mshield, reflect or warding
      mitigation**. It goes to HP, except that Flame Wave applies armor first (step 3).
 3. **Armor (`melee`/`ranged`, plus Flame Wave via `armor_first`):** if `cur_ad > 0`, compute `armor_dmg`:
@@ -379,7 +373,7 @@ damage in this order:
    Disease, then restores HP up to the monster's printed `hp` with the heal's full value.
    A full-HP target is still cured, and events use the actual healed amount. Heal does not
    revive the dead or restore armor. `unhealable` blocks both the Disease cleanse and HP healing.
-7. **Armor events and `destroy`:** armor-granting effects (`boost`/`armor` consume
+7. **Armor events and `destroy`:** armor-granting effects (`boost` consume
    powers, item attachment UI) update `cur_ad`; `destroy`/`disarm` remove any attached
    item (`Slot.has_item()`), including zero-durability armor. Event type `armor_block`
    is handled by presentation tests but is **not emitted** by the current engine.
@@ -398,7 +392,6 @@ they touched until that side's next attack phase.
 
 | Status / power | Effect in current engine | Duration / timing |
 |---|---|---|
-| `entangled` | Unit cannot attack (`can_attack` false). | 1 round, applied by `entangle` power on a 50% roll; decremented after owner's attack phase. |
 | `silenced` | Unit cannot use magic attacks (`_slot_attack_magic` returns false, so it can fall through to melee/ranged). | 1 round, applied by `silence` to every non-immune unit on the anchored side. |
 | `diseased` | `-1` Melee, `-1` Ranged and `-1` Magic strength (floored at 0), from `Slot.is_diseased`/strength getters. Disease does not remove active `demoralize`; a Diseased unit cannot activate `demoralize` while Disease remains. | 2 rounds; applied by `disease`/`disease_all` (consume or on-hit for melee/ranged attackers) and on-hit `disease` power. `immunity` blocks. `heal`/`heal_all` on a healable unit remove Disease first, then heal HP. |
 | `rallied` | `+value` Melee and Ranged strength. | Round buff; activates when its side attacks and applies to living allies of the source (source must be alive on board) until that side's next attack phase. Takes max value among aura sources, not sum. |
@@ -406,7 +399,6 @@ they touched until that side's next attack phase.
 | `antimagicd` | `-value` Magic strength. | Round buff; applied by `antimagic` aura to all non-immune foes. Takes max value. |
 | `charged` | `+value` Melee and Ranged strength. | Round buff; `charge` power triggers once per battle per slot when its side is attacking (`used_charge` flag). Applies only once. |
 | `cautious` | Unit's own `thorns`/`counter` do **not** trigger. | Round buff; applied by the unit's own `cautious` power each preparation/attack aura refresh. |
-| `painted` | No battle effect. | Defined in `BattleModel`/`KeywordSymbols` with description "Not active in battles yet." |
 
 Additional status notes:
 
@@ -432,13 +424,13 @@ Additional status notes:
   Diseased; it does not remove an active Demoralize. A Diseased source skips Demoralize at
   each attack phase until healed or Disease expires. Healing removes Disease first, so the
   source activates Demoralize normally at its next attack phase.
-- **Non-round statuses** (`entangled`, `silenced`, `diseased`) decrement at the end of
+- **Non-round statuses** (`silenced`, `diseased`) decrement at the end of
   the affected side's attack phase (`BattleStatusSystem.advance_attack_statuses(actor)`), after its attacks
   and damage events have been emitted. Statuses with `round` reaching 0 are removed.
 - **Immunity power:** blocks consume targeting on both sides (legal target lists exclude
   immune units and `BattleDeploymentSystem.move_consume` rejects them). It also blocks `silence`, `disease`,
   `disease_all`, and aura `demoralize`/`antimagic`. It does not by itself block
-  `entangle`, `destroy`, `disarm`, `unsummon`, `swap` or attack/damage; note that a
+  `destroy`, `disarm`, `unsummon` or attack/damage; note that a
   consume card carrying those effects cannot target an immune unit because consume
   targeting itself is blocked.
 - **Disease on-hit:** `disease` power on an attacker applies Diseased to a surviving target
@@ -460,8 +452,9 @@ Additional status notes:
      - Consume: skips empty powers or lone `crystal`; picks the side allowed by the first
        power's `target_type` (and `_ai_spell_target_allowed` filters harmful effects from
        own side and healing from enemy side); skips immune targets; scores damage,
-       damage_all, heal, heal_all (including the Disease cleanse), unsummon, destroy/disarm, entangle, silence,
-       armor/boost, swap, disease/disease_all against the target unit(s).
+       damage_all, heal, heal_all (including the Disease cleanse), unsummon,
+       destroy/disarm, silence, boost, disease/disease_all against the target
+       unit(s).
   2. If the actor still has its one sacrifice and a hand card sacrifice improves the best
      projected score after opportunity cost (plus the Spoils bonus when living
      carriers can hit the enemy front), sacrifice that card (gain per §4.5) and
@@ -515,6 +508,43 @@ Token cards are defined in `godot/data/cards.json` and duplicate definitions/tok
 scripted powers emit `cmd_battle_sync`; direct damage/crystal effects emit
 `cmd_battle_attack` (`is_fight_stage: false`).
 
+### 8.3 Post-game boss: Chromatic Hydra
+
+After the first Fangmaster Vex (`s4`) clear, the RUN COMPLETE screen offers one
+optional **Challenge Chromatic Hydra** attempt per completed run. The Hydra is a
+special encounter built by `CampaignEncounterBuilder.build_hydra_encounter()`
+(`enemy_power.id = "hydra"`, `hydra_fight: true`), not a normal `SUPPORTED_POWERS`
+entry. `BattleEngine._prepare_hydra_board()` starts `990001` Chromatic Hydra on
+the enemy front slot and leaves the enemy hand/deck empty. The boss has 100 HP
+(5 colored heads x 20 HP), cost 0, white tint `#f2eee2`, **Melee 5**, **Rally 2**
+(7 attack after its own Rally) and **Immunity**; damage persists on the profile
+between runs.
+
+`BattleEncounterSystem.fire_hydra()` runs before the enemy AI prep each round.
+On enemy turns from round 2 (setup turn `round - 1 >= 1`), it summons one head
+in the cycle War, Nature, Fortune, Balance, Chaos until 2 heads live:
+
+- `tok_hydra_war`: 2 HP, Melee 2, Reach.
+- `tok_hydra_nature`: 2 HP, Melee 1, Reach, Thorns 1.
+- `tok_hydra_fortune`: 2 HP, Ranged 2.
+- `tok_hydra_balance`: 2 HP, Magic 1, Shield 1.
+- `tok_hydra_chaos`: 2 HP, Melee 1, Reach, Disease.
+
+A full brood upgrades every living head +1 attack/+1 HP on even setup turns
+(every 2 turns). Newer summons arrive with `clamp((setup_turn - 1) / 2, 0, 3)`
+attack and HP. At <=75 HP the boss gains Trample 2, at <=50 HP it fires one
+Flame Wave 1 (armor first), and at <=25 HP it gains +2 Melee; each phase is
+one-shot and skipping a threshold fires all skipped phases once. Killing the
+boss ends the battle as a win (`hydra_slain`) even if heads remain. Round 50
+timeout is always a loss, even when the player has more monsters. `finish_hydra_battle()`
+commits damage and `hydra_attempted` on any result, but leaves the normal campaign
+phase and node untouched; a kill sets `hydra_hp` 0, increments `hydra_clears`,
+and keeps the Hydra slain permanently. **Balance note:** Melee 3 / Rally 1 made
+the Hydra too squishy and got it killed in 2 test runs; the shipped Melee 5 /
+Rally 2 line uses the post-Vex 13-deck simulation (38.8 average damage per
+fight, 3.16 fights to kill vs 91.2 and 1.60 for 3/1). See
+`godot/docs/PVE_ROGUELITE_PLAN.md`.
+
 ## 9. Campaign structure and run rules (`The Shadow Road`)
 
 Campaign data lives in `godot/data/campaign.json`; starter decks and identities in
@@ -529,9 +559,19 @@ Campaign data lives in `godot/data/campaign.json`; starter decks and identities 
 | III | Emberpeak | war | `e1` skirmish (pool), `e2` skirmish (pool), `e3` skirmish (fixed), `e4` elite (choices: Flamehide Alpha fixed deck, or Kamicron / Red Dragon boss decks; power `bloodlust`), `e5` boss (fixed 9M+3I deck, no power) |
 | IV | Shadowspire | balance | `s1` skirmish (pool), `s2` skirmish (pool), `s3` elite (choices: Vault Sentinel fixed deck, or Frosty / Murble / Fishmon / Blue Dragon / Archmage boss decks; power `warding`), `s4` boss (fixed 11M+5I deck, final, power `plunder`) |
 
-- **19 nodes total.** Every node uses a fixed `deckIds` list, a seeded `pool`, or (for
-  authored choices) a hand-built `bossDeck`; fixed decks keep their exact authored
-  monsters/items (no random item fallback).
+- **19 main route steps, 26 node definitions.** Every node uses a fixed `deckIds`
+  list, a seeded `pool`, or (for authored choices) a hand-built `bossDeck`; fixed
+  decks keep their exact authored monsters/items (no random item fallback).
+- **Branching routes:** seven skirmish steps (`w2`, `w3`, `c2`, `c3`, `e2`, `e3`,
+  `s2`) author one alternate node (`w2b`, `w3b`, `c2b`, `c3b`, `e2b`, `e3b`, `s2b`)
+  in their `branch` array. Each alternate reuses a prior tuned skirmish pool and
+  HP/exp budget. `all_nodes()` returns all 26 definitions; `node_options()` lists the
+  main node plus alternates; `choose_route_node(id)` stores the pick in
+  `run.route_path` keyed by step; `current_node()` resolves `run.route_path` for the
+  active step, so route preview, scout, battle and retry see the same variant. The
+  route header shows compact `PATH FORK` pills and swaps the active map seal on the
+  pick. `--route first|seeded|alternate` in `campaign_sim.gd` exercises main-only,
+  seeded or alternate picks.
   - **`w5` seeded boss choices and fixed decks:** the Act I boss `w5` authors two
     `bossChoices`. Hollow King uses eight level-4 Fortune monsters (`120134,
     120074, 120064, 120104, 120054, 120044, 120014, 120024`; 61 total HP) plus
@@ -569,11 +609,11 @@ Campaign data lives in `godot/data/campaign.json`; starter decks and identities 
     stays removed.
   - **Mixed area rosters:** `e1` and `e2` also use `monsterIds` (six War guards for
     `e1` and seven for `e2`, plus mixed-faction monsters), so every Emberpeak deck
-    has back-row Magic or Reach attackers. `e1` (17 candidates, draws 8) adds
+    has back-row Magic or Reach attackers. `e1` (18 candidates, draws 8) adds
     Naughty Imp `150183`, Mad Dwarf `150193`, Butterbat `140043`, Flying Carpet
     `120103`, Lava Ooze `150044`, Sharp Flake `130013`, Captain Cacti `110084`,
-    Fisher Monger `110134`, Snoozemon `110154`, Demon Dwarf `150084` and Giantrat
-    `150124`. `e2` (16 candidates, draws 8) fields seven War guards plus Triclops
+    Fisher Monger `110134`, Snoozemon `110154`, Demon Dwarf `150084`, Giantrat
+    `150124` and Cat Knight `110144`. `e2` (16 candidates, draws 8) fields seven War guards plus Triclops
     `110034`, Fisher Monger `110134`, Fr. Silence `110164`, Acolyte `150074`,
     Arcane Garbage `150164`, Snakecharmer `130044`, Flying Carpet `120104`,
     Mad Dwarf `150194` and Skeleton `150064`. Fixed decks add area-fit monsters
@@ -591,7 +631,7 @@ Campaign data lives in `godot/data/campaign.json`; starter decks and identities 
   `kinds`, level range (`lvMin..lvMax`), optional `maxCost` and `maxScore`, excluding
   tokens, `bossOnly` cards, `elite` cards and cards with `flags == 0`; draws up to `pool.size` monsters by cycling if the
   pool is smaller. An optional non-empty `monsterIds` list replaces those monster caps
-  and draws monsters only from the listed card ids (used by `c1`, `c2`, `e1`, `e2`,
+  and draws monsters only from the listed card ids (used by `w1`, `c1`, `c2`, `e1`, `e2`,
   `s2` and `c4`); curated allowlists may include high-score 640-800 cards that the
   generic caps exclude. Items come from
   pool-compatible equip/armor (matching pool kinds; neutral `all` items always fit) and
@@ -707,27 +747,32 @@ Campaign data lives in `godot/data/campaign.json`; starter decks and identities 
   (5.3% loss = 94.7% pass) and Boarlord Gruff 19/162 (11.7% loss = 88.3% pass).
   Overall 33/400 campaigns clear (8.25%), 4284/4651 battles are won (92.11%),
   with 367 losses and 12.21 average rounds.
-- **Regular skirmish ramp (2026-12-24):** all eleven skirmish nodes now scale in
-  campaign order toward the elite/boss wall. The target ladder is roughly 0%
-  (`w1`) to 15% (`s2`) in small steps, with `e3`, `s1` and `s2` near the elite
-  tier: `w2` raises monster cost to 4; `c1` (14-card chaos L3 allowlist) and
-  `c2` (20-card chaos L3-L4 allowlist) draw 8 monsters and 5 level-3/cost-4
-  items; `c3` is a fixed 10M+5I all-level-4 chaos/Fortune Gilded Fang deck;
-  `e1` (17-card War/mixed allowlist) and `e2` (16-card War/mixed allowlist)
-  draw 8 monsters and 5 items; `e3` adds a fifth War armor; `s1` draws 8
-  monsters and 3 items from the balance L4 pool; `s2` draws 8 monsters and 5
-  items from a curated 15-card balance/chaos L4 allowlist. In the 400-campaign
-  Standard audit (seeds 20261219-20261222): regular loss rates are `w1` 0/400
-  (0.0%), `w2` 8/400 (2.0%), `w3` 13/392 (3.3%), `c1` 10/282 (3.5%), `c2`
-  14/272 (5.1%), `c3` 20/258 (7.8%), `e1` 14/188 (7.4%), `e2` 19/174 (10.9%),
-  `e3` 18/155 (11.6%), `s1` 11/91 (12.1%) and `s2` 12/80 (15.0%); `c3`/`e1`
-  are level within sampling noise. Elite is 18.5% and boss 13.7% in the same
-  audit; overall 17/400 campaigns clear (4.25%), 3801/4184 battles are won
-  (90.85%), with 383 losses and 13.22 average rounds. See
-  `godot/docs/TO_UPDATE_LIST.md` section 21.
+- **Regular skirmish ramp (2026-12-24):** all eleven skirmish nodes scale in
+  campaign order from a 5%+ floor to 15% at `s2`, following the
+  6/7/8/9/10/11/12/15% ladder within 2 percentage points. `w1` draws 8 monsters
+  and 5 items from an 8-card Nature L1-L2 allowlist (maxCost 4, item level 2);
+  `w2` draws 7 monsters and 5 items; `w3` draws 8 monsters and 6 items; `c1`
+  adds Musculard, Dungeonmaster, Acolyte and Demon Dwarf to an 18-card chaos L4
+  allowlist; `c2` draws 9 monsters and 5 level-3/cost-4 items from its 20-card
+  allowlist; `c3` is a fixed 10M+5I all-level-4 chaos/Fortune Gilded Fang deck;
+  `e1` adds Cat Knight `110144` to an 18-card War/mixed allowlist; `e2` keeps
+  its 16-card allowlist; `e3` drops Unused Gloves `210072`, so the fixed
+  16-monster deck fields 4 War items; `s1` draws 7 monsters and 2 items from
+  the balance L4 pool; `s2` keeps its curated 15-card balance/chaos L4
+  allowlist with 8 monsters and 5 items. In the 400-campaign Standard audit
+  (seeds 20261219-20261222): regular loss rates are `w1` 27/400 (6.8%), `w2`
+  24/373 (6.4%), `w3` 21/349 (6.0%), `c1` 15/254 (5.9%), `c2` 17/239 (7.1%),
+  `c3` 14/222 (6.3%), `e1` 14/166 (8.4%), `e2` 18/152 (11.8%), `e3` 17/134
+  (12.7%), `s1` 11/84 (13.1%) and `s2` 12/73 (16.4%); every ladder target from
+  `c1` to `s2` is within 2 percentage points (`c3` is 1.7 points below 8%,
+  `e2` 1.8 points above 10%). Elite is 16.5% (118/714) and boss 12.6%
+  (75/596) in the same audit; overall 17/400 campaigns clear (4.25%),
+  3373/3756 battles are won (89.80%), with 383 losses and 14.09 average
+  rounds. See `godot/docs/TO_UPDATE_LIST.md` section 22.
 - **Elite vs Boss comparison (2026-12-24):** the Elite tier has 4 nodes with 12
   authored variants; the Boss tier has 4 nodes with 5 variants (`w5` seeds two
-  choices). Latest 400-campaign Standard audit (after the regular skirmish ramp,
+  choices). Latest 400-campaign Standard audit (after the regular skirmish 5% floor
+  and 6-15% ladder ramp,
   with the current Red Dragon deck; 4 seeds x 20 runs x 5 primary factions,
   opening starter, `--camp cycle --draft pick`, seeds 20261219-20261222; the bot
   stops at its first loss, so a loss rate is losses divided by battles reaching
@@ -736,38 +781,38 @@ Campaign data lives in `godot/data/campaign.json`; starter decks and identities 
 
 | Tier | Nodes / variants | Losses | Loss rate |
 |---|---:|---:|---:|
-| **Elite** | 4 / 12 | 152/822 | **18.5%** |
-| **Boss** | 4 / 5 | 92/670 | **13.7%** |
-| All elite and boss fights | 8 / 17 | 244/1492 | **16.4%** |
+| **Elite** | 4 / 12 | 118/714 | **16.5%** |
+| **Boss** | 4 / 5 | 75/596 | **12.6%** |
+| All elite and boss fights | 8 / 17 | 193/1310 | **14.7%** |
 
 | Tier | Node | Variant | Scripted power | Deck shape | Fixed core (boss + `eliteCore`) | Losses |
 |---|---|---|---|---|---|---:|
-| Elite | `w4` | Boarlord's Vanguard | Muster (`muster`) | Fixed 8M+0I | — | 71/379 (18.7%) |
-| Elite | `c4` | Ember Colossus | Molten Core (`flamewave`) | Seeded pool 7M+4I | — | 18/123 (14.6%) |
-| Elite | `c4` | Lazydragon | Hoard Toll (`plunder`) | Elite deck, core 3, cap 7, budget 800, 4 items | Lazydragon, Tux Shooter, Notarat | 13/115 (11.3%) |
-| Elite | `e4` | Flamehide Alpha | Bloodlust (`bloodlust`) | Fixed 20M+4I | — | 13/39 (33.3%) |
-| Elite | `e4` | Kamicron | War Chorus (`bloodlust`) | Elite deck, core 3, cap 6, budget 300, 1 item | Kamicron, Hexed Admiral L4, Eagle Archer L4 | 11/53 (20.8%) |
-| Elite | `e4` | Red Dragon | Inferno Roar (`bloodlust`) | Elite deck, core 3, cap 7, budget 500, 27-card War support pool, 0 items | Red Dragon, Hexed Admiral L4, Eagle Archer L4 | 4/45 (8.9%) |
-| Elite | `s3` | Vault Sentinel | Warding (`warding`) | Fixed 12M+0I | — | 6/16 (37.5%) |
-| Elite | `s3` | Frosty | Frozen Ward (`warding`) | Elite deck, core 3, cap 9, budget 900, 0 items | Frosty, Ghostshield, Sharp Flake | 4/13 (30.8%) |
+| Elite | `w4` | Boarlord's Vanguard | Muster (`muster`) | Fixed 8M+0I | — | 53/328 (16.2%) |
+| Elite | `c4` | Ember Colossus | Molten Core (`flamewave`) | Seeded pool 7M+4I | — | 17/110 (15.5%) |
+| Elite | `c4` | Lazydragon | Hoard Toll (`plunder`) | Elite deck, core 3, cap 7, budget 800, 4 items | Lazydragon, Tux Shooter, Notarat | 10/98 (10.2%) |
+| Elite | `e4` | Flamehide Alpha | Bloodlust (`bloodlust`) | Fixed 20M+4I | — | 8/30 (26.7%) |
+| Elite | `e4` | Kamicron | War Chorus (`bloodlust`) | Elite deck, core 3, cap 6, budget 300, 1 item | Kamicron, Hexed Admiral L4, Eagle Archer L4 | 8/46 (17.4%) |
+| Elite | `e4` | Red Dragon | Inferno Roar (`bloodlust`) | Elite deck, core 3, cap 7, budget 500, 27-card War support pool, 0 items | Red Dragon, Hexed Admiral L4, Eagle Archer L4 | 5/41 (12.2%) |
+| Elite | `s3` | Vault Sentinel | Warding (`warding`) | Fixed 12M+0I | — | 5/15 (33.3%) |
+| Elite | `s3` | Frosty | Frozen Ward (`warding`) | Elite deck, core 3, cap 9, budget 900, 0 items | Frosty, Ghostshield, Sharp Flake | 3/12 (25.0%) |
 | Elite | `s3` | Murble | Mirror Ward (`warding`) | Elite deck, core 3, cap 9, budget 900, 0 items | Murble, Snakecharmer, Bookworm | 2/8 (25.0%) |
-| Elite | `s3` | Fishmon | Tide Ward (`warding`) | Elite deck, core 3, cap 9, budget 900, 0 items | Fishmon, Snakecharmer, Ghostshield | 7/14 (50.0%) |
+| Elite | `s3` | Fishmon | Tide Ward (`warding`) | Elite deck, core 3, cap 9, budget 900, 0 items | Fishmon, Snakecharmer, Ghostshield | 3/10 (30.0%) |
 | Elite | `s3` | Blue Dragon | Storm Ward (`warding`) | Elite deck, core 3, cap 8, budget 1500, 1 item (Staff of Flight) | Blue Dragon, Naughty Imp, Sky Drake | 0/8 (0.0%) |
-| Elite | `s3` | Archmage | Arcane Ward (`warding`) | Elite deck, core 3, cap 8, budget 600, 0 items | Archmage, Snakecharmer, Fishcat | 3/9 (33.3%) |
-| Boss | `w5` | Hollow King | None | Fixed 8M+1I | — | 7/149 (4.7%) |
-| Boss | `w5` | Boarlord Gruff | Muster (`muster`) | Fixed 8M+1I | — | 19/159 (11.9%) |
-| Boss | `c5` | Verdant Tyrant | Overgrowth (`overgrowth`) | Fixed 8M+3I | — | 19/207 (9.2%) |
-| Boss | `e5` | Shadow Sovereign | None | Fixed 9M+3I | — | 18/109 (16.5%) |
-| Boss | `s4` | Fangmaster Vex | Plunder (`plunder`) | Fixed 11M+5I | — | 29/46 (63.0%) |
+| Elite | `s3` | Archmage | Arcane Ward (`warding`) | Elite deck, core 3, cap 8, budget 600, 0 items | Archmage, Snakecharmer, Fishcat | 4/8 (50.0%) |
+| Boss | `w5` | Hollow King | None | Fixed 8M+1I | — | 6/133 (4.5%) |
+| Boss | `w5` | Boarlord Gruff | Muster (`muster`) | Fixed 8M+1I | — | 15/142 (10.6%) |
+| Boss | `c5` | Verdant Tyrant | Overgrowth (`overgrowth`) | Fixed 8M+3I | — | 15/181 (8.3%) |
+| Boss | `e5` | Shadow Sovereign | None | Fixed 9M+3I | — | 12/96 (12.5%) |
+| Boss | `s4` | Fangmaster Vex | Plunder (`plunder`) | Fixed 11M+5I | — | 27/44 (61.4%) |
 
-- In the latest audit Elite is 152/822 (18.5%) and Boss is 92/670 (13.7%).
-  `s4` final boss Fangmaster Vex is still the main gate at 29/46 (63.0%)
-  losses; `w4` Boarlord's Vanguard is 71/379 (18.7% loss = 81.3% pass), below
-  the 85% pass target; `w5` seeded bosses average 26/308 (8.4% loss = 91.6%
-  pass), below the 95% win target (Hollow King 7/149 = 95.3% pass, Boarlord
-  Gruff 19/159 = 88.1% pass); `c5` Verdant Tyrant is 19/207 (9.2% loss =
-  90.8% pass). The full audit trail is in `godot/docs/PVE_ROGUELITE_PLAN.md`
-  and `godot/docs/TO_UPDATE_LIST.md` sections 11-21.
+- In the latest audit Elite is 118/714 (16.5%) and Boss is 75/596 (12.6%).
+  `s4` final boss Fangmaster Vex is still the main gate at 27/44 (61.4%)
+  losses; `w4` Boarlord's Vanguard is 53/328 (16.2% loss = 83.8% pass), below
+  the 85% pass target; `w5` seeded bosses average 21/275 (7.6% loss = 92.4%
+  pass), below the 95% win target (Hollow King 6/133 = 95.5% pass, Boarlord
+  Gruff 15/142 = 89.4% pass); `c5` Verdant Tyrant is 15/181 (8.3% loss =
+  91.7% pass). The full audit trail is in `godot/docs/PVE_ROGUELITE_PLAN.md`
+  and `godot/docs/TO_UPDATE_LIST.md` sections 11-22.
 - **Enemy card levels stop at 4 (2026-12-22):** all 220 level 5–8 enemy monsters
   were removed as dead data: the campaign tops out at level 4, and difficulty
   tiers only change rule modifiers (§9.6). Shadow Sovereign (now the `e5` boss)
@@ -815,8 +860,10 @@ Campaign data lives in `godot/data/campaign.json`; starter decks and identities 
   primary-faction cards, 5 partner cards and 2 shared cards.
   `run.deck = {"monsters": [...], "items": [...]}`. Recruit picks grow
   the starter deck up to 15 monsters and 15 items (`STARTER_MAX_MONSTERS`/
-  `STARTER_MAX_ITEMS`); a pick for a full pile still finishes the reward but does not
-  add the card. The 5 partner cards already meet `MIXED_DECK_MIN_CARDS`, so a duo
+  `STARTER_MAX_ITEMS`); when a pile is at its deck limit, the pick goes to
+  `run.reserve` instead. Reserve cards never count toward the deck limit, and the
+  deck editor swaps cards between deck and reserve. The 5 partner cards already meet
+  `MIXED_DECK_MIN_CARDS`, so a duo
   starter starts every battle with 4 crystals (base 3 + mixed bonus 1).
 - `run.opening_hand` stores the first 2 monsters and first 2 items of the deck (primary
   cards in a duo starter); it is passed to the first battle only (`node == 0`), then
@@ -909,13 +956,15 @@ Campaign data lives in `godot/data/campaign.json`; starter decks and identities 
   extra save field.
 - The player may preview all five faction tabs (`choose_draft_faction`) before choosing;
   recruiting (`choose_recruit(id)`) requires the id to be in the current draft offers
-  and a known card. In starter mode recruited cards append to the deck's monster or item
-  pile while that pile is below 15; `can_add_recruit(id)` reports whether it has room,
-  and the draft disables offers for a full starter pile. If a full-pile pick reaches the
-  API anyway, the reward still finishes without adding the card. In pack mode recruits
-  always go to `run.reserve`, and the deck editor moves them into the 12 + 12 deck. A
-  `recruit` log event is recorded when the card is added, with the source (`victory` or
-  `camp`).
+  and a known card. Recruited cards append to the deck's monster or item pile while
+  that pile is below `deck_editor_limit(pile)` (15 starter, 12 pack); a card taken at
+  the cap goes to `run.reserve` instead. `can_add_recruit(id)` only checks that the
+  card is known, so draft offers always stay enabled and never disable a full pile.
+  The draft shows a compact gold deck/reserve count line and explains that extra
+  recruits go to the reserve for swapping in the deck editor. `remove_card` can remove
+  a deck copy or a reserve copy, and the remove screen lists `collection_card_ids()`
+  in both modes. A `recruit` log event is recorded when the card is added, with the
+  source (`victory` or `camp`).
 - **Skipping a victory recruit** (`skip_recruit`) declines the reward without a
   deck-thinning step: the draft clears and the reward finishes with the deck unchanged.
   Deck changes happen through the route deck editor. Legacy saves already in phase
@@ -930,7 +979,7 @@ Campaign data lives in `godot/data/campaign.json`; starter decks and identities 
 ### 9.4 Inter-act camps
 
 After the victory draft that opens Acts II, III and IV (run node index 5, 10, 15),
-`choose_camp_option` offers one of three choices; a camp does not consume a route node:
+`choose_camp_option` offers one of four choices; a camp does not consume a route node:
 
 - **Rest (`rest`):** enters phase `"remove"` with `remove_source="camp"` and up to
   `camp_rest_removals()` removals: `max(1, 2 + help_rest)` (base 2, +1 with the
@@ -941,12 +990,27 @@ After the victory draft that opens Acts II, III and IV (run node index 5, 10, 15
   `"camp"`; leaving after at least one removal commits the rest and returns to route.
 - **Recruit (`recruit`):** opens a bonus recruit draft (`draft_source="camp"`); choosing
   one card finishes the camp, skipping returns to camp.
-- **Crystal (`crystal`):** increments `run.boons.start_crystals` by 1 (stackable across
-  camps), clamped to ≥0 for old/corrupt saves. Every later player battle starts with
+- **Crystal (`crystal`):** increments `run.boons.start_crystals` by
+  `CAMP_CRYSTAL_GAIN` (2, stackable across camps), clamped to ≥0 for old/corrupt
+  saves. Every later player battle starts with
   `starting_crystals() = max(0, 3 + camp_crystal_bonus + help_crystal + mixed_deck_bonus - tier_crystal_penalty)`
-  crystals. Finishes the camp immediately.
-- Camp log event records node (reward node), current act id, and option. Finishing any
-  camp clears draft/remove/camp fields and returns phase to `"route"`.
+  crystals. Finishes the camp immediately. The +2 gain is the balance knob that
+  keeps the Crystal camp useful beside the Forge camp and lifts the fixed-seed
+  clear rate.
+- **Forge (`forge`):** enters phase `"forge"` and shows one eligible owned creature,
+  equip or armor card from `collection_card_ids()` (deck or reserve) with positive HP
+  that has not been forged yet. `upgrade_card(id)` records
+  `run.card_upgrades[id] = 1` and `run.camp_forged = id`, then finishes the camp. All
+  copies of that card gain +2 HP (`FORGED_HP_BONUS`) and cost 1 less
+  (`FORGED_COST_DISCOUNT`, never below 0) in every later battle this run. The
+  encounter includes `player_upgrades`; `BattleEngine._forged_card_def` applies the
+  bonus while loading player cards, and `card_for_display` shows it in deck, draft
+  and forge card views. `cancel_forge()` returns to camp without spending the choice.
+  When no card is eligible, the camp offers Crystal instead.
+- Camp log event records node (reward node), current act id, option and detail
+  (`+2 starting crystals`, `removed N cards`, or `forged X (+2 HP, -1 cost)`).
+  Finishing any camp clears draft/remove/camp/forge fields and returns phase to
+  `"route"`.
 
 ### 9.5 Loss, retry, completion, persistence
 
@@ -961,7 +1025,14 @@ After the victory draft that opens Acts II, III and IV (run node index 5, 10, 15
 - Winning the final node (`s4`) sets phase `"complete"` and records the clear in the
   persistent profile (once per run): `clears` increases, `best_tier_cleared` updates, and
   `highest_tier_unlocked` rises by one tier up to the tier count. The run-end menu shows
-  completion and the profile progress line.
+  completion, the profile progress line, and (once `clears > 0`) the post-game Hydra
+  status with **Challenge Chromatic Hydra** while `hydra_available()` is true.
+- Hydra battles: `begin_hydra_battle()` sets `battle_active` and `hydra_battle_active`;
+  `finish_hydra_battle(won, rounds, remaining_hp)` commits profile damage and total rounds,
+  marks `run.hydra_attempted = true`, logs a `hydra` event, sets `return_to_route = true`,
+  and never advances the campaign node or phase. A failed profile write leaves HP and the
+  attempt unchanged. The Hydra timeout is always a loss and never restarts in place;
+  its result primary button is **Return to Shadow Road**.
 - Run save: `user://shadow_road.json` stores `run` (version 1) as formatted JSON; a new
   campaign replaces it. Pack mode saves `opening`, `reserve` and `opening_packs` with the
   deck, so build/editor state survives reload. Enabled legacy upgrade maps old `"opening"`
@@ -970,8 +1041,10 @@ After the victory draft that opens Acts II, III and IV (run node index 5, 10, 15
   the primary, or the partner is unknown, defaults missing or invalid `opening` to
   `"starter"`, normalizes malformed `reserve`/`opening_packs`
   to empty piles/array, and resets old opening drafts (partner cleared too).
-  Save fields `tier` (clamped to unlocked tiers), `help` (`crystal`, `rest` booleans) and
-  `profile_recorded` (profile counted once) are normalized on load for old saves.
+  Save fields `tier` (clamped to unlocked tiers), `help` (`crystal`, `rest` booleans),
+  `route_path` (mapping step index to chosen node id), `card_upgrades` (card id to 1)
+  and `camp_forged` default to empty values on old or corrupt saves; unknown card ids
+  are dropped and `profile_recorded` is normalized to count a profile clear once.
   `secondary_faction` records the chosen partner for the warband name and draft hint;
   the mixed deck bonus itself is computed from `run.deck`, so it needs no save field.
   Save failures set `CampaignSession.save_error` (shown on the home screen) and clear on
@@ -979,8 +1052,9 @@ After the victory draft that opens Acts II, III and IV (run node index 5, 10, 15
 - Run log: `user://run_log.json` (version 1, `MAX_ENTRIES = 64`), written by
   `CampaignRunLog`; each new run removes and rewrites it; entries are appended and the
   oldest dropped past 64. Events logged today: `battle` (node, node_id, node_type, won,
-  rounds), `recruit` (card, source, node), `remove` (card, source, node), `camp` (act,
-  option, node), plus faction set at run creation.
+  rounds), `battle_start`, `recruit` (card, source, node), `remove` (card, source, node),
+  `camp` (act, option, node, detail), `hydra` (won, rounds, damage, hp_before,
+  hp_after), plus faction set at run creation.
 
 ### 9.6 Difficulty tiers
 
@@ -1028,15 +1102,18 @@ roster line. The camp screen shows `starting_crystals()` as the total
 
 ### 9.8 Persistent profile
 
-`user://shadow_road_profile.json` (version 2, overridable via
+`user://shadow_road_profile.json` (version 5, overridable via
 `CampaignSession.profile_path` for tests and the simulator) stores `version`, `clears`,
-`best_tier_cleared` (starts at -1), `highest_tier_unlocked` (starts at 0) and
-`discovered_cards` (player-pool card ids, starts empty). Version 1 profiles load with
-their clears and unlocked tier kept and empty discoveries; missing, broken or
-other-version profiles load as defaults. Values are clamped and discovered ids are
-filtered to valid player-pool cards without duplicates. Profile writes use the same
-`save_error` message path as run saves; a failed discovery write reverts the in-memory
-change.
+`best_tier_cleared` (starts at -1), `highest_tier_unlocked` (starts at 0),
+`discovered_cards` (player-pool card ids, starts empty), `faction_clears` (map of
+faction id to clear count, starts empty), `hydra_hp` (100 default, clamped 0-100),
+`hydra_clears` (0 default), `defeats`, `total_rounds` and `run_history`. Versions 1-4
+profiles load and migrate with their clears, unlocked tier, discoveries, run history
+(version >= 3) and Hydra fields (version >= 4) kept; `faction_clears` defaults empty.
+A clear increments `faction_clears` for the run's primary faction once. Missing,
+broken or newer-version profiles load as defaults. Values are clamped and discovered ids are filtered to valid player-pool
+cards without duplicates. Profile writes use the same `save_error` message path as run
+saves; a failed discovery or Hydra write leaves the in-memory change unchanged.
 
 A card becomes discovered when the player first owns it in a run: all starter deck cards
 (including the 5 partner cards) when the starter is completed, every card in the opening
@@ -1065,6 +1142,18 @@ home. The dossier is informational only and never changes encounters.
 `profile_progress_text()` reports "No campaign cleared yet.", "Best clear: ... - Next
 tier unlocked: ..." or "Best clear: ... - All difficulty tiers cleared."
 
+**Permanent goals and titles:** six goals read only the profile: **First Light**
+(clear a campaign, title Road Walker), **Road Regular** (clear 3 campaigns),
+**Tier Climber** (clear Tier 1 or higher), **Five Banners** (clear with all five
+factions, title Five-Banner Champion), **Collector** (discover 100 cards) and
+**Hydra Slayer** (defeat the Chromatic Hydra). `permanent_goals()` returns each goal
+with `progress`, `target` and `done`; `completed_goal_count()` counts completed goals.
+`profile_title()` returns the highest earned title in priority order Hydra Slayer,
+Five-Banner Champion, Tier Climber, Road Regular, Collector, Road Walker, or "Legend
+of the Shadow Road" when all six are done; with no goal done it returns "Wanderer".
+The Profile screen shows `WARBAND TITLE · <title upper>` and a 3x2 goal grid with
+`DONE · <title>` or `progress / target`.
+
 ## 10. Training battle (standalone)
 
 `godot/data/battle_setup.json` defines the standalone training encounter:
@@ -1087,21 +1176,22 @@ tier unlocked: ..." or "Best clear: ... - All difficulty tiers cleared."
 These are places where the implementation, data, or metadata do not fully agree. Treat
 them as verification items before changing behavior or documenting new rules elsewhere:
 
-- **Inactive or unused keywords:** `cleave` and `flying` are explicitly inactive in
-  `KeywordSymbols.INACTIVE`; `painted` is defined as a status but has no battle effect.
-  Metadata says `"Not active in battles yet."`
-- **Engine supports powers not present in current card data:** `entangle`, `swap`,
-  `chance`, and consume `armor` exist in engine/metadata, but the current `cards.json`
-  power distribution does not use `entangle`, `swap`, `chance` or `armor` as a power
-  name. `boost` is present in data (on gear/monsters), while keyword metadata says boost
-  is not active on consume cards even though the engine's control-power handler accepts
-  `"boost"`/`"armor"` for consume effects. Verify intent before adding such cards.
+- **Inactive or unused keywords (resolved 2026-12-24):** the inactive keywords
+  `cleave` and `flying`, the inactive `painted` status, and the unused powers
+  `draft`, `chance`, `entangle`, `swap` (plus the hidden consume `armor` alias)
+  were removed from code, metadata and tests. Every `KNOWN_POWERS` entry is now
+  used by at least one card. See `godot/docs/DESIGN_ARCHIVE.md` for the archive
+  and rejected designs.
+- **Consume `boost`:** `boost` is present in card data on gear and monsters and
+  the consume path accepts it, while keyword metadata marks boost inactive on
+  consume cards. No consume card currently carries boost; verify intent before
+  adding one.
 - **Consume target side uses only the first power for legal targets** (`get_place_slots`)
   while `BattleDeploymentSystem.consume_gating_error` scans all powers for a matching side. Cards whose powers
   disagree on target side could highlight targets that gating rejects or allow casts
   with a different anchor than the first power suggests. Current data uses consistent
   consume layouts; keep it that way or add validation.
-- **Consume damage bypasses defenses:** direct `damage`/`damage_all`/`chance` and
+- **Consume damage bypasses defenses:** direct `damage`/`damage_all` and
   scripted `others` damage use `damage_type="others"` with no source slot, so shields,
   mshield, reflect, warding and armor do not reduce them, and no killer crystal is
   awarded. This is implemented behavior, not merely missing documentation.

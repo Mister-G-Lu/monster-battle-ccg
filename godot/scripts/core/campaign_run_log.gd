@@ -178,6 +178,13 @@ func format_entry(entry: Dictionary, state: Dictionary) -> String:
 			return "RUN COMPLETE | %d nodes | %d rounds" % [
 				int(entry.get("nodes", 0)), int(entry.get("rounds", 0))
 			]
+		"hydra":
+			return "HYDRA | %s | %d damage | hp %d -> %d | %d round%s" % [
+				"SLAIN" if bool(entry.get("won", false)) else "SURVIVED",
+				int(entry.get("damage", 0)), int(entry.get("hp_before", 0)),
+				int(entry.get("hp_after", 0)), int(entry.get("rounds", 0)),
+				"" if int(entry.get("rounds", 0)) == 1 else "s"
+			]
 		_:
 			return "%s | %s" % [event.to_upper(), JSON.stringify(entry)]
 

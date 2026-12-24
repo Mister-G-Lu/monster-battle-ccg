@@ -8,6 +8,8 @@ extends RefCounted
 const Model = preload("res://scripts/core/battle_model.gd")
 
 const SUPPORTED_POWERS := ["muster", "plunder", "bloodlust", "overgrowth", "flamewave", "warding"]
+const HYDRA_CARD_ID := "990001"
+const HYDRA_MAX_HP := 100
 const ROUND_SHIFT_POWERS := ["muster", "plunder", "bloodlust", "overgrowth", "flamewave"]
 const POWER_SHIFT_LABELS := {
 	"muster": "Muster", "plunder": "Plunder", "bloodlust": "Bloodlust",
@@ -99,6 +101,38 @@ func build_encounter(base: Dictionary) -> Dictionary:
 		result["enemy_power"] = active_power
 	result["player_crystal_bonus"] = session.starting_crystal_bonus()
 	result["player_crystal_penalty"] = session.starting_crystal_penalty()
+	result["player_upgrades"] = session.card_upgrades_for_battle()
+	return result
+
+
+## Post-game Chromatic Hydra setup: only the boss in the enemy deck (the
+## engine deploys it on the front slot), the player's completed-run deck and
+## the persisted HP passed as the encounter's opening HP.
+func build_hydra_encounter(base: Dictionary) -> Dictionary:
+	if not session.hydra_available():
+		return base
+	var result := base.duplicate(true)
+	result["battle_id"] = "hydra"
+	result["title"] = "The Chromatic Hydra"
+	result["enemy_name"] = "Chromatic Hydra"
+	result["player_deck"] = session.run.deck.duplicate(true)
+	result.erase("opening_hand")
+	result.erase("enemy_opening_deploy_limit")
+	result["enemy_deck"] = {
+		"name": "Chromatic Hydra", "monsters": [HYDRA_CARD_ID], "items": [],
+	}
+	result["enemy_hp_bonus"] = 0
+	result["enemy_power"] = {
+		"id": "hydra",
+		"name": "Chromatic Hydra",
+		"desc": "Melee 5 · Rally 2 · Immunity. Starts on the front slot; summons up to two chromatic heads (round 2+); phases at 75, 50 and 25 HP.",
+		"start_hp": session.hydra_hp(),
+		"max_hp": HYDRA_MAX_HP,
+	}
+	result["player_crystal_bonus"] = session.starting_crystal_bonus()
+	result["player_crystal_penalty"] = session.starting_crystal_penalty()
+	result["player_upgrades"] = session.card_upgrades_for_battle()
+	result["hydra_fight"] = true
 	return result
 
 

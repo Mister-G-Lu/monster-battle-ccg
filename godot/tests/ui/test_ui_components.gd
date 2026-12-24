@@ -56,6 +56,8 @@ func test_ui_factory_shared_widgets() -> void:
 	assert_not_null(button.get_theme_stylebox("disabled"))
 	label.free()
 	button.free()
+	assert_eq(UIFactory.faction_name({"kind_list": ["white"]}), "White")
+	assert_eq(UIFactory.faction_color({"kind_list": ["white"]}), Color("#f2eee2"))
 
 
 func test_card_view_configure_before_ready_shows_real_card_face() -> void:
@@ -285,6 +287,57 @@ func test_result_overlay_renders_training_and_campaign_variants() -> void:
 		overlay.primary_button.pressed.emit()
 		overlay.menu_button.pressed.emit()
 		assert_eq(events, ["primary", "menu"])
+		remove_child(overlay)
+		overlay.free()
+
+
+# dup-ok: overlay tests share the label-presence assertion block
+func test_result_overlay_renders_hydra_win_and_timeout() -> void:
+	var cases := [
+		{
+			"won": true, "is_campaign": true, "hydra_fight": true, "kicker": "POST-GAME BOSS · THE CHROMATIC HYDRA",
+			"rounds": 6, "player_left": 2, "enemy_left": 0, "hydra_hp": 0, "hydra_damage": 100,
+			"heading": "HYDRA SLAIN", "line": "The Chromatic Hydra falls. Its heads are silent.",
+			"primary": "Return to Shadow Road", "hp_text": "0 / 100", "damage_text": "100",
+		},
+		{
+			"won": false, "is_campaign": true, "timeout": true, "hydra_fight": true,
+			"kicker": "POST-GAME BOSS · THE CHROMATIC HYDRA", "rounds": 50, "player_left": 1, "enemy_left": 1,
+			"hydra_hp": 42, "hydra_damage": 58, "hydra_saved": false,
+			"heading": "TIME LIMIT REACHED", "line": "The Hydra endures. Its damage could not be saved.",
+			"primary": "Return to Shadow Road", "hp_text": "42 / 100", "damage_text": "58",
+		},
+		{
+			"won": false, "is_campaign": true, "hydra_fight": true,
+			"kicker": "POST-GAME BOSS · THE CHROMATIC HYDRA", "rounds": 8, "player_left": 0, "enemy_left": 2,
+			"hydra_hp": 17, "hydra_damage": 41,
+			"heading": "DEFEAT", "line": "The Hydra endures. Damage dealt is kept for your next run.",
+			"primary": "Return to Shadow Road", "hp_text": "17 / 100", "damage_text": "41",
+		},
+		{
+			"won": true, "is_campaign": true, "hydra_fight": true, "hydra_saved": false,
+			"kicker": "POST-GAME BOSS · THE CHROMATIC HYDRA", "rounds": 4, "player_left": 1, "enemy_left": 2,
+			"hydra_hp": 40, "hydra_damage": 60,
+			"heading": "VICTORY", "line": "The Chromatic Hydra falls, but its damage could not be saved.",
+			"primary": "Return to Shadow Road", "hp_text": "40 / 100", "damage_text": "60",
+		},
+	]
+	for payload in cases:
+		var overlay = BattleResultOverlay.new()
+		add_child(overlay)
+		await overlay.present(payload)
+		assert_eq(overlay.primary_button.text, "Return to Shadow Road")
+		assert_eq(overlay.menu_button.text, "Main menu")
+		assert_not_null(_find_label(overlay, str(payload.heading)))
+		assert_not_null(_find_label(overlay, str(payload.line)))
+		assert_not_null(_find_label(overlay, str(payload.kicker)))
+		assert_not_null(_find_label(overlay, "Hydra HP left"))
+		assert_not_null(_find_label(overlay, str(payload.hp_text)))
+		assert_not_null(_find_label(overlay, "Damage dealt"))
+		assert_not_null(_find_label(overlay, str(payload.damage_text)))
+		assert_null(_find_label(overlay, "Your creatures left"))
+		assert_null(_find_label(overlay, "Enemy creatures left"))
+		assert_null(_find_label(overlay, "Retry encounter"))
 		remove_child(overlay)
 		overlay.free()
 

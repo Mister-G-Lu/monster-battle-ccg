@@ -9,8 +9,9 @@ the Shield/Rock Armor Decay pass, the timeout result pass, the Decay 1
 follow-up, the boss rotation pass, the Lazydragon c4 buff / Vex card probe pass,
 the Rally/Demoralize action-time, Disease delay, and heal-cleanse pass,
 the Boarlord regular / Hollow King–Verdant boss swap pass, the random
-same-faction draft probe, the W4 Vanguard / W5 seeded boss pass, and the
-regular skirmish difficulty ramp.
+same-faction draft probe, the W4 Vanguard / W5 seeded boss pass, the
+regular skirmish difficulty ramp, and the regular skirmish 5% floor and 6-15%
+ladder pass.
 All numbers are headless AI-vs-AI True Power with both sides played unless
 noted. Sections 1-11 record no full campaign run (campaign smoke test only);
 section 12 reports a 400-campaign audit; section 13 records the timeout result
@@ -20,7 +21,8 @@ section 17 records the Rally/Demoralize action-time, Disease delay, and
 heal-cleanse pass; section 18 records the Boarlord regular / Hollow King–Verdant
 boss swap pass; section 19 records the random same-faction draft probe;
 section 20 records the W4 Vanguard / W5 seeded boss pass; section 21 records the
-regular skirmish difficulty ramp.
+regular skirmish difficulty ramp; section 22 records the regular skirmish 5%
+floor and 6-15% ladder pass.
 
 `110074` was renamed from Admiral Eagle to Hexed Admiral in the elite weakness
 keyword pass; older sections use the new name for the same card. Current
@@ -1416,3 +1418,268 @@ Elite tier. Overall 17/400 campaigns clear (4.25%), 3801/4184 battles won
   asserts, changed-line coverage 612/654 (93.6%), static checks passed.
 - Four seed logs (`--seed 20261219..20261222 --runs 20 --mode full --camp
   cycle --stats 1`); each exits 1 on lost campaigns, as expected.
+
+## 22. Regular skirmish 5% floor and 6-15% ladder
+
+Request: use the Balance Lab Python script for parallel tuning instead of
+linear campaign runs; buff `w1`+ to at least a 5% loss rate and then 6, 7, 8,
+9, 10, 11, 12, 15% (up to 2 percentage points tolerance).
+
+### Changes
+
+- `godot/data/campaign.json`: skirmish-only retune (full before/after table in
+  `PVE_ROGUELITE_PLAN.md`): `w1` 8-card Nature L1-L2 allowlist, 8 monsters /
+  5 items; `w2` 7/5; `w3` 8/6; `c1` 18-card chaos L4 allowlist; `c2` 9
+  monsters; `e1` adds Cat Knight `110144` to an 18-card allowlist; `e3` drops
+  Unused Gloves `210072` (16M+4I); `s1` 7 monsters / 2 items. `c3`, `e2`,
+  `s2` and all elite/boss data unchanged.
+- Tests: `test_campaign_encounters.gd` updates the w1 scout preview totals
+  from 5 creatures / 3 items to 8 / 5; the early-limits test stays dynamic.
+- Docs updated: `GAME_DESIGN.md` §9.1, `CHANGELOG.md`, `godot/README.md`,
+  `godot/docs/PVE_ROGUELITE_PLAN.md`, this section.
+
+### Result (400-campaign Standard audit, seeds 20261219-20261222)
+
+Every step is within 2 percentage points of its target: `w1` 27/400 (6.8%,
+floor 5%+), `w2` 24/373 (6.4%, 5%+), `w3` 21/349 (6.0%, 5%+), `c1` 15/254
+(5.9%, target 6%), `c2` 17/239 (7.1%, 7%), `c3` 14/222 (6.3%, 8%), `e1`
+14/166 (8.4%, 9%), `e2` 18/152 (11.8%, 10%), `e3` 17/134 (12.7%, 11%), `s1`
+11/84 (13.1%, 12%), `s2` 12/73 (16.4%, 15%). Overall 17/400 campaigns clear
+(4.25%), 3373/3756 battles won (89.80%), 383 losses, 14.09 average rounds;
+Elite 118/714 (16.5%), Boss 75/596 (12.6%).
+
+### Checks
+
+- Focused `test_campaign_encounters.gd`, `test_campaign_session.gd`: 72/72
+  tests, 28,728 asserts passed.
+- `python3 godot/tools/checks/run_checks.py --tests`: 448/448 tests, 39,445
+  asserts, changed-line coverage 611/653 (93.6%), static checks passed.
+- Four seed logs from the final Balance Lab run (`--seed 20261219..20261222
+  --runs 20 --mode full --opening starter --faction all --camp cycle
+  --stats 1`); each exits 1 on lost campaigns, as expected.
+
+## 23. Chromatic Hydra post-game boss
+
+Request: implement the Hydra with **Melee 5, Rally 2** and **Immunity**,
+summoning minions, noting that Melee 3 / Rally 1 made it too squishy and got it
+killed in 2 runs.
+
+### Changes
+
+- `godot/data/cards.json`: add `990001` Chromatic Hydra (100 HP, white, Melee
+  5, Rally 2, Immunity, `bossOnly`, enemy pool) and `tok_hydra_war`,
+  `tok_hydra_nature`, `tok_hydra_fortune`, `tok_hydra_balance`, `tok_hydra_chaos`
+  (2 HP each; War Melee 2 + Reach, Nature Melee 1 + Reach + Thorns 1, Fortune
+  Ranged 2, Balance Magic 1 + Shield 1, Chaos Melee 1 + Reach + Disease).
+- `godot/data/campaign.json`: add the five token mirrors.
+- Art: `tools/art/artgen/monsters.py` + `common.py` map the six new art keys;
+  `generate_card_art.py` adds 6 SVGs (191 -> 197 keys).
+- Core: `battle_engine.gd` starts the boss on the enemy front slot at persisted
+  HP, owns Hydra win (`hydra_slain`) and timeout-loss rules; `battle_encounter_system.gd`
+  adds `fire_hydra` (phase one-shots at 75/50/25 HP, color-cycle summons up to
+  two, full-brood +1/+1 every two turns, ramped newer summons);
+  `battle_combat_resolver.gd` marks boss death; `campaign_session.gd` profile v4
+  adds `hydra_hp`/`hydra_clears`, Hydra unlock/availability/encounter/begin/finish
+  APIs and `run.hydra_attempted`; `campaign_encounter_builder.gd` builds the
+  Hydra encounter; `campaign_run_log.gd` adds a `hydra` event.
+- UI: run-end Hydra status and **Challenge Chromatic Hydra** primary action,
+  one-attempt message, slain line, profile post-game line, white faction colour,
+  Hydra result overlay (`HYDRA SLAIN`, HP left, damage dealt, **Return to
+  Shadow Road**, never retry in place), and `main.gd` Hydra flow.
+- Balance note: Melee 3 / Rally 1 made the Hydra too squishy and got it killed
+  in 2 runs. Using 13 post-Vex winning decks (156 battles/variant), Melee 5 /
+  Rally 2 averages 38.8 damage per fight (median 34, range 15-95), 0% one-run
+  kills, and 3.16 fights to kill 100 HP (median 3, range 2-5); Melee 3 / Rally
+  1 averages 91.2 damage per fight (median 95), 41% one-run kills, and 1.60
+  fights (max 2).
+- Tests: `test_content.gd` (Hydra cards, tokens, mirrors), `test_battle_engine.gd`
+  (start board, persisted HP, Immunity, summons/cap/ramp, phase one-shots,
+  boss-death win, timeout loss), `test_campaign_session.gd` (unlock, encounter,
+  persistent damage, one attempt per run, slain state, migration, save failure),
+  `test_ui_components.gd` (Hydra overlay and white faction),
+  `test_campaign_factions.gd` (run-end challenge, status, profile, guards),
+  `test_main_scene.gd` (Hydra battle load, timeout loss, kill flow).
+- Docs updated: `GAME_DESIGN.md` §8.3/§9.5/§9.8, `UI_DESIGN.md`,
+  `PVE_ROGUELITE_PLAN.md`, `CHANGELOG.md`, `godot/README.md`, this section.
+
+### Audit follow-up
+
+- `finish_hydra_battle()` now rejects a slain Hydra (`hydra_hp() <= 0`), so a
+  later completed run cannot increment `hydra_clears` again.
+- Hydra commit order is run-attempt first, profile second: `run.hydra_attempted`
+  is saved before profile damage, and a failed run save leaves HP/attempts
+  untouched. A failed profile save rolls the run attempt flag back on disk and
+  restores the profile error. Tests cover both failing-run and failing-profile
+  paths.
+- Unsaved Hydra results now show the damage actually dealt even though profile
+  HP stays unchanged, with the `could not be saved` wording; overlay win without
+  a save shows VICTORY instead of HYDRA SLAIN.
+- Card/builder/run-end copy now says the Hydra starts on the front slot and
+  summons up to two heads from round 2, matching the engine cap; at 1 head the
+  status says `1 head remains`.
+- `main.gd` uses `engine.hydra_damage_dealt()` instead of recomputing damage.
+
+### Checks
+
+- Focused content/engine/campaign/UI tests: 316 tests run, plus Hydra-focused
+  `test_campaign_session.gd` 3/3, `test_ui_components.gd` 1/1,
+  `test_main_scene.gd` 3/3 and `test_campaign_factions.gd` 1/1 after the audit
+  fixes.
+- `python3 godot/tools/checks/run_checks.py --tests`: 467/467 tests, 40,008
+  asserts passed; changed-line coverage 1148/1227 (93.6%); static checks
+  passed.
+- An interrupted first full-gate run left the test user setting
+  `playback_settings.cfg` at `ui_scale=130`; restoring it to 100 (isolated
+  test user data, not a repo file) fixed the 130%-scale layout/click failures
+  in the rerun. `test_campaign_encounters.gd` card count updated 1316 -> 1322
+  for the six new cards.
+
+## 24. Shadow Road UI fixes, branching routes, Forge camp, reserve rules, goals and balance (this pass)
+
+Request: fix three manual-play UI defects with regression tests, add branching
+routes, add a useful camp reward, keep stored cards out of deck limits with
+reserve swaps, add permanent goals, and fix balance on fixed seeds.
+
+### Changes
+
+- **Branching routes:** `godot/data/campaign.json` adds one `branch` alternate
+  node to each of seven skirmish steps (`w2b`, `w3b`, `c2b`, `c3b`, `e2b`, `e3b`,
+  `s2b`; 19 main steps, `all_nodes()` = 26). Alternates reuse prior tuned pools
+  and hp/exp budgets. `campaign_session.gd` adds `all_nodes()`, `node_options()`,
+  `chosen_route_node_id(step)`, `choose_route_node(id)` and saves `run.route_path`;
+  `current_node()` resolves saved picks for preview, scout, battle and retry.
+  `campaign_route_screen.gd` adds `PATH FORK` pills (`route_option` meta), swaps
+  the active map seal and resets focus to **Enter encounter** on a pick; fork
+  steps use body separation 6 to stay inside the 900px window.
+- **Forge camp:** `CAMP_OPTION_FORGE = "forge"` and phase `"forge"`; one owned
+  creature, equip or armor with positive HP (deck or reserve, once per card) gets
+  `run.card_upgrades[id] = 1`. All copies gain +2 HP and cost 1 less in later
+  battles (`FORGED_HP_BONUS = 2`, `FORGED_COST_DISCOUNT = 1`), applied by
+  `BattleEngine._forged_card_def` through `player_upgrades` and shown by
+  `card_for_display`/campaign card grids. New `campaign_forge_screen.gd`; camp
+  screen is a 2x2 grid with Rest, Recruit, Crystal and Forge (camp card panel
+  460x178). Forge starts at +1 HP; +2 HP and cost -1 with a highest-cost bot pick
+  makes it useful (seed 20261224, `--route seeded --camp forge --runs 10`: 2/50
+  clears, 4.0%, 418/466 wins 89.7%). Crystal camp boon rises from +1 to +2
+  (`CAMP_CRYSTAL_GAIN = 2`); `CAMP_CYCLE` is now `["forge", "crystal", "recruit"]`
+  so the three camps use Forge, Crystal and Recruit (Rest stays selectable via
+  `--camp rest` and the camp screen). `choose_camp_option("forge")` falls back to
+  the Crystal reward when no owned card is eligible.
+- **Reserve rules:** `can_add_recruit(id)` only checks that the card exists, so
+  starter-mode draft offers never disable; recruits overflow to `run.reserve`
+  when the pile reaches `deck_editor_limit(pile)` (15 starter, 12 pack). Draft
+  screen has one compact gold deck/reserve line with the reserve swap hint and
+  body separation 3; remove screen lists `collection_card_ids()` and removes
+  reserve copies; deck editor swaps deck/reserve cards with the cap unchanged.
+- **Permanent goals:** `PROFILE_VERSION = 5` adds `faction_clears` (recorded once
+  per clear for the primary faction, cleaned on load; versions 1-4 migrate).
+  Six goals/titles (`permanent_goals`, `completed_goal_count`, `profile_title`):
+  First Light/Road Walker, Road Regular (3 clears), Tier Climber (Tier 1+ clear),
+  Five Banners/Five-Banner Champion (all five factions), Collector (100 cards),
+  Hydra Slayer; all six gives "Legend of the Shadow Road", default "Wanderer".
+  `campaign_profile_screen.gd` shows `WARBAND TITLE` and a 3x2 goal grid; history
+  scroll max 230.
+- **UI defects:** `godot/project.godot` sets `window/subwindows/embed_subwindows=true`;
+  `card_detail_popup.gd` `dismiss`, campaign popup/menu cleanup and `main.gd`
+  release focus and hide before freeing popups; `battle_playback.gd` updates the
+  hand through `hud.set_hand` before the deploy animation; `campaign_menu.gd`
+  `_retry` releases focus, resets pending keys and focuses the route primary.
+  Regression tests: first real click after closing deck/detail popups, hand slot
+  cleared while deploy playback is busy, Enter right after a mouse Retry.
+  Audit follow-ups: View deck left-click details use `card_for_display` so forged
+  stats match the card face; the route map rebuilds cleared seals and names from
+  `chosen_route_node_id(step)` so earlier branches stay visible; dead duplicated
+  Forge fallback in `card_scroll_grid` removed; empty Forge falls back to Crystal
+  in the session with a test.
+- **Simulator and CI:** `campaign_sim.gd` adds `--route first|seeded|alternate`,
+  `--camp forge`, `--min-clear N` (percent gate; losses count; exit 0 only when
+  reached), per-faction clear lines and save checks for `route_path`/
+  `card_upgrades`. Workflow adds an alternate+forge smoke run and a fixed-seed
+  full gate step. Docs updated: README, GAME_DESIGN, UI_DESIGN, ARCHITECTURE,
+  PVE_ROGUELITE_PLAN, CHANGELOG.
+
+### Fixed-seed balance
+
+- Balance change: Crystal camp boon +1 -> +2 (`CAMP_CRYSTAL_GAIN`), Forge camp
+  +2 HP and -1 cost on one owned card, and simulator cycle order Forge, Crystal,
+  Recruit (Rest explicit option). Forge policy stays 2/50 (4.0%) on seed 20261224
+  runs 10 (418/466 wins 89.7%). No card or encounter data changed.
+- Gate command: `--mode full --opening starter --faction all --runs 10 --seed
+  20261219 --route seeded --camp cycle --min-clear 5` -> 4/50 clears (8.0%),
+  499/545 wins (91.6%), 46 losses, 7,445 rounds; exit 0. Seed 20261219 route-first
+  runs 5 -> 2/25 (8.0%). Before the camp pass, seed 20261219 runs 20 route-first
+  was 0/100 clears (771/871 wins 88.5%), and the pre-pass 400-campaign audit was
+  17/400 (4.25%). README, PVE plan, CHANGELOG and CI gate now record the new
+  seed-20261219 result.
+
+### Checks
+
+- Focused after audit fixes: crystal/forge/empty-forge unit tests, camp UI test,
+  forged View deck detail check, route map branch-history test and route fork test
+  pass; `test_campaign_encounters.gd` 25/25 earlier.
+- Static `python3 godot/tools/checks/run_checks.py`: 130 source files, duplication
+  check passed, Godot sanity checks passed.
+- Full gate `python3 godot/tools/checks/run_checks.py --tests`: 476/476 tests,
+  40,418 asserts, 21 scripts, all passed; changed-line coverage 1502/1605
+  (93.6%, target 80.0%); static checks passed. Isolated test user setting stayed
+  at `ui_scale=100`.
+
+## 25. Inactive keyword cleanup, unused power removal and design archive (this pass)
+
+Request: list the inactive keywords, delete unused powers, and keep an archive
+design note that says why Crystal Drain and similar designs were too broken.
+
+### Inactive and unused findings
+
+- `KeywordSymbols.INACTIVE` listed `cleave` and `flying`.
+- `KeywordSymbols.STATUS_INFO` had inactive status `painted` ("Not active in
+  battles yet.").
+- Zero cards in `godot/data/cards.json` used `cleave`, `flying`, `draft`,
+  `chance`, `entangle` or `swap`.
+- Engine code also accepted hidden consume alias `armor` (not in `KNOWN_POWERS`,
+  zero cards; `boost` is the live armor-gain power).
+- `drain_crystal` is live on 35 card entries (11 player entries), so it stays.
+  The archive records why the unbounded or enemy-crystal-drain version is too
+  broken to revive and why the live power is capped at +1 on a kill.
+
+### Changes
+
+- `battle_content.gd`: `KNOWN_POWERS` drops the six retired names (40 remain,
+  exactly the 40 names used by cards).
+- `keyword_symbols.gd`: removed retired `KEYWORDS` rows, `entangled` and
+  `painted` statuses, removed `INACTIVE`, and trimmed `CONSUME_ONLY` and
+  `NON_SCALING`; `keyword_icon_drawer.gd` removes their icon mappings/branches.
+- `battle_model.gd`: removed `ST_ENTANGLED`, `ST_PAINTED` and `can_attack()`.
+- `battle_combat_resolver.gd`: removed `chance` damage, `draft` crystal alias,
+  consume `swap` (and `swap_front_with_back`) and `armor` consume alias; the
+  `swap` event and `fear_swap` stay for the live Fear keyword.
+- `battle_status_system.gd`: removed the `entangle` status power.
+- `battle_ai.gd`: removed scoring and target rules for retired powers and the
+  hidden `armor` alias.
+- Tests: removed retired fixture cards and dead tests; keyword/UI/presenter
+  tests use live `silenced` status; added
+  `test_every_known_power_is_used_by_a_card` and
+  `test_validation_rejects_retired_power_names`.
+- New `godot/docs/DESIGN_ARCHIVE.md` lists removed powers, rejected too-broken
+  designs (Crystal Drain, random burst, hard lock, random shuffle) and parked
+  potential designs. Updated `CARD_DESIGN.md`, `GAME_DESIGN.md`,
+  `EFFECT_COST_DESIGN.md`, README docs lists and `CHANGELOG.md`.
+- Audit follow-up: `BattleStatusSystem.apply_status_power` drops the dead
+  `value`/`caster_actor` parameters; stale Entangle/chance mentions removed
+  from `ARCHITECTURE.md`, `UI_DESIGN.md` and the animator comment; added
+  `test_retired_powers_and_statuses_are_absent_from_all_metadata`.
+
+### Checks
+
+- Focused: `test_battle_engine.gd` 167/167, `test_content.gd` 26/26,
+  `test_keyword_symbols.gd` 20/20 after the audit follow-up,
+  `test_battle_presenter.gd` 25/25.
+- Static `python3 godot/tools/checks/run_checks.py`: 130 source files, duplication
+  check passed, Godot sanity checks passed.
+- Full gate `python3 godot/tools/checks/run_checks.py --tests`: 475/475 tests,
+  40,429 asserts, 21 scripts, all passed; changed-line coverage 1509/1612
+  (93.6%, target 80.0%); static checks passed. Isolated test user setting stayed
+  at `ui_scale=100`.
+- Metadata counts: `KNOWN_POWERS` 40 == `KEYWORDS` 40 == powers used by cards 40;
+  `STATUS_INFO` 7 live statuses. Zero inactive keywords and zero unused powers
+  remain.

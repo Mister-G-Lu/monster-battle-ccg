@@ -21,11 +21,10 @@ func build(body: VBoxContainer) -> void:
 	if from_camp:
 		blurb = "Rest by the fire: cut %s from your deck." % ("one more card" if rest_left <= 1 else "%d cards" % rest_left)
 	body.add_child(CampaignWidgets.center_label(blurb, 17, CampaignWidgets.MUTED))
-	var ids: Array = CampaignSession.deck_card_ids()
-	if CampaignSession.opening_mode() == CampaignSession.OPENING_PACK:
-		ids = CampaignSession.collection_card_ids()
+	# Deck and reserve are both owned, so any stored copy can be removed.
+	var ids: Array = CampaignSession.collection_card_ids()
 	var grid := CampaignWidgets.card_scroll_grid(
-		body, ids, CampaignSession.cards, "remove", menu._remove_card, menu._show_card_detail)
+		body, ids, CampaignSession.cards, "remove", menu._remove_card, menu._show_card_detail, [], CampaignSession.upgraded_card_ids())
 	if grid.get_child_count() == 0:
 		CampaignWidgets.hide_empty_card_grid(grid)
 		body.add_child(CampaignWidgets.center_label("No cards left to remove.", 18, CampaignWidgets.GOLD))

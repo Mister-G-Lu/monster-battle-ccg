@@ -67,31 +67,20 @@ func apply_damage_heal_power(name: String, value: int, target_slot: Model.Slot, 
 					continue
 				events.append(anim_event(caster_actor, ts.actor.user_id, ts.pos, name, value))
 				heal_slot(ts, value, events)
-		"chance":
-			# Random victim among the anchored side (same anchor-side rule above).
-			var targets: Array = eng._all_slots(target_slot.actor)
-			if not targets.is_empty():
-				var ts = targets[eng.rng.randi_range(0, targets.size() - 1)]
-				var dmg := maxi(1, int(floor(value * (0.7 + eng.rng.randf() * 0.6))))
-				events.append(anim_event(caster_actor, ts.actor.user_id, ts.pos, name, dmg))
-				events.append({"type": "damage", "tar_user_id": ts.actor.user_id, "tar_pos": ts.pos, "value": dmg})
-				damage_slot(ts, dmg, events)
 		_:
 			return false
 	return true
 
 
 func apply_control_power(name: String, value: int, target_slot: Model.Slot, caster_actor: Model.Actor, events: Array) -> void:
-	if eng._status().apply_status_power(name, value, target_slot, caster_actor, events):
+	if eng._status().apply_status_power(name, target_slot, events):
 		return
 	var tid: String = target_slot.actor.user_id
 	var tpos: int = target_slot.pos
 	match name:
-		"crystal", "draft":
+		"crystal":
 			caster_actor.cur_crystal += value
 			events.append({"type": "crystal", "tar_user_id": caster_actor.user_id, "value": value})
-		"swap":
-			swap_front_with_back(target_slot.actor, events)
 		"destroy", "disarm":
 			if target_slot.has_item():
 				target_slot.clean_item()
@@ -105,27 +94,9 @@ func apply_control_power(name: String, value: int, target_slot: Model.Slot, cast
 				act.monster_card.append(target_slot.monster)
 			eng._status().refresh_demoralize_from(act)
 			events.append({"type": "unsummon", "tar_user_id": tid, "tar_pos": tpos})
-		"boost", "armor":
+		"boost":
 			target_slot.cur_ad += value
 			events.append({"type": "armor", "tar_user_id": tid, "tar_pos": tpos, "value": value})
-
-
-func swap_front_with_back(actor: Model.Actor, events: Array) -> void:
-	var front = actor.get_battle_card(0)
-	var back_candidates: Array = []
-	for i in range(1, Model.SLOT_COUNT):
-		var slot = actor.get_battle_card(i)
-		if slot != null:
-			back_candidates.append(slot)
-	if front == null or back_candidates.is_empty():
-		return
-	var back = back_candidates[eng.rng.randi_range(0, back_candidates.size() - 1)]
-	var back_pos: int = back.pos
-	actor.battle_slot[0] = actor.battle_slot[back_pos]
-	actor.battle_slot[back_pos] = front
-	actor.battle_slot[0].pos = 0
-	actor.battle_slot[back_pos].pos = back_pos
-	events.append({"type": "swap", "tar_user_id": actor.user_id, "src_pos": 0, "tar_pos": back_pos})
 
 
 ## Fear: the first surviving melee hit from this attacker each battle pulls
@@ -256,6 +227,9 @@ func damage_slot(slot: Model.Slot, damage: int, events: Array, src_slot: Model.S
 			slot.cur_hp = 1
 			return dealt
 		events.append({"type": "dead", "tar_user_id": tid, "tar_pos": tpos})
+		if eng._is_hydra_boss(slot):
+			eng.enemy_power["boss_dead"] = true
+			eng.enemy_power["remaining_hp"] = 0
 		slot.actor.battle_slot[slot.pos] = null
 		slot.actor.compact_slots()
 		slot.actor.dead_num += 1
@@ -303,8 +277,6 @@ func collect_attackers(actor: Model.Actor) -> Array:
 ## attack with no blocker simply whiffs (no face damage).
 func slot_attack(attacker: Model.Slot, events: Array) -> void:
 	if attacker.monster == null or attacker.is_dead():
-		return
-	if not attacker.can_attack():
 		return
 	var defenders: Model.Actor = eng.enemy if attacker.actor == eng.own else eng.own
 	if slot_attack_magic(attacker, defenders, events):

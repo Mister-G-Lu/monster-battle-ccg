@@ -883,7 +883,7 @@ func test_playback_attack_events_cover_visual_feedback() -> void:
 		{"type": "anim", "power_name": "heal_all", "src_user_id": own, "src_pos": 0, "tar_user_id": foe, "tar_pos": 0, "value": 1},
 		{"type": "anim", "power_name": "heal", "src_user_id": own, "src_pos": 0, "tar_user_id": foe, "tar_pos": -1, "value": 1},
 		{"type": "anim", "power_name": "thorns", "src_user_id": own, "src_pos": 0, "tar_user_id": foe, "tar_pos": 0, "value": 1},
-		{"type": "anim", "power_name": "entangle", "src_user_id": "nobody", "src_pos": -1, "tar_user_id": "nobody", "tar_pos": -1, "value": 1},
+		{"type": "anim", "power_name": "silence", "src_user_id": "nobody", "src_pos": -1, "tar_user_id": "nobody", "tar_pos": -1, "value": 1},
 		{"type": "anim", "power_name": "weird"},
 		{"type": "heal", "tar_user_id": foe, "tar_pos": 0, "value": 2},
 		{"type": "heal", "tar_user_id": foe, "tar_pos": -1, "value": 1},

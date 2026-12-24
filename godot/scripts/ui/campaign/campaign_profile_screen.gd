@@ -20,6 +20,14 @@ func build(body: VBoxContainer) -> void:
 	body.add_child(CampaignWidgets.center_label(
 		"Clears are full campaign wins. Every finished battle adds its rounds to the total.",
 		16, CampaignWidgets.MUTED))
+	if CampaignSession.profile_clears() > 0:
+		body.add_child(CampaignWidgets.center_label(
+			"POST-GAME  ·  " + CampaignSession.hydra_status_text().to_upper(),
+			16, CampaignWidgets.GOLD, true))
+	body.add_child(CampaignWidgets.center_label(
+		"WARBAND TITLE  ·  " + CampaignSession.profile_title().to_upper(),
+		16, CampaignWidgets.GOLD, true))
+	_add_goals(body)
 	body.add_child(CampaignWidgets.center_label(
 		"RECENT RUNS  ·  NEWEST FIRST  ·  LAST %d KEPT" % CampaignSession.MAX_RUN_HISTORY,
 		15, CampaignWidgets.GOLD, true))
@@ -34,9 +42,37 @@ func build(body: VBoxContainer) -> void:
 	body.add_child(back)
 
 
+func _add_goals(body: VBoxContainer) -> void:
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	body.add_child(grid)
+	for raw_goal in CampaignSession.permanent_goals():
+		var goal: Dictionary = raw_goal
+		var done := bool(goal.get("done", false))
+		var panel := PanelContainer.new()
+		panel.custom_minimum_size = Vector2(360, 48)
+		panel.tooltip_text = str(goal.get("desc", ""))
+		panel.add_theme_stylebox_override("panel", UIFactory.flat_style(
+			Color("#1b3028") if done else Color("#142220"),
+			CampaignWidgets.GOLD if done else Color("#3b4c46"), 8, 1, 10, 5))
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 1)
+		panel.add_child(box)
+		box.add_child(CampaignWidgets.label(
+			str(goal.get("name", "")), 15, CampaignWidgets.GOLD if done else CampaignWidgets.TEXT, true))
+		var progress := int(goal.get("progress", 0))
+		var target := maxi(1, int(goal.get("target", 1)))
+		var status := "DONE  ·  " + str(goal.get("title", "")) if done else "%d / %d" % [progress, target]
+		box.add_child(CampaignWidgets.label(status, 13, CampaignWidgets.MUTED))
+		grid.add_child(panel)
+
+
 func _add_history_scroll(body: VBoxContainer, history: Array) -> void:
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(1180, minf(420.0, float(history.size()) * 66.0))
+	scroll.custom_minimum_size = Vector2(1180, minf(230.0, float(history.size()) * 66.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
 	var list := VBoxContainer.new()

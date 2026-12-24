@@ -47,14 +47,19 @@ var _viewport: SubViewport
 var _surface: Panel
 var _material: ShaderMaterial
 var _tilt := Vector2.ZERO
+var _focus_ring: Panel
+var _keyboard_focusable := false
 
 
 func _ready() -> void:
-	focus_mode = Control.FOCUS_NONE
+	focus_mode = Control.FOCUS_ALL if _keyboard_focusable else Control.FOCUS_NONE
 	flat = true
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	clip_contents = false
 	_make_face()
+	_make_focus_ring()
+	focus_entered.connect(_on_focus_changed)
+	focus_exited.connect(_on_focus_changed)
 	if _configured:
 		_render_face()
 	pressed.connect(_on_pressed)
@@ -95,6 +100,7 @@ func configure(card: Dictionary, hand_index: int, selected: bool, playable: bool
 	_configured = true
 	dimmed = false
 	disabled = not playable or _card_uid.is_empty()
+	_update_focus_ring()
 	if _face == null:
 		return
 	_render_face()
@@ -398,6 +404,36 @@ func _draw_dual_frame() -> void:
 		_dual_frame, _dual_frame.size, _frame_colors, 13.0,
 		6.0 if _selected else 4.0, 0.14 if _selected else 0.0
 	)
+
+
+## Let a campaign card tile take keyboard focus and show a bright focus ring.
+## Battle hand cards stay mouse-only so Space keeps its end-turn meaning.
+func enable_keyboard_focus(focus_key: String = "") -> void:
+	_keyboard_focusable = true
+	focus_mode = Control.FOCUS_ALL
+	if not focus_key.is_empty():
+		set_meta("focus_key", focus_key)
+	_update_focus_ring()
+
+
+func _make_focus_ring() -> void:
+	_focus_ring = Panel.new()
+	_focus_ring.name = "FocusRing"
+	_focus_ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_focus_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_focus_ring.add_theme_stylebox_override("panel", UIFactory.focus_style(15, 3, Color("#ffe9b8")))
+	_focus_ring.visible = false
+	add_child(_focus_ring)
+	_update_focus_ring()
+
+
+func _on_focus_changed() -> void:
+	_update_focus_ring()
+
+
+func _update_focus_ring() -> void:
+	if _focus_ring != null:
+		_focus_ring.visible = _keyboard_focusable and has_focus() and not disabled
 
 
 func build_drag_payload() -> Dictionary:

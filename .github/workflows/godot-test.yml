@@ -91,8 +91,16 @@ jobs:
         run: |
           set -euo pipefail
           "$GODOT_BIN" --headless --path godot -s res://tests/simulations/campaign_sim.gd -- --mode smoke --runs 1
+          "$GODOT_BIN" --headless --path godot -s res://tests/simulations/campaign_sim.gd -- --mode smoke --runs 1 --route alternate --camp forge
           "$GODOT_BIN" --headless --path godot -s res://tests/simulations/economy_probe.gd -- --seeds 1
           "$GODOT_BIN" --headless --path godot -s res://tests/simulations/balance_sim.gd -- --seeds 1 --deck-mode fixed
+
+      - name: Fixed-seed campaign balance gate
+        env:
+          GODOT_BIN: ${{ steps.bin.outputs.bin }}
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path godot -s res://tests/simulations/campaign_sim.gd -- --mode full --opening starter --faction all --runs 10 --seed 20261219 --route seeded --camp cycle --min-clear 5
 
       - name: Check changed-line coverage
         run: |

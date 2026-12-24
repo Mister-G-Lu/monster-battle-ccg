@@ -24,6 +24,7 @@ var _scroll: ScrollContainer
 var _keyword_rows: Array = []
 var _status_rows: Array = []
 var _has_lore := false
+var _close: Button = null
 
 
 func _init() -> void:
@@ -137,6 +138,7 @@ func build_details(
 	var close := UIFactory.popup_close_button(hide)
 	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_content.add_child(close)
+	_close = close
 
 
 func show_details(
@@ -150,6 +152,12 @@ func show_details(
 	var rows := _keyword_rows.size() + _status_rows.size()
 	var popup_size := Vector2i(POPUP_WIDTH, _detail_height(rows))
 	UIFactory.popup_centered_sized(self, popup_size)
+	_focus_close.call_deferred()
+
+
+func _focus_close() -> void:
+	if is_instance_valid(_close) and is_inside_tree() and _close.is_visible_in_tree():
+		_close.grab_focus()
 
 
 ## Popup height for the current detail content; lore adds one paragraph block.
@@ -179,8 +187,15 @@ static func open(
 ## Free an existing detail popup if it is still alive. Accepts an untyped
 ## value because closing a popup frees it while callers may still hold it.
 static func dismiss(existing) -> void:
-	if is_instance_valid(existing):
-		existing.queue_free()
+	if not is_instance_valid(existing):
+		return
+	if existing is Window:
+		var window := existing as Window
+		var owner := window.gui_get_focus_owner()
+		if owner is Control:
+			(owner as Control).release_focus()
+		window.hide()
+	existing.queue_free()
 
 
 ## Free the old popup, if any, and open a new detail popup under parent.
@@ -274,6 +289,7 @@ func _add_keyword_row(
 
 
 func _clear_content() -> void:
+	_close = null
 	if _content != null:
 		for child in _content.get_children():
 			_content.remove_child(child)

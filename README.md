@@ -144,7 +144,7 @@ python3 devtools/balance_lab.py clean red_try1     # delete one run
 | [`CHANGELOG.md`](CHANGELOG.md) | Development snapshots and version highlights. |
 | [`docs/decisions/`](docs/decisions/) | Architecture Decision Records for significant long-lived decisions. |
 | [`godot/README.md`](godot/README.md) | Setup, commands, full project map, reuse table and GDScript conventions. |
-| [`godot/docs/`](godot/docs/) | Detailed domain docs: `PRESENTER_ARCHITECTURE.md`, `PVE_ROGUELITE_PLAN.md`, `CARD_DESIGN.md`, `EFFECT_COST_DESIGN.md`, `FINISHER_DESIGN.md`, `ART_ASSET_PLAN.md`, `RELEASE_PACKAGING.md`, `LIBRARY_RESEARCH.md`. |
+| [`godot/docs/`](godot/docs/) | Detailed domain docs: `PRESENTER_ARCHITECTURE.md`, `PVE_ROGUELITE_PLAN.md`, `CARD_DESIGN.md`, `DESIGN_ARCHIVE.md`, `EFFECT_COST_DESIGN.md`, `FINISHER_DESIGN.md`, `ART_ASSET_PLAN.md`, `RELEASE_PACKAGING.md`, `LIBRARY_RESEARCH.md`. |
 
 ## Content, builds and checks
 

@@ -80,7 +80,6 @@ func test_every_card_keyword_and_status_has_symbol_and_explanation() -> void:
 		assert_false(KeywordSymbols.explanation(pname).is_empty(), "missing explanation: %s" % pname)
 		assert_ne(KeywordSymbols.explanation(pname), "No description available.", "missing explanation: %s" % pname)
 	for status in [
-		BattleModel.ST_ENTANGLED,
 		BattleModel.ST_SILENCED,
 		BattleModel.ST_DISEASED,
 		BattleModel.ST_DEMORALIZED,
@@ -88,7 +87,6 @@ func test_every_card_keyword_and_status_has_symbol_and_explanation() -> void:
 		BattleModel.ST_RALLIED,
 		BattleModel.ST_CHARGED,
 		BattleModel.ST_CAUTIOUS,
-		BattleModel.ST_PAINTED,
 	]:
 		assert_true(KeywordSymbols.has_keyword(status), "missing status metadata: %s" % status)
 		assert_ne(KeywordSymbols.explanation(status), "No description available.")
@@ -99,7 +97,6 @@ func test_explanations_and_values_match_card_type() -> void:
 	assert_true(KeywordSymbols.explanation("crystal", "consume", false, true).contains("Sacrificing"))
 	assert_true(KeywordSymbols.explanation("crystal", "armor").contains("sacrificed from hand"))
 	assert_true(KeywordSymbols.explanation("crystal", "unit").contains("No effect while equipped"))
-	assert_true(KeywordSymbols.explanation("draft", "armor").contains("Not active"))
 	assert_true(KeywordSymbols.explanation("heal", "armor").contains("Not active"))
 	assert_true(KeywordSymbols.explanation("heal", "consume").contains("Heals"))
 	assert_true(KeywordSymbols.explanation("heal", "consume").contains("Disease"))
@@ -114,12 +111,9 @@ func test_explanations_and_values_match_card_type() -> void:
 	assert_true(KeywordSymbols.explanation("disease_all", "monster").contains("Not active"))
 	assert_true(KeywordSymbols.explanation("boost", "monster").contains("equipped"))
 	assert_true(KeywordSymbols.explanation("boost", "unit", true).contains("equipped unit"))
-	assert_true(KeywordSymbols.explanation("cleave", "monster").contains("No extra effect"))
 	assert_false(KeywordSymbols.uses_value("counter", "monster"))
 	assert_false(KeywordSymbols.uses_value("disease", "monster"))
-	assert_false(KeywordSymbols.uses_value("draft", "armor"))
 	assert_false(KeywordSymbols.uses_value("heal", "armor"))
-	assert_false(KeywordSymbols.uses_value("chance", "armor"))
 	assert_true(KeywordSymbols.uses_value("melee", "monster"))
 	assert_true(KeywordSymbols.uses_value("crystal", "consume"))
 	assert_true(KeywordSymbols.uses_value("heal", "consume"))
@@ -145,12 +139,12 @@ func test_explanations_and_values_match_card_type() -> void:
 	assert_true(KeywordSymbols.explanation("decay", "armor").contains("Destroyed after X turns"))
 	assert_true(KeywordSymbols.explanation("decay", "monster").contains("Not active"))
 	assert_eq(KeywordSymbols.icon_key("decay"), "decay")
-	# A strip with inactive/non-scaling keywords shows symbols but no numbers.
+	# A strip with consume-only/non-scaling keywords shows symbols but no numbers.
 	var strip = KeywordStrip.new()
 	add_child(strip)
 	strip.set_keywords(
 		[
-			{"name": "chance", "value": 1},
+			{"name": "destroy", "value": 1},
 			{"name": "heal", "value": 2},
 			{"name": "counter", "value": 3},
 		],
@@ -179,14 +173,14 @@ func test_explanations_and_values_match_card_type() -> void:
 			"tint": "#9aa7bd",
 			"kind_list": ["all"],
 			"power_list": [
-				{"name": "chance", "value": 1},
+				{"name": "destroy", "value": 1},
 				{"name": "heal", "value": 2},
 				{"name": "counter", "value": 3},
 			],
 		}
 	)
 	assert_eq(popup._keyword_rows.size(), 3)
-	assert_eq(popup._keyword_rows[0].name, "Chance")
+	assert_eq(popup._keyword_rows[0].name, "Destroy")
 	assert_true(popup._keyword_rows[0].desc.contains("Not active"))
 	assert_eq(popup._keyword_rows[1].name, "Heal")
 	assert_true(popup._keyword_rows[1].desc.contains("Not active"))
@@ -219,20 +213,18 @@ func test_explanations_and_values_match_card_type() -> void:
 
 func test_metadata_helpers_cover_fallbacks_and_contexts() -> void:
 	assert_eq(KeywordSymbols.display_name("some_thing"), "Some Thing")
-	assert_false(KeywordSymbols.is_active("cleave"))
 	assert_false(KeywordSymbols.is_active("crystal", "unit"))
 	assert_false(KeywordSymbols.is_active("heal", "unit"))
 	assert_true(KeywordSymbols.is_active("crystal", "armor"))
 	assert_false(KeywordSymbols.is_active("boost", "consume"))
 	assert_true(KeywordSymbols.is_active("unknown_kw", "monster"))
 	assert_true(KeywordSymbols.uses_value("rallied"))
-	assert_false(KeywordSymbols.uses_value("entangled"))
+	assert_false(KeywordSymbols.uses_value("silenced"))
 	assert_true(KeywordSymbols.uses_value("unknown_kw"))
 	assert_eq(KeywordSymbols.explanation("unknown_kw"), "No description available.")
 	assert_true(KeywordSymbols.explanation("crystal", "consume", false, false).contains("when cast"))
 	assert_true(KeywordSymbols.explanation("boost", "consume").contains("Not active"))
 	assert_true(KeywordSymbols.explanation("disarm", "consume").contains("Destroys"))
-	assert_true(KeywordSymbols.explanation("flying", "armor").contains("Not active in battles"))
 	var merged := KeywordSymbols.merge_powers(
 		{},
 		{
@@ -248,11 +240,11 @@ func test_metadata_helpers_cover_fallbacks_and_contexts() -> void:
 	assert_eq(merged[0].name, "melee")
 	assert_eq(merged[0].value, 3)
 	var statuses := KeywordSymbols.status_items(
-		{"rallied": {"value": 2}, "entangled": {"round": 1, "value": 3}, "bad": 5}
+		{"rallied": {"value": 2}, "silenced": {"round": 1, "value": 3}, "bad": 5}
 	)
 	assert_eq(statuses.size(), 3)
 	assert_eq(statuses[0], {"name": "rallied", "value": 2})
-	assert_eq(statuses[1], {"name": "entangled", "value": 0})
+	assert_eq(statuses[1], {"name": "silenced", "value": 0})
 	assert_eq(statuses[2], {"name": "bad", "value": 0})
 
 
@@ -305,7 +297,7 @@ func test_draw_icon_covers_every_keyword_and_status() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_gt(probe.draw_count, first_draws, "redraw should execute _draw again")
-	assert_eq(KeywordSymbols.icon_key("entangled"), "entangle")
+	assert_eq(KeywordSymbols.icon_key("silenced"), "silence")
 	assert_eq(KeywordSymbols.icon_key("melee"), "melee")
 	remove_child(probe)
 	probe.free()
@@ -341,7 +333,7 @@ func test_keyword_strip_builds_symbols_and_values() -> void:
 	assert_true("WAR" in labels)
 	assert_true("2" in labels)
 	assert_true("1" in labels)
-	strip.set_statuses({"entangled": {"round": 1, "value": 1}}, Color.WHITE)
+	strip.set_statuses({"silenced": {"round": 1, "value": 1}}, Color.WHITE)
 	assert_eq(strip.text, "")
 	var status_icons := 0
 	for child in strip.get_children():
@@ -441,14 +433,14 @@ func test_detail_popup_lists_full_keyword_names_and_explanations() -> void:
 			{"name": "thorns", "value": 1},
 		],
 	}
-	popup.build_details(_war_card(), item, {"entangled": {"round": 1, "value": 1}})
+	popup.build_details(_war_card(), item, {"silenced": {"round": 1, "value": 1}})
 	assert_eq(popup._keyword_rows.size(), 3)
 	assert_eq(popup._keyword_rows[0].name, "Melee 3")
 	assert_eq(popup._keyword_rows[1].name, "Trample 1")
 	assert_eq(popup._keyword_rows[2].name, "Thorns 1")
 	assert_eq(popup._status_rows.size(), 1)
-	assert_eq(popup._status_rows[0].name, "Entangled")
-	assert_eq(popup._status_rows[0].desc, KeywordSymbols.explanation("entangled"))
+	assert_eq(popup._status_rows[0].name, "Silenced")
+	assert_eq(popup._status_rows[0].desc, KeywordSymbols.explanation("silenced"))
 	remove_child(popup)
 	popup.free()
 
@@ -498,7 +490,7 @@ func test_detail_popup_scrolls_and_fits_scaled_viewport_at_130() -> void:
 	card["power_list"] = powers
 	card["lore"] = "A shared oath binds two banners. Five crystals buys both roles in one body."
 	var popup = CardDetailPopup.open(
-		host, card, {}, {"entangled": {"round": 1, "value": 1}, "rallied": {"value": 2}}
+		host, card, {}, {"silenced": {"round": 1, "value": 1}, "rallied": {"value": 2}}
 	)
 	for _i in range(3):
 		await get_tree().process_frame
@@ -591,7 +583,7 @@ func test_card_view_and_strip_cover_edge_cases() -> void:
 		if child.get_script() == KeywordIcon:
 			icons += 1
 	assert_eq(icons, 1)
-	strip.set_statuses({"rallied": {"value": 2}, "entangled": {"round": 1}}, Color.WHITE)
+	strip.set_statuses({"rallied": {"value": 2}, "silenced": {"round": 1}}, Color.WHITE)
 	var labels: Array = []
 	for child in strip.get_children():
 		if child is Label:
@@ -648,7 +640,7 @@ func test_unit_panel_uses_symbols_and_info_button_opens_detail() -> void:
 	assert_eq(merged[0].name, "melee")
 	assert_eq(merged[0].value, 3)
 	assert_eq(merged[2].name, "thorns")
-	unit.set_statuses({"entangled": {"round": 1, "value": 1}})
+	unit.set_statuses({"silenced": {"round": 1, "value": 1}})
 	unit._info_button.pressed.emit()
 	assert_not_null(unit._detail_popup)
 	assert_true(unit._detail_popup.visible)
@@ -806,8 +798,24 @@ func test_card_face_uses_16px_minimum_at_compact_size() -> void:
 	card.free()
 
 
+func test_retired_powers_and_statuses_are_absent_from_all_metadata() -> void:
+	for retired in ["cleave", "flying", "draft", "chance", "entangle", "swap"]:
+		assert_false(KeywordSymbols.KEYWORDS.has(retired), "%s keyword metadata removed" % retired)
+		assert_false(KeywordSymbols.has_keyword(retired), "%s is not a keyword" % retired)
+	for status in ["entangled", "painted"]:
+		assert_false(KeywordSymbols.STATUS_INFO.has(status), "%s status metadata removed" % status)
+		assert_false(KeywordSymbols.has_keyword(status), "%s is not a status keyword" % status)
+		assert_false(KeywordIconDrawer.STATUS_ICONS.has(status), "%s status icon removed" % status)
+	for retired in ["entangle", "swap", "chance", "draft"]:
+		assert_false(retired in KeywordSymbols.CONSUME_ONLY, "%s removed from consume-only list" % retired)
+	for retired in ["cleave", "flying", "entangle", "swap"]:
+		assert_false(retired in KeywordSymbols.NON_SCALING, "%s removed from non-scaling list" % retired)
+	assert_false("INACTIVE" in KeywordSymbols, "inactive keyword list is gone")
+
+
 func test_keyword_icon_drawer_matches_symbols_facade() -> void:
-	assert_eq(KeywordIconDrawer.icon_key("entangled"), KeywordSymbols.icon_key("entangled"))
+	assert_eq(KeywordIconDrawer.icon_key("silenced"), KeywordSymbols.icon_key("silenced"))
 	assert_eq(KeywordIconDrawer.icon_key("melee"), KeywordSymbols.icon_key("melee"))
 	assert_eq(str(KeywordIconDrawer.icon_key("unknown")), "unknown")
-	assert_true(KeywordIconDrawer.STATUS_ICONS.has("painted"))
+	assert_true(KeywordIconDrawer.STATUS_ICONS.has("silenced"))
+	assert_false(KeywordIconDrawer.STATUS_ICONS.has("painted"))

@@ -5,14 +5,13 @@ extends RefCounted
 ## Every power name the engine and keyword metadata know. Unknown names are
 ## rejected instead of silently ignored by engine loops.
 const KNOWN_POWERS := [
-	"melee", "ranged", "magic", "reach", "thrash", "trample", "cleave", "flying",
+	"melee", "ranged", "magic", "reach", "thrash", "trample",
 	"fear", "onslaught", "spoils",
 	"aggro", "charge", "counter", "thorns", "reflect", "shield", "mshield",
 	"breaker", "drain_crystal", "disease", "disease_all", "demoralize", "antimagic",
 	"rally", "stealth", "regenerate", "immunity", "cautious", "boost", "decay", "heal",
-	"heal_all", "damage", "damage_all", "destroy", "disarm", "silence", "entangle",
-	"swap", "unsummon", "crystal", "draft", "chance",
-	"hexed", "unhealable",
+	"heal_all", "damage", "damage_all", "destroy", "disarm", "silence",
+	"unsummon", "crystal", "hexed", "unhealable",
 ]
 const POWER_FIELDS := ["name", "value", "target_type", "type"]
 const POWER_TYPES := ["active", "passive"]

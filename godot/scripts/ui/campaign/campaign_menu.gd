@@ -17,13 +17,14 @@ const CampaignRouteScreen = preload("res://scripts/ui/campaign/campaign_route_sc
 const CampaignDraftScreen = preload("res://scripts/ui/campaign/campaign_draft_screen.gd")
 const CampaignRemoveScreen = preload("res://scripts/ui/campaign/campaign_remove_screen.gd")
 const CampaignCampScreen = preload("res://scripts/ui/campaign/campaign_camp_screen.gd")
+const CampaignForgeScreen = preload("res://scripts/ui/campaign/campaign_forge_screen.gd")
 const CampaignDeckScreen = preload("res://scripts/ui/campaign/campaign_deck_screen.gd")
 const CampaignExplorerScreen = preload("res://scripts/ui/campaign/campaign_explorer_screen.gd")
 const CampaignProfileScreen = preload("res://scripts/ui/campaign/campaign_profile_screen.gd")
 const CampaignBossDossierScreen = preload("res://scripts/ui/campaign/campaign_boss_dossier_screen.gd")
 const CardExplorer = preload("res://scripts/core/card_explorer.gd")
 
-const ACTIVE_RUN_PHASES := ["faction", "build", "route", "deck", "draft", "remove", "camp", "failed"]
+const ACTIVE_RUN_PHASES := ["faction", "build", "route", "deck", "draft", "remove", "camp", "forge", "failed"]
 
 var body: VBoxContainer
 var _screen_scroll: ScrollContainer
@@ -42,6 +43,7 @@ var dossier_region_id := ""
 var dossier_node_id := ""
 var dossier_choice_index := 0
 var dossier_return := "home"
+var _pending_focus_key := ""
 
 
 func _ready() -> void:
@@ -63,6 +65,8 @@ func _ready() -> void:
 	_screen_scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_screen_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	_screen_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_screen_scroll.focus_mode = Control.FOCUS_NONE
+	_screen_scroll.follow_focus = true
 	add_child(_screen_scroll)
 	_margins = MarginContainer.new()
 	_margins.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -124,6 +128,8 @@ func _navigate_to_phase() -> void:
 
 
 func _clear() -> void:
+	_remember_screen_focus()
+	_release_screen_focus()
 	_dismiss_new_campaign_confirm()
 	if _screen_scroll != null:
 		_screen_scroll.scroll_vertical = 0
@@ -141,6 +147,18 @@ func _clear() -> void:
 		child.queue_free()
 
 
+## Release focus held by a control that is about to be freed. Without this,
+## the viewport can keep a stale focus owner and the next Enter does nothing.
+func _release_screen_focus() -> void:
+	if not is_inside_tree():
+		return
+	var owner := get_viewport().gui_get_focus_owner()
+	if owner == null or not is_instance_valid(owner):
+		return
+	if body != null and body.is_ancestor_of(owner):
+		owner.release_focus()
+
+
 func _begin_screen(veil_color: Color, separation: int = -1) -> void:
 	_clear()
 	title_backdrop.show()
@@ -148,11 +166,137 @@ func _begin_screen(veil_color: Color, separation: int = -1) -> void:
 	body.alignment = BoxContainer.ALIGNMENT_CENTER
 	if separation >= 0:
 		body.add_theme_constant_override("separation", separation)
+	_focus_screen_default.call_deferred()
 
 
-func _focus_if_inside_tree(button: Control) -> void:
-	if is_instance_valid(button) and button.is_inside_tree():
-		button.grab_focus()
+## Keyboard navigation for every campaign screen: Tab and the arrow keys move
+## a visible focus ring between actions, Enter activates the focused action or
+## the screen's primary action, and popups keep their own keyboard handling.
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or _modal_window_open():
+		return
+	var command := UIFactory.nav_command(event)
+	match command:
+		UIFactory.NavCommand.PREVIOUS:
+			if _move_screen_focus(-1):
+				get_viewport().set_input_as_handled()
+		UIFactory.NavCommand.NEXT:
+			if _move_screen_focus(1):
+				get_viewport().set_input_as_handled()
+		UIFactory.NavCommand.ACCEPT:
+			if _activate_screen_focus():
+				get_viewport().set_input_as_handled()
+
+
+## True while a dialog or popup window owns the keyboard.
+func _modal_window_open() -> bool:
+	return _subtree_has_window(self)
+
+
+func _subtree_has_window(node: Node) -> bool:
+	for child in node.get_children():
+		if child is Window:
+			if (child as Window).visible:
+				return true
+			continue
+		if _subtree_has_window(child):
+			return true
+	return false
+
+
+## Enabled, visible action buttons on the current screen in layout order.
+func _screen_focusables() -> Array:
+	var buttons: Array = []
+	_collect_screen_focusables(body, buttons)
+	return buttons
+
+
+func _collect_screen_focusables(node: Node, buttons: Array) -> void:
+	if node is BaseButton:
+		var button := node as BaseButton
+		if button.focus_mode != Control.FOCUS_NONE and not button.disabled and button.is_visible_in_tree():
+			buttons.append(button)
+	for child in node.get_children():
+		_collect_screen_focusables(child, buttons)
+
+
+## Give the current screen a sensible starting focus after a rebuild.
+## A control with a stable focus key (pills, tabs, titled actions) keeps
+## focus when the same screen is rebuilt for a filter, sort, tab or page.
+func _focus_screen_default() -> void:
+	if not is_inside_tree() or not is_visible_in_tree() or _modal_window_open():
+		return
+	var buttons := _screen_focusables()
+	if buttons.is_empty():
+		_pending_focus_key = ""
+		return
+	var target := _pending_focus_button(buttons)
+	_pending_focus_key = ""
+	if target == null:
+		target = _default_focus_button(buttons)
+	if target != null:
+		target.grab_focus()
+
+
+func _remember_screen_focus() -> void:
+	if not is_inside_tree() or body == null:
+		return
+	var owner := get_viewport().gui_get_focus_owner()
+	if owner == null or not owner.has_meta("focus_key") or not body.is_ancestor_of(owner):
+		return
+	_pending_focus_key = str(owner.get_meta("focus_key"))
+
+
+func _pending_focus_button(buttons: Array) -> BaseButton:
+	if _pending_focus_key.is_empty():
+		return null
+	for raw in buttons:
+		var button := raw as BaseButton
+		if button != null and str(button.get_meta("focus_key", "")) == _pending_focus_key:
+			return button
+	return null
+
+
+# dup-ok: focus selection checks three independent button markers in priority order
+func _default_focus_button(buttons: Array) -> BaseButton:
+	for raw in buttons:
+		var button := raw as BaseButton
+		if button != null and bool(button.get_meta("nav_primary", false)):
+			return button
+	for raw in buttons:
+		var button := raw as BaseButton
+		if button != null and bool(button.get_meta("nav_default", false)):
+			return button
+	for raw in buttons:
+		var button := raw as BaseButton
+		if button != null and button.has_meta("choose_faction"):
+			return button
+	return buttons[0] as BaseButton
+
+
+func _move_screen_focus(delta: int) -> bool:
+	var buttons := _screen_focusables()
+	return UIFactory.cycle_focus(self, buttons, delta)
+
+
+func _activate_screen_focus() -> bool:
+	var buttons := _screen_focusables()
+	if buttons.is_empty():
+		return false
+	var current := get_viewport().gui_get_focus_owner()
+	var focused := current as BaseButton
+	if focused != null and focused in buttons:
+		focused.pressed.emit()
+		return true
+	var target := _default_focus_button(buttons)
+	if target == null:
+		return false
+	target.grab_focus()
+	# Without a focused action only a primary action fires at once; other
+	# screens just show the focus ring so a stray Enter cannot pick for you.
+	if bool(target.get_meta("nav_primary", false)):
+		target.pressed.emit()
+	return true
 
 
 func _show_home() -> void:
@@ -378,6 +522,9 @@ func _show_route() -> void:
 		"camp":
 			_show_camp()
 			return
+		"forge":
+			_show_forge()
+			return
 		"failed", "complete":
 			_show_run_end(phase)
 			return
@@ -412,8 +559,15 @@ func _dismiss_deck_popup() -> void:
 func _dismiss_popup(popup: PopupPanel) -> void:
 	if popup == null or not is_instance_valid(popup):
 		return
+	_release_focus_inside(popup)
 	popup.hide()
 	popup.queue_free()
+
+
+func _release_focus_inside(popup: PopupPanel) -> void:
+	var owner := popup.gui_get_focus_owner()
+	if owner is Control:
+		(owner as Control).release_focus()
 
 
 ## Build a centered dark-theme popup with a Close button. on_hidden clears the
@@ -426,26 +580,34 @@ func _open_popup(popup_name: String, content: Control, popup_size: Vector2i, on_
 	add_child(popup)
 	popup.add_child(content)
 	var close := Button.new()
-	close.focus_mode = Control.FOCUS_NONE
+	close.focus_mode = Control.FOCUS_ALL
+	close.add_theme_stylebox_override("focus", UIFactory.focus_style(8, 2))
 	close.text = "Close"
 	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	close.pressed.connect(func(): popup.hide())
+	close.pressed.connect(func():
+		_release_focus_inside(popup)
+		popup.hide())
 	content.add_child(close)
 	popup.popup_hide.connect(on_hidden.bind(popup))
 	UIFactory.popup_centered_sized(popup, popup_size)
+	close.grab_focus.call_deferred()
 	return popup
 
 
 func _on_scout_popup_hidden(popup: PopupPanel) -> void:
 	if _scout_popup == popup:
 		_scout_popup = null
+	_release_focus_inside(popup)
 	popup.queue_free()
+	_focus_screen_default.call_deferred()
 
 
 func _on_deck_popup_hidden(popup: PopupPanel) -> void:
 	if _deck_popup == popup:
 		_deck_popup = null
+	_release_focus_inside(popup)
 	popup.queue_free()
+	_focus_screen_default.call_deferred()
 
 
 func _show_enemy_scout_popup() -> void:
@@ -469,7 +631,10 @@ func _show_deck_popup() -> void:
 func _retry() -> void:
 	if _run_phase() == "failed":
 		CampaignSession.retry_current()
+	get_viewport().gui_release_focus()
+	_pending_focus_key = ""
 	_navigate_to_phase()
+	_focus_screen_default.call_deferred()
 
 
 func _launch() -> void:
@@ -480,6 +645,17 @@ func _launch() -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
+func _challenge_hydra() -> void:
+	if not CampaignSession.begin_hydra_battle():
+		_navigate_to_phase()
+		return
+	_open_battle_scene()
+
+
+func _open_battle_scene() -> void:
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+
+
 func _show_camp() -> void:
 	CampaignCampScreen.new(self).build(body)
 
@@ -487,6 +663,33 @@ func _show_camp() -> void:
 func _choose_camp(option: String) -> void:
 	Sfx.play(self, "select", -4.0)
 	CampaignSession.choose_camp_option(option)
+	_navigate_to_phase()
+
+
+func _choose_route(node_id: String) -> void:
+	Sfx.play(self, "select", -4.0)
+	if not CampaignSession.choose_route_node(node_id):
+		return
+	_pending_focus_key = ""
+	_show_route_map()
+	_focus_screen_default.call_deferred()
+
+
+func _show_forge() -> void:
+	CampaignForgeScreen.new(self).build(body)
+
+
+func _forge_card(id: String) -> void:
+	Sfx.play(self, "select", -4.0)
+	if CampaignSession.upgrade_card(id):
+		_pending_focus_key = ""
+		_show_route()
+		_focus_screen_default.call_deferred()
+
+
+func _cancel_forge() -> void:
+	Sfx.play(self, "select", -4.0)
+	CampaignSession.cancel_forge()
 	_navigate_to_phase()
 
 
@@ -587,6 +790,9 @@ func _show_card_detail(card: Dictionary) -> void:
 func _on_detail_popup_hidden(popup: PopupPanel) -> void:
 	if is_instance_valid(_detail_popup) and _detail_popup == popup:
 		_detail_popup = null
+	if is_instance_valid(popup):
+		_release_focus_inside(popup)
+	_focus_screen_default.call_deferred()
 
 
 func _show_draft() -> void:

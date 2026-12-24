@@ -131,7 +131,7 @@ func _ai_spell_value(card: Dictionary, target: Model.Slot) -> float:
 		var n := str(p.get("name", ""))
 		var v := int(p.get("value", 0))
 		match n:
-			"damage", "chance":
+			"damage":
 				value += minf(v, target.cur_hp) * 1.5 + (3.0 if v >= target.cur_hp else 0.0)
 			"damage_all":
 				for s in eng._all_slots(target.actor):
@@ -146,14 +146,10 @@ func _ai_spell_value(card: Dictionary, target: Model.Slot) -> float:
 			"destroy", "disarm":
 				if target.has_item():
 					value += maxf(float(target.cur_ad), 1.0) * 1.2
-			"entangle":
-				if not target.is_status(Model.ST_ENTANGLED): value += 2.5
 			"silence":
 				value += float(target.get_magic_strength()) + 1.0
-			"armor", "boost":
+			"boost":
 				value += float(v) * 0.9
-			"swap":
-				if target.pos == 0: value += 0.5
 			"disease":
 				if not target.is_status(Model.ST_DISEASED) and not target.has_power("immunity"):
 					value += 2.0
@@ -171,9 +167,9 @@ func _ai_spell_target_allowed(card: Dictionary, side: String) -> bool:
 		if power is not Dictionary:
 			continue
 		var name := str(power.get("name", ""))
-		if name in ["damage", "damage_all", "chance", "entangle", "silence", "swap", "destroy", "disarm", "unsummon", "disease", "disease_all"] and side != "enemy":
+		if name in ["damage", "damage_all", "silence", "destroy", "disarm", "unsummon", "disease", "disease_all"] and side != "enemy":
 			return false
-		if name in ["heal", "heal_all", "armor", "boost"] and side != "own":
+		if name in ["heal", "heal_all", "boost"] and side != "own":
 			return false
 	return true
 

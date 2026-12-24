@@ -4,7 +4,9 @@ extends GutTest
 
 const Session = preload("res://scripts/core/campaign_session.gd")
 const DraftSystem = preload("res://scripts/core/campaign_draft_system.gd")
+const BattleEngine = preload("res://scripts/core/battle_engine.gd")
 const RunLog = preload("res://scripts/core/campaign_run_log.gd")
+const BattleContent = preload("res://scripts/core/battle_content.gd")
 const Fixture = preload("res://tests/support/support.gd")
 const TEST_SAVE := "user://shadow_road_test.json"
 const TEST_LOG := "user://shadow_road_test_log.json"
@@ -369,13 +371,13 @@ func test_camp_boundaries_offer_rest_recruit_and_crystal_boons() -> void:
 	_reach_act_two_camp()
 	session.choose_camp_option("crystal")
 	assert_eq(session.phase(), "route")
-	assert_eq(int(session.run.boons.start_crystals), 1)
-	assert_eq(int(session.encounter({}).get("player_crystal_bonus", 0)), 1)
-	# A run with missing boon data rebuilds the dictionary before adding one.
+	assert_eq(int(session.run.boons.start_crystals), Session.CAMP_CRYSTAL_GAIN)
+	assert_eq(int(session.encounter({}).get("player_crystal_bonus", 0)), Session.CAMP_CRYSTAL_GAIN)
+	# A run with missing boon data rebuilds the dictionary before adding the gain.
 	_reach_act_two_camp()
 	session.run.erase("boons")
 	session.choose_camp_option("crystal")
-	assert_eq(int(session.run.boons.get("start_crystals", 0)), 1)
+	assert_eq(int(session.run.boons.get("start_crystals", 0)), Session.CAMP_CRYSTAL_GAIN)
 
 
 func test_rest_backing_out_after_removal_commits_the_camp_reward() -> void:
@@ -1422,7 +1424,7 @@ func test_pack_remove_card_keeps_last_deck_monster() -> void:
 
 
 # dup-ok: scenario test repeats standard campaign session setup and assertions
-func test_starter_deck_caps_at_15_plus_15() -> void:
+func test_starter_deck_caps_at_15_plus_15_and_extra_recruits_go_to_reserve() -> void:
 	session.new_run()
 	session.choose_faction("war")
 	assert_eq(session.opening_mode(), Session.OPENING_STARTER)
@@ -1438,24 +1440,25 @@ func test_starter_deck_caps_at_15_plus_15() -> void:
 	session.run.draft = [monster_id, item_id]
 	session.run.draft_faction = "war"
 	session.run.phase = "draft"
-	assert_false(session.can_add_recruit(monster_id), "full creature pile rejects recruits")
-	assert_false(session.can_add_recruit(item_id), "full item pile rejects recruits")
+	assert_true(session.can_add_recruit(monster_id), "stored cards never block a recruit")
+	assert_true(session.can_add_recruit(item_id), "a full deck never blocks a recruit")
 	session.choose_recruit(monster_id)
 	assert_eq(session.phase(), "route")
-	assert_eq(int(session.deck_pile_sizes().monsters), 15, "starter creature cap holds")
-	assert_eq(int(session.deck_pile_sizes().items), 15, "starter item cap holds")
-	# A pile below its cap can still take a recruit.
-	session.run.deck.items.pop_back()
-	assert_true(session.can_add_recruit(item_id), "open item pile accepts recruits")
-	assert_false(session.can_add_recruit(monster_id), "creature pile stays full")
+	assert_eq(int(session.deck_pile_sizes().monsters), 15, "deck creature cap holds")
+	assert_eq(int(session.deck_pile_sizes().items), 15, "deck item cap holds")
+	assert_eq(int(session.reserve_pile_sizes().monsters), 1, "extra creature waits in reserve")
+	assert_eq(session.collection_card_count(), 31, "owned collection keeps the new copy")
+	# A full item deck also sends the recruit to the reserve.
 	session.finish_battle(true, 2)
 	session.run.draft = [item_id]
 	session.run.draft_faction = "war"
 	session.run.phase = "draft"
 	session.choose_recruit(item_id)
 	assert_eq(session.phase(), "route")
-	assert_eq(int(session.deck_pile_sizes().items), 15)
 	assert_eq(int(session.deck_pile_sizes().monsters), 15)
+	assert_eq(int(session.deck_pile_sizes().items), 15)
+	assert_eq(int(session.reserve_pile_sizes().items), 1, "extra item waits in reserve")
+	assert_eq(session.collection_card_count(), 32)
 	assert_false(session.can_add_recruit("not_a_card"))
 	var reloaded = Session.new()
 	reloaded.save_path = TEST_SAVE
@@ -1464,12 +1467,16 @@ func test_starter_deck_caps_at_15_plus_15() -> void:
 	add_child(reloaded)
 	assert_eq(int(reloaded.deck_pile_sizes().monsters), 15)
 	assert_eq(int(reloaded.deck_pile_sizes().items), 15)
+	assert_eq(int(reloaded.reserve_pile_sizes().monsters), 1)
+	assert_eq(int(reloaded.reserve_pile_sizes().items), 1)
+	assert_true(reloaded.run.route_path is Dictionary)
+	assert_true(reloaded.run.card_upgrades is Dictionary)
 	remove_child(reloaded)
 	reloaded.free()
 
 
 # dup-ok: scenario test repeats standard campaign session setup and assertions
-func test_starter_reserve_counts_toward_recruit_cap() -> void:
+func test_starter_reserve_is_swappable_and_remove_clears_stored_copies() -> void:
 	session.new_run()
 	session.choose_faction("war")
 	var monster_id := str(session.run.deck.monsters[0])
@@ -1482,16 +1489,53 @@ func test_starter_reserve_counts_toward_recruit_cap() -> void:
 	assert_true(session.move_to_reserve(monster_id))
 	assert_eq(int(session.deck_pile_sizes().monsters), 14)
 	assert_eq(int(session.reserve_pile_sizes().monsters), 1)
+	assert_true(session.move_to_deck(monster_id), "a stored card can return to an open deck")
+	assert_eq(int(session.deck_pile_sizes().monsters), 15)
+	assert_eq(int(session.reserve_pile_sizes().monsters), 0)
+	# A full deck rejects the stored card until another card moves out.
+	assert_true(session.move_to_reserve(monster_id))
+	session.run.deck.monsters.append(monster_id)
+	assert_eq(int(session.deck_pile_sizes().monsters), 15)
+	assert_false(session.move_to_deck(monster_id), "the deck limit still caps the battle deck")
+	assert_true(session.move_to_reserve(monster_id))
+	assert_eq(int(session.deck_pile_sizes().monsters), 14)
+	assert_true(session.move_to_deck(monster_id))
+	assert_eq(int(session.deck_pile_sizes().monsters), 15)
+	assert_eq(int(session.reserve_pile_sizes().monsters), 1)
 	session.close_deck_editor()
-	var owned_before: int = session.collection_card_count()
-	assert_false(session.can_add_recruit(monster_id), "reserve copies count toward the starter 15 + 15 cap")
+	assert_eq(session.phase(), "route")
+	assert_eq(session.reserve_card_ids().size(), 1)
+	# Recruiting with a full deck and a non-empty reserve still adds a copy.
 	session.finish_battle(true, 2)
 	session.run.draft = [monster_id]
 	session.run.draft_faction = "war"
 	session.run.phase = "draft"
 	session.choose_recruit(monster_id)
 	assert_eq(session.phase(), "route")
-	assert_eq(session.collection_card_count(), owned_before, "capped recruit leaves the collection unchanged")
+	assert_eq(int(session.deck_pile_sizes().monsters), 15)
+	assert_eq(int(session.reserve_pile_sizes().monsters), 2)
+	# Thinning can remove a card that exists only in the reserve.
+	var stored_only := ""
+	var owned: Array = session.collection_card_ids()
+	for raw_id in session.cards:
+		var id := str(raw_id)
+		if id in owned:
+			continue
+		var card: Dictionary = session.cards[id]
+		if str(card.get("pool", "")) == "player" and str(card.get("type", "")) == "monster":
+			stored_only = id
+			break
+	assert_ne(stored_only, "")
+	session.run.reserve.monsters.append(stored_only)
+	var owned_before: int = session.collection_card_count()
+	session.run.reward_node = 1
+	session.run.remove_source = ""
+	session.run.node = 2
+	session.run.phase = "remove"
+	session.remove_card(stored_only)
+	assert_eq(session.phase(), "route")
+	assert_false(stored_only in session.reserve_card_ids(), "reserve copy is removed")
+	assert_eq(session.collection_card_count(), owned_before - 1)
 
 
 func test_pack_draft_copy_limit_counts_reserve_cards() -> void:
@@ -1863,7 +1907,7 @@ func test_pending_rounds_survive_profile_failure_and_finish_is_guarded() -> void
 
 # dup-ok: scenario test repeats standard campaign session setup and assertions
 func test_discovery_profile_migration_sanitize_and_save_failure() -> void:
-	assert_eq(Session.PROFILE_VERSION, 3)
+	assert_eq(Session.PROFILE_VERSION, 5)
 	assert_eq(session.discovered_card_count(), 0)
 	assert_false(session.is_card_discovered("110011"))
 	assert_false(session.discover_card("not_a_card"))
@@ -2244,7 +2288,7 @@ func test_duo_starter_rejects_missing_or_invalid_duo_split_data() -> void:
 
 # dup-ok: scenario test repeats standard campaign session setup and assertions
 func test_run_history_tracks_defeats_retries_wins_and_cap() -> void:
-	assert_eq(Session.PROFILE_VERSION, 3)
+	assert_eq(Session.PROFILE_VERSION, 5)
 	assert_eq(Session.MAX_RUN_HISTORY, 20)
 	assert_true(session.run_history().is_empty())
 	assert_eq(session.profile_defeats(), 0)
@@ -2444,3 +2488,539 @@ func test_run_history_loader_sanitizes_and_caps() -> void:
 	assert_true(bad_history.run_history().is_empty())
 	remove_child(bad_history)
 	bad_history.free()
+
+
+# dup-ok: scenario test repeats standard campaign session setup and assertions
+func test_hydra_unlock_encounter_persistent_damage_and_slay() -> void:
+	var base: Dictionary = loaded.get("setup", {}).duplicate(true)
+	assert_false(base.is_empty())
+	session.new_run()
+	session.choose_faction("war")
+	assert_false(session.hydra_unlocked(), "Hydra is locked before the first clear")
+	assert_false(session.hydra_available())
+	assert_false(session.begin_hydra_battle())
+	assert_false(session.battle_active)
+	assert_eq(session.hydra_hp(), 100)
+	assert_eq(session.hydra_heads(), 5)
+	assert_eq(session.hydra_status_text(), "Chromatic Hydra  ·  100 / 100 HP  ·  5 heads remain")
+	assert_false(session.finish_hydra_battle(false, 1, 50), "no Hydra result before a clear")
+	_complete_campaign()
+	assert_eq(session.profile_clears(), 1)
+	assert_true(session.hydra_unlocked())
+	assert_true(session.hydra_available())
+	var enc: Dictionary = session.hydra_encounter(base)
+	assert_eq(str(enc.get("battle_id", "")), "hydra")
+	assert_eq(str(enc.get("title", "")), "The Chromatic Hydra")
+	assert_eq(str(enc.get("enemy_name", "")), "Chromatic Hydra")
+	assert_eq(enc.get("enemy_deck", {}).get("monsters", []), ["990001"])
+	assert_eq(enc.get("enemy_deck", {}).get("items", []), [])
+	assert_eq(enc.get("player_deck", {}), session.run.get("deck", {}))
+	assert_false(enc.has("opening_hand"), "post-game fight draws a fresh opening hand")
+	assert_true(bool(enc.get("hydra_fight", false)))
+	assert_eq(int(enc.get("enemy_power", {}).get("start_hp", -1)), 100)
+	assert_eq(int(enc.get("enemy_power", {}).get("max_hp", -1)), 100)
+	assert_eq(str(enc.get("enemy_power", {}).get("id", "")), "hydra")
+	assert_eq(int(enc.get("player_crystal_bonus", -1)), session.starting_crystal_bonus())
+	assert_eq(int(enc.get("player_crystal_penalty", -1)), session.starting_crystal_penalty())
+	assert_eq(BattleContent.validate_content(session.cards, enc).size(), 0)
+	assert_true(session.begin_hydra_battle())
+	assert_true(session.battle_active)
+	assert_true(session.hydra_battle_active)
+	var rounds_before: int = session.total_run_rounds()
+	assert_true(session.finish_hydra_battle(false, 6, 58))
+	assert_false(session.battle_active)
+	assert_false(session.hydra_battle_active)
+	assert_true(session.return_to_route)
+	assert_eq(session.hydra_hp(), 58, "damage persists on the profile")
+	assert_eq(session.hydra_heads(), 3)
+	assert_eq(session.hydra_status_text(), "Chromatic Hydra  ·  58 / 100 HP  ·  3 heads remain")
+	assert_eq(session.total_run_rounds(), rounds_before + 6)
+	assert_eq(session.phase(), "complete", "the Hydra result never advances the campaign node")
+	assert_true(bool(session.run.get("hydra_attempted", false)))
+	assert_false(session.hydra_available(), "one attempt per completed run")
+	assert_false(session.begin_hydra_battle())
+	assert_false(session.finish_hydra_battle(false, 2, 20), "a finished attempt cannot be resubmitted")
+	assert_eq(session.hydra_hp(), 58)
+	var entries: Array = session.run_log.get("entries", [])
+	var hydra_entry: Dictionary = entries[entries.size() - 1]
+	assert_eq(str(hydra_entry.get("event", "")), "hydra")
+	assert_eq(int(hydra_entry.get("damage", 0)), 42)
+	assert_false(bool(hydra_entry.get("won", true)))
+	var formatted: String = RunLog.new().format_entry(hydra_entry, {})
+	assert_eq(formatted, "HYDRA | SURVIVED | 42 damage | hp 100 -> 58 | 6 rounds")
+	var saved_rounds: int = session.total_run_rounds()
+	var reloaded = Session.new()
+	reloaded.save_path = TEST_SAVE
+	reloaded.run_log_path = TEST_LOG
+	reloaded.profile_path = TEST_PROFILE
+	add_child(reloaded)
+	assert_eq(reloaded.phase(), "complete")
+	assert_eq(reloaded.hydra_hp(), 58, "Hydra HP survives reload")
+	assert_eq(reloaded.hydra_heads(), 3)
+	assert_eq(reloaded.total_run_rounds(), saved_rounds)
+	assert_true(bool(reloaded.run.get("hydra_attempted", false)))
+	assert_false(reloaded.hydra_available())
+	assert_false(reloaded.finish_hydra_battle(false, 1, 50))
+	remove_child(reloaded)
+	reloaded.free()
+	# A second completed run gets one more attempt at the wounded Hydra.
+	session.new_run()
+	session.choose_faction("war")
+	assert_false(session.hydra_available())
+	_complete_campaign()
+	assert_true(session.hydra_available())
+	var enc2: Dictionary = session.hydra_encounter(base)
+	assert_eq(int(enc2.get("enemy_power", {}).get("start_hp", -1)), 58)
+	assert_true(session.begin_hydra_battle())
+	var before_kill: int = session.total_run_rounds()
+	assert_true(session.finish_hydra_battle(true, 5, 0))
+	assert_eq(session.hydra_hp(), 0, "a kill resets current HP to zero")
+	assert_eq(session.hydra_heads(), 0)
+	assert_eq(session.hydra_clears(), 1)
+	assert_eq(session.hydra_status_text(), "Chromatic Hydra slain  ·  1 clear")
+	assert_eq(session.total_run_rounds(), before_kill + 5)
+	assert_false(session.hydra_available())
+	var slain_enc: Dictionary = session.hydra_encounter(base)
+	assert_false(slain_enc.has("hydra_fight"), "a slain Hydra returns the base setup")
+	var last_entry: Dictionary = session.run_log.entries[session.run_log.entries.size() - 1]
+	assert_eq(RunLog.new().format_entry(last_entry, {}), "HYDRA | SLAIN | 58 damage | hp 58 -> 0 | 5 rounds")
+	# Later completed runs cannot challenge a slain Hydra.
+	session.new_run()
+	session.choose_faction("war")
+	_complete_campaign()
+	assert_true(session.hydra_unlocked())
+	assert_false(session.hydra_available())
+	assert_false(session.finish_hydra_battle(true, 1, 0), "a slain Hydra cannot be cleared again")
+	assert_eq(session.hydra_clears(), 1)
+	var final = Session.new()
+	final.save_path = TEST_SAVE
+	final.run_log_path = TEST_LOG
+	final.profile_path = TEST_PROFILE
+	add_child(final)
+	assert_eq(final.hydra_hp(), 0)
+	assert_eq(final.hydra_clears(), 1)
+	assert_eq(final.hydra_status_text(), "Chromatic Hydra slain  ·  1 clear")
+	remove_child(final)
+	final.free()
+
+
+# dup-ok: scenario test repeats standard campaign session setup and assertions
+func test_hydra_profile_migration_cleaning_and_save_failure() -> void:
+	var legacy = Session.new()
+	legacy.save_path = TEST_SAVE
+	legacy.run_log_path = TEST_LOG
+	legacy.profile_path = TEST_PROFILE
+	_write_test_profile(JSON.stringify({"version": 3, "clears": 2, "run_history": []}))
+	add_child(legacy)
+	assert_eq(int(legacy.profile.get("version", 0)), Session.PROFILE_VERSION)
+	assert_eq(legacy.hydra_hp(), 100, "v3 profiles start with a full Hydra")
+	assert_eq(legacy.hydra_clears(), 0)
+	assert_eq(legacy.hydra_heads(), 5)
+	remove_child(legacy)
+	legacy.free()
+	_write_test_profile(JSON.stringify({"version": 4, "clears": 1, "hydra_hp": -40, "hydra_clears": "bad"}))
+	var clamped = Session.new()
+	clamped.save_path = TEST_SAVE
+	clamped.run_log_path = TEST_LOG
+	clamped.profile_path = TEST_PROFILE
+	add_child(clamped)
+	assert_eq(clamped.hydra_hp(), 0, "Hydra HP clamps at 0")
+	assert_eq(clamped.hydra_clears(), 0)
+	assert_eq(clamped.hydra_heads(), 0)
+	remove_child(clamped)
+	clamped.free()
+	_write_test_profile(JSON.stringify({"version": 4, "clears": 1, "hydra_hp": "77", "hydra_clears": 3}))
+	var parsed = Session.new()
+	parsed.save_path = TEST_SAVE
+	parsed.run_log_path = TEST_LOG
+	parsed.profile_path = TEST_PROFILE
+	add_child(parsed)
+	assert_eq(parsed.hydra_hp(), 77)
+	assert_eq(parsed.hydra_clears(), 3)
+	assert_eq(parsed.hydra_heads(), 4)
+	remove_child(parsed)
+	parsed.free()
+	_write_test_profile(JSON.stringify({"version": 4, "clears": 1, "hydra_hp": 15, "hydra_clears": 0}))
+	var one_head = Session.new()
+	one_head.save_path = TEST_SAVE
+	one_head.run_log_path = TEST_LOG
+	one_head.profile_path = TEST_PROFILE
+	add_child(one_head)
+	assert_eq(one_head.hydra_heads(), 1)
+	assert_eq(one_head.hydra_status_text(), "Chromatic Hydra  ·  15 / 100 HP  ·  1 head remains")
+	remove_child(one_head)
+	one_head.free()
+	_write_test_profile(JSON.stringify({"version": 4, "clears": 1, "hydra_hp": "bad", "hydra_clears": -2}))
+	var cleaned = Session.new()
+	cleaned.save_path = TEST_SAVE
+	cleaned.run_log_path = TEST_LOG
+	cleaned.profile_path = TEST_PROFILE
+	add_child(cleaned)
+	assert_eq(cleaned.hydra_hp(), 100, "bad HP falls back to full")
+	assert_eq(cleaned.hydra_clears(), 0)
+	remove_child(cleaned)
+	cleaned.free()
+	_write_test_profile(JSON.stringify({"version": 99, "clears": 5, "hydra_hp": 5}))
+	var rejected = Session.new()
+	rejected.save_path = TEST_SAVE
+	rejected.run_log_path = TEST_LOG
+	rejected.profile_path = TEST_PROFILE
+	add_child(rejected)
+	assert_eq(rejected.hydra_hp(), 100, "unknown profile versions are ignored")
+	assert_eq(rejected.profile_clears(), 0)
+	remove_child(rejected)
+	rejected.free()
+	# Save failure leaves the Hydra undamaged and the attempt unused.
+	Fixture.delete_user_file(TEST_SAVE)
+	Fixture.delete_user_file(TEST_LOG)
+	Fixture.delete_user_file(RunLog.text_path_for(TEST_LOG))
+	session.profile = session._default_profile()
+	session.run = {}
+	session.profile_path = TEST_PROFILE
+	session.new_run()
+	session.choose_faction("war")
+	_complete_campaign()
+	assert_true(session.hydra_available())
+	var rounds_before: int = session.total_run_rounds()
+	session.profile_path = "user://missing_shadow_road_dir/profile.json"
+	session.save_error = ""
+	assert_false(session.finish_hydra_battle(false, 4, 80))
+	assert_eq(session.hydra_hp(), 100, "a failed profile write leaves the Hydra undamaged")
+	assert_false(bool(session.run.get("hydra_attempted", false)))
+	assert_true(session.hydra_available(), "an unsaved attempt is not consumed")
+	assert_eq(session.total_run_rounds(), rounds_before)
+	assert_ne(session.save_error, "")
+	session.profile_path = TEST_PROFILE
+	assert_true(session.finish_hydra_battle(false, 4, 80))
+	assert_eq(session.hydra_hp(), 80)
+	assert_eq(session.total_run_rounds(), rounds_before + 4)
+	assert_eq(session.save_error, "")
+	assert_true(bool(session.run.get("hydra_attempted", false)))
+
+
+# dup-ok: scenario test repeats standard campaign session setup and assertions
+func test_hydra_run_save_failure_leaves_profile_and_attempt_unchanged() -> void:
+	session.new_run()
+	session.choose_faction("war")
+	_complete_campaign()
+	assert_true(session.hydra_available())
+	var rounds_before: int = session.total_run_rounds()
+	session.save_path = "user://missing_shadow_road_dir/run.json"
+	session.profile_path = TEST_PROFILE
+	session.save_error = ""
+	assert_false(session.finish_hydra_battle(false, 3, 70))
+	assert_eq(session.hydra_hp(), 100, "a failed run write leaves the Hydra undamaged")
+	assert_false(bool(session.run.get("hydra_attempted", false)))
+	assert_true(session.hydra_available(), "an unsaved attempt is not consumed")
+	assert_eq(session.total_run_rounds(), rounds_before)
+	assert_ne(session.save_error, "")
+	session.save_path = TEST_SAVE
+	assert_true(session.finish_hydra_battle(false, 3, 70))
+	assert_eq(session.hydra_hp(), 70)
+	assert_eq(session.total_run_rounds(), rounds_before + 3)
+	assert_eq(session.save_error, "")
+	assert_true(bool(session.run.get("hydra_attempted", false)))
+
+
+# dup-ok: campaign run tests share the standard save reload fixture block
+func test_route_branches_add_options_resolve_and_persist() -> void:
+	session.new_run()
+	session.choose_faction("war")
+	assert_eq(session.nodes().size(), 19, "main route keeps 19 steps")
+	assert_eq(session.all_nodes().size(), 26, "seven branch alternatives are authored")
+	var branch_ids := {}
+	for node in session.nodes():
+		if not node.has("branch"):
+			continue
+		var branches: Array = node.branch
+		assert_eq(branches.size(), 1)
+		var alt: Dictionary = branches[0]
+		var alt_id := str(alt.get("id", ""))
+		assert_false(branch_ids.has(alt_id))
+		branch_ids[alt_id] = true
+		assert_false(str(alt.get("name", "")).is_empty())
+		assert_ne(str(alt.get("enemyName", "")), str(node.get("enemyName", "")))
+		assert_false(str(alt.get("desc", "")).is_empty())
+		assert_true(alt.get("pool") is Dictionary, "branches use a tuned enemy pool")
+		assert_eq(int(alt.get("hp", -1)), int(node.get("hp", -2)))
+		assert_eq(int(alt.get("exp", -1)), int(node.get("exp", -2)))
+	assert_eq(branch_ids.size(), 7)
+	assert_eq(session.node_options().size(), 1, "step 0 has only the main node")
+	assert_false(session.choose_route_node("w2b"), "a branch cannot be picked early")
+	session.run["node"] = 1
+	var options: Array = session.node_options()
+	assert_eq(options.size(), 2)
+	assert_eq(str((options[0] as Dictionary).id), "w2")
+	assert_eq(str((options[1] as Dictionary).id), "w2b")
+	assert_eq(str(session.current_node().id), "w2", "main path stays the default")
+	assert_false(session.choose_route_node("not_a_node"))
+	assert_true(session.choose_route_node("w2b"))
+	assert_eq(str(session.current_node().id), "w2b")
+	assert_eq(str(session.current_node().name), "Briar Hollow")
+	assert_eq(str(session.chosen_route_node_id(1)), "w2b")
+	assert_eq(str(session.chosen_route_node_id(0)), "")
+	assert_eq(str(session.run.route_path.get("1", "")), "w2b")
+	assert_eq(session.nodes().size(), 19, "branch choice never adds steps")
+	assert_eq(str(session.current_act().id), "act1")
+	var base := {"enemy_deck": {"name": "x", "monsters": [], "items": []}}
+	var enc: Dictionary = session.encounter(base)
+	assert_eq(str(enc.get("battle_id", "")), "w2b")
+	assert_eq(str(enc.get("title", "")), "Briar Hollow")
+	assert_eq(enc.get("player_upgrades", null), {})
+	var reloaded = Session.new()
+	reloaded.save_path = TEST_SAVE
+	reloaded.profile_path = TEST_PROFILE
+	reloaded.run_log_path = TEST_LOG
+	add_child(reloaded)
+	assert_eq(str(reloaded.current_node().id), "w2b", "route choice survives save load")
+	assert_eq(str(reloaded.chosen_route_node_id(1)), "w2b")
+	assert_eq(str(reloaded.encounter(base).get("battle_id", "")), "w2b")
+	remove_child(reloaded)
+	reloaded.free()
+	# Every later fork step offers exactly two nodes and can resolve its branch.
+	var expected := {2: "w3b", 6: "c2b", 7: "c3b", 11: "e2b", 12: "e3b", 16: "s2b"}
+	for step in expected:
+		session.run["node"] = int(step)
+		assert_eq(session.node_options().size(), 2, "step %d offers a fork" % int(step))
+		var alt_id := str(expected[step])
+		assert_eq(str((session.node_options()[1] as Dictionary).id), alt_id)
+		assert_eq(str(session.current_node().id), str((session.node_options()[0] as Dictionary).id))
+		assert_true(session.choose_route_node(alt_id), "step %d accepts its branch" % int(step))
+		assert_eq(str(session.current_node().id), alt_id)
+		assert_eq(str(session.encounter(base).get("battle_id", "")), alt_id)
+	# A legacy save without route fields loads with empty defaults.
+	_write_test_save(JSON.stringify({
+		"version": 1, "seed": 7, "node": 1, "phase": "route",
+		"faction": "war", "deck": {"monsters": ["110011"], "items": []},
+	}))
+	var legacy = Session.new()
+	legacy.save_path = TEST_SAVE
+	legacy.profile_path = TEST_PROFILE
+	legacy.run_log_path = TEST_LOG
+	add_child(legacy)
+	assert_eq(legacy.run.route_path, {})
+	assert_eq(legacy.run.card_upgrades, {})
+	assert_eq(str(legacy.run.camp_forged), "")
+	assert_eq(str(legacy.current_node().id), "w2")
+	remove_child(legacy)
+	legacy.free()
+
+
+# dup-ok: campaign run tests share the standard save reload fixture block
+func test_forge_camp_upgrades_cards_and_persists() -> void:
+	session.new_run()
+	session.choose_faction("war")
+	_reach_act_two_camp()
+	session.choose_camp_option("forge")
+	assert_eq(session.phase(), "forge")
+	var eligible: Array = session.forge_card_ids()
+	assert_gt(eligible.size(), 0, "owned battle cards can be forged")
+	var deck_ids: Array = session.deck_card_ids()
+	var target := ""
+	for raw_id in eligible:
+		if str(raw_id) in deck_ids:
+			target = str(raw_id)
+			break
+	assert_ne(target, "", "a deck card is eligible for the forge test")
+	assert_true(session.can_upgrade_card(target))
+	assert_false(session.can_upgrade_card("not_owned"))
+	assert_false(session.upgrade_card("not_owned"))
+	assert_eq(session.phase(), "forge")
+	session.cancel_forge()
+	assert_eq(session.phase(), "camp")
+	assert_eq(session.card_upgrade(target), 0, "cancel leaves the card unforged")
+	session.choose_camp_option("forge")
+	assert_true(session.upgrade_card(target))
+	assert_eq(session.phase(), "route")
+	assert_eq(session.card_upgrade(target), 1)
+	assert_eq(int(session.run.card_upgrades.get(target, 0)), 1)
+	assert_eq(str(session.run.camp_forged), "")
+	assert_true(target in session.upgraded_card_ids())
+	var base_card: Dictionary = session.cards[target]
+	assert_eq(int(session.card_for_display(target).hp), int(base_card.hp) + Session.FORGED_HP_BONUS)
+	assert_eq(int(session.card_for_display(target).cost), maxi(0, int(base_card.cost) - Session.FORGED_COST_DISCOUNT))
+	assert_eq(session.encounter({}).get("player_upgrades", {}).get(target, 0), 1)
+	# A second camp cannot forge the same card again and keeps both upgrades.
+	session.run["node"] = 10
+	session.run["phase"] = "camp"
+	session.choose_camp_option("forge")
+	var second := ""
+	for raw_id in session.forge_card_ids():
+		if str(raw_id) != target:
+			second = str(raw_id)
+			break
+	assert_false(target in session.forge_card_ids(), "one forge per card per run")
+	assert_ne(second, "")
+	assert_true(session.upgrade_card(second))
+	assert_eq(session.phase(), "route")
+	assert_eq(session.card_upgrade(second), 1)
+	assert_eq(session.upgraded_card_ids().size(), 2)
+	# The battle engine adds +2 HP and -1 cost to every player copy of a forged card.
+	var loaded: Dictionary = Fixture.load_fixture()
+	assert_true(loaded.ok)
+	if str(base_card.type) == "monster":
+		session.run.deck.monsters.append(target)
+	var enc: Dictionary = session.encounter(loaded.setup)
+	var engine = BattleEngine.new(loaded.cards, enc, 1234)
+	engine.start()
+	var forged_seen := 0
+	for pile in [engine.own.monster_card, engine.own.item_card, engine.own.hand_card]:
+		for raw_instance in pile:
+			if raw_instance is Dictionary and str(raw_instance.get("id", "")) == target:
+				assert_eq(int(raw_instance.get("hp", -1)), int(base_card.hp) + Session.FORGED_HP_BONUS)
+				assert_eq(int(raw_instance.get("cost", -1)), maxi(0, int(base_card.cost) - Session.FORGED_COST_DISCOUNT))
+				forged_seen += 1
+	assert_gt(forged_seen, 0, "forged card reaches the battle player deck")
+	var unupgraded := ""
+	for raw_id in session.deck_card_ids():
+		if str(raw_id) != target and str(raw_id) != second and not (str(raw_id) in session.upgraded_card_ids()):
+			if session.cards[str(raw_id)].has("hp"):
+				unupgraded = str(raw_id)
+				break
+	assert_ne(unupgraded, "")
+	for pile in [engine.own.monster_card, engine.own.item_card, engine.own.hand_card]:
+		for raw_instance in pile:
+			if raw_instance is Dictionary and str(raw_instance.get("id", "")) == unupgraded:
+				assert_eq(int(raw_instance.get("hp", -1)), int(session.cards[unupgraded].hp))
+				assert_eq(int(raw_instance.get("cost", -1)), int(session.cards[unupgraded].cost))
+	# Forge upgrades persist through save/load.
+	var reloaded = Session.new()
+	reloaded.save_path = TEST_SAVE
+	reloaded.profile_path = TEST_PROFILE
+	reloaded.run_log_path = TEST_LOG
+	add_child(reloaded)
+	assert_eq(reloaded.card_upgrade(target), 1)
+	assert_eq(reloaded.card_upgrade(second), 1)
+	var reloaded_enc: Dictionary = reloaded.encounter({})
+	assert_eq(int(reloaded_enc.get("player_upgrades", {}).get(target, 0)), 1)
+	remove_child(reloaded)
+	reloaded.free()
+
+
+# dup-ok: campaign run tests share the standard save reload fixture block
+func test_permanent_goals_titles_and_profile_migration() -> void:
+	assert_eq(Session.PROFILE_VERSION, 5)
+	assert_eq(session.profile_title(), "Wanderer")
+	assert_eq(session.completed_goal_count(), 0)
+	var goals: Array = session.permanent_goals()
+	assert_eq(goals.size(), 6)
+	var by_id := {}
+	for raw_goal in goals:
+		var goal: Dictionary = raw_goal
+		assert_false(bool(goal.done))
+		assert_false(str(goal.name).is_empty())
+		assert_false(str(goal.desc).is_empty())
+		assert_false(str(goal.title).is_empty())
+		assert_gte(int(goal.target), 1)
+		by_id[str(goal.id)] = goal
+	assert_true(by_id.has("first_clear") and by_id.has("road_regular") and by_id.has("tier_climber"))
+	assert_true(by_id.has("five_banners") and by_id.has("collector") and by_id.has("hydra_slayer"))
+	assert_eq(session.profile.faction_clears, {})
+	# First campaign clear records its primary faction and earns Road Walker.
+	session.new_run()
+	session.choose_faction("war")
+	session.run["node"] = session.nodes().size() - 1
+	session.finish_battle(true, 4)
+	assert_eq(session.phase(), "complete")
+	assert_eq(int(session.profile.version), Session.PROFILE_VERSION)
+	assert_eq(session.profile_clears(), 1)
+	assert_eq(session.faction_clear_count("war"), 1)
+	assert_eq(session.faction_clear_count("nature"), 0)
+	assert_eq(session.profile_title(), "Road Walker")
+	assert_eq(session.completed_goal_count(), 1)
+	for raw_goal in session.permanent_goals():
+		var goal: Dictionary = raw_goal
+		if str(goal.id) == "first_clear":
+			assert_true(bool(goal.done))
+		elif str(goal.id) == "road_regular":
+			assert_eq(int(goal.progress), 1)
+			assert_eq(int(goal.target), 3)
+			assert_false(bool(goal.done))
+	var reloaded = Session.new()
+	reloaded.save_path = TEST_SAVE
+	reloaded.profile_path = TEST_PROFILE
+	reloaded.run_log_path = TEST_LOG
+	add_child(reloaded)
+	assert_eq(reloaded.faction_clear_count("war"), 1)
+	assert_eq(reloaded.profile_title(), "Road Walker")
+	remove_child(reloaded)
+	reloaded.free()
+	# Build a profile holding five banners, tier 1 and the slain Hydra.
+	session.profile["clears"] = 3
+	session.profile["best_tier_cleared"] = 1
+	session.profile["faction_clears"] = {"war": 1, "fortune": 1, "balance": 1, "nature": 1, "chaos": 1}
+	session.profile["hydra_hp"] = 0
+	assert_eq(session.completed_goal_count(), 5, "collector is the only missing goal")
+	assert_eq(session.profile_title(), "Hydra Slayer")
+	session.profile["hydra_clears"] = 0
+	session.profile["hydra_hp"] = 100
+	assert_eq(session.profile_title(), "Five-Banner Champion")
+	session.profile["faction_clears"] = {"war": 1, "fortune": 1, "balance": 1, "nature": 1}
+	assert_eq(session.profile_title(), "Tier Climber")
+	session.profile["best_tier_cleared"] = -1
+	session.profile["clears"] = 1
+	assert_eq(session.profile_title(), "Road Walker")
+	session.profile["clears"] = 0
+	assert_eq(session.profile_title(), "Wanderer")
+	var discovered: Array = []
+	for raw_id in session.cards:
+		if str(session.cards[raw_id].get("pool", "")) == "player":
+			discovered.append(str(raw_id))
+		if discovered.size() >= Session.GOAL_COLLECT_COUNT:
+			break
+	assert_eq(discovered.size(), Session.GOAL_COLLECT_COUNT)
+	session.profile["discovered_cards"] = discovered
+	assert_eq(session.profile_title(), "Collector")
+	assert_eq(session.completed_goal_count(), 1)
+	session.profile["faction_clears"] = {"war": 1, "fortune": 1, "balance": 1, "nature": 1, "chaos": 1}
+	session.profile["clears"] = 3
+	session.profile["best_tier_cleared"] = 1
+	session.profile["hydra_hp"] = -10
+	assert_eq(session.completed_goal_count(), 6)
+	assert_eq(session.profile_title(), "Legend of the Shadow Road")
+	# v4 profiles migrate to v5 with no banner clears; bad v5 values sanitize.
+	_write_test_profile(JSON.stringify({
+		"version": 4, "clears": 2, "hydra_hp": 40, "hydra_clears": 1,
+	}))
+	var migrated = Session.new()
+	migrated.save_path = TEST_SAVE
+	migrated.profile_path = TEST_PROFILE
+	migrated.run_log_path = TEST_LOG
+	add_child(migrated)
+	assert_eq(int(migrated.profile.version), 5)
+	assert_eq(migrated.profile.faction_clears, {})
+	assert_eq(migrated.hydra_hp(), 40)
+	assert_eq(migrated.hydra_clears(), 1)
+	assert_eq(migrated.profile_title(), "Hydra Slayer")
+	remove_child(migrated)
+	migrated.free()
+	_write_test_profile(JSON.stringify({
+		"version": 5, "clears": 1,
+		"faction_clears": {"war": "2", "nature": -1, "chaos": "bad", "bogus": 9},
+	}))
+	var cleaned = Session.new()
+	cleaned.save_path = TEST_SAVE
+	cleaned.profile_path = TEST_PROFILE
+	cleaned.run_log_path = TEST_LOG
+	add_child(cleaned)
+	assert_eq(cleaned.faction_clear_count("war"), 2)
+	assert_eq(cleaned.faction_clear_count("nature"), 0)
+	assert_eq(cleaned.faction_clear_count("chaos"), 0)
+	assert_false(cleaned.profile.faction_clears.has("bogus"))
+	remove_child(cleaned)
+	cleaned.free()
+
+
+func test_forge_camp_without_eligible_cards_falls_back_to_crystal() -> void:
+	session.new_run()
+	session.choose_faction("war")
+	_reach_act_two_camp()
+	session.run["deck"] = {"monsters": [], "items": []}
+	if session.run.get("reserve") is Dictionary:
+		session.run["reserve"] = {"monsters": [], "items": []}
+	session.run["phase"] = "camp"
+	var before := int(session.run.boons.get("start_crystals", 0))
+	session.choose_camp_option("forge")
+	assert_eq(session.phase(), "route", "empty forge falls back to the Crystal camp reward")
+	assert_eq(int(session.run.boons.get("start_crystals", 0)), before + Session.CAMP_CRYSTAL_GAIN)
+	assert_eq(str(session.run.camp_forged), "")

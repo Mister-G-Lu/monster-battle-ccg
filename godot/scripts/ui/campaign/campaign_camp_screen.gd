@@ -17,16 +17,19 @@ func build(body: VBoxContainer) -> void:
 	body.add_child(CampaignWidgets.center_label(
 		"STARTING CRYSTALS  ·  %d each battle" % crystals,
 		16, CampaignWidgets.GOLD))
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 18)
-	body.add_child(row)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 12)
+	body.add_child(grid)
 	var rest_count := CampaignSession.camp_rest_removals()
 	var rest_desc := "Remove up to %s from your warband." % ("one card" if rest_count == 1 else "%d cards" % rest_count)
 	var rest_caption := "Rest & remove %d card%s" % [rest_count, "" if rest_count == 1 else "s"]
-	row.add_child(CampaignWidgets.camp_choice(menu, "Rest", rest_desc, rest_caption, "rest", menu._choose_camp))
-	row.add_child(CampaignWidgets.camp_choice(menu, "Recruit", "Take one extra recruit from any faction.", "Recruit a bonus card", "recruit", menu._choose_camp))
-	row.add_child(CampaignWidgets.camp_choice(menu, "Crystal", "Start every later battle with +1 crystal.", "Take crystal boon", "crystal", menu._choose_camp))
+	grid.add_child(CampaignWidgets.camp_choice(menu, "Rest", rest_desc, rest_caption, "rest", menu._choose_camp))
+	grid.add_child(CampaignWidgets.camp_choice(menu, "Recruit", "Take one extra recruit from any faction.", "Recruit a bonus card", "recruit", menu._choose_camp))
+	grid.add_child(CampaignWidgets.camp_choice(menu, "Crystal", "Start every later battle with +%d crystals." % CampaignSession.CAMP_CRYSTAL_GAIN, "Take crystal boon", "crystal", menu._choose_camp))
+	grid.add_child(CampaignWidgets.camp_choice(menu, "Forge", "One owned card: all copies gain +%d HP and cost %d less." % [CampaignSession.FORGED_HP_BONUS, CampaignSession.FORGED_COST_DISCOUNT], "Forge a card", "forge", menu._choose_camp))
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation", 16)

@@ -25,8 +25,10 @@ extends SceneTree
 ##   --bonus N        extra recruit picks after every rewarded victory (default 0)
 ##   --elite-extra N  extra recruit picks after elite/boss victories (default 0)
 ##   --reward-every N grant the victory reward only on every Nth win (default 1)
-##   --camp MODE      camp reward policy: rest, recruit, crystal, or cycle
-##                    (cycle picks crystal, recruit, rest in order; default cycle)
+##   --camp MODE      camp reward policy: rest, recruit, crystal, forge, or cycle
+##                    (cycle picks forge, crystal, recruit in order; default cycle)
+##   --route MODE     route fork policy: first (main path, default), seeded (pick a
+##                    fork from the run seed) or alternate (always take the branch)
 ##   --tier N         difficulty tier to run; writes a temporary unlocked profile
 ##                    (default 0 = Standard; tiers 1-5 exist)
 ##   --help MODE      optional run help: none, crystal, rest, or both (default none).
@@ -45,10 +47,15 @@ extends SceneTree
 ##                    (remove Fear from War cards), no-fear-rally (both), mono-draft
 ##                    (only starter faction offers), or legacy-ties (War-first score
 ##                    ties, for reproducing older reports).
+##   --min-clear N    balance gate: require at least N percent of campaigns to
+##                    clear without a loss (default -1 = off). With this option,
+##                    lost campaigns count toward the rate instead of exiting 1.
 ##   --verbose        print one line per battle with its resolved variant name
 ##   --stats          print a per-node variant win/loss summary at the end
 ##
-## Exits 0 only when every campaign reaches the complete phase with no errors.
+## With --min-clear, lost campaigns count toward the rate instead of exiting 1;
+## exits 0 only when the clear percentage reaches the gate and there are no errors.
+## Otherwise exits 0 only when every campaign reaches the complete phase.
 
 const BattleContent = preload("res://scripts/core/battle_content.gd")
 const Session = preload("res://scripts/core/campaign_session.gd")
@@ -62,10 +69,11 @@ const MAX_STEPS := 80
 const SMOKE_ENEMY_MONSTERS := 1
 const DRAFT_MODES := ["pick", "skip", "random"]
 const RUN_MODES := ["smoke", "full"]
-const CAMP_MODES := ["rest", "recruit", "crystal", "cycle"]
+const CAMP_MODES := ["rest", "recruit", "crystal", "forge", "cycle"]
+const ROUTE_MODES := ["first", "seeded", "alternate"]
 const OPENING_MODES := ["starter", "pack", "both"]
 const DUO_MODES := ["cycle", "solo"]
-const CAMP_CYCLE := ["crystal", "recruit", "rest"]
+const CAMP_CYCLE := ["forge", "crystal", "recruit"]
 const HELP_MODES := ["none", "crystal", "rest", "both"]
 const PROBE_MODES := [
 	"none", "no-reach", "no-rally", "no-rally-all", "no-rally-counter",
@@ -82,6 +90,8 @@ var bonus_picks := 0
 var elite_bonus_picks := 0
 var reward_every := 1
 var camp_mode := "cycle"
+var route_mode := "first"
+var min_clear_percent := -1
 var opening_arg := "starter"
 var duo_mode := "cycle"
 var camp_counts: Dictionary = {}
@@ -95,6 +105,9 @@ var total_battles := 0
 var total_wins := 0
 var total_losses := 0
 var total_rounds := 0
+var gate_cleared := 0
+var gate_runs := 0
+var faction_stats: Dictionary = {}
 var factions_to_run: Array = []
 var runs_per_faction := 1
 var base_seed := 20261219
@@ -134,7 +147,11 @@ func _parse_options() -> bool:
 		return false
 	camp_mode = str(args.get("camp", "cycle"))
 	if camp_mode not in CAMP_MODES:
-		_usage_error(2, "Unknown --camp '%s' (use rest, recruit, crystal or cycle)" % camp_mode)
+		_usage_error(2, "Unknown --camp '%s' (use rest, recruit, crystal, forge or cycle)" % camp_mode)
+		return false
+	route_mode = str(args.get("route", "first"))
+	if route_mode not in ROUTE_MODES:
+		_usage_error(2, "Unknown --route '%s' (use first, seeded or alternate)" % route_mode)
 		return false
 	duo_mode = str(args.get("duo", "cycle"))
 	if duo_mode not in DUO_MODES:
@@ -173,6 +190,9 @@ func _parse_options() -> bool:
 	elite_bonus_picks = _read_int_arg("elite-extra", 0, 0, option_errors)
 	reward_every = _read_int_arg("reward-every", 1, 1, option_errors)
 	tier_arg = _read_int_arg("tier", 0, 0, option_errors)
+	min_clear_percent = _read_int_arg("min-clear", -1, 0, option_errors)
+	if min_clear_percent > 100:
+		option_errors.append("--min-clear must be between 0 and 100, got %d" % min_clear_percent)
 	if not option_errors.is_empty():
 		for message in option_errors:
 			printerr(str(message))
@@ -247,9 +267,9 @@ func _run() -> void:
 		quit(2)
 		return
 	print("=== Headless campaign simulation ===")
-	print("factions: %s | campaigns per faction: %d | base seed: %d | mode: %s | opening: %s | duo: %s | draft: %s | camp: %s | tier: %d | help: %s | rewards: +%d all, +%d elite/boss, every %d win" % [
+	print("factions: %s | campaigns per faction: %d | base seed: %d | mode: %s | opening: %s | duo: %s | draft: %s | camp: %s | route: %s | tier: %d | help: %s | rewards: +%d all, +%d elite/boss, every %d win" % [
 		faction_arg, runs_per_faction, base_seed, mode, opening_arg, duo_mode, draft_mode, camp_mode,
-		tier_arg, help_mode, bonus_picks, elite_bonus_picks, reward_every,
+		route_mode, tier_arg, help_mode, bonus_picks, elite_bonus_picks, reward_every,
 	])
 	if probe_mode != "none":
 		print("probe: %s" % probe_mode)
@@ -263,6 +283,7 @@ func _run() -> void:
 		total_losses = 0
 		total_rounds = 0
 		camp_counts = {}
+		faction_stats = {}
 		variant_stats = {}
 		if openings.size() > 1:
 			print("")
@@ -281,20 +302,32 @@ func _run() -> void:
 			total_losses, total_rounds, float(elapsed) / 1000.0,
 		])
 		if not camp_counts.is_empty():
-			print("Camp choices%s: rest %d, recruit %d, crystal %d" % [
+			print("Camp choices%s: rest %d, recruit %d, crystal %d, forge %d" % [
 				"" if openings.size() == 1 else " [%s]" % str(opening_mode),
 				int(camp_counts.get("rest", 0)), int(camp_counts.get("recruit", 0)),
-				int(camp_counts.get("crystal", 0)),
+				int(camp_counts.get("crystal", 0)), int(camp_counts.get("forge", 0)),
 			])
+		_print_faction_stats("" if openings.size() == 1 else " [%s]" % str(opening_mode))
 		if stats_mode:
 			_print_variant_stats()
 		total_failed_runs += failed_runs
+		gate_cleared += cleared_runs
+		gate_runs += cleared_runs + failed_runs
+	if min_clear_percent >= 0:
+		var clear_pct := 100.0 * float(gate_cleared) / float(maxi(1, gate_runs))
+		var gate_line := "Balance gate: %d/%d campaigns cleared (%.1f%%, need %d%%)" % [
+			gate_cleared, gate_runs, clear_pct, min_clear_percent,
+		]
+		print(gate_line)
+		if clear_pct + 0.0001 < float(min_clear_percent):
+			errors.append(gate_line)
 	for line in errors:
 		printerr("  %s" % str(line))
 	root.remove_child(session)
 	session.free()
 	_delete_test_files()
-	quit(0 if errors.is_empty() and total_failed_runs == 0 else 1)
+	var allow_losses := min_clear_percent >= 0
+	quit(0 if errors.is_empty() and (total_failed_runs == 0 or allow_losses) else 1)
 
 
 func _partner_for(faction: String, run_index: int) -> String:
@@ -372,12 +405,34 @@ func _run_campaign(stats: Dictionary) -> String:
 		var edit_problem := _auto_edit_pack_deck()
 		if not edit_problem.is_empty():
 			return edit_problem
+		var route_problem := _apply_route_choice()
+		if not route_problem.is_empty():
+			return route_problem
 		var node: Dictionary = session.current_node()
 		if node.is_empty():
 			return "route phase has no current node"
 		var problem := _play_node(node, stats)
 		if not problem.is_empty():
 			return problem
+	return ""
+
+
+## Resolve this step's route fork according to --route.
+func _apply_route_choice() -> String:
+	if route_mode == "first":
+		return ""
+	var options: Array = session.node_options()
+	if options.size() <= 1:
+		return ""
+	var choice := 0
+	if route_mode == "alternate":
+		choice = options.size() - 1
+	else:
+		var key := "%d:%d" % [session.run_seed(), session.node_index()]
+		choice = absi(str(key).hash()) % options.size()
+	var target_id := str((options[choice] as Dictionary).get("id", ""))
+	if not session.choose_route_node(target_id):
+		return "route choice '%s' failed at node %d" % [target_id, session.node_index()]
 	return ""
 
 
@@ -462,6 +517,18 @@ func _shrink_smoke_encounter(enc: Dictionary) -> void:
 	enc.erase("enemy_power")
 
 
+func _print_faction_stats(suffix: String) -> void:
+	if faction_stats.is_empty():
+		return
+	var parts: Array = []
+	var keys: Array = faction_stats.keys()
+	keys.sort()
+	for key in keys:
+		var entry: Dictionary = faction_stats[key]
+		parts.append("%s %d/%d" % [str(key), int(entry.get("cleared", 0)), int(entry.get("runs", 0))])
+	print("Faction clears%s: %s" % [suffix, ", ".join(PackedStringArray(parts))])
+
+
 func _print_variant_stats() -> void:
 	if variant_stats.is_empty():
 		return
@@ -497,7 +564,12 @@ func _finish_campaign(
 	total_wins += int(stats.get("wins", 0))
 	total_losses += int(stats.get("losses", 0))
 	total_rounds += rounds
+	if not faction_stats.has(faction):
+		faction_stats[faction] = {"runs": 0, "cleared": 0, "losses": 0}
+	faction_stats[faction]["runs"] = int(faction_stats[faction]["runs"]) + 1
+	faction_stats[faction]["losses"] = int(faction_stats[faction]["losses"]) + int(stats.get("losses", 0))
 	if failure.is_empty():
+		faction_stats[faction]["cleared"] = int(faction_stats[faction]["cleared"]) + 1
 		cleared_runs += 1
 		print("%s: CLEARED in %.2fs — %d battles, %d rounds, %s" % [
 			faction, float(elapsed) / 1000.0, battles, rounds, deck_note,
@@ -524,17 +596,42 @@ func _thin_one_card() -> bool:
 	return true
 
 
+# dup-ok: forge and draft camp fallbacks both use the crystal boon
 func _resolve_camp(choice_index: int) -> String:
 	if session.phase() != "camp":
 		return "camp resolver called outside the camp phase"
 	var option := _next_camp_option(choice_index)
 	session.choose_camp_option(option)
+	if option == "forge" and session.phase() == "route":
+		option = "crystal"
 	camp_counts[option] = int(camp_counts.get(option, 0)) + 1
 	var phase: String = session.phase()
 	if verbose:
 		print("  camp: %s" % option)
 	match phase:
 		"route":
+			return ""
+		"forge":
+			var forge_ids: Array = session.forge_card_ids()
+			if not forge_ids.is_empty():
+				var forge_target := str(forge_ids[0])
+				var forge_score := -1
+				for raw_id in forge_ids:
+					var forge_card: Dictionary = session.cards.get(str(raw_id), {})
+					var score := int(forge_card.get("cost", 0)) * 100 + int(forge_card.get("hp", 0))
+					if score > forge_score:
+						forge_score = score
+						forge_target = str(raw_id)
+				if not session.upgrade_card(forge_target):
+					return "forge upgrade failed"
+			else:
+				session.cancel_forge()
+				if session.phase() != "camp":
+					return "empty forge fallback left phase '%s'" % session.phase()
+				session.choose_camp_option("crystal")
+				camp_counts["crystal"] = int(camp_counts.get("crystal", 0)) + 1
+			if session.phase() != "route":
+				return "camp forge did not finish (phase '%s')" % session.phase()
 			return ""
 		"draft":
 			var draft_problem := _auto_draft(0, true)
@@ -754,6 +851,10 @@ func _check_save() -> String:
 			problem = "reloaded reserve does not match run reserve"
 		elif JSON.stringify(reloaded.run.get("boons", {})) != JSON.stringify(session.run.get("boons", {})):
 			problem = "reloaded boons do not match run boons"
+		elif JSON.stringify(reloaded.run.get("route_path", {})) != JSON.stringify(session.run.get("route_path", {})):
+			problem = "reloaded route choices do not match run route choices"
+		elif JSON.stringify(reloaded.run.get("card_upgrades", {})) != JSON.stringify(session.run.get("card_upgrades", {})):
+			problem = "reloaded forge upgrades do not match run forge upgrades"
 		elif reloaded.selected_tier() != session.selected_tier():
 			problem = "reloaded difficulty tier does not match run tier"
 		elif reloaded.secondary_faction_id() != session.secondary_faction_id():

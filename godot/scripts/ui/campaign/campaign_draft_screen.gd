@@ -10,7 +10,7 @@ const Sfx = preload("res://scripts/ui/common/sfx.gd")
 
 # dup-ok: campaign screen build interface shared by sibling screens
 func build(body: VBoxContainer) -> void:
-	menu._begin_screen(Color("#101c1c", 0.84), 6)
+	menu._begin_screen(Color("#101c1c", 0.84), 3)
 	var from_camp := CampaignSession.draft_source() == "camp"
 	body.add_child(CampaignWidgets.center_label("CAMP  /  BONUS RECRUIT" if from_camp else "VICTORY  /  RECRUIT", 18, CampaignWidgets.GOLD, true))
 	var next_node: Dictionary = CampaignSession.current_node()
@@ -68,21 +68,21 @@ func build(body: VBoxContainer) -> void:
 			body.add_child(row)
 			for raw_id in valid_offers:
 				var card_id := str(raw_id)
-				var card: Dictionary = CampaignSession.cards[card_id]
-				_add_offer_card(row, card, menu._recruit.bind(card_id), row.get_child_count(),
-					CampaignSession.can_add_recruit(card_id))
-			var cap_notes: Array = []
-			if CampaignSession.opening_mode() == CampaignSession.OPENING_STARTER:
-				var sizes: Dictionary = CampaignSession.collection_pile_sizes()
-				for pile in ["monsters", "items"]:
-					var owned := int(sizes.get(pile, 0))
-					var limit := CampaignSession.starter_deck_limit(pile)
-					if owned >= limit:
-						cap_notes.append("%s %d/%d" % ["creatures" if pile == "monsters" else "items", owned, limit])
-			if not cap_notes.is_empty():
-				body.add_child(CampaignWidgets.center_label(
-					"Warband full: %s. Disabled offers cannot be added; skip this recruit." % ", ".join(PackedStringArray(cap_notes)),
-					15, CampaignWidgets.GOLD))
+				var card: Dictionary = CampaignSession.card_for_display(card_id)
+				_add_offer_card(row, card, menu._recruit.bind(card_id), row.get_child_count(), true)
+			var deck_sizes: Dictionary = CampaignSession.deck_pile_sizes()
+			var reserve_sizes: Dictionary = CampaignSession.reserve_pile_sizes()
+			var cap_monsters := CampaignSession.starter_deck_limit("monsters")
+			var cap_items := CampaignSession.starter_deck_limit("items")
+			if CampaignSession.opening_mode() == CampaignSession.OPENING_PACK:
+				cap_monsters = CampaignSession.deck_editor_limit("monsters")
+				cap_items = CampaignSession.deck_editor_limit("items")
+			body.add_child(CampaignWidgets.center_label(
+				"DECK  %d/%d creatures  ·  %d/%d items   |   RESERVE  %d creatures  ·  %d items   ·   Extra recruits go to your reserve; swap them in from the deck editor." % [
+					int(deck_sizes.get("monsters", 0)), cap_monsters,
+					int(deck_sizes.get("items", 0)), cap_items,
+					int(reserve_sizes.get("monsters", 0)), int(reserve_sizes.get("items", 0)),
+				], 15, CampaignWidgets.GOLD))
 			if _offers_have_neutral(valid_offers):
 				var neutral_label := CampaignWidgets.center_label("NEUTRAL GEAR AVAILABLE", 15, CampaignWidgets.GOLD, true)
 				neutral_label.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -105,7 +105,7 @@ func build(body: VBoxContainer) -> void:
 
 func _add_offer_card(
 	row: HBoxContainer, card: Dictionary, action: Callable, index: int, playable: bool = true
-) -> void:
+) -> CardView:
 	var holder := Control.new()
 	holder.custom_minimum_size = Vector2(280, 382)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -120,12 +120,24 @@ func _add_offer_card(
 	var data := card.duplicate(true)
 	data["uid"] = str(card.get("id", "card"))
 	view.configure(data, -1, false, playable)
+	view.enable_keyboard_focus()
+	if playable and not _offer_row_has_default(row):
+		view.set_meta("nav_default", true)
 	view.pressed.connect(func():
 		Sfx.play(menu, "select", -4.0)
 		action.call())
 	view.inspect_requested.connect(menu._show_card_detail)
 	view.mouse_entered.connect(CampaignWidgets.draft_hover.bind(view, angle, true))
 	view.mouse_exited.connect(CampaignWidgets.draft_hover.bind(view, angle, false))
+	return view
+
+
+func _offer_row_has_default(row: HBoxContainer) -> bool:
+	for holder in row.get_children():
+		for child in holder.get_children():
+			if child is CardView and bool(child.get_meta("nav_default", false)):
+				return true
+	return false
 
 
 func _header_text(next_node: Dictionary, act: Dictionary) -> String:
